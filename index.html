@@ -351,6 +351,27 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 #app.mobile .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}#app.mobile .rule>:nth-child(3){grid-column:1/3;grid-row:2}#app.mobile .rule>:nth-child(4){grid-column:3;grid-row:1}
 #app.mobile .list-tools .sortgrp{flex:1}
 .ktoggle.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.ktoggle.chk input{margin:0}
+
+/* V15 */
+.modal.wide{width:min(860px,100%)}
+.ed{display:flex;flex-direction:column;gap:12px}
+.ed-kind{display:flex;gap:8px;align-items:flex-start}
+.ed-sec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ed-sec legend{font-weight:600;padding:0 4px;font-size:.9rem}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px}
+.ed-f{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-width:0}
+.ed-f input,.ed-f select,.ed-f textarea{font-size:.95rem;color:var(--ink)}
+.ed-rows{display:flex;flex-direction:column;gap:6px}
+.ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
+.ed-row select{flex:0 0 auto;max-width:150px}
+.ed-chk{display:inline-flex;gap:5px;align-items:center;font-size:.85rem;white-space:nowrap}
+.ed-grp{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
+.ed-grp input[type=text]{flex:1 1 160px;min-width:0}
+.ed-sec>.btn.ghost{align-self:flex-start}
+.kfilter{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.kfilter label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);min-width:0}
+.kfilter-res{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -377,7 +398,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-04 22:14";</script>
+<script>window.KB_BUILD="2026-12-04 22:46";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -535,16 +556,18 @@ function vStart(){
 function vKontakte(){
   const sel=U.sel&&(U.kmode==='P'?P(U.sel):U.kmode==='O'?O(U.sel):F(U.sel));
   return `<section class="view">
-   <div class="view-head"><div><h1>Kontakte</h1><div class="sub">${S.per.length} Personen in ${S.fam.length} Familien und Haushalten · ${S.org.length} Firmen</div></div><div class="spacer"></div>
-     <button class="btn primary" data-act="${U.kmode==='P'?'newPerson':U.kmode==='O'?'newOrg':'newFam'}">${U.kmode==='P'?'Person anlegen':U.kmode==='O'?'Firma anlegen':'Familie anlegen'}</button></div>
+   <div class="view-head"><div><h1>Kontakte</h1><div class="sub">${S.per.length} Personen · ${S.fam.filter(isHH).length} Haushalte mit mehreren Personen · ${S.org.length} Firmen</div></div><div class="spacer"></div>
+     <button class="btn primary" data-act="newAny">Neu …</button></div>
    <div class="split ${sel?'has-sel':''}">
      <div class="list-wrap" style="display:flex;flex-direction:column;gap:10px;min-width:0">
-       <div class="toolbar list-tools"><div class="seg" role="group" aria-label="Ansicht"><button data-act="kmode" data-m="P" aria-pressed="${U.kmode==='P'}">Personen</button><button data-act="kmode" data-m="F" aria-pressed="${U.kmode==='F'}">Familien</button><button data-act="kmode" data-m="O" aria-pressed="${U.kmode==='O'}">Firmen</button></div>
-         <span class="sortgrp"><select id="kSort" class="sortsel" data-chg="ksort" aria-label="Sortieren nach">${(KSORT[U.kmode]||[]).map(([k,l])=>`<option value="${k}" ${kSortKey()===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn icon" data-act="kdir" aria-label="Richtung umkehren" title="Richtung umkehren">${kDir()*(KDESC[kSortKey()]?-1:1)>0?'↑':'↓'}</button></span><select id="katFilter" data-chg="kat" aria-label="Gruppe"><option value="">Alle Gruppen</option>${S.kats.map(k=>`<option ${U.kat===k?'selected':''}>${k}</option>`).join('')}</select></div>
+       <div class="toolbar list-tools"><div class="seg" role="group" aria-label="Ansicht"><button data-act="kmode" data-m="P" aria-pressed="${U.kmode==='P'}">Personen</button><button data-act="kmode" data-m="F" aria-pressed="${U.kmode==='F'}">Haushalte</button><button data-act="kmode" data-m="O" aria-pressed="${U.kmode==='O'}">Firmen</button></div>
+         <span class="sortgrp"><select id="kSort" class="sortsel" data-chg="ksort" aria-label="Sortieren nach">${(KSORT[U.kmode]||[]).map(([k,l])=>`<option value="${k}" ${kSortKey()===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn icon" data-act="kdir" aria-label="Richtung umkehren" title="Richtung umkehren">${kDir()*(KDESC[kSortKey()]?-1:1)>0?'↑':'↓'}</button></span>${U.kmode==='P'?`<button class="btn ${U.flOpen||kFlActive()?'primary':''}" data-act="flToggle" aria-pressed="${!!(U.flOpen||kFlActive())}">Filter${kFlActive()?' ●':''}</button>`:''}</div>
+       <div class="s muted" style="margin-top:-4px">${U.kmode==='P'?'Einzelne Menschen.':U.kmode==='F'?'Wer zusammen wohnt: eine gemeinsame Postadresse für mehrere Personen.':'Firmen, Vereine und Behörden.'}</div>
+       ${U.kmode==='P'&&(U.flOpen||kFlActive())?kFilterBar():''}
        <input type="search" id="kSearch" placeholder="Name, Ort, E-Mail, Nummer, auch alte Daten" value="${esc(U.q)}" data-inp="q">
        ${U.kmode==='P'?`<div class="fchips">${(S.filter||[]).map(f=>`<span class="fchip"><button class="btn ghost sm" data-act="fUse" data-id="${f.id}">★ ${esc(f.name)}</button><button class="btn ghost sm" data-act="fDel" data-id="${f.id}" aria-label="Filter löschen">✕</button></span>`).join('')}${U.q||U.kat?'<button class="btn ghost sm" data-act="fSave">Filter speichern</button>':''}</div>`:''}
        <div class="toolbar end" style="margin:0">${U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:''}<button class="btn ghost sm" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button></div>
-       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode==='P'?'<button class="btn sm" data-act="bulkOpen">Ändern …</button>':''}<button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
+       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode==='P'?'<button class="btn sm primary" data-act="bulkOpen">Bearbeiten …</button>':''}<button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
        <div class="list" id="klist" role="listbox" aria-label="Kontakte"></div>
      </div>
      <div class="detail">${sel?(U.kmode==='P'?personDetail(sel):U.kmode==='O'?orgDetail(sel):famDetail(sel)):'<div class="panel empty">Wähle links einen Kontakt aus.</div>'}</div>
@@ -560,15 +583,15 @@ function fillKList(){
      .sort(kSorter('O'))
      .map(o=>{const a=prefKw(o.id,'Adresse');return `<div class="item" role="option" data-act="sel" data-id="${o.id}" aria-selected="${U.sel===o.id}">${U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${o.id}" data-chg="bulkPick" ${(U.bulk||[]).includes(o.id)?'checked':''} aria-label="${esc(o.name)} auswählen"></label>`:''}<div class="avatar fam" style="border-radius:6px">${initials(o.name)}</div><div class="grow"><div class="t">${esc(o.name)}</div><div class="s">${esc(o.branche||'')}${a?' · '+esc(a.wert.split(' ').pop()):''}</div></div>${archChip(o.id)}<span class="chip">${S.per.filter(p=>p.orgId===o.id).length}</span></div>`});
   }else if(U.kmode==='P'){
-    items=S.per.filter(p=>(!U.kat||p.kategorie===U.kat)&&(!q||[pname(p),F(p.famId)?.ort,(O(p.orgId)||{}).name].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId)))
+    items=S.per.filter(p=>kGrpOk(p)&&kFlOk(p)&&(!q||[pname(p),F(p.famId)?.ort,(O(p.orgId)||{}).name].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId)))
      .sort(kSorter('P'))
-     .map(p=>{const f=F(p.famId);const o=p.geburtstag?nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag):null;return `<div class="item" role="option" data-act="sel" data-id="${p.id}" aria-selected="${U.sel===p.id}">${U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${p.id}" data-chg="bulkPick" ${(U.bulk||[]).includes(p.id)?'checked':''} aria-label="${esc(pname(p))} auswählen"></label>`:''}<div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(f?f.ort:'')} · ${esc(p.kategorie)}${p.orgId&&O(p.orgId)?' · '+esc(O(p.orgId).name):''}${kHint(p)}</div></div>${archChip(p.id)||archChip(p.famId)}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${o&&o.days<=14?`<span class="chip gold">Geb. ${o.days?'in '+o.days+' T.':'heute'}</span>`:''}</div>`});
+     .map(p=>{const f=F(p.famId);const o=p.geburtstag?nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag):null;return `<div class="item" role="option" data-act="sel" data-id="${p.id}" aria-selected="${U.sel===p.id}">${U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${p.id}" data-chg="bulkPick" ${(U.bulk||[]).includes(p.id)?'checked':''} aria-label="${esc(pname(p))} auswählen"></label>`:''}<div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[f?f.ort:'',grpOf(p).join(', '),p.orgId&&O(p.orgId)?O(p.orgId).name:'',hhOthers(p).length?'wohnt mit '+hhOthers(p).map(x=>x.vorname||pname(x)).join(', '):''].filter(Boolean).map(esc).join(' · ')}${kHint(p)}</div></div>${archChip(p.id)||archChip(p.famId)}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${o&&o.days<=14?`<span class="chip gold">Geb. ${o.days?'in '+o.days+' T.':'heute'}</span>`:''}</div>`});
   }else{
-    items=S.fam.filter(f=>(!U.kat||members(f).some(p=>p.kategorie===U.kat))&&(!q||[fname(f),f.eltern,f.ort].join(' ').toLowerCase().includes(q)||kwHit(f.id)))
+    items=S.fam.filter(f=>isHH(f)&&(!U.kat||members(f).some(kGrpOk))&&(!q||[fname(f),f.eltern,f.ort].join(' ').toLowerCase().includes(q)||kwHit(f.id)))
      .sort(kSorter('F'))
-     .map(f=>`<div class="item" role="option" data-act="sel" data-id="${f.id}" aria-selected="${U.sel===f.id}">${U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${f.id}" data-chg="bulkPick" ${(U.bulk||[]).includes(f.id)?'checked':''} aria-label="${esc(fname(f))} auswählen"></label>`:''}<div class="avatar fam">${initials(f.name)}</div><div class="grow"><div class="t">${esc(fname(f))}</div><div class="s">${esc(f.eltern)} · ${esc(f.ort)}</div></div>${archChip(f.id)}<span class="chip">${members(f).length}</span></div>`);
+     .map(f=>`<div class="item" role="option" data-act="sel" data-id="${f.id}" aria-selected="${U.sel===f.id}">${U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${f.id}" data-chg="bulkPick" ${(U.bulk||[]).includes(f.id)?'checked':''} aria-label="${esc(fname(f))} auswählen"></label>`:''}<div class="avatar fam">${initials(f.name)}</div><div class="grow"><div class="t">${esc(fname(f))}</div><div class="s">${esc(members(f).map(pname).join(', '))}${f.ort?' · '+esc(f.ort):''}</div></div>${archChip(f.id)}<span class="chip">${members(f).length}</span></div>`);
   }
-  el.innerHTML=items.join('')||'<div class="empty">Keine Treffer.</div>';
+  el.innerHTML=items.join('')||(U.kmode==='F'?'<div class="empty">Noch keine Haushalte mit mehreren Personen. Leg einen an oder fasse Personen über „Mehrere auswählen“ zu einem Haushalt zusammen.</div>':'<div class="empty">Keine Treffer.</div>');
 }
 function historyFor(typ,id){
   let rows=S.teil.filter(t=>t.typ===typ&&t.id===id).map(t=>({...t,via:''}));
@@ -613,7 +636,7 @@ function famDetail(f){
 }
 
 /* ---------- Formulare ---------- */
-const PF_BASIC=[['anrede','Anrede'],['vorname','Vorname'],['nachname','Nachname'],['geburtstag','Geburtstag','date'],['kategorie','Kategorie',KAT],['beziehung','Kreis / Beziehung'],['famId','Familie / Haushalt','fam'],['orgId','Firma','org'],['funktion','Funktion in der Firma'],['status','Status',STATUS]];
+const PF_BASIC=[['anrede','Anrede'],['vorname','Vorname'],['nachname','Nachname'],['geburtstag','Geburtstag','date'],['kategorie','Gruppe',KAT],['beziehung','Kreis / Beziehung'],['famId','Familie / Haushalt','fam'],['orgId','Firma','org'],['funktion','Funktion in der Firma'],['status','Status',STATUS]];
 const PF_MORE=[['titel','Titel / Präfix'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['suffix','Namenszusatz'],['abteilung','Abteilung'],['notiz','Notiz','text']];
 const PF=[...PF_BASIC,...PF_MORE];
 const FF=[['name','Familienname'],['eltern','Vornamen der Eltern'],['briefanrede','Briefanrede'],['land','Land'],['hochzeitstag','Hochzeitstag','date']];
@@ -733,7 +756,7 @@ function createAnlass(){
   const ids=candidates(eb,o);const kanal=$('#w-kanal').value;
   S.anl.push({id,name,datum,art:$('#w-art').value,ebene:eb,status:'in Vorbereitung',von:U.user});
   ids.forEach(x=>S.teil.push({a:id,typ:eb,id:x,kanal,datum:'',rueck:'offen'}));
-  log('Anlass „'+name+'“ angelegt'+(o.mode==='copy'?' als Kopie von „'+A(o.src).name+'“':o.mode==='saved'?' aus Filter „'+((S.filter||[]).find(x=>x.id===o.saved)||{}).name+'“':' nach Kategorien ('+o.kat.join(', ')+')')+', '+ids.length+' Empfänger');if(o.mode==='saved'){}
+  log('Anlass „'+name+'“ angelegt'+(o.mode==='copy'?' als Kopie von „'+A(o.src).name+'“':o.mode==='saved'?' aus Filter „'+((S.filter||[]).find(x=>x.id===o.saved)||{}).name+'“':' nach Gruppen ('+o.kat.join(', ')+')')+', '+ids.length+' Empfänger');if(o.mode==='saved'){}
   save();closeModal();U.view='anlaesse2';U.atab='anlaesse';U.aSel=id;location.hash='anlaesse2';render();toast('Anlass angelegt');
 }
 function addRec(aid){
@@ -823,25 +846,25 @@ const isOld=p=>{const s=sinceOf(p);return s===null||s>365};
 function vNetz(){
   const hitSet=auPersons();const sel=U.nSel.map(P).filter(Boolean);
   const box=c=>{const m=S.per.filter(p=>p.kreise.includes(c)).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de'));
-    return `<div class="kbox" data-drop="${esc(c)}"><div class="kbox-h"><b>${esc(c)}</b><span class="chip">${m.length}</span></div><div class="kbox-b">${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}${p.kreise[0]===c?'':' · Hauptkategorie '+esc(p.kreise[0])}">${esc(pname(p))}${p.kreise[0]===c?'':'<i>+</i>'}</span>`).join('')||'<span class="muted s">Kontakte hierher ziehen</span>'}</div></div>`};
+    return `<div class="kbox" data-drop="${esc(c)}"><div class="kbox-h"><b>${esc(c)}</b><span class="chip">${m.length}</span></div><div class="kbox-b">${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}${p.kreise[0]===c?'':' · Hauptgruppe '+esc(p.kreise[0])}">${esc(pname(p))}${p.kreise[0]===c?'':'<i>+</i>'}</span>`).join('')||'<span class="muted s">Kontakte hierher ziehen</span>'}</div></div>`};
   return `<section class="view">
-   <div class="view-head"><div><h1>Auswahl</h1><div class="sub">Links nach Kriterien auswählen und dann anschreiben, exportieren oder als Anlass anlegen. Rechts Kontakte per Ziehen in Kategorien einordnen.</div></div></div>
+   <div class="view-head"><div><h1>Auswahl</h1><div class="sub">Links nach Kriterien auswählen und dann anschreiben, exportieren oder als Anlass anlegen. Rechts Kontakte per Ziehen in Gruppen einordnen.</div></div></div>
    <div class="grid-2 netz2">
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">${auPanel()}</div>
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-     <div class="panel"><div class="panel-h"><h3>Kategorien</h3></div>
+     <div class="panel"><div class="panel-h"><h3>Gruppen</h3></div>
       <div class="toolbar"><span class="muted" style="font-size:.82rem">Beim Ziehen</span><div class="seg" role="group"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">hinzufügen</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">verschieben</button></div>
        <button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}</div>
       <div class="kboard">${S.kats.map(box).join('')}</div>
-      <div class="legend"><span><i></i>Kontakt</span><span><i class="old"></i>über 1 Jahr kein Kontakt</span><span>+ = weitere Kategorie</span><span>Antippen wählt aus, Ziehen ordnet ein. Blasse Namen passen nicht zur Auswahl links.</span></div>
-      <div style="display:flex;gap:6px"><input type="text" id="newKat" placeholder="Neue Kategorie, z. B. Schule Clara" style="flex:1;min-width:0"><button class="btn sm" data-act="nAddKat">Anlegen</button></div></div>
+      <div class="legend"><span><i></i>Kontakt</span><span><i class="old"></i>über 1 Jahr kein Kontakt</span><span>+ = weitere Gruppe</span><span>Antippen wählt aus, Ziehen ordnet ein. Blasse Namen passen nicht zur Auswahl links.</span></div>
+      <div style="display:flex;gap:6px"><input type="text" id="newKat" placeholder="Neue Gruppe, z. B. Schule Clara" style="flex:1;min-width:0"><button class="btn sm" data-act="nAddKat">Anlegen</button></div></div>
      ${sel.length?`<div class="panel"><div class="panel-h"><h3>${sel.length===1?esc(pname(sel[0])):sel.length+' Kontakte ausgewählt'}</h3><button class="btn ghost sm" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
        ${sel.length===1?`<dl class="kv" style="grid-template-columns:120px minmax(0,1fr)"><dt>Letzter Kontakt</dt><dd>${esc(metricTxt(sel[0],'zeit'))}</dd><dt>Wohnort</dt><dd>${esc((F(sel[0].famId)||{}).ort||'–')}</dd></dl>`:`<div class="s muted">${sel.map(p=>esc(pname(p))).join(', ')}</div>`}
-       <div class="eyebrow">Kategorien</div><div style="display:flex;gap:6px;flex-wrap:wrap">${S.kats.map(c=>{const all=sel.every(p=>p.kreise.includes(c));return `<button class="ktoggle" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}">${esc(c)}</button>`}).join('')}</div>
+       <div class="eyebrow">Gruppen</div><div style="display:flex;gap:6px;flex-wrap:wrap">${S.kats.map(c=>{const all=sel.every(p=>p.kreise.includes(c));return `<button class="ktoggle" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}">${esc(c)}</button>`}).join('')}</div>
        <div class="toolbar"><button class="btn sm" data-act="nContact">Kontakt heute vermerken</button>${sel.length===1?`<button class="btn sm ghost" data-act="openRef" data-id="${sel[0].id}">Profil öffnen</button>`:''}</div></div>`:''}
     </div></div></section>`;
 }
-function setKreise(p,kr,why){const old=p.kreise.join(', ');p.kreise=kr;p.kategorie=kr[0];if(old!==kr.join(', '))log(pname(p)+': Kategorien '+old+' → '+kr.join(', ')+(why?' ('+why+')':''))}
+function setKreise(p,kr,why){const old=p.kreise.join(', ');p.kreise=kr;p.kategorie=kr[0];if(old!==kr.join(', '))log(pname(p)+': Gruppen '+old+' → '+kr.join(', ')+(why?' ('+why+')':''))}
 function applyDrop(ids,cat,srcCat){
   U.undo=ids.map(id=>[id,P(id).kreise.slice(),P(id).kategorie]);
   ids.forEach(id=>{const p=P(id);if(U.nDrag==='move'){const src=(srcCat&&p.kreise.includes(srcCat))?srcCat:p.kreise[0];setKreise(p,[cat,...p.kreise.filter(k=>k!==src&&k!==cat)],'im Netz verschoben')}else if(!p.kreise.includes(cat))setKreise(p,[...p.kreise,cat],'im Netz hinzugefügt')});
@@ -868,13 +891,13 @@ const NETZ_ACT={
   nMulti:()=>{U.nMulti=!U.nMulti;if(!U.nMulti&&U.nSel.length>1)U.nSel=[U.nSel[0]];render()},
   nCat:d=>{U.nCat=U.nCat===d.c?'':d.c;render()},
   nPick:d=>{U.nSel=[d.id];render()},nClear:()=>{U.nSel=[];render()},
-  nRm:d=>{const p=P(d.id);if(p.kreise.length<2){toast('Jeder Kontakt braucht mindestens eine Kategorie');return}U.undo=[[p.id,p.kreise.slice(),p.kategorie]];setKreise(p,p.kreise.filter(k=>k!==d.c),'im Netz entfernt');save();render()},
+  nRm:d=>{const p=P(d.id);U.undo=[[p.id,p.kreise.slice(),p.kategorie]];setKreise(p,p.kreise.filter(k=>k!==d.c),'im Netz entfernt');save();render()},
   nToggle:d=>{const sel=U.nSel.map(P);const all=sel.every(p=>p.kreise.includes(d.c));U.undo=sel.map(p=>[p.id,p.kreise.slice(),p.kategorie]);let skipped=0;
     sel.forEach(p=>{if(all){if(p.kreise.length<2){skipped++;return}setKreise(p,p.kreise.filter(k=>k!==d.c),'im Netz entfernt')}else if(!p.kreise.includes(d.c))setKreise(p,[...p.kreise,d.c],'im Netz hinzugefügt')});
-    save();render();if(skipped)toast('Jeder Kontakt braucht mindestens eine Kategorie')},
+    save();render();if(skipped)toast('Jeder Kontakt braucht mindestens eine Gruppe')},
   nContact:()=>{U.nSel.map(P).forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')},
-  nUndo:()=>{(U.undo||[]).forEach(([id,kr,kat])=>{const p=P(id);p.kreise=kr;p.kategorie=kat});log('Letzte Kategorie-Änderung rückgängig gemacht');U.undo=null;save();render()},
-  nAddKat:()=>{const v=$('#newKat').value.trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Kategorie gibt es schon');return}S.kats.push(v);log('Kategorie „'+v+'“ angelegt');save();U.nCat=v;render();toast('Kategorie angelegt. Zieh Kontakte darauf.')}
+  nUndo:()=>{(U.undo||[]).forEach(([id,kr,kat])=>{const p=P(id);p.kreise=kr;p.kategorie=kat});log('Letzte Gruppen-Änderung rückgängig gemacht');U.undo=null;save();render()},
+  nAddKat:()=>{const v=$('#newKat').value.trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Gruppe gibt es schon');return}S.kats.push(v);log('Gruppe „'+v+'“ angelegt');save();U.nCat=v;render();toast('Gruppe angelegt. Zieh Kontakte darauf.')}
 };
 
 /* ---------- Kontaktwege, Firmen, Archiv ---------- */
@@ -1000,7 +1023,8 @@ function parseVcard(txt){
       else if(prop==='X-SOCIALPROFILE'){const t=(raw.match(/TYPE=([^;:]+)/i)||[])[1]||'';const d=[...DIENSTE['Social Media']].find(x=>x.toLowerCase()===t.toLowerCase())||t;r.social.push({dienst:d,wert:val.replace(/^x-apple:/,'')})}
       else if(prop==='IMPP'){const t0=(raw.match(/X-SERVICE-TYPE=([^;:]+)/i)||[])[1]||val.split(':')[0];const t=DIENSTE.Messenger.find(x=>x.toLowerCase()===t0.toLowerCase())||t0;r.im.push({dienst:t,wert:val.replace(/^[a-z-]+:/i,'')})}
       else if(prop==='X-ABRELATEDNAMES')r.rel.push({label:labels[g]||'Sonstige',name:un(val)})
-      else if(prop==='URL')r.web=val});
+      else if(prop==='URL')r.web=val
+      else if(prop==='REV'||prop==='X-ABMODIFIED')r.geaendert=revDate(val)});
     return r});
 }
 function matchRec(r){
@@ -1045,6 +1069,7 @@ function ownerFor(zid,k){if(!zid||zid==='neu'||zid==='neu-org')return null;if(zi
 function mkVorg(rec,quelle,text,von,datum){
   rec=Object.assign({vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},rec);
   const m=matchRec(rec);const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:datum||T,quelle,von:von||U.user,text,rec,ziel:m?m.id:'neu',grund:m?m.grund:'kein passender Kontakt gefunden',status:'offen',items:[]};
+  if(!rec.famNo&&(!m||(rec.uid&&S.fam.some(f=>f.appleUid===rec.uid)))&&famPrep(v)){S.vorg.push(v);return v}
   buildItems(v);S.vorg.push(v);return v;
 }
 const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
@@ -1067,7 +1092,7 @@ function takeItem(v,i,quiet){
   if(i.kind==='bounce'){takeBounce(v,i)}
   else if(i.kind==='person'){const r=v.rec;const nn=neu.replace(/^((?:(?:Dr|Prof)\.\s*)+)/,'').split(/\s+/);const nach=nn.pop()||'';
     const f={id:nextId(S.fam,'F-',3),name:nach,eltern:nn.join(' '),briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);
-    const p={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:nn.join(' '),nachname:nach,geburtstag:'',email:'',mobil:'',kategorie:r.org?'Beruf':'Freunde',beziehung:'',status:'aktiv',rundmail:'nein',geprueft:T,kreise:[r.org?'Beruf':'Freunde'],letzter:T};S.per.push(p);
+    const p={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:nn.join(' '),nachname:nach,geburtstag:'',email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',rundmail:'nein',geprueft:T,kreise:[],letzter:T,angelegt:T};S.per.push(p);
     v.ziel=p.id;log(pname(p)+' als neue Person angelegt ('+src+')')}
   else if(i.kind==='org'){const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(v.ziel==='neu-org')v.ziel=o.id;log('Firma „'+o.name+'“ angelegt ('+src+')')}
   else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){toast('Firma „'+on+'“ gibt es noch nicht');return false}p.orgId=o.id;p.funktion=fu||'';log(pname(p)+': Firma '+(i.alt||'–')+' → '+neu+' ('+src+')')}
@@ -1085,6 +1110,7 @@ function takeItem(v,i,quiet){
     if(alt&&mode==='ersetzen'){alt.status='archiviert';alt.bis=T;bev=bev||alt.bev;alt.bev=false}
     addKw(owner,i.art,typ,neu,{bev,quelle:v.quelle,dienst:i.dienst||''});
     log(ownerName(owner)+': '+i.art+' '+typ+(alt&&mode==='ersetzen'?' '+alt.wert+' → '+neu+' (alter Wert archiviert)':' '+neu+' hinzugefügt')+' ('+src+')')}
+  if(v.rec&&v.rec.geaendert&&/^[PFO]-/.test(v.ziel||''))stampRev(anyObj(v.ziel),v.rec.geaendert);
   i.status='übernommen';i.von=U.user;
   if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';
   syncLegacy();save();if(!quiet){render();toast('Übernommen')}return true;
@@ -1123,15 +1149,15 @@ function orgDetail(o){
   <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><select id="oa-p" aria-label="Person zuordnen"><option value="">Person zuordnen …</option>${S.per.filter(p=>p.orgId!==o.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join('')}</select><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Zuordnen</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}"><div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Firma“ zuordnen.</div>'}</div></div>`;
 }
 function editOrg(id){const o=id?O(id):{name:'',rechtsform:'',branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};
-  modal(id?'Firma bearbeiten':'Firma anlegen',formHtml([['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['kategorie','Kategorie',KAT],['status','Status',STATUS],['notiz','Notiz']],o)+'<div class="s muted">Adresse, Telefon und E-Mail der Zentrale pflegst du danach unter Kontaktwege.</div>',
+  modal(id?'Firma bearbeiten':'Firma anlegen',formHtml([['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['kategorie','Gruppe',['',...S.kats]],['status','Status',STATUS],['notiz','Notiz']],o)+'<div class="s muted">Adresse, Telefon und E-Mail der Zentrale pflegst du danach unter Kontaktwege.</div>',
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="saveOrg" data-id="${id||''}">Speichern</button>`)}
 
-function vorgCard(v){
+function vorgCard(v){if(v.fam)return famCard(v);
   const zielOpts=`<option value="neu" ${v.ziel==='neu'?'selected':''}>Neue Person</option><option value="neu-org" ${v.ziel==='neu-org'?'selected':''}>Neue Firma</option><optgroup label="Personen">${S.per.map(p=>`<option value="${p.id}" ${p.id===v.ziel?'selected':''}>${esc(pname(p))}</option>`).join('')}</optgroup><optgroup label="Firmen">${S.org.map(o=>`<option value="${o.id}" ${o.id===v.ziel?'selected':''}>${esc(o.name)}</option>`).join('')}</optgroup>`;
   const open=v.items.filter(i=>i.status==='offen').length;
   return `<div class="panel vorg"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span>${v.bounce?'<span class="chip bad">Rückläufer</span>':''}${safeVorg(v)?'<span class="chip ok">eindeutig</span>':''}<span class="mono">${v.id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}</span>${open?`<button class="btn sm" data-act="vDropAll" data-v="${v.id}">Alles verwerfen</button><button class="btn sm primary" data-act="vTakeAll" data-v="${v.id}">Alle ${open} übernehmen</button>`:''}</div>
    <details ${v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}</div></details>
-   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select><span class="s muted">${esc(v.grund||'')}</span></div></div>
+   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select><span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div></div>
    <div class="vitems">${v.items.map(i=>vItem(v,i)).join('')||'<div class="empty">Nichts erkannt.</div>'}</div></div>`;
 }
 function vItem(v,i){
@@ -1166,8 +1192,8 @@ function importDlg(tab){
   modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${body}`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="imDo">Vorschläge erstellen</button>`);
 }
-const MAPT=[['','nicht übernehmen'],['vorname','Vorname'],['nachname','Nachname'],['name','Name (ganz)'],['email','E-Mail privat'],['emailg','E-Mail geschäftlich'],['tel','Telefon privat'],['telg','Telefon geschäftlich'],['mobil','Mobil'],['strasse','Straße'],['plz','PLZ'],['ort','Ort'],['firma','Firma'],['funktion','Funktion'],['geb','Geburtstag']];
-function autoMap(h){h=h.toLowerCase();return /vorname|first/.test(h)?'vorname':/nachname|last|famil/.test(h)?'nachname':/^name/.test(h)?'name':/mail/.test(h)?(/gesch|work|büro/.test(h)?'emailg':'email'):/mobil|handy|cell/.test(h)?'mobil':/tel|phone|fon/.test(h)?(/gesch|work|büro/.test(h)?'telg':'tel'):/stra|adress|street/.test(h)?'strasse':/plz|postleit|zip/.test(h)?'plz':/^ort|stadt|city/.test(h)?'ort':/firma|organ|company|unternehmen/.test(h)?'firma':/funktion|position|titel/.test(h)?'funktion':/geburt|birth/.test(h)?'geb':''}
+const MAPT=[['','nicht übernehmen'],['vorname','Vorname'],['nachname','Nachname'],['name','Name (ganz)'],['email','E-Mail privat'],['emailg','E-Mail geschäftlich'],['tel','Telefon privat'],['telg','Telefon geschäftlich'],['mobil','Mobil'],['strasse','Straße'],['plz','PLZ'],['ort','Ort'],['firma','Firma'],['funktion','Funktion'],['geb','Geburtstag'],['geaendert','Zuletzt geändert']];
+function autoMap(h){h=h.toLowerCase();return /geändert|geaendert|änderung|aenderung|modified|aktualisiert|updated|^stand$|letzte änderung/.test(h)?'geaendert':/vorname|first/.test(h)?'vorname':/nachname|last|famil/.test(h)?'nachname':/^name/.test(h)?'name':/mail/.test(h)?(/gesch|work|büro/.test(h)?'emailg':'email'):/mobil|handy|cell/.test(h)?'mobil':/tel|phone|fon/.test(h)?(/gesch|work|büro/.test(h)?'telg':'tel'):/stra|adress|street/.test(h)?'strasse':/plz|postleit|zip/.test(h)?'plz':/^ort|stadt|city/.test(h)?'ort':/firma|organ|company|unternehmen/.test(h)?'firma':/funktion|position|titel/.test(h)?'funktion':/geburt|birth/.test(h)?'geb':''}
 function mapHtml(){const rows=U.impRows;const h=rows[0];const sv=(S.mapSaved||{})[h.join('|')];U.impMap=U.impMap||(sv?sv.slice():h.map(autoMap));
   return `<div class="eyebrow" style="margin-top:6px">${rows.length-1} Zeilen gefunden · Spalten zuordnen${sv?' · gespeicherte Zuordnung verwendet':''}</div><div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${h.map((c,i)=>`<label for="mp-${i}">${esc(c)} <span class="muted">z. B. ${esc(rows[1]?rows[1][i]:'')}</span></label><select id="mp-${i}" data-chg="imMap" data-i="${i}">${MAPT.map(([k,l])=>`<option value="${k}" ${U.impMap[i]===k?'selected':''}>${l}</option>`).join('')}</select>`).join('')}</div>`}
 function rowsToRecs(){const m=U.impMap;return U.impRows.slice(1).filter(r=>r.some(x=>String(x).trim())).map(r=>{const g=k=>{const i=m.indexOf(k);return i<0?'':String(r[i]??'').trim()};
@@ -1177,6 +1203,7 @@ function rowsToRecs(){const m=U.impMap;return U.impRows.slice(1).filter(r=>r.som
   if(g('tel'))rec.phones.push({wert:g('tel'),art:phoneArt(g('tel')),typ:'privat'});if(g('telg'))rec.phones.push({wert:g('telg'),art:phoneArt(g('telg')),typ:'geschäftlich'});if(g('mobil'))rec.phones.push({wert:g('mobil'),art:'Mobil',typ:'privat'});
   if(g('strasse')&&g('ort'))rec.adressen.push({wert:g('strasse')+', '+g('plz')+' '+g('ort'),typ:rec.org?'geschäftlich':'privat'});
   const gb=g('geb').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(gb)rec.geburtstag=gb[3]+'-'+z(gb[2])+'-'+z(gb[1]);
+  if(g('geaendert'))rec.geaendert=revDate(g('geaendert'));
   return rec})}
 function drawCard(){const c=document.createElement('canvas');c.width=700;c.height=400;const x=c.getContext('2d');x.fillStyle='#fbfaf7';x.fillRect(0,0,700,400);x.fillStyle='#1d6470';x.fillRect(0,0,14,400);
   x.fillStyle='#15242a';x.font='bold 34px Helvetica, Arial';x.fillText('Dr. Katrin Vogel',50,80);x.font='22px Helvetica, Arial';x.fillStyle='#58696d';x.fillText('Fachärztin für Allgemeinmedizin',50,115);
@@ -1309,7 +1336,7 @@ function pflegePanel(full){
   </div></div>`;
 }
 /* Zusammenführen */
-const MERGE_F={P:[['anrede','Anrede'],['vorname','Vorname'],['nachname','Nachname'],['geburtstag','Geburtstag'],['kategorie','Kategorie'],['beziehung','Beziehung'],['famId','Haushalt'],['orgId','Firma'],['funktion','Funktion'],['rundmail','Rundmail']],F:[['name','Familienname'],['eltern','Eltern'],['briefanrede','Briefanrede'],['hochzeitstag','Hochzeitstag']],O:[['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['notiz','Notiz']]};
+const MERGE_F={P:[['anrede','Anrede'],['vorname','Vorname'],['nachname','Nachname'],['geburtstag','Geburtstag'],['kategorie','Gruppe'],['beziehung','Beziehung'],['famId','Haushalt'],['orgId','Firma'],['funktion','Funktion'],['rundmail','Rundmail']],F:[['name','Familienname'],['eltern','Eltern'],['briefanrede','Briefanrede'],['hochzeitstag','Hochzeitstag']],O:[['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['notiz','Notiz']]};
 const recOf=id=>id[0]==='P'?P(id):id[0]==='F'?F(id):O(id);
 const showVal=(k,v)=>k==='famId'?(F(v)?fname(F(v)):''):k==='orgId'?((O(v)||{}).name||''):/geburtstag|hochzeitstag/.test(k)?(v?fmt(v):''):v||'';
 function dupDlg(aId,bId){
@@ -1390,7 +1417,7 @@ function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
   if(/[\d@]/.test(q)&&q.length>8&&/[a-zäöü]{2}/.test(q))cmds.unshift(`<div class="row clickable qk-hit" data-act="quickNew"><div class="kwart">Neu</div><div class="grow"><div class="t">Als neuen Kontakt erfassen</div><div class="s">Die App zerlegt Name, Nummer, Mail und Adresse. Du gibst im Eingang frei.</div></div></div>`);
   const own=[...S.per.map(p=>p.id),...S.fam.map(f=>f.id),...S.org.map(o=>o.id)].filter(id=>ownerName(id).toLowerCase().includes(q)||S.kw.some(k=>k.owner===id&&(k.wert.toLowerCase().includes(q)||qn.length>4&&(k.art==='Mobil'||k.art==='Telefon')&&normPhone(k.wert).includes(qn.slice(-9))))).slice(0,12);
   return own.map(id=>{const hit=S.kw.find(k=>k.owner===id&&k.wert.toLowerCase().includes(q));return `<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${id[0]==='P'?'Person':id[0]==='F'?'Familie':'Firma'}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div>${hit?`<div class="s">${esc(hit.wert)}${hit.status==='archiviert'?' · Archiv':''}</div>`:''}</div></div>`}).concat(cmds).join('')||'<div class="empty">Nichts gefunden.</div>'}
-function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.status!=='offen'||v.ziel!=='neu'||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
+function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v);if(v.status!=='offen'||v.ziel!=='neu'||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
 function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche Firma)$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)}
 const PFL_ACT={
   dupOpen:d=>dupDlg(d.a,d.b),dupMerge:d=>doMerge(d.a,d.b),
@@ -1402,8 +1429,8 @@ const PFL_ACT={
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="safeAllDo" ${n?'':'disabled'}>${n} Änderungen übernehmen</button>`)},
   newAll:()=>{const vs=newVorgs();modal('Neue Kontakte übernehmen',`<div>${vs.length} Vorgänge legen neue Kontakte an, für die es im Bestand keinen passenden Eintrag gibt:</div><div class="rows">${vs.slice(0,400).map(v=>`<div class="row"><div class="grow"><div class="t">${esc([v.rec.vorname,v.rec.nachname].filter(Boolean).join(' ')||v.rec.org||'?')}</div><div class="s">${v.id} · ${esc(v.quelle)} · ${v.items.length} Angaben</div></div></div>`).join('')}</div><div class="s muted">Gedacht für die Erstbefüllung. Doppelte Namen innerhalb der Lieferung, Rückläufer und unklare Vorgänge bleiben zur Einzelprüfung im Eingang.</div>`,
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="newAllDo" ${vs.length?'':'disabled'}>${vs.length} neue Kontakte anlegen</button>`)},
-  newAllDo:()=>{let n=0,k=0,re=0;BULK++;try{newVorgs().forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}k++});
-    S.vorg.filter(v=>v.status==='offen'&&v.ziel==='neu').forEach(v=>{const m=matchRec(v.rec);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v);re++}})}finally{BULK--}
+  newAllDo:()=>{let n=0,k=0,re=0;BULK++;try{newVorgs().forEach(v=>{if(v.fam){famTake(v,true);k++;return}let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}k++});
+    S.vorg.filter(v=>v.status==='offen'&&v.ziel==='neu'&&!v.fam).forEach(v=>{const m=matchRec(v.rec);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v);re++}})}finally{BULK--}
     syncLegacy();save();closeModal();render();toast(k+' neue Kontakte angelegt'+(re?', '+re+' weitere jetzt einem Kontakt zugeordnet':''))},
   safeAllDo:()=>{let n=0;BULK++;try{S.vorg.filter(safeVorg).forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}})}finally{BULK--}syncLegacy();save();closeModal();render();toast(n+' Änderungen übernommen')}
 };
@@ -1532,7 +1559,7 @@ function appleExportDlg(){
 /* Gespeicherte Filter */
 function filterHits(fl){const q=(fl.q||'').toLowerCase();return S.per.filter(p=>p.status==='aktiv'&&(!fl.kat||p.kategorie===fl.kat||(p.kreise||[]).includes(fl.kat))&&(!q||[pname(p),(F(p.famId)||{}).ort,(O(p.orgId)||{}).name,...S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.wert)].join(' ').toLowerCase().includes(q)))}
 /* Sammeländerung */
-const BULK_F=[['kategorie','Kategorie',KAT],['status','Status',STATUS],['rund','Rundmail an bevorzugte E-Mail',['erlaubt','nicht erlaubt']],['geprueft','Als geprüft markieren',['heute']]];
+const BULK_F=[['kategorie','Gruppe',KAT],['status','Status',STATUS],['rund','Rundmail an bevorzugte E-Mail',['erlaubt','nicht erlaubt']],['geprueft','Als geprüft markieren',['heute']]];
 function bulkDlg(){const ids=U.bulk||[];const f=U.bulkF||'kategorie';const def=BULK_F.find(x=>x[0]===f);
   modal('Sammeländerung',`<div>${ids.length} Personen ausgewählt: ${ids.map(id=>esc(pname(P(id)))).join(', ')}</div>
    <div class="form"><label for="bk-f">Feld</label><select id="bk-f" data-chg="bulkF">${BULK_F.map(([k,l])=>`<option value="${k}" ${k===f?'selected':''}>${l}</option>`).join('')}</select>
@@ -1575,7 +1602,7 @@ const BENCH_ACT={
   appleExp:()=>appleExportDlg(),
   appleExpDo:()=>{const ta=$('#ax-out');const ch=changedForApple();const done=()=>{ch.forEach(p=>S.vcSent[p.id]=hashStr(toVcard(p.id).replace(/\nX-KONTAKTBASIS-ID.*$/m,'')));log('Export für Apple Kontakte: '+ch.length+' geänderte Kontakte als vCard');save();closeModal();render();toast(ch.length+' Kontakte exportiert')};
     try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();done()})}catch(e){ta.select();done()}},
-  fSave:()=>{modal('Filter speichern',`<div class="form"><label for="fl-n">Name</label><input type="text" id="fl-n" value="${esc([U.kat,U.q].filter(Boolean).join(' · '))}"></div><div class="s muted">Gespeichert werden Kategorie „${esc(U.kat||'alle')}“ und Suche „${esc(U.q||'–')}“. ${filterHits({kat:U.kat,q:U.q}).length} aktive Personen passen gerade.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="fSaveDo">Speichern</button>')},
+  fSave:()=>{modal('Filter speichern',`<div class="form"><label for="fl-n">Name</label><input type="text" id="fl-n" value="${esc([U.kat,U.q].filter(Boolean).join(' · '))}"></div><div class="s muted">Gespeichert werden Gruppe „${esc(U.kat||'alle')}“ und Suche „${esc(U.q||'–')}“. ${filterHits({kat:U.kat,q:U.q}).length} aktive Personen passen gerade.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="fSaveDo">Speichern</button>')},
   fSaveDo:()=>{const n=$('#fl-n').value.trim()||'Filter';S.filter.push({id:'fl'+Date.now().toString(36),name:n,kat:U.kat,q:U.q});log('Filter „'+n+'“ gespeichert');save();closeModal();render()},
   fUse:d=>{const fl=S.filter.find(x=>x.id===d.id);U.kmode='P';U.kat=fl.kat||'';U.q=fl.q||'';U.sel=null;render()},
   fDel:d=>{S.filter=S.filter.filter(x=>x.id!==d.id);save();render()},
@@ -1694,11 +1721,11 @@ function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.include
 const EXF=[['excel','Excel-Liste (alle Spalten)'],['stoffels','Stoffels.name Einladungsliste'],['post','Serienbrief / Etiketten (CSV)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)']];
 function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)).map(h=>{const isF=h.id[0]==='F';const f=isF?F(h.id):F(P(h.id).famId);const p=isF?null:P(h.id);const ms=isF?members(f):[p];
   const adr=(reachOf(h.id,'post')||'').match(/^(.*?),\s*(\d{4,5})\s+(.+)$/)||['','','',''];
-  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?f.briefanrede:(p.anrede==='Herr'?'Lieber ':'Liebe ')+p.vorname,Vornamen:ms.map(m=>m.vorname).join(', '),Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':adr[1],PLZ:adr[2],Ort:adr[3],Land:(f&&f.land)||'Deutschland','E-Mail':reachOf(h.id,'rund')||reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Kategorien:[...new Set(ms.flatMap(m=>m.kreise||[]))].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
+  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?f.briefanrede:(p.anrede==='Herr'?'Lieber ':'Liebe ')+p.vorname,Vornamen:ms.map(m=>m.vorname).join(', '),Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':adr[1],PLZ:adr[2],Ort:adr[3],Land:(f&&f.land)||'Deutschland','E-Mail':reachOf(h.id,'rund')||reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set(ms.flatMap(m=>m.kreise||[]))].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
 function csvOf(rows,cols){const q=c=>{c=String(c??'');return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};return [cols.join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\n')}
 function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels'){stExportDlg();return}const rows=auRows();let out='',info='';
-  if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Kategorien']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
-  if(U.auFmt==='excel'){const C=AU_COLS;modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div><div class="s">${rows.length} Zeilen mit allen Spalten: Anrede, Namen, Adresse, E-Mail, Mobil, WhatsApp, Kategorien. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div><div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
+  if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
+  if(U.auFmt==='excel'){const C=AU_COLS;modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div><div class="s">${rows.length} Zeilen mit allen Spalten: Anrede, Namen, Adresse, E-Mail, Mobil, WhatsApp, Gruppen. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div><div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
   if(U.auFmt==='post'){const r=rows.filter(x=>x.PLZ);out=csvOf(r,['Briefanrede','Anzeigename','Straße','PLZ','Ort','Land']);info=r.length+' mit Postadresse'}
   if(U.auFmt==='mail'){const r=rows.filter(x=>x['E-Mail']);out=r.map(x=>x['E-Mail']).join(', ');info=r.length+' mit E-Mail'}
   if(U.auFmt==='vcard'){const ids=[...new Set(rows.flatMap(x=>x.ID[0]==='F'?members(F(x.ID)).map(p=>p.id):[x.ID]))];out=ids.map(toVcard).join('\n');info=ids.length+' Personen als vCard. In Apple Kontakte importieren und als Gruppe ablegen.'}
@@ -1762,7 +1789,7 @@ function moreDlg(){const items=VIEWS.filter(([k])=>!['start','kontakte','pruefen
 
 /* Verteiler & Anlässe */
 function vVerteiler(){U.vtab=U.vtab||'netz';
-  const seg=`<div class="seg vtabs" role="group" aria-label="Bereich"><button data-act="vtab" data-t="netz" aria-pressed="${U.vtab==='netz'}">Auswahl & Kategorien</button><button data-act="vtab" data-t="anlaesse" aria-pressed="${U.vtab==='anlaesse'}">Anlässe</button><button data-act="vtab" data-t="stoffels" aria-pressed="${U.vtab==='stoffels'}">Stoffels.name</button></div>`;
+  const seg=`<div class="seg vtabs" role="group" aria-label="Bereich"><button data-act="vtab" data-t="netz" aria-pressed="${U.vtab==='netz'}">Auswahl & Gruppen</button><button data-act="vtab" data-t="anlaesse" aria-pressed="${U.vtab==='anlaesse'}">Anlässe</button><button data-act="vtab" data-t="stoffels" aria-pressed="${U.vtab==='stoffels'}">Stoffels.name</button></div>`;
   const inner=U.vtab==='anlaesse'?vAnlaesse():U.vtab==='stoffels'?vStoffels():vNetz();
   return inner.replace(/<section class="view[^"]*">/,m=>m+seg)}
 
@@ -1919,7 +1946,7 @@ function vSettings(){U.stab=U.stab||'personen';const r=S.rechte,ev=S.sync.every;
 ${U.stab==='personen'?usersPanel()+`   <div class="panel"><div class="panel-h"><h3>Personen und Rechte</h3></div><div class="rows">
     <div class="row"><div class="grow"><div class="t">Elternteil 1 und Elternteil 2</div><div class="s">Verwaltung: alles sehen, ändern, freigeben, exportieren. Gemeinsames Microsoft-Konto, gemeinsame Apple ID.</div></div><span class="chip ok">Verwaltung</span></div>
     <div class="row"><div class="grow"><div class="t">Clara</div><div class="s">Kind: eigene Mappe in ihrem OneDrive, eigenes Microsoft-Konto aus dem Family-Abo, eigene Apple ID. Familienkontakte nur lesen, Änderungen als Vorschlag.</div></div><span class="chip">Kind</span></div></div>
-    <div class="s" style="margin:10px 0 6px">Diese Kategorien der Familienmappe sieht Clara (nur lesen):</div>
+    <div class="s" style="margin:10px 0 6px">Diese Gruppen der Familienmappe sieht Clara (nur lesen):</div>
     <div class="chips">${S.kats.map(k=>`<label class="chip"><input type="checkbox" data-chg="rKat" value="${esc(k)}" ${r.kats.includes(k)?'checked':''}> ${esc(k)}</label>`).join('')}</div>
     <label class="s" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-chg="rSehen" ${r.elternSehen?'checked':''}> Eltern dürfen Claras eigene Kontakte sehen</label>
     <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="asClara">So sieht Clara die App</button></div></div>
@@ -1995,7 +2022,7 @@ const V7_ACT={
 };
 
 /* V9: Excel-Export überall */
-const AU_COLS=['Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Kategorien'];
+const AU_COLS=['Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen'];
 let DLNS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{DLNS=n},()=>{})}catch(e){}
 function fileSave(filename,data){
   if(DLNS)return DLNS.save({filename,data}).then(()=>true,e=>{toast(e&&e.code==='declined'?'Speichern abgebrochen':'Datei konnte hier nicht gespeichert werden');return false});
@@ -2010,7 +2037,7 @@ function kListRows(){const q=(U.q||'').toLowerCase();const m=U.kmode;
   if(m==='F'){const l=S.fam.filter(f=>(!U.kat||members(f).some(p=>p.kategorie===U.kat))&&(!q||[fname(f),f.eltern,f.ort].join(' ').toLowerCase().includes(q))).sort(kSorter('F'));
     return [['Familie','Briefanrede','Personen','Straße','PLZ','Ort','Land','E-Mail','Festnetz','Hochzeitstag'],...l.map(f=>[f.name,f.briefanrede||'',members(f).map(p=>p.vorname).join(', '),f.strasse||'',f.plz||'',f.ort||'',f.land||'',f.email||'',f.festnetz||'',f.hochzeitstag?fmt(f.hochzeitstag):''])]}
   const l=S.per.filter(p=>(!U.kat||p.kategorie===U.kat)&&(!q||[pname(p),(F(p.famId)||{}).ort,(O(p.orgId)||{}).name].join(' ').toLowerCase().includes(q))).sort(kSorter('P'));
-  return [['Anrede','Vorname','Nachname','Familie','Straße','PLZ','Ort','E-Mail','Mobil','Geburtstag','Kategorien','Firma','Status','Letzter Kontakt'],...l.map(p=>{const f=F(p.famId)||{};return [p.anrede||'',p.vorname,p.nachname,f.name||'',f.strasse||'',f.plz||'',f.ort||'',p.email||'',p.mobil||'',gebTxt(p),(p.kreise||[p.kategorie]).join(', '),(O(p.orgId)||{}).name||'',p.status,lastOf(p)?fmt(lastOf(p)):'']})]}
+  return [['Anrede','Vorname','Nachname','Familie','Straße','PLZ','Ort','E-Mail','Mobil','Geburtstag','Gruppen','Firma','Status','Letzter Kontakt'],...l.map(p=>{const f=F(p.famId)||{};return [p.anrede||'',p.vorname,p.nachname,f.name||'',f.strasse||'',f.plz||'',f.ort||'',p.email||'',p.mobil||'',gebTxt(p),(p.kreise||[p.kategorie]).join(', '),(O(p.orgId)||{}).name||'',p.status,lastOf(p)?fmt(lastOf(p)):'']})]}
 Object.assign(V7_ACT,{
   kExcel:()=>{const rows=kListRows();const nm={P:'Personen',F:'Familien',O:'Firmen'}[U.kmode];const t=xlsxSave('Kontaktbasis_'+nm,nm,rows);log('Export: '+nm+'-Liste als '+(t==='xlsx'?'Excel':'CSV')+', '+(rows.length-1)+' Zeilen'+(U.q||U.kat?' (gefiltert)':''));save();toast((rows.length-1)+' '+nm+' exportiert'+(t==='csv'?' (CSV, Excel-Modul nicht geladen)':''))},
   auXlsx:()=>{const rows=auRows();const t=xlsxSave('Kontaktbasis_Auswahl','Auswahl',[AU_COLS,...rows.map(r=>AU_COLS.map(c=>r[c]??''))]);log('Export-Protokoll: Auswahl als Excel-Liste, '+rows.length+' Einträge');save();toast(rows.length+' Zeilen exportiert'+(t==='csv'?' (CSV)':''))},
@@ -2129,9 +2156,8 @@ function assignPanel(p){return `<div class="panel"><div class="panel-h"><h3>Zuor
 
 /* Einstellungen: App und Sicherung */
 function updPanel(){const b=S.backupPlan;const bk=bakGet();
-  return `<div class="panel"><div class="panel-h"><h3>App-Update</h3><span class="chip ok">aktuell</span></div><div class="rows">
-    <div class="row"><div class="grow"><div class="t">Version</div><div class="s">${APP_VER} · zuletzt geprüft ${fmt(S.upd.checked)}</div></div><button class="btn sm" data-act="updCheck">Jetzt prüfen</button></div>
-    <label class="row"><div class="grow"><div class="t">Updates automatisch installieren</div><div class="s">Beim Öffnen sucht die App nach einer neuen Version und lädt sie, sobald nichts ungespeichert ist. Aus: Hinweis mit Knopf „Neu laden“.</div></div><input type="checkbox" data-chg="updAuto" ${S.upd.auto?'checked':''}></label></div></div>
+  return `<div class="panel"><div class="panel-h"><h3>Version</h3></div><div class="rows">
+    <div class="row"><div class="grow"><div class="t">${APP_VER}</div><div class="s">Neue Versionen kommen von selbst. Sobald eine neue Version veröffentlicht ist, zeigt die App oben den Hinweis „Neue Version“ mit dem Knopf „Jetzt neu laden“. Deine Daten bleiben dabei unverändert.</div></div></div></div></div>
    <div class="panel"><div class="panel-h"><h3>Sicherungskopien</h3><span class="chip">${bk.length} vorhanden</span></div>
     <div class="form au-form">
      <label for="bk-r">Rhythmus</label><select id="bk-r" data-chg="bkSet" data-k="rhythm">${[['tag','täglich'],['woche','wöchentlich'],['monat','monatlich'],['hand','nur von Hand']].map(([k,l])=>`<option value="${k}" ${b.rhythm===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -2354,7 +2380,330 @@ function kHint(p){const k=kSortKey();const l=locOf(p);
 CHG.ksort=el=>{U.ksort=U.ksort||{};U.ksort[U.kmode]=el.value;try{localStorage.setItem(KEY+'-sort',JSON.stringify(U.ksort))}catch(e){}fillKList()};
 ACT.kdir=()=>{U.kdir=U.kdir||{};U.kdir[U.kmode]=!U.kdir[U.kmode];render()};
 try{U.ksort=JSON.parse(localStorage.getItem(KEY+'-sort'))||{}}catch(e){U.ksort={}}
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+/*V15-START*/
+/* ---------- V15: nur Gruppen, Person und Haushalt klar getrennt, eine Bearbeitungsseite wie in Apple Kontakte, einfache Filter ---------- */
+const grpOf=p=>(p&&p.kreise||[]).filter(Boolean);
+const setGrp=(p,g)=>{p.kreise=[...new Set(g.filter(Boolean))];p.kategorie=p.kreise[0]||''};
+const hhOthers=p=>{const f=p&&F(p.famId);return f?members(f).filter(x=>x.id!==p.id):[]};
+const isHH=f=>!!f&&members(f).length>1;
+const grpChips=p=>grpOf(p).map(g=>`<span class="chip acc">${esc(g)}</span>`).join('');
+const optList=(arr,cur)=>arr.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
+const EDK={
+  tel:{t:'Telefon',add:'Telefonnummer',arts:['Mobil','Telefon','Fax'],ph:'+49 …'},
+  mail:{t:'E-Mail',add:'E-Mail-Adresse',arts:['E-Mail'],ph:'name@beispiel.de'},
+  adr:{t:'Adresse',add:'Adresse',arts:['Adresse'],ph:'Straße Nr., PLZ Ort'},
+  web:{t:'Web, Social Media, Messenger',add:'Profil oder Webseite',arts:['Web','Social Media','Messenger'],ph:'Link oder @name'}
+};
+const kindOf=art=>art==='E-Mail'?'mail':art==='Adresse'?'adr':/^(Mobil|Telefon|Fax)$/.test(art)?'tel':'web';
+function edRow(kind,k,hh){k=k||{};const d=EDK[kind];const typ=k.typ||(kind==='web'?'privat':'privat');
+  return `<div class="ed-row" data-id="${k.id||''}">
+   ${d.arts.length>1?`<select class="ed-art" aria-label="Art">${optList(d.arts,k.art||d.arts[0])}</select>`:`<input type="hidden" class="ed-art" value="${d.arts[0]}">`}
+   <select class="ed-typ" aria-label="Typ">${optList(KW_TYP,typ)}</select>
+   ${kind==='web'?`<select class="ed-dienst" aria-label="Dienst"><option value="">Dienst</option>${optList([...DIENSTE['Social Media'],...DIENSTE.Messenger],k.dienst||'')}</select>`:''}
+   <input type="text" class="ed-wert" value="${esc(k.wert||'')}" placeholder="${d.ph}" aria-label="${d.t}">
+   ${kind==='mail'?`<label class="ed-chk" title="Einwilligung für Rundmails"><input type="checkbox" class="ed-rund" ${k.rund?'checked':''}> Rundmail</label>`:''}
+   ${hh?`<span class="chip" title="gilt für alle im Haushalt">Haushalt</span>`:''}
+   <button type="button" class="btn ghost sm" data-act="edDel" aria-label="Entfernen">✕</button></div>`}
+function edSec(kind,rows,note){const d=EDK[kind];return `<fieldset class="ed-sec" data-kind="${kind}"><legend>${d.t}</legend><div class="ed-rows">${rows.join('')}</div>${note?`<div class="s muted">${note}</div>`:''}<button type="button" class="btn ghost sm" data-act="edAdd" data-k="${kind}">+ ${d.add}</button></fieldset>`}
+const tagRow=t=>{t=t||{};return `<div class="ed-row" data-id="${t.id||''}"><select class="ed-tart" aria-label="Art">${optList(TAG_ART,t.art||'Namenstag')}</select><input type="text" class="ed-tlabel" value="${esc(t.label||'')}" placeholder="Bezeichnung (optional)"><input type="date" class="ed-tdat" value="${t.datum?(t.ohneJahr?'2000'+t.datum.slice(4):t.datum):''}" aria-label="Datum"><label class="ed-chk"><input type="checkbox" class="ed-toj" ${t.ohneJahr?'checked':''}> ohne Jahr</label><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Entfernen">✕</button></div>`};
+const relRow=r=>{r=r||{};return `<div class="ed-row"><select class="ed-rl" aria-label="Beziehung">${optList(REL_ART,r.label||'Partner/in')}</select><input type="text" class="ed-rn" list="ed-pers" value="${esc(r.ref?ownerName(r.ref):r.name||'')}" placeholder="Name"><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Entfernen">✕</button></div>`};
+function edPerson(id,famPre){
+  const p=id?P(id):{id:'',anrede:'',titel:'',vorname:'',nachname:'',suffix:'',spitzname:'',geburtsname:'',phonVor:'',phonNach:'',orgId:'',abteilung:'',funktion:'',geburtstag:'',gebOJ:false,status:'aktiv',notiz:'',kreise:[],tage:[],rel:[],famId:famPre||''};
+  const own=id?activeKw(id):[];const f=id&&F(p.famId);const fk=f?activeKw(f.id):[];
+  const by=(list,kind)=>list.filter(k=>kindOf(k.art)===kind).sort((a,b)=>(b.bev-a.bev));
+  const others=hhOthers(p);
+  const hhOpts=S.fam.filter(x=>x.id!==p.famId||isHH(x)).filter(x=>members(x).length>(x.id===p.famId?1:0)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const curHH=id?(isHH(f)?p.famId:''):(famPre||'');
+  const inp=(k,l,ph)=>`<label class="ed-f"><span>${l}</span><input type="text" id="e-${k}" value="${esc(p[k]||'')}" ${ph?`placeholder="${ph}"`:''}></label>`;
+  const org=p.orgId&&O(p.orgId);
+  const body=`<div class="ed">
+   <div class="ed-kind"><span class="chip acc">Person</span><span class="s muted">Ein einzelner Mensch. Wer zusammen wohnt, teilt sich unten einen Haushalt mit gemeinsamer Postadresse.</span></div>
+   <fieldset class="ed-sec"><legend>Name</legend><div class="ed-grid">
+    <label class="ed-f"><span>Anrede</span><select id="e-anrede">${optList(['','Frau','Herr','Divers'],p.anrede||'')}</select></label>${inp('titel','Titel','Dr.')}
+    ${inp('vorname','Vorname')}${inp('nachname','Nachname')}${inp('suffix','Namenszusatz','jun.')}${inp('spitzname','Spitzname')}
+    ${inp('geburtsname','Geburtsname')}${inp('phonVor','Vorname (Aussprache)')}${inp('phonNach','Nachname (Aussprache)')}</div></fieldset>
+   <fieldset class="ed-sec"><legend>Firma</legend><div class="ed-grid">
+    <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:'')}" placeholder="leer lassen, wenn privat"></label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
+   ${edSec('tel',by(own,'tel').map(k=>edRow('tel',k)).concat(by(fk,'tel').map(k=>edRow('tel',k,true))))}
+   ${edSec('mail',by(own,'mail').map(k=>edRow('mail',k)).concat(by(fk,'mail').map(k=>edRow('mail',k,true))),'Der erste Eintrag ist jeweils der bevorzugte.')}
+   ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')}
+   ${edSec('web',by(own,'web').map(k=>edRow('web',k)))}
+   <fieldset class="ed-sec"><legend>Geburtstag und Ehrentage</legend><div class="ed-grid">
+    <label class="ed-f"><span>Geburtstag</span><input type="date" id="e-geb" value="${p.geburtstag?(p.gebOJ?'2000'+p.geburtstag.slice(4):p.geburtstag):''}"></label>
+    <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label></div>
+    <div class="ed-rows" data-list="tage">${(p.tage||[]).map(tagRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="tag">+ Ehrentag</button></fieldset>
+   <fieldset class="ed-sec"><legend>Verwandte und Beziehungen</legend><div class="ed-rows" data-list="rel">${(p.rel||[]).map(relRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="rel">+ Beziehung</button></fieldset>
+   <fieldset class="ed-sec"><legend>Gruppen</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-g" value="${esc(g)}" ${grpOf(p).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="e-gneu" placeholder="neue Gruppe"></div></fieldset>
+   <fieldset class="ed-sec"><legend>Haushalt</legend>
+    <label class="ed-f"><span>Wohnt zusammen mit</span><select id="e-hh"><option value="">niemandem aus der Kontaktbasis (eigener Haushalt)</option>${hhOpts.map(x=>`<option value="${x.id}" ${x.id===curHH?'selected':''}>${esc(fname(x))}: ${esc(members(x).filter(m=>m.id!==p.id).map(pname).join(', '))}</option>`).join('')}</select></label>
+    <div class="s muted">Ein Haushalt bündelt Personen mit gemeinsamer Postadresse, zum Beispiel für Weihnachtskarten an die ganze Familie.</div></fieldset>
+   <fieldset class="ed-sec"><legend>Sonstiges</legend><div class="ed-grid">
+    <label class="ed-f"><span>Status</span><select id="e-status">${optList(STATUS,p.status||'aktiv')}</select></label>${inp('beziehung','Wie wir uns kennen','z. B. Studienfreundin')}</div>
+    <label class="ed-f"><span>Notiz</span><textarea id="e-notiz" rows="3">${esc(p.notiz||'')}</textarea></label></fieldset>
+   <datalist id="ed-orgs">${S.org.map(o=>`<option value="${esc(o.name)}">`).join('')}</datalist>
+   <datalist id="ed-pers">${S.per.filter(x=>x.id!==p.id).map(x=>`<option value="${esc(pname(x))}">`).join('')}</datalist></div>`;
+  U.edShown=[...own,...fk].map(k=>k.id);
+  modal(id?'Person bearbeiten':'Person anlegen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edSave" data-id="${id||''}">Speichern</button>`);
+  const m=document.querySelector('.modal');if(m)m.classList.add('wide');
+}
+function edRead(sel){return [...document.querySelectorAll(sel+' .ed-row')].map(r=>({id:r.dataset.id||'',art:(r.querySelector('.ed-art')||{}).value,typ:(r.querySelector('.ed-typ')||{}).value,dienst:(r.querySelector('.ed-dienst')||{}).value||'',wert:((r.querySelector('.ed-wert')||{}).value||'').trim(),rund:!!(r.querySelector('.ed-rund')||{}).checked}))}
+// Kontaktwege abgleichen: geänderter Wert -> alter ins Archiv, entfernter -> Archiv, neuer -> anlegen. Reihenfolge bestimmt "bevorzugt".
+function edApplyKw(name,rows,existing,ownerOf){let n=0;const keep=new Set();const order=[];
+  rows.forEach(r=>{if(!r.wert)return;const k=r.id&&existing.find(x=>x.id===r.id);const owner=ownerOf(r,k);
+    if(k){keep.add(k.id);
+      if(k.wert!==r.wert||k.owner!==owner||k.art!==r.art){k.status='archiviert';k.bis=T;const nk=addKw(owner,r.art,r.typ,r.wert,{dienst:r.dienst,rund:r.rund,rundAm:r.rund?T:''});k.bev=false;order.push(nk);log(name+': '+k.art+' '+k.wert+' → '+r.wert+' (alter Wert archiviert)');n++}
+      else{const ch=[];if(k.typ!==r.typ){k.typ=r.typ;ch.push(r.typ)}if((k.dienst||'')!==r.dienst){k.dienst=r.dienst;ch.push(r.dienst||'ohne Dienst')}if(!!k.rund!==r.rund){k.rund=r.rund;k.rundAm=r.rund?T:'';ch.push(r.rund?'Rundmail erlaubt':'keine Rundmail')}
+        if(ch.length){log(name+': '+k.art+' '+k.wert+' jetzt '+ch.join(', '));n++}order.push(k)}}
+    else{const nk=addKw(owner,r.art,r.typ,r.wert,{dienst:/Social|Messenger/.test(r.art)?r.dienst:'',rund:r.rund,rundAm:r.rund?T:''});order.push(nk);log(name+': '+r.art+' '+r.typ+' '+r.wert+' hinzugefügt');n++}});
+  existing.forEach(k=>{if(!keep.has(k.id)&&k.status==='aktiv'){k.status='archiviert';k.bis=T;k.bev=false;log(name+': '+k.art+' '+k.wert+' entfernt (im Archiv)');n++}});
+  const seen=new Set();order.forEach(k=>{const g=k.owner+'|'+k.art;const first=!seen.has(g);seen.add(g);if(k.bev!==first){k.bev=first}});
+  return n}
+function newHousehold(p,name){const f={id:nextId(S.fam,'F-',3),name:name||p.nachname||p.vorname,eltern:p.vorname||'',briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);return f}
+// Leeren Haushalt auflösen: alte Werte bleiben im Archiv der Person
+function dropEmptyHH(fid,p){const f=F(fid);if(!f||members(f).length)return;S.kw.filter(k=>k.owner===fid).forEach(k=>{if(k.status==='aktiv'){k.status='archiviert';k.bis=T;k.bev=false}k.owner=p.id});S.teil.forEach(t=>{if(t.typ==='F'&&t.id===fid){t.typ='P';t.id=p.id}});S.fam=S.fam.filter(x=>x.id!==fid)}
+function moveToHH(p,fid,why){const old=p.famId;if(old===fid)return false;
+  if(!fid){if(!isHH(F(old)))return false;const f=newHousehold(p);p.famId=f.id;log(pname(p)+' wohnt jetzt in einem eigenen Haushalt'+(why?' ('+why+')':''));return true}
+  p.famId=fid;const oldF=F(old);if(oldF&&!members(oldF).length){S.kw.filter(k=>k.owner===old&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false});dropEmptyHH(old,p)}
+  log(pname(p)+' gehört jetzt zum Haushalt '+fname(F(fid))+(why?' ('+why+')':''));return true}
+function edSave(id){
+  const g=x=>{const e=$('#e-'+x);return e?e.value.trim():''};
+  const v={anrede:g('anrede'),titel:g('titel'),vorname:g('vorname'),nachname:g('nachname'),suffix:g('suffix'),spitzname:g('spitzname'),geburtsname:g('geburtsname'),phonVor:g('phonVor'),phonNach:g('phonNach'),abteilung:g('abteilung'),funktion:g('funktion'),status:g('status'),beziehung:g('beziehung'),notiz:($('#e-notiz')||{}).value||''};
+  if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
+  const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);
+  const firma=g('firma');let orgId='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}orgId=o.id}v.orgId=orgId;
+  const grp=[...document.querySelectorAll('.ed-g:checked')].map(x=>x.value);const gneu=g('gneu');if(gneu){if(!S.kats.includes(gneu))S.kats.push(gneu);grp.push(gneu)}
+  const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
+  const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
+  const hh=($('#e-hh')||{}).value||'';
+  const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="web"]')];
+  let p,isNew=!id;
+  if(isNew){
+    if(!U.dupOk){const dupV=Object.assign({},v);const snap=document.querySelector('.modal-b').innerHTML;const vals=[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].map(e=>e.type==='checkbox'?e.checked:e.value);
+      const hit=S.per.find(x=>pname(x).toLowerCase()===(v.vorname+' '+v.nachname).trim().toLowerCase());
+      if(hit){modal('Gibt es die Person schon?',`<div><b>${esc(pname(hit))}</b> steht schon in der Kontaktbasis${F(hit.famId)&&F(hit.famId).ort?' ('+esc(F(hit.famId).ort)+')':''}.</div>`,`<button class="btn" data-act="openRef" data-id="${hit.id}">Vorhandene öffnen</button><button class="btn primary" data-act="edDupGo">Trotzdem neu anlegen</button>`);U.edPending={snap,vals};return}}
+    U.dupOk=false;
+    p={id:nextId(S.per,'P-',3),famId:'',email:'',mobil:'',rundmail:'nein',geprueft:T,letzter:'',angelegt:T,kreise:[],tage:[],rel:[]};Object.assign(p,v);setGrp(p,grp);p.tage=tage;p.rel=rel;
+    if(hh&&F(hh))p.famId=hh;else p.famId=newHousehold(p).id;S.per.push(p);log(pname(p)+' als neue Person angelegt');
+  }else{
+    p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firma']];
+    const old=pname(p);diffLog(old,defs,p,v);Object.assign(p,v);
+    const og=grpOf(p).join(', ');setGrp(p,grp);if(og!==grpOf(p).join(', '))log(pname(p)+': Gruppen '+(og||'keine')+' → '+(grpOf(p).join(', ')||'keine'));
+    if(JSON.stringify(p.tage||[])!==JSON.stringify(tage)){p.tage=tage;log(pname(p)+': Ehrentage geändert')}
+    if(JSON.stringify(p.rel||[])!==JSON.stringify(rel)){p.rel=rel;log(pname(p)+': Beziehungen geändert')}
+    p.geprueft=T}
+  const fid=p.famId;const shown=new Set(U.edShown||[]);const existing=S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id));
+  edApplyKw(pname(p),rows,existing,(r,k)=>{if(r.art==='Adresse')return r.typ==='privat'?fid:p.id;if(k&&k.owner===fid&&r.art===k.art&&r.typ===k.typ)return fid;return p.id});
+  if(!isNew)moveToHH(p,hh,'');
+  syncLegacy();save();closeModal();U.kmode='P';U.sel=p.id;U.view='kontakte';render();toast(isNew?'Person angelegt':'Gespeichert')}
+function edHH(id){
+  const f=id?F(id):{id:'',name:'',eltern:'',briefanrede:'',land:'Deutschland',hochzeitstag:''};const fk=id?activeKw(id):[];const ms=id?members(f):[];
+  const inp=(k,l,ph)=>`<label class="ed-f"><span>${l}</span><input type="text" id="h-${k}" value="${esc(f[k]||'')}" ${ph?`placeholder="${ph}"`:''}></label>`;
+  const by=kind=>fk.filter(k=>kindOf(k.art)===kind).sort((a,b)=>(b.bev-a.bev)).map(k=>edRow(kind,k));
+  const body=`<div class="ed">
+   <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
+   <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Briefanrede','Liebe Anna, lieber Bernd')}${inp('land','Land')}
+    <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label></div></fieldset>
+   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}
+   <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}</span><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">✕</button></div>`).join('')}</div>
+    <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
+    <div class="s muted">Wer hinzukommt, übernimmt die Adresse dieses Haushalts. Wer herausgenommen wird, bekommt einen eigenen Haushalt.</div></fieldset></div>`;
+  U.edShown=fk.map(k=>k.id);
+  modal(id?'Haushalt bearbeiten':'Haushalt anlegen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edHHSave" data-id="${id||''}">Speichern</button>`);
+  const m=document.querySelector('.modal');if(m)m.classList.add('wide');
+}
+function edHHSave(id){
+  const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag')};
+  if(!v.name){toast('Bitte einen Familiennamen eintragen');return}
+  let f;if(id){f=F(id);diffLog(fname(f),[['name','Familienname'],['eltern','Vornamen'],['briefanrede','Briefanrede'],['land','Land'],['hochzeitstag','Hochzeitstag']],f,v);Object.assign(f,v)}
+  else{f={id:nextId(S.fam,'F-',3),strasse:'',plz:'',ort:'',email:'',festnetz:'',...v};S.fam.push(f);log(fname(f)+' als Haushalt angelegt')}
+  const keepIds=new Set([...document.querySelectorAll('[data-list="mem"] .ed-row')].map(r=>r.dataset.pid));
+  members(f).forEach(p=>{if(!keepIds.has(p.id)){const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
+  const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
+  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]')];
+  const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
+  syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
+// Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
+function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere">${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${k.art==='E-Mail'?`<a href="mailto:${esc(k.wert)}">${esc(k.wert)}</a>`:/^(Mobil|Telefon)$/.test(k.art)?`<a href="tel:${esc(k.wert.replace(/\s/g,''))}">${esc(k.wert)}</a>`:esc(k.wert)}${k.art==='E-Mail'&&k.rund?' <span class="chip ok">Rundmail</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
+  return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
+personDetail=function(p){
+  const f=F(p.famId);const others=hhOthers(p);const o=p.orgId&&O(p.orgId);
+  const own=activeKw(p.id).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));const fk=f?activeKw(f.id).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev)):[];
+  const old=!p.geprueft||days(parse(p.geprueft),TODAY)>365;const ap=p.appleUid;
+  const tage=(p.tage||[]);
+  return `<button class="btn ghost back" data-act="unsel">‹ Alle Personen</button>
+  <div class="panel"><div class="detail-head"><div class="avatar">${initials(pname(p))}</div><div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Person</div><h2>${esc([p.anrede,p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2>
+    ${o||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:''}</div>`:''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
+   <dl class="kv">${kvRows(own.filter(k=>kindOf(k.art)!=='adr'))}${kvRows(fk.filter(k=>kindOf(k.art)!=='adr'),true)}${kvRows(fk.filter(k=>k.art==='Adresse'),true)}${kvRows(own.filter(k=>k.art==='Adresse'))}
+    ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
+    ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
+    ${(p.rel||[]).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
+    <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:'wohnt allein (eigener Haushalt)'}</dd>
+    ${p.beziehung?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
+    ${appleDl(p)}
+    ${p.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(p.geaendert)}</dd>`:''}
+    <dt>Zuletzt in Kontakt</dt><dd>${lastOf(p)?fmt(lastOf(p)):'–'} <button class="btn ghost sm" data-act="letzterHeute" data-id="${p.id}">heute</button></dd>
+    <dt>Zuletzt geprüft</dt><dd>${fmt(p.geprueft)} ${old?'<span class="chip gold">über 12 Monate</span>':''} <button class="btn ghost sm" data-act="checked" data-id="${p.id}">Heute geprüft</button></dd></dl>
+   ${archToggle([p.id])}</div>
+  ${histPanel(historyFor('P',p.id))}`;
+};
+famDetail=function(f){
+  const m=members(f);const fk=activeKw(f.id).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));
+  return `<button class="btn ghost back" data-act="unsel">‹ Alle Haushalte</button>
+  <div class="panel"><div class="detail-head"><div class="avatar fam">${initials(f.name)}</div><div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length} ${m.length===1?'Person':'Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(f.eltern||'')}</div></div><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div>
+   <dl class="kv">${kvRows(fk)}${f.briefanrede?`<dt>Briefanrede</dt><dd>${esc(f.briefanrede)}</dd>`:''}${f.hochzeitstag?`<dt>Hochzeitstag</dt><dd>${fmt(f.hochzeitstag)}</dd>`:''}${f.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(f.geaendert)}</dd>`:''}</dl>${archToggle([f.id])}</div>
+  <div class="panel"><div class="panel-h"><h3>Wer wohnt hier</h3><button class="btn sm" data-act="newPerson" data-fam="${f.id}">Neue Person</button></div>
+   <div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}"><div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[p.beziehung,p.geburtstag?'Geb. '+fmt(p.geburtstag):''].filter(Boolean).map(esc).join(' · ')}</div></div>${grpChips(p)}</div>`).join('')||'<div class="empty">Noch niemand.</div>'}</div></div>
+  ${histPanel(historyFor('F',f.id))}`;
+};
+// Einfache Filter für Personen
+const FL_FEHLT=[['','–'],['mail','ohne E-Mail'],['tel','ohne Telefon'],['adr','ohne Postadresse'],['geb','ohne Geburtstag'],['grp','ohne Gruppe'],['hh','wohnt allein'],['hhm','in einem Haushalt mit anderen']];
+const FL_NEU=[['','–'],['0','heute'],['7','letzte 7 Tage'],['30','letzte 30 Tage']];
+function kFl(){return U.fl||(U.fl={ort:'',fehlt:'',neu:'',firma:''})}
+function kFlActive(){const f=kFl();return !!(U.kat||f.ort||f.fehlt||f.neu||f.firma)}
+function kGrpOk(p){return !U.kat||(U.kat==='__ohne'?!grpOf(p).length:grpOf(p).includes(U.kat))}
+function kFlOk(p){const f=kFl();
+  if(f.ort){const q=f.ort.toLowerCase();const fm=F(p.famId);const adr=[fm&&fm.plz,fm&&fm.ort,fm&&fm.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(fm?activeKw(fm.id,'Adresse').map(k=>k.wert):[])].join(' ').toLowerCase();if(!adr.includes(q))return false}
+  if(f.fehlt){const fm=F(p.famId);const has=a=>activeKw(p.id).some(k=>a.includes(k.art))||(fm&&activeKw(fm.id).some(k=>a.includes(k.art)));
+    if(f.fehlt==='mail'&&has(['E-Mail']))return false;if(f.fehlt==='tel'&&has(['Mobil','Telefon']))return false;if(f.fehlt==='adr'&&has(['Adresse']))return false;
+    if(f.fehlt==='geb'&&p.geburtstag)return false;if(f.fehlt==='grp'&&grpOf(p).length)return false;if(f.fehlt==='hh'&&hhOthers(p).length)return false;if(f.fehlt==='hhm'&&!hhOthers(p).length)return false}
+  if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
+  if(f.firma==='mit'&&!p.orgId)return false;if(f.firma==='ohne'&&p.orgId)return false;
+  return true}
+function kFilterBar(){const f=kFl();const n=U.kmode==='P'?S.per.filter(p=>kGrpOk(p)&&kFlOk(p)).length:0;
+  return `<div class="kfilter">
+   <label><span>Gruppe</span><select data-chg="kat"><option value="">alle</option><option value="__ohne" ${U.kat==='__ohne'?'selected':''}>ohne Gruppe</option>${S.kats.map(k=>`<option ${U.kat===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
+   <label><span>Ort oder PLZ</span><input type="search" value="${esc(f.ort)}" data-chg="flOrt" placeholder="z. B. Dresden, 01"></label>
+   <label><span>Eigenschaft</span><select data-chg="flFehlt">${FL_FEHLT.map(([k,l])=>`<option value="${k}" ${f.fehlt===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label><span>Neu angelegt</span><select data-chg="flNeu">${FL_NEU.map(([k,l])=>`<option value="${k}" ${String(f.neu)===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label><span>Firma</span><select data-chg="flFirma">${[['','–'],['mit','mit Firma'],['ohne','ohne Firma']].map(([k,l])=>`<option value="${k}" ${f.firma===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${n===1?'Person passt':'Personen passen'} <button class="btn sm primary" data-act="flSelAll">Alle ${n} auswählen</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
+// Sammelbearbeitung
+function bulk2Dlg(){const ids=U.bulk||[];const a=U.b2||'gadd';
+  const acts=[['gadd','Zu Gruppe hinzufügen'],['gdel','Aus Gruppe entfernen'],['hh','Zu einem Haushalt zusammenfassen'],['status','Status setzen'],['rund','Rundmail an bevorzugte E-Mail'],['geprueft','Als heute geprüft markieren']];
+  let field='';
+  if(a==='gadd')field=`<label for="b2-v">Gruppe</label><select id="b2-v">${S.kats.map(k=>`<option>${esc(k)}</option>`).join('')}<option value="__neu">Neue Gruppe …</option></select><label for="b2-n">Neue Gruppe</label><input type="text" id="b2-n" placeholder="nur bei „Neue Gruppe“">`;
+  if(a==='gdel')field=`<label for="b2-v">Gruppe</label><select id="b2-v">${S.kats.map(k=>`<option>${esc(k)}</option>`).join('')}</select>`;
+  if(a==='status')field=`<label for="b2-v">Status</label><select id="b2-v">${optList(STATUS,'aktiv')}</select>`;
+  if(a==='rund')field=`<label for="b2-v">Rundmail</label><select id="b2-v"><option>erlaubt</option><option>nicht erlaubt</option></select>`;
+  if(a==='hh'){const fams=[...new Set(ids.map(id=>P(id).famId))].map(F).filter(Boolean);field=`<label for="b2-v">Haushalt</label><select id="b2-v">${fams.map(f=>`<option value="${f.id}">${esc(fname(f))}${activeKw(f.id,'Adresse')[0]?' · '+esc(activeKw(f.id,'Adresse')[0].wert):''}</option>`).join('')}<option value="__neu">Neuer Haushalt …</option></select><label for="b2-n">Name</label><input type="text" id="b2-n" placeholder="nur bei „Neuer Haushalt“, z. B. Brandt"><div></div><div class="s muted">Alle Ausgewählten wohnen danach zusammen und haben die Adresse des gewählten Haushalts. Ihre bisherigen privaten Adressen bleiben im Archiv.</div>`}
+  modal('Sammelbearbeitung',`<div>${ids.length} Personen ausgewählt: ${esc(ids.slice(0,30).map(id=>pname(P(id))).join(', '))}${ids.length>30?' …':''}</div>
+   <div class="form"><label for="b2-a">Aktion</label><select id="b2-a" data-chg="b2a">${acts.map(([k,l])=>`<option value="${k}" ${k===a?'selected':''}>${l}</option>`).join('')}</select>${field}</div>`,
+   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bulk2Do">Für ${ids.length} übernehmen</button>`)}
+function bulk2Do(){const ids=(U.bulk||[]).slice();const a=$('#b2-a').value;let v=($('#b2-v')||{}).value||'';const nn=(($('#b2-n')||{}).value||'').trim();let n=0;
+  BULK++;try{
+  if(a==='gadd'){if(v==='__neu'){if(!nn){BULK--;toast('Bitte einen Namen für die neue Gruppe eintragen');BULK++;return}v=nn;if(!S.kats.includes(v))S.kats.push(v)}ids.map(P).forEach(p=>{if(!grpOf(p).includes(v)){setGrp(p,[...grpOf(p),v]);n++}});log(n+' Personen zur Gruppe „'+v+'“ hinzugefügt')}
+  if(a==='gdel'){ids.map(P).forEach(p=>{if(grpOf(p).includes(v)){setGrp(p,grpOf(p).filter(x=>x!==v));n++}});log(n+' Personen aus der Gruppe „'+v+'“ entfernt')}
+  if(a==='status'){ids.map(P).forEach(p=>{if(p.status!==v){p.status=v;n++}});log(n+' Personen: Status '+v)}
+  if(a==='rund'){ids.map(P).forEach(p=>{const e=prefKw(p.id,'E-Mail');if(e&&!!e.rund!==(v==='erlaubt')){e.rund=v==='erlaubt';e.rundAm=e.rund?T:'';n++}});log(n+' Personen: Rundmail '+v)}
+  if(a==='geprueft'){ids.map(P).forEach(p=>{p.geprueft=T;n++});log(n+' Personen als geprüft markiert')}
+  if(a==='hh'){let fid=v;if(v==='__neu'){const p0=P(ids[0]);const f=newHousehold(p0,nn||p0.nachname);fid=f.id;log(fname(f)+' als Haushalt angelegt')}ids.map(P).forEach(p=>{if(moveToHH(p,fid,'Sammelbearbeitung'))n++})}
+  }finally{BULK--}
+  U.bulk=[];U.bulkOn=false;syncLegacy();save();closeModal();render();toast(n+' geändert')}
+const V15_ACT={
+  edAdd:(d,el)=>{const sec=el.closest('fieldset');const box=sec.querySelector('.ed-rows');box.insertAdjacentHTML('beforeend',d.k==='tag'?tagRow():d.k==='rel'?relRow():edRow(d.k,null));const last=box.lastElementChild;const i=last&&last.querySelector('input:not([type=hidden]):not([type=checkbox]),select');if(i)i.focus()},
+  edDel:(d,el)=>{const r=el.closest('.ed-row');if(r)r.remove()},
+  edSave:d=>edSave(d.id),edHHSave:d=>edHHSave(d.id),
+  edDupGo:()=>{const pend=U.edPending;U.edPending=null;U.dupOk=true;edPerson(null);if(pend){document.querySelector('.modal-b').innerHTML=pend.snap;[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].forEach((e,i)=>{if(e.type==='checkbox')e.checked=pend.vals[i];else e.value=pend.vals[i]})}edSave(null)},
+  newPerson:d=>edPerson(null,d.fam),editPerson:d=>edPerson(d.id),newFam:()=>edHH(null),editFam:d=>edHH(d.id),
+  newAny:()=>modal('Was möchtest du anlegen?',`<div class="rows">
+    <button class="row clickable" data-act="newPerson" style="text-align:left;border:0;background:none;width:100%"><div class="avatar">P</div><div class="grow"><div class="t">Person</div><div class="s">Ein einzelner Mensch mit Name, Telefon, E-Mail, Geburtstag, Gruppen.</div></div></button>
+    <button class="row clickable" data-act="newFam" style="text-align:left;border:0;background:none;width:100%"><div class="avatar fam">H</div><div class="grow"><div class="t">Haushalt</div><div class="s">Mehrere Personen unter einer Postadresse, z. B. für Weihnachtskarten an die ganze Familie.</div></div></button>
+    <button class="row clickable" data-act="newOrg" style="text-align:left;border:0;background:none;width:100%"><div class="avatar fam" style="border-radius:6px">F</div><div class="grow"><div class="t">Firma</div><div class="s">Eine Firma, ein Verein oder eine Behörde mit Zentrale.</div></div></button></div>`,'<button class="btn" data-act="close">Abbrechen</button>'),
+  flToggle:()=>{U.flOpen=!U.flOpen;render()},
+  flReset:()=>{U.fl={ort:'',fehlt:'',neu:'',firma:''};U.kat='';render()},
+  flSelAll:()=>{U.bulkOn=true;U.bulk=S.per.filter(p=>kGrpOk(p)&&kFlOk(p)&&(!U.q||true)).map(p=>p.id);render()},
+  bulkOpen:()=>{if(!(U.bulk||[]).length){toast('Bitte zuerst Personen auswählen');return}if(U.kmode!=='P'){toast('Sammelbearbeitung gibt es für Personen');return}bulk2Dlg()},
+  bulk2Do:()=>bulk2Do()
+};
+const V15_CHG={
+  flOrt:el=>{kFl().ort=el.value.trim();render()},flFehlt:el=>{kFl().fehlt=el.value;render()},flNeu:el=>{kFl().neu=el.value;render()},flFirma:el=>{kFl().firma=el.value;render()},
+  kat:el=>{U.kat=el.value;render()},
+  b2a:el=>{U.b2=el.value;bulk2Dlg()}
+};
+
+/* ---------- V16: Familien-Einträge beim Import in Haushalt und Personen aufteilen ---------- */
+const NAME_RE=/^[A-ZÄÖÜ][a-zäöüßéèáàëïç]+(?:[- ][A-ZÄÖÜ][a-zäöüßéèáàëïç]+)?$/;
+const fold=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[éèê]/g,'e');
+function dateIn(s){let m=String(s).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return m[3]+'-'+z(m[2])+'-'+z(m[1]);m=String(s).match(/(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''}
+// Kinder aus der Notiz: "Kinder: Lena (12.03.2015), Max", "Tochter Lena", "Sohn Max geb. 2016-04-02"
+function kidsFromNote(note){const out=[];const add=(n,d)=>{n=(n||'').trim();if(NAME_RE.test(n)&&!out.some(x=>x.vorname===n))out.push({vorname:n,kind:true,geb:d||''})};
+  String(note||'').split(/\n/).forEach(line=>{
+    const m=line.match(/\bkinder?\b\s*[:\-]?\s*(.+)/i);if(m)m[1].split(/\s*(?:,|;|\bund\b|&|\/)\s*/).forEach(t=>{const nm=(t.match(/^([A-ZÄÖÜ][a-zäöüßé]+(?:-[A-ZÄÖÜ][a-zäöüßé]+)?)/)||[])[1];add(nm,dateIn(t))});
+    let r;const re=/\b(?:Tochter|Sohn|Kind)\s+([A-ZÄÖÜ][a-zäöüßé]+(?:-[A-ZÄÖÜ][a-zäöüßé]+)?)([^,;\n]*)/g;while((r=re.exec(line)))add(r[1],dateIn(r[2]))});
+  return out}
+function famSplit(r){
+  let vn=(r.vorname||'').trim(),nn=(r.nachname||'').trim();
+  if(/^familie\s+/i.test(nn)){nn=nn.replace(/^familie\s+/i,'')}else if(/^familie$/i.test(vn)){vn=''}
+  const adults=vn.split(/\s*(?:,|&|\+|\/|\bund\b|\bu\.)\s*/i).map(x=>x.trim()).filter(Boolean);
+  const okAdults=adults.length>=2&&adults.every(a=>NAME_RE.test(a));
+  const kids=kidsFromNote((r.felder||{}).notiz).filter(k=>!adults.includes(k.vorname));
+  const famWord=/^familie\b/i.test((r.nachname||'')+' ')||/^familie$/i.test(r.vorname||'');
+  if(!okAdults&&!(famWord)&&!(kids.length&&adults.length===1))return null;
+  const persons=[...(okAdults?adults:adults.length===1&&NAME_RE.test(adults[0])?adults:[]).map(a=>({vorname:a,kind:false,geb:''})),...kids];
+  if(!persons.length&&!famWord)return null;
+  return {nach:nn,persons}}
+function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,i)=>[p,i]).filter(([p])=>!p.kind).map(([,i])=>i);const multi=adults.length>1;
+  const hit=s=>{const f=fold(s);const i=persons.findIndex(p=>{const v=fold(p.vorname);return v.length>2&&new RegExp('(^|[^a-z])'+v.replace(/[^a-z]/g,'')+'([^a-z]|$)').test(f)});return i};
+  const it=x=>items.push(Object.assign({id:'f'+(++n)},x));const mob=[];
+  r.emails.forEach(e=>{const local=e.wert.split('@')[0];const i=hit(local);if(i>=0)it({kind:'kw',art:'E-Mail',typ:e.typ,wert:e.wert,to:i});else it({kind:'kw',art:'E-Mail',typ:e.typ,wert:e.wert,to:'F',guess:multi&&!/familie|fam\b|info|home|kontakt/.test(fold(local))&&!fold(local).includes(fold(r.nachname))})});
+  r.phones.forEach(ph=>{if(ph.art==='Mobil'){const free=adults.find(i=>!mob.includes(i));const i=free===undefined?(adults[0]??0):free;mob.push(i);it({kind:'kw',art:'Mobil',typ:ph.typ,wert:ph.wert,to:adults.length?i:'F',guess:multi})}else it({kind:'kw',art:ph.art,typ:ph.typ,wert:ph.wert,to:'F'})});
+  r.adressen.forEach(a=>it({kind:'kw',art:'Adresse',typ:a.typ,wert:a.wert,to:a.typ==='privat'?'F':(adults[0]??'F'),guess:a.typ!=='privat'&&multi}));
+  if(r.web)it({kind:'kw',art:'Web',typ:'privat',wert:r.web,to:'F'});
+  [...(r.social||[]).map(x=>['Social Media',x]),...(r.im||[]).map(x=>['Messenger',x])].forEach(([art,x])=>{const i=hit(x.wert);it({kind:'kw',art,typ:'privat',wert:x.wert,dienst:x.dienst,to:i>=0?i:(adults[0]??'F'),guess:i<0&&multi})});
+  if(r.geburtstag)it({kind:'geb',label:'Geburtstag',wert:r.geburtstag,oj:!!r.gebOJ,to:adults[0]??0,guess:multi});
+  (r.tage||[]).forEach(t=>{const fam=/hochzeit|jahrestag/i.test(t.art);it({kind:'tag',tag:t,wert:t.datum,to:fam?'F':(adults[0]??'F'),guess:!fam&&multi})});
+  if(r.org)it({kind:'org',wert:r.org+(r.funktion?' · '+r.funktion:''),to:adults[0]??0,guess:multi});
+  return items}
+const famLbl=i=>i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
+const famVal=i=>i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
+function famPrep(v){const r=v.rec;const sp=famSplit(r);if(!sp)return false;
+  const ex=r.uid&&S.fam.find(f=>f.appleUid===r.uid);
+  if(ex){members(ex).forEach(m=>{const i=sp.persons.findIndex(p=>fold(p.vorname)===fold(m.vorname));if(i>=0)sp.persons[i].pid=m.id;else sp.persons.push({vorname:m.vorname,kind:false,geb:'',pid:m.id})})}
+  let items=famItems(r,sp.persons);
+  if(ex){const have=S.kw.filter(k=>k.status==='aktiv'&&(k.owner===ex.id||members(ex).some(m=>m.id===k.owner)));items=items.filter(i=>!(i.kind==='kw'&&have.some(k=>sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert))))}
+  v.fam={nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items};v.ziel='neu';v.grund=ex?'Familie schon vorhanden (gleiche Apple-ID)':'Familie erkannt';v.items=[];
+  if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt'}
+  return true}
+const famGuessy=v=>v.fam&&v.fam.items.some(i=>i.guess);
+function famCard(v){const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
+  const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
+  return `<div class="panel vorg famv"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span><span class="chip gold">Familie erkannt</span><span class="mono">${id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}${v.rec.geaendert?' · in der Quelle geändert am '+revTxt(v.rec.geaendert):''}</span>${o?`<button class="btn sm" data-act="famDrop" data-v="${id}">Verwerfen</button><button class="btn sm" data-act="famAsOne" data-v="${id}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button><button class="btn sm primary" data-act="famTake" data-v="${id}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:`<span class="chip ok">${esc(v.status)}</span>`}</div>
+   <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>
+   <div class="s">Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
+   <div class="form" style="grid-template-columns:110px minmax(0,1fr)"><label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Familienname">`}</div>
+   <div class="rows">${fm.persons.map((p,k)=>`<div class="row" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?'<span class="chip">Kind, aus der Notiz</span>':''}<input type="date" id="vf-pg-${id}-${k}" value="${esc(p.geb||'')}" aria-label="Geburtstag" ${p.pid?'disabled':''}></div>`).join('')}</div>
+   <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere">${esc(famVal(i))}</span></div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
+function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
+  const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
+  if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
+  if(v.rec.uid&&!f.appleUid)f.appleUid=v.rec.uid;
+  const pids=fm.persons.map((p,k)=>{if(p.pid)return p.pid;if(!dv('vf-pc-'+id+'-'+k,true))return null;const vn=String(dv('vf-pv-'+id+'-'+k,p.vorname)).trim();if(!vn)return null;const nn=String(dv('vf-pn-'+id+'-'+k,nach)).trim()||nach;const g=String(dv('vf-pg-'+id+'-'+k,p.geb||''));
+    const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:vn,nachname:nn,geburtstag:g,gebOJ:false,email:'',mobil:'',kategorie:'',beziehung:p.kind?'Kind':'',status:'aktiv',rundmail:'nein',geprueft:T,kreise:[],letzter:T,angelegt:T,tage:[],rel:[]};S.per.push(np);log(pname(np)+' als neue Person im Haushalt '+fname(f)+' angelegt ('+src+')');return np.id});
+  const adultsN=fm.persons.filter((p,k)=>!p.kind&&pids[k]).map((p,k)=>p.vorname);if(!f.eltern)f.eltern=fm.persons.filter((p,k)=>!p.kind&&pids[k]).map(p=>p.vorname).join(' und ');
+  fm.items.forEach(i=>{let to=dv('vf-to-'+id+'-'+i.id,String(i.to));if(to==='x')return;const owner=to==='F'?f.id:pids[+to];if(!owner){if(to!=='F')log('Vorgang '+v.id+': '+famLbl(i)+' '+famVal(i)+' nicht übernommen, Person wurde nicht angelegt');return}
+    if(i.kind==='kw'){const bev=!prefKw(owner,i.art);addKw(owner,i.art,owner===f.id&&i.art==='Adresse'?'privat':i.typ,i.wert,{bev,quelle:v.quelle,dienst:i.dienst||''});log(ownerName(owner)+': '+i.art+' '+i.wert+' hinzugefügt ('+src+')')}
+    else if(i.kind==='geb'){const p=P(owner);if(p){p.geburtstag=i.wert;p.gebOJ=i.oj;log(pname(p)+': Geburtstag '+famVal(i)+' ('+src+')')}}
+    else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
+    else if(i.kind==='org'){const p=P(owner);if(!p)return;const [on,fu]=i.wert.split(' · ');let o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:on,rechtsform:(on.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+on+'“ angelegt ('+src+')')}p.orgId=o.id;p.funktion=fu||'';log(pname(p)+': Firma '+i.wert+' ('+src+')')}});
+  const rv=v.rec.geaendert;if(rv){stampRev(f,rv);pids.forEach(x=>x&&stampRev(P(x),rv))}
+  v.status='erledigt';v.ziel=f.id;syncLegacy();save();if(!quiet){render();toast('Haushalt '+fname(f)+' mit '+pids.filter(Boolean).length+' Personen übernommen')}return true}
+Object.assign(V15_ACT,{
+  famTake:d=>{const v=S.vorg.find(x=>x.id===d.v);famTake(v)},
+  famDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);v.status='erledigt';log('Vorgang '+v.id+' verworfen');save();render()},
+  famAsOne:d=>{const v=S.vorg.find(x=>x.id===d.v);delete v.fam;v.rec.famNo=true;const m=matchRec(v.rec);v.ziel=m?m.id:'neu';v.grund=m?m.grund:'kein passender Kontakt gefunden';buildItems(v);save();render()}
+});
+
+/* ---------- V17: Änderungsdatum aus der Quelle übernehmen (vCard REV, Excel-Spalte) ---------- */
+function revDate(s){s=String(s||'').trim();let m=s.match(/^(\d{4})-?(\d{2})-?(\d{2})(?:[T ](\d{2}):?(\d{2}))?/);if(m)return m[1]+'-'+m[2]+'-'+m[3]+(m[4]?' '+m[4]+':'+m[5]:'');
+  m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?:,?\s+(\d{1,2}):(\d{2}))?/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+z(m[2])+'-'+z(m[1])+(m[4]?' '+z(m[4])+':'+m[5]:'')}
+  if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+parseFloat(s)*864e5);return d.toISOString().slice(0,10)}return ''}
+const revTxt=d=>d?fmt(d.slice(0,10))+(d.length>10?', '+d.slice(11)+' Uhr':''):'';
+function stampRev(o,d){if(!o||!d)return;if(!o.geaendert||o.geaendert<d)o.geaendert=d}
+/*V15-END*/
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
@@ -2411,10 +2760,14 @@ async function plzFetch(list){const need=[...new Set(list)].filter(p=>/^\d{5}$/.
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
-async function updApply(){try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
-ACT.updCheck=()=>{S.upd.checked=T;save();updFetch().then(b=>{render();if(!b){toast('Prüfen nicht möglich (offline?)');return}if(b===KB_BUILD){toast('Du hast die neueste Version');return}modal('Neue Version',`<div class="s">Eine neue Version der App ist da (${esc(b)}). Neu laden übernimmt sie, deine Daten bleiben unverändert.</div>`,'<button class="btn" data-act="close">Später</button><button class="btn primary" data-act="updNow">Jetzt neu laden</button>')})};
+async function updApply(){try{await Promise.all(['./','index.html','store.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>null)))}catch(e){}try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
+// Neue Version: nur ein Hinweis oben mit „Jetzt neu laden“ (Updates kommen automatisch über GitHub Pages)
 ACT.updNow=()=>updApply();
-setTimeout(()=>{if(!(S.upd&&S.upd.auto))return;updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD){if(!(KBS&&(KBS.pending||KBS.busy)))updApply();else toast('Neue Version: wird nach dem Speichern geladen')}})},4000);
+function updBanner(b){if(document.getElementById('kbUpd'))return;const d=document.createElement('div');d.id='kbUpd';d.setAttribute('role','status');
+  d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);max-width:calc(100% - 32px)';
+  d.innerHTML='<span>Neue Version da.</span><button class="btn sm" data-act="updNow" style="background:#fff;color:var(--accent)">Jetzt neu laden</button>';document.body.appendChild(d)}
+function updCheckQuiet(){updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD)updBanner(b)})}
+setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheckQuiet()});setInterval(updCheckQuiet,30*60*1000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Übergabe vom iPhone-Kurzbefehl: ?hinweis=<Text>&kanal=<Quelle>. Ohne verbundene Mappe wartet der Hinweis, bis die Mappe verbunden ist.
 {const HK='kb-hinweis-wartet';let q=null;try{const p=new URLSearchParams(location.search);if(p.get('hinweis')){q={t:p.get('hinweis'),k:p.get('kanal')||'Kurzbefehl'};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
