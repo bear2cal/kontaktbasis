@@ -53,7 +53,11 @@ function updBanner(b){if(document.getElementById('kbUpd'))return;const d=documen
   d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);max-width:calc(100% - 32px)';
   d.innerHTML='<span>Neue Version da.</span><button class="btn sm" data-act="updNow" style="background:#fff;color:var(--accent)">Jetzt neu laden</button>';document.body.appendChild(d)}
 function updCheckQuiet(){updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD)updBanner(b)})}
-setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheckQuiet()});setInterval(updCheckQuiet,30*60*1000);
+// Prüfen beim Start, beim Zurückkehren (iPhone: visibilitychange; Mac: Fenster bekommt den Fokus, bleibt aber sichtbar) und alle 5 Minuten
+let UPD_LAST=0;const updMaybe=()=>{if(Date.now()-UPD_LAST<60*1000)return;UPD_LAST=Date.now();updCheckQuiet()};
+setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updMaybe()});window.addEventListener('focus',updMaybe);window.addEventListener('online',updMaybe);
+setInterval(()=>{if(document.visibilityState==='visible')updCheckQuiet()},5*60*1000);
+ACT.updCheckNow=()=>{toast('Suche nach neuer Version …');updFetch().then(b=>{if(!b){toast('Keine Verbindung zum Server');return}if(KB_BUILD&&b!==KB_BUILD){updBanner(b);toast('Neue Version da')}else toast('Du hast die neueste Version')})};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Übergabe vom iPhone-Kurzbefehl: ?hinweis=<Text>&kanal=<Quelle>. Ohne verbundene Mappe wartet der Hinweis, bis die Mappe verbunden ist.
 {const HK='kb-hinweis-wartet';let q=null;try{const p=new URLSearchParams(location.search);if(p.get('hinweis')){q={t:p.get('hinweis'),k:p.get('kanal')||'Kurzbefehl'};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}

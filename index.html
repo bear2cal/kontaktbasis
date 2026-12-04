@@ -402,7 +402,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-04 23:11";</script>
+<script>window.KB_BUILD="2026-12-04 23:19";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2169,7 +2169,7 @@ function updPanel(){const b=S.backupPlan;const bk=bakGet();
   const md=themeMode();
   return `<div class="panel"><div class="panel-h"><h3>Darstellung</h3></div><div class="rows"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="t">Tag und Nacht</div><div class="s">„Automatisch“ folgt der Einstellung von Mac oder iPhone. Gilt nur auf diesem Gerät.</div></div><div class="seg" role="group" aria-label="Tag und Nacht">${[['auto','Automatisch'],['light','Tag'],['dark','Nacht']].map(([k,l])=>`<button data-act="themeSet" data-m="${k}" aria-pressed="${md===k}">${l}</button>`).join('')}</div></div></div></div>
    <div class="panel"><div class="panel-h"><h3>Version</h3></div><div class="rows">
-    <div class="row"><div class="grow"><div class="t">${APP_VER}</div><div class="s">Neue Versionen kommen von selbst. Sobald eine neue Version veröffentlicht ist, zeigt die App oben den Hinweis „Neue Version“ mit dem Knopf „Jetzt neu laden“. Deine Daten bleiben dabei unverändert.</div></div></div></div></div>
+    <div class="row"><div class="grow"><div class="t">${APP_VER}</div><div class="s">Neue Versionen kommen von selbst. Nach der Freigabe auf GitHub dauert es meist 2 bis 10 Minuten, bis sie bereitsteht. Die App sieht beim Öffnen, beim Zurückwechseln und alle 5 Minuten nach und zeigt dann oben „Neue Version da“ mit „Jetzt neu laden“. Deine Daten bleiben dabei unverändert.</div></div><button class="btn sm" data-act="updCheckNow">Jetzt prüfen</button></div></div></div>
    <div class="panel"><div class="panel-h"><h3>Sicherungskopien</h3><span class="chip">${bk.length} vorhanden</span></div>
     <div class="form au-form">
      <label for="bk-r">Rhythmus</label><select id="bk-r" data-chg="bkSet" data-k="rhythm">${[['tag','täglich'],['woche','wöchentlich'],['monat','monatlich'],['hand','nur von Hand']].map(([k,l])=>`<option value="${k}" ${b.rhythm===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -2803,7 +2803,11 @@ function updBanner(b){if(document.getElementById('kbUpd'))return;const d=documen
   d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);max-width:calc(100% - 32px)';
   d.innerHTML='<span>Neue Version da.</span><button class="btn sm" data-act="updNow" style="background:#fff;color:var(--accent)">Jetzt neu laden</button>';document.body.appendChild(d)}
 function updCheckQuiet(){updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD)updBanner(b)})}
-setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheckQuiet()});setInterval(updCheckQuiet,30*60*1000);
+// Prüfen beim Start, beim Zurückkehren (iPhone: visibilitychange; Mac: Fenster bekommt den Fokus, bleibt aber sichtbar) und alle 5 Minuten
+let UPD_LAST=0;const updMaybe=()=>{if(Date.now()-UPD_LAST<60*1000)return;UPD_LAST=Date.now();updCheckQuiet()};
+setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updMaybe()});window.addEventListener('focus',updMaybe);window.addEventListener('online',updMaybe);
+setInterval(()=>{if(document.visibilityState==='visible')updCheckQuiet()},5*60*1000);
+ACT.updCheckNow=()=>{toast('Suche nach neuer Version …');updFetch().then(b=>{if(!b){toast('Keine Verbindung zum Server');return}if(KB_BUILD&&b!==KB_BUILD){updBanner(b);toast('Neue Version da')}else toast('Du hast die neueste Version')})};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Übergabe vom iPhone-Kurzbefehl: ?hinweis=<Text>&kanal=<Quelle>. Ohne verbundene Mappe wartet der Hinweis, bis die Mappe verbunden ist.
 {const HK='kb-hinweis-wartet';let q=null;try{const p=new URLSearchParams(location.search);if(p.get('hinweis')){q={t:p.get('hinweis'),k:p.get('kanal')||'Kurzbefehl'};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
