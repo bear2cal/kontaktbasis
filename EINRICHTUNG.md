@@ -43,7 +43,17 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 
 ## 3. Client-ID eintragen (Claude)
 
-Claude trägt die ID in `config.js` ein. Danach zeigt die App unter **Einstellungen › Konten** die Anmeldung.
+Erledigt: Die Client-ID steht in `config.js`. Die App zeigt unter **Einstellungen › Konten** die Anmeldung.
+
+### Eigene Adresse (optional, z. B. `kontakte.stoffels.name`)
+
+Die App nimmt als Rücksprung-Adresse nach der Anmeldung immer die Adresse, unter der sie gerade läuft. Für eine eigene Adresse ist im Code nichts zu ändern. Nötig sind drei Schritte:
+
+1. 👤 Beim Anbieter von `stoffels.name` einen DNS-Eintrag anlegen: Typ **CNAME**, Name `kontakte` (oder der gewählte Name), Ziel `bear2cal.github.io`.
+2. 👤 Auf GitHub **Settings › Pages › Custom domain** die Adresse eintragen, speichern und danach **Enforce HTTPS** einschalten (sobald GitHub das Zertifikat ausgestellt hat).
+3. 👤 In Entra bei der App-Registrierung unter **Authentifizierung › Single-Page-Anwendung** die neue Adresse zusätzlich als Umleitungs-URI eintragen, z. B. `https://kontakte.stoffels.name/` (mit Schrägstrich am Ende).
+
+Die alte Adresse leitet GitHub dann auf die neue um. Die Verbindung zur Mappe merkt sich jeder Browser je Adresse, nach dem Umzug also einmal neu anmelden und die Mappe verbinden. Die App auf iPhone und Mac einmal neu zum Home-Bildschirm bzw. Dock hinzufügen.
 
 ## 4. 👤 Testmappe in OneDrive ablegen
 
