@@ -167,6 +167,7 @@
     patchRows(t, i, rows) { const a = colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + i + rows.length); return this.api('PATCH', sheetRef(t.sheet) + "/range(address='" + a + "')", { values: rows }); }
     patchRow(t, i, vals) { return this.api('PATCH', sheetRef(t.sheet) + "/range(address='" + this.rowAddr(t, i) + "')", { values: [vals] }); }
     addRows(name, rows) { return this.api('POST', tableRef(name) + '/rows/add', { values: rows }); }
+    deleteRows(t, i, n) { const a = colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + i + n); return this.api('POST', sheetRef(t.sheet) + "/range(address='" + a + "')/delete", { shift: 'Up' }); }
     deleteRow(t, i) { return this.api('POST', sheetRef(t.sheet) + "/range(address='" + this.rowAddr(t, i) + "')/delete", { shift: 'Up' }); }
     async createTable(sheet, table, headers, types) {
       await this.api('POST', 'worksheets/add', { name: sheet });
@@ -302,7 +303,11 @@
       const del = removed.map(k => rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => b - a);
       // Tabelle muss mindestens eine Datenzeile behalten: letzte Zeile leeren statt löschen
       let total = t.rows.length + newRows.length;
-      for (const i of del) { if (total <= 1) await this.wb.patchRow(t, i, order.map(() => '')); else { await this.wb.deleteRow(t, i); total--; } }
+      // zusammenhängende Zeilen in einem Aufruf löschen, von unten nach oben
+      for (let j = 0; j < del.length;) { let e = j; while (e + 1 < del.length && del[e + 1] === del[e] - 1) e++; const top = del[e], cnt = e - j + 1;
+        if (total - cnt >= 1) { await this.wb.deleteRows(t, top, cnt); total -= cnt; }
+        else { if (cnt > 1) await this.wb.deleteRows(t, top + 1, cnt - 1); total -= cnt - 1; await this.wb.patchRow(t, top, order.map(() => '')); }
+        j = e + 1; }
       removed.forEach(k => snap.delete(k));
     },
 
