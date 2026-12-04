@@ -55,6 +55,7 @@ s = rep(s, "${U.stab==='personen'?`", "${U.stab==='personen'?usersPanel()+`")
 s = re.sub(r'\n    <div class="row"><div class="grow"><div class="t">Microsoft-Konten</div>.*?</div></div><span class="chip ok">verbunden</span></div>', '', s, count=1, flags=re.S)
 s = s.replace('Im Prototyp sind das hinterlegte Beispieldaten.', 'Quelle: Wikidata.')
 s = s.replace("Prototyp mit erfundenen Beispieldaten", "Demo mit erfundenen Beispieldaten")
+s = s.replace('Familie · Prototyp', 'Familie')
 s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD||'');", s)
 # Anbindung vor dem Start einfügen
 boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();'
