@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Baut index.html der echten App aus dem abgestimmten Prototyp.
+
+Aufruf: python3 tools/build.py [prototyp.html]   (Standard: tools/prototyp.html)
+Der Prototyp bleibt die Vorlage für die Oberfläche; hier wird nur die Speicherung
+an die Excel-Mappe (store.js) angeschlossen und alles Prototyp-Spezifische ersetzt.
+"""
+import sys, re, json, datetime, pathlib
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+src = open(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'tools' / 'prototyp.html', encoding='utf-8').read()
+real = open(ROOT / 'tools' / 'app-real.js', encoding='utf-8').read()
+build = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+
+def rep(s, a, b, n=1):
+    c = s.count(a)
+    assert c == n, (a[:80], c)
+    return s.replace(a, b)
+
+s = src
+# Kopf: echtes HTML-Dokument
+title_end = s.index('</title>') + len('</title>')
+head_extra = ('\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+              '\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">'
+              '\n<meta name="apple-mobile-web-app-title" content="Kontaktbasis">\n<meta name="theme-color" content="#1D6470">'
+              '\n<link rel="manifest" href="manifest.webmanifest">')
+s = '<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n' + s[:title_end].replace('<title>Kontaktbasis App</title>', '<title>Kontaktbasis</title>') + head_extra + s[title_end:]
+s = s.replace('<link rel="apple-touch-icon" href="data:image/png;base64,', '<link rel="apple-touch-icon-x" href="data:image/png;base64,', 1)
+s = re.sub(r'<link rel="apple-touch-icon-x" href="[^"]*">', '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', s)
+s = s.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
+s = rep(s, '</style>', '</style>\n</head>\n<body>', 1) if s.count('</style>') == 1 else s
+# Hauptskript erst starten, wenn die Speicherschicht geladen hat
+i = s.rindex('<script>')
+s = s[:i] + ('<script src="config.js"></script>\n<script src="vendor/msal-browser.min.js"></script>\n<script src="store.js"></script>\n'
+             '<script>window.KB_BUILD=' + json.dumps(build) + ';</script>\n') + s[i:]
+s = rep(s, '<script>\n(function(){', '<script>\nwindow.KB_MAIN=function(){') if '<script>\n(function(){' in s else s
+assert 'window.KB_MAIN=function(){' in s, 'Startfunktion nicht gefunden'
+s = rep(s, '})();\n</script>', '};\n(window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});\n</script>\n</body>\n</html>')
+# Daten: aus der Mappe statt aus dem Browser
+s = rep(s, "let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}\nif(!S||!S.fam)S=seed();",
+        "let S=window.KB_BOOT_STATE||null; if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}\nif(!S||!S.fam)S=seed();}\nif(Array.isArray(S.users)&&S.users.length===3)USERS.splice(0,3,...S.users);")
+s = rep(s, "const KEY='kontaktbasis-prototyp-v1';", "const KEY=(window.KB_STORE&&window.KB_STORE.mode==='graph')?'kontaktbasis-app':'kontaktbasis-demo-v2';")
+s = rep(s, "const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};",
+        "const save=()=>{if(window.KB_STORE&&window.KB_STORE.mode==='graph'){window.KB_STORE.schedule(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};")
+s = rep(s, "U.user==='Clara'", "U.user===USERS[2]")
+s = rep(s, "U.user='Clara'", "U.user=USERS[2]")
+s = rep(s, "U.user='Elternteil 1'", "U.user=USERS[0]")
+s = rep(s, "user:'Elternteil 1'", "user:USERS[0]")
+# Seitenleiste: Hinweis statt Prototyp-Text
+s = re.sub(r'<div class="proto-note">.*?</div>', '<div class="proto-note" id="kbNote"></div>', s, count=1, flags=re.S)
+s = rep(s, '<button class="btn" data-act="phone">iPhone-Ansicht zeigen</button>', '<button class="btn" data-act="phone">iPhone-Ansicht</button>')
+# Einstellungen: Mappen-Verbindung und Namen
+s = rep(s, '   <div class="panel"><div class="panel-h"><h3>Verbundene Konten</h3>', "   ${window.KB_STORE?window.KB_STORE.panelHtml(esc):''}\n   <div class=\"panel\"><div class=\"panel-h\"><h3>Verbundene Konten</h3>")
+s = rep(s, "${U.stab==='personen'?`", "${U.stab==='personen'?usersPanel()+`")
+# Texte
+s = re.sub(r'\n    <div class="row"><div class="grow"><div class="t">Microsoft-Konten</div>.*?</div></div><span class="chip ok">verbunden</span></div>', '', s, count=1, flags=re.S)
+s = s.replace('Im Prototyp sind das hinterlegte Beispieldaten.', 'Quelle: Wikidata.')
+s = s.replace("Prototyp mit erfundenen Beispieldaten", "Demo mit erfundenen Beispieldaten")
+s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD||'');", s)
+# Anbindung vor dem Start einfügen
+boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();'
+s = rep(s, boot, real + '\n' + boot)
+# nach dem ersten Laden nicht sofort zurückschreiben, außer die Migration hat etwas ergänzt
+open(ROOT / 'index.html', 'w', encoding='utf-8').write(s)
+open(ROOT / 'version.json', 'w').write(json.dumps({'build': build}) + '\n')
+print('index.html gebaut,', len(s) // 1024, 'KB, Build', build)
