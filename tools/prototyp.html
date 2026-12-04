@@ -7,24 +7,26 @@
 <style>
 /* Layout: Desktop = Seitenleiste + Liste/Detail nebeneinander; iPhone = Kopfzeile, eine Spalte, Tab-Leiste unten */
 :root{
-  --bg:#EEF2F1; --surface:#FFFFFF; --surface-2:#E4EBE9; --ink:#15242A; --muted:#58696D; --line:#D2DCD9;
-  --accent:#1D6470; --accent-ink:#FFFFFF; --accent-soft:#D7E9EB;
-  --gold:#A86B12; --gold-soft:#F5E8CF; --ok:#2C7A4B; --ok-soft:#DCEFE2; --bad:#AE3F2B; --bad-soft:#F7E0DA;
-  --shadow:0 1px 2px rgba(21,36,42,.06),0 6px 24px rgba(21,36,42,.06);
+  /* Farbschema Lagune (2026-12-04 gewählt), Tag und Nacht */
+  --bg:#FBFAF7; --side:#F1F5F4; --surface:#FFFFFF; --surface-2:#EDF2F1; --ink:#1B2A2E; --muted:#5A6A6E; --line:#DCE5E3;
+  --accent:#1D7482; --accent-ink:#FFFFFF; --accent-soft:#DDF0F2;
+  --gold:#A4442D; --gold-soft:#FCE6DF; --ok:#276B43; --ok-soft:#DFF1E5; --bad:#B3261E; --bad-soft:#FBE0DE;
+  --shadow:0 1px 2px rgba(27,42,46,.05),0 6px 24px rgba(27,42,46,.06);
   --f-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0E1618; --surface:#162125; --surface-2:#1D2B30; --ink:#E3ECEA; --muted:#97AAAD; --line:#2A3A3F;
-  --accent:#62B5C1; --accent-ink:#0E1618; --accent-soft:#1C3A40;
-  --gold:#E2A954; --gold-soft:#3A2D18; --ok:#6CC08B; --ok-soft:#183324; --bad:#E57D66; --bad-soft:#3D1F18;
+  --bg:#12191B; --side:#172124; --surface:#1B2629; --surface-2:#233034; --ink:#E6EEEC; --muted:#9DB0B3; --line:#2C3B3F;
+  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40;
+  --gold:#F7B3A2; --gold-soft:#3D231C; --ok:#7CCB98; --ok-soft:#1B3324; --bad:#E8806A; --bad-soft:#3D1F18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0E1618; --surface:#162125; --surface-2:#1D2B30; --ink:#E3ECEA; --muted:#97AAAD; --line:#2A3A3F;
-  --accent:#62B5C1; --accent-ink:#0E1618; --accent-soft:#1C3A40;
-  --gold:#E2A954; --gold-soft:#3A2D18; --ok:#6CC08B; --ok-soft:#183324; --bad:#E57D66; --bad-soft:#3D1F18;
+  --bg:#12191B; --side:#172124; --surface:#1B2629; --surface-2:#233034; --ink:#E6EEEC; --muted:#9DB0B3; --line:#2C3B3F;
+  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40;
+  --gold:#F7B3A2; --gold-soft:#3D231C; --ok:#7CCB98; --ok-soft:#1B3324; --bad:#E8806A; --bad-soft:#3D1F18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
 
 html{height:100%;box-sizing:border-box}
 *,*::before,*::after{box-sizing:border-box}
@@ -39,7 +41,7 @@ h1{font-size:1.75rem} h2{font-size:1.2rem} h3{font-size:1rem}
 
 /* Shell */
 #app{height:100%;display:grid;grid-template-columns:236px minmax(0,1fr)}
-.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px;padding:20px 14px;overflow:auto}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px;padding:20px 14px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:0 6px}
 .brand-mark{width:34px;height:34px;border-radius:9px;display:block;object-fit:cover;flex:none}
 .brand b{font-family:var(--f-display);font-size:1.05rem;display:block}
@@ -2139,8 +2141,13 @@ function assignPanel(p){return `<div class="panel"><div class="panel-h"><h3>Zuor
   <div class="toolbar end"><button class="btn primary sm" data-act="assignSave" data-id="${p.id}">Zuordnung speichern</button></div></div>`}
 
 /* Einstellungen: App und Sicherung */
+function themeMode(){try{return localStorage.getItem('kb-modus')||'auto'}catch(e){return 'auto'}}
+function themeApply(){const m=themeMode();if(m==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m)}
+themeApply();
 function updPanel(){const b=S.backupPlan;const bk=bakGet();
-  return `<div class="panel"><div class="panel-h"><h3>Version</h3></div><div class="rows">
+  const md=themeMode();
+  return `<div class="panel"><div class="panel-h"><h3>Darstellung</h3></div><div class="rows"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="t">Tag und Nacht</div><div class="s">„Automatisch“ folgt der Einstellung von Mac oder iPhone. Gilt nur auf diesem Gerät.</div></div><div class="seg" role="group" aria-label="Tag und Nacht">${[['auto','Automatisch'],['light','Tag'],['dark','Nacht']].map(([k,l])=>`<button data-act="themeSet" data-m="${k}" aria-pressed="${md===k}">${l}</button>`).join('')}</div></div></div></div>
+   <div class="panel"><div class="panel-h"><h3>Version</h3></div><div class="rows">
     <div class="row"><div class="grow"><div class="t">${APP_VER}</div><div class="s">Neue Versionen kommen von selbst. Sobald eine neue Version veröffentlicht ist, zeigt die App oben den Hinweis „Neue Version“ mit dem Knopf „Jetzt neu laden“. Deine Daten bleiben dabei unverändert.</div></div></div></div></div>
    <div class="panel"><div class="panel-h"><h3>Sicherungskopien</h3><span class="chip">${bk.length} vorhanden</span></div>
     <div class="form au-form">
@@ -2687,6 +2694,7 @@ function revDate(s){s=String(s||'').trim();let m=s.match(/^(\d{4})-?(\d{2})-?(\d
 const revTxt=d=>d?fmt(d.slice(0,10))+(d.length>10?', '+d.slice(11)+' Uhr':''):'';
 function stampRev(o,d){if(!o||!d)return;if(!o.geaendert||o.geaendert<d)o.geaendert=d}
 /*V15-END*/
+ACT.themeSet=d=>{try{localStorage.setItem('kb-modus',d.m)}catch(e){}themeApply();render()};
 ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
