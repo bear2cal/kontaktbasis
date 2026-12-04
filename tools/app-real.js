@@ -46,10 +46,14 @@ async function plzFetch(list){const need=[...new Set(list)].filter(p=>/^\d{5}$/.
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
-async function updApply(){try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
-ACT.updCheck=()=>{S.upd.checked=T;save();updFetch().then(b=>{render();if(!b){toast('Prüfen nicht möglich (offline?)');return}if(b===KB_BUILD){toast('Du hast die neueste Version');return}modal('Neue Version',`<div class="s">Eine neue Version der App ist da (${esc(b)}). Neu laden übernimmt sie, deine Daten bleiben unverändert.</div>`,'<button class="btn" data-act="close">Später</button><button class="btn primary" data-act="updNow">Jetzt neu laden</button>')})};
+async function updApply(){try{await Promise.all(['./','index.html','store.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>null)))}catch(e){}try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
+// Neue Version: nur ein Hinweis oben mit „Jetzt neu laden“ (Updates kommen automatisch über GitHub Pages)
 ACT.updNow=()=>updApply();
-setTimeout(()=>{if(!(S.upd&&S.upd.auto))return;updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD){if(!(KBS&&(KBS.pending||KBS.busy)))updApply();else toast('Neue Version: wird nach dem Speichern geladen')}})},4000);
+function updBanner(b){if(document.getElementById('kbUpd'))return;const d=document.createElement('div');d.id='kbUpd';d.setAttribute('role','status');
+  d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);max-width:calc(100% - 32px)';
+  d.innerHTML='<span>Neue Version da.</span><button class="btn sm" data-act="updNow" style="background:#fff;color:var(--accent)">Jetzt neu laden</button>';document.body.appendChild(d)}
+function updCheckQuiet(){updFetch().then(b=>{if(b&&KB_BUILD&&b!==KB_BUILD)updBanner(b)})}
+setTimeout(updCheckQuiet,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheckQuiet()});setInterval(updCheckQuiet,30*60*1000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Übergabe vom iPhone-Kurzbefehl: ?hinweis=<Text>&kanal=<Quelle>. Ohne verbundene Mappe wartet der Hinweis, bis die Mappe verbunden ist.
 {const HK='kb-hinweis-wartet';let q=null;try{const p=new URLSearchParams(location.search);if(p.get('hinweis')){q={t:p.get('hinweis'),k:p.get('kanal')||'Kurzbefehl'};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
