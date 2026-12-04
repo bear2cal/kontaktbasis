@@ -93,6 +93,7 @@ textarea{width:100%;resize:vertical}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:.74rem;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .chip.acc{background:var(--accent-soft);color:var(--accent)}
 .chip.gold{background:var(--gold-soft);color:var(--gold)}
+.vi.guess,.row.guess{background:var(--gold-soft);border-radius:8px}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
 .chip.bad{background:var(--bad-soft);color:var(--bad)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -406,7 +407,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-04 23:41";</script>
+<script>window.KB_BUILD="2026-12-04 23:43";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2638,27 +2639,47 @@ const fold=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe'
 function dateIn(s){s=String(s);let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2}(?!\d))?/);if(!m||+m[2]>12||+m[1]>31)return '';let y=m[3]||'1900';if(y.length===2)y=(+y>(TODAY.getFullYear()%100)?'19':'20')+y;return y+'-'+z(m[2])+'-'+z(m[1])}
 const gebStr=d=>!d?'':d.startsWith('1900-')?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
 const gebParse=t=>{t=String(t||'').trim();return t?dateIn(t):''};
-// Kinder aus der Notiz: "Kinder: Lena (12.03.2015), Max", "Tochter Lena", "Sohn Max geb. 2016-04-02"
-const NOTE_STOP=/^(Geburtstag|Geb|Geboren|Hochzeit|Hochzeitstag|Jahrestag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Kinder|Kind|Tochter|Sohn|Enkel|Enkelin|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Taufe|Namenstag|Umzug|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa)$/;
-function kidsFromNote(note){const out=[];const add=(n,d)=>{n=(n||'').trim();if(NAME_RE.test(n)&&!NOTE_STOP.test(n)&&!out.some(x=>x.vorname===n))out.push({vorname:n,kind:true,geb:d||''});else if(d){const k=out.find(x=>x.vorname===n);if(k&&!k.geb)k.geb=d}};
-  const NM='([A-ZÄÖÜ][a-zäöüßéèáàëïç]+(?:-[A-ZÄÖÜ][a-zäöüßéèáàëïç]+)?)';
+// Kinder aus der Notiz: "Kinder: Lena (12.03.2015), Max", "Tochter Lena", "Sohn Max geb. 2016-04-02",
+// "28.07.2021 Jonathan Clemens Emmanuel und Benjamin Konstantin Samuel" (Datum vorn, Zwillinge, mehrere Vornamen)
+const EVENT_W='Trauung|Hochzeit|Heirat|Standesamt|Standesamtlich|Kirchlich|Verlobung|Silberhochzeit|Taufe|Kommunion|Erstkommunion|Konfirmation|Firmung|Jugendweihe|Einschulung|Abitur|Abschluss|Umzug|Einzug|Geburt|Tod|Todestag|Beerdigung|Trauerfeier|Jubiläum|Treffen|Besuch|Feier|Fest|Party|Urlaub|Weihnachten|Ostern|Silvester|Termin|Brief|Karte|Anruf|Geschenk';
+const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Kinder|Kind|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Zwillinge|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
+const REL_W=/^(Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Hund|Katze|Herr|Frau)$/;
+const WED_RE=/\b(trauung|hochzeit|heirat|standesamt\w*|kirchlich\w*|verheiratet|geheiratet)\b/i;
+const NW='[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+(?:-[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+)?';
+const DT='\\d{1,2}\\.\\s?\\d{1,2}\\.(?:\\s?\\d{2,4})?|\\d{4}-\\d{2}-\\d{2}';
+function kidsFromNote(note,nach){const out=[];out.hochzeit='';const nf=fold(nach||'');
+  // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt
+  const add=(n,d,sure)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
+    if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return;n=w.join(' ');
+    const k=out.find(x=>x.vorname===n||x.vorname.split(' ')[0]===w[0]);if(k){if(d&&!k.geb)k.geb=d;if(sure&&k.guess){k.guess=false;k.skip=false}return}
+    out.push({vorname:n,kind:true,geb:d||'',guess:!sure,skip:!sure})};
+  // nur Namen, Datum und Satzzeichen in der Zeile? Dann ist der Treffer sicher.
+  const clean=t=>!String(t).replace(new RegExp(DT,'g'),' ').replace(/\b(und|geb\.?|geboren(\s+am)?|am|kinder|kind|söhne|töchter|tochter|sohn|zwillinge)\b/gi,' ').replace(/[*()\[\]:,;&+\/\-–.\s\d]/g,' ').split(/\s+/).filter(Boolean).some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x));
+  const parts=t=>t.split(/\s*(?:,(?!\s*\d)|;|\bund\b|&|\/|\+)\s*/);
   String(note||'').replace(/\r/g,'').split(/\n/).forEach(line=>{
-    const m=line.match(/\b(?:kinder|kind|söhne|töchter)\b\s*[:\-–]?\s*(.+)/i);if(m)m[1].split(/\s*(?:,(?!\s*\d)|;|\bund\b|&|\/|\+)\s*/).forEach(t=>{const nm=(t.match(new RegExp('^'+NM))||[])[1];add(nm,dateIn(t))});
-    let x;const re=new RegExp('\\b(?:Tochter|Sohn|Kind|Enkel|Enkelin)\\s+'+NM+'([^,;\\n]*)','g');while((x=re.exec(line)))add(x[1],dateIn(x[2]));
-    // „Lena 12.03.2015“, „Lena (geb. 12.03.2015)“, „Lena: *12.3.15“
-    const pr=new RegExp(NM+'\\s*[:(,\\-–]?\\s*(?:geb\\.?|geboren(?:\\s+am)?|\\*)?\\s*(\\d{1,2}\\.\\s?\\d{1,2}\\.(?:\\s?\\d{2,4})?)','g');while((x=pr.exec(line)))add(x[1],dateIn(x[2]))});
+    const ev=line.match(new RegExp('\\b('+EVENT_W+')\\b','i'));
+    if(ev){if(WED_RE.test(line)&&!out.hochzeit){const d=dateIn(line);if(d&&!d.startsWith('1900-'))out.hochzeit=d}
+      if(!/\b(kinder|kind|söhne|töchter|tochter|sohn|zwillinge|geb\.?|geboren)\b/i.test(line))return}
+    const ok=clean(line);let m,x;
+    if((m=line.match(/\b(?:kinder|kind|söhne|töchter|zwillinge)\b\s*[:\-–]?\s*(.+)/i))){const d0=dateIn(m[1].replace(new RegExp('^\\s*('+NW+'\\s+)*'),''));parts(m[1]).forEach(t=>{const nm=(t.match(new RegExp('^\\s*((?:'+NW+')(?:\\s+'+NW+'){0,3})'))||[])[1];add(nm,dateIn(t)||'',true)});return}
+    const re=new RegExp('\\b(?:Tochter|Sohn|Enkel|Enkelin)\\s+((?:'+NW+')(?:\\s+'+NW+'){0,3})([^,;\\n]*)','g');let hit=false;while((x=re.exec(line))){add(x[1],dateIn(x[2]),true);hit=true}if(hit)return;
+    // „28.07.2021 Jonathan Clemens und Benjamin“: Datum vorn, dann Namen
+    if((m=line.match(new RegExp('^\\s*[*]?\\s*('+DT+')\\s*[:\\-–]?\\s*(.+)$')))){const d=dateIn(m[1]);parts(m[2]).forEach(t=>add(t.replace(/[()*.:]+$/,'').trim(),d,ok));return}
+    // „Lena 12.03.2015“, „Lena (geb. 12.03.2015)“, „Lena: *12.3.15“, „Jonathan Clemens 28.07.2021“
+    const pr=new RegExp('((?:'+NW+')(?:\\s+'+NW+'){0,3})\\s*[:(,\\-–]?\\s*(?:geb\\.?|geboren(?:\\s+am)?|\\*)?\\s*('+DT+')','g');
+    while((x=pr.exec(line))){const w=x[1].split(/\s+/);if(REL_W.test(w[0])||REL_W.test((line.slice(0,x.index).trim().split(/\s+/).pop())||''))continue;let k=0;while(k<w.length-1&&NOTE_STOP.test(w[k]))k++;add(w.slice(k).join(' '),dateIn(x[2]),ok)}});
   return out}
 function famSplit(r){
   let vn=(r.vorname||'').trim(),nn=(r.nachname||'').trim();
   if(/^familie\s+/i.test(nn)){nn=nn.replace(/^familie\s+/i,'')}else if(/^familie$/i.test(vn)){vn=''}
   const adults=vn.split(/\s*(?:,|&|\+|\/|\bund\b|\bu\.)\s*/i).map(x=>x.trim()).filter(Boolean);
   const okAdults=adults.length>=2&&adults.every(a=>NAME_RE.test(a));
-  const kids=kidsFromNote((r.felder||{}).notiz).filter(k=>!adults.includes(k.vorname));
+  const kn=kidsFromNote((r.felder||{}).notiz,nn);const kids=kn.filter(k=>!adults.includes(k.vorname));
   const famWord=/^familie\b/i.test((r.nachname||'')+' ')||/^familie$/i.test(r.vorname||'');
-  if(!okAdults&&!(famWord)&&!(kids.length&&adults.length===1))return null;
+  if(!okAdults&&!(famWord)&&!(kids.some(k=>!k.guess)&&adults.length===1))return null;
   const persons=[...(okAdults?adults:adults.length===1&&NAME_RE.test(adults[0])?adults:[]).map(a=>({vorname:a,kind:false,geb:''})),...kids];
   if(!persons.length&&!famWord)return null;
-  return {nach:nn,persons}}
+  return {nach:nn,persons,hochzeit:kn.hochzeit}}
 function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,i)=>[p,i]).filter(([p])=>!p.kind).map(([,i])=>i);const multi=adults.length>1;
   const hit=s=>{const f=fold(s);const i=persons.findIndex(p=>{const v=fold(p.vorname);return v.length>2&&new RegExp('(^|[^a-z])'+v.replace(/[^a-z]/g,'')+'([^a-z]|$)').test(f)});return i};
   const it=x=>items.push(Object.assign({id:'f'+(++n)},x));const mob=[];
@@ -2670,6 +2691,7 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   if(r.geburtstag)it({kind:'geb',label:'Geburtstag',wert:r.geburtstag,oj:!!r.gebOJ,to:adults[0]??0,guess:multi});
   (r.tage||[]).forEach(t=>{const fam=/hochzeit|jahrestag/i.test(t.art);it({kind:'tag',tag:t,wert:t.datum,to:fam?'F':(adults[0]??'F'),guess:!fam&&multi})});
   if(r.org)it({kind:'org',wert:r.org+(r.funktion?' · '+r.funktion:''),to:adults[0]??0,guess:multi});
+  if(r._hochzeit&&!(r.tage||[]).some(t=>/hochzeit/i.test(t.art)))it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz',datum:r._hochzeit},wert:r._hochzeit,to:'F',guess:true});
   if((r.felder||{}).notiz)it({kind:'notiz',wert:r.felder.notiz,to:'F'});
   return items}
 const famLbl=i=>i.kind==='notiz'?'Notiz':i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
@@ -2677,7 +2699,7 @@ const famVal=i=>i.kind==='notiz'?i.wert:i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'
 function famPrep(v){const r=v.rec;const sp=famSplit(r);if(!sp)return false;
   const ex=r.uid&&S.fam.find(f=>f.appleUid===r.uid);
   if(ex){members(ex).forEach(m=>{const i=sp.persons.findIndex(p=>fold(p.vorname)===fold(m.vorname));if(i>=0)sp.persons[i].pid=m.id;else sp.persons.push({vorname:m.vorname,kind:false,geb:'',pid:m.id})})}
-  let items=famItems(r,sp.persons);
+  r._hochzeit=sp.hochzeit||'';let items=famItems(r,sp.persons);
   if(ex){const have=S.kw.filter(k=>k.status==='aktiv'&&(k.owner===ex.id||members(ex).some(m=>m.id===k.owner)));items=items.filter(i=>!(i.kind==='kw'&&have.some(k=>sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert))));
     // Bei erneutem Import nur Neues vorschlagen
     const ms=members(ex);const pOf=i=>i.to==='F'?null:P(sp.persons[i.to]&&sp.persons[i.to].pid);
@@ -2686,15 +2708,15 @@ function famPrep(v){const r=v.rec;const sp=famSplit(r);if(!sp)return false;
   v.fam={nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items};v.ziel='neu';v.grund=ex?'Familie schon vorhanden (gleiche Apple-ID)':'Familie erkannt';v.items=[];
   if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt'}
   return true}
-const famGuessy=v=>v.fam&&v.fam.items.some(i=>i.guess);
+const famGuessy=v=>v.fam&&(v.fam.items.some(i=>i.guess)||v.fam.persons.some(p=>p.guess&&!p.pid));
 function famCard(v){const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
   const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
   return `<div class="panel vorg famv"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span><span class="chip gold">Familie erkannt</span><span class="mono">${id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}${v.rec.geaendert?' · in der Quelle geändert am '+revTxt(v.rec.geaendert):''}</span>${o?`<button class="btn sm" data-act="famDrop" data-v="${id}">Verwerfen</button><button class="btn sm" data-act="famAsOne" data-v="${id}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button><button class="btn sm primary" data-act="famTake" data-v="${id}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:`<span class="chip ok">${esc(v.status)}</span>`}</div>
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>
    <div class="s">Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
    <div class="form" style="grid-template-columns:110px minmax(0,1fr)">${o?`<span class="s muted" style="align-self:center">Gruppen</span><div>${grpPick('vg-'+id,v.grp,['vGrp',id])}<div class="s muted">gilt für alle Personen dieses Haushalts</div></div>`:''}<label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Familienname">`}</div>
-   <div class="rows">${fm.persons.map((p,k)=>`<div class="row" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?'<span class="chip">Kind, aus der Notiz</span>':''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(gebStr(p.geb||''))}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
-   <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere">${esc(famVal(i))}</span></div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
+   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(gebStr(p.geb||''))}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
+   <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span></div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
 function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
   const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
   if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
