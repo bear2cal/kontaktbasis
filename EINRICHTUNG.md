@@ -2,7 +2,7 @@
 
 Die App ist eine Web-App. Sie läuft im Browser auf dem Mac und als Symbol auf dem iPhone. Sie liest und schreibt eine Excel-Mappe in eurem OneDrive. Die Mappe ist die einzige Datenquelle. Die App speichert keine Kontaktdaten auf einem fremden Server.
 
-Ohne Anmeldung läuft die App im **Demo-Modus** mit erfundenen Beispieldaten. Was ihr dort ändert, bleibt nur im jeweiligen Browser.
+Beim ersten Öffnen zeigt die App die Anmeldung. Über „Demo mit erfundenen Beispieldaten ansehen“ lässt sie sich auch ohne Anmeldung ausprobieren. Was ihr in der Demo ändert, bleibt nur im jeweiligen Browser.
 
 Schritte mit 👤 könnt nur ihr selbst erledigen. Alles andere übernimmt Claude.
 
@@ -98,7 +98,7 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 
 ## Sicherung
 
-**Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem nach eurem eingestellten Rhythmus und behält die letzten Kopien. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
+**Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem von selbst beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist, und behält die letzten Kopien. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
 
 ## Noch nicht getestet
 

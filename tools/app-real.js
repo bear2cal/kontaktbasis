@@ -4,8 +4,22 @@ if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrat
 // Hinweis unten in der Seitenleiste
 function kbNote(){const el=document.getElementById('kbNote');if(!el)return;
   el.innerHTML=REAL?`Mappe: <b>${esc(KBS.file.name||'Kontaktbasis.xlsx')}</b><br><span id="kbStoreStatus">${esc(KBS.status)}</span>`
-   :`Demo mit erfundenen Beispieldaten. Änderungen bleiben nur in diesem Browser. <button class="btn ghost sm" data-act="demoEmpty" style="padding:2px 0">Beispieldaten entfernen</button> · <button class="btn ghost sm" data-act="reset" style="padding:2px 0">wiederherstellen</button>${KBS&&KBS.error?`<br><span style="color:var(--bad)">${esc(KBS.error)}</span>`:''}`}
-{const _rs=renderShell;renderShell=function(){_rs.apply(this,arguments);kbNote()}}
+   :`Demo mit erfundenen Beispieldaten. Änderungen bleiben nur in diesem Browser. <button class="btn ghost sm" data-act="demoEmpty" style="padding:2px 0">Beispieldaten entfernen</button> · <button class="btn ghost sm" data-act="reset" style="padding:2px 0">wiederherstellen</button> · <button class="btn ghost sm" data-act="demoEnd" style="padding:2px 0">Demo beenden</button>${KBS&&KBS.error?`<br><span style="color:var(--bad)">${esc(KBS.error)}</span>`:''}`}
+// Startseite: Anmeldung statt Beispieldaten. Die Demo gibt es nur auf Wunsch.
+const DEMO_KEY='kb-demo';
+try{if(/[?&]demo=1\b/.test(location.search))localStorage.setItem(DEMO_KEY,'1')}catch(e){}
+const demoOn=()=>{try{return localStorage.getItem(DEMO_KEY)==='1'}catch(e){return false}};
+function kbWelcome(){let el=document.getElementById('kbWelcome');
+  if(REAL||demoOn()){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='kbWelcome';el.className='kb-welcome';el.setAttribute('role','dialog');el.setAttribute('aria-label','Anmelden');document.body.appendChild(el)}
+  const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>Kontaktbasis</h1><div class="s muted">Eure Kontakte aus der Excel-Mappe in OneDrive</div></div></div>
+   ${KBS?KBS.panelHtml(esc):''}
+   <div class="s muted">Die App speichert keine Kontaktdaten auf einem fremden Server. Sie liest und schreibt nur eure Mappe.</div>
+   <div><button class="btn ghost sm" data-act="demoStart">Demo mit erfundenen Beispieldaten ansehen</button></div></div>`;
+  if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}}
+ACT.demoStart=()=>{try{localStorage.setItem(DEMO_KEY,'1')}catch(e){}kbWelcome();render()};
+ACT.demoEnd=()=>{try{localStorage.removeItem(DEMO_KEY)}catch(e){}kbWelcome()};
+{const _rs=renderShell;renderShell=function(){_rs.apply(this,arguments);kbNote();kbWelcome()}}
 ACT.demoEmpty=()=>modal('Beispieldaten entfernen',`<div class="s">Entfernt alle erfundenen Beispieldaten aus diesem Browser, und die App startet leer. Mit „wiederherstellen“ kommen sie jederzeit zurück.</div><div class="s muted" style="margin-top:8px">Für den Testbetrieb ist das nicht nötig: Sobald du dich anmeldest und die leere Testmappe verbindest (Einstellungen › Konten), arbeitet die App nur mit der Mappe, und die Beispieldaten erscheinen dort nicht.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="demoEmptyDo">Entfernen</button>');
 ACT.demoEmptyDo=()=>{if(REAL)return;S=Object.assign({users:S.users},window.KB_STORE_TEST.emptyDefaults({}));migrate();migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();U.au=null;U.sel=null;U.aSel=null;syncLegacy();save();closeModal();render();toast('Beispieldaten entfernt')};
 if(REAL){

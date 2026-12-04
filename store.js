@@ -32,7 +32,7 @@
     per: { sheet: 'Personen', table: 'tblPersonen', cols: [
       ['id', 'Personen-ID'], ['famId', 'Familien-ID'], ['anrede', 'Anrede'], ['titel', 'Titel'], ['vorname', 'Vorname'], ['nachname', 'Nachname'],
       ['suffix', 'Namenszusatz'], ['spitzname', 'Rufname'], ['geburtsname', 'Geburtsname'], ['geburtstag', 'Geburtstag', 'd'], ['gebOJ', 'Geburtsjahr unbekannt', 'b'],
-      ['kategorie', 'Hauptgruppe'], ['kreise', 'Gruppen', 'l'], ['beziehung', 'Beziehung'], ['status', 'Status'], ['orgId', 'Firmen-ID'], ['funktion', 'Funktion'],
+      ['kreise', 'Gruppen', 'l'], ['beziehung', 'Beziehung'], ['status', 'Status'], ['orgId', 'Firmen-ID'], ['funktion', 'Funktion'],
       ['abteilung', 'Abteilung'], ['letzter', 'Letzter Kontakt', 'd'], ['geprueft', 'Zuletzt geprüft', 'd'], ['appleUid', 'Apple-ID'], ['notiz', 'Notiz'],
       ['_email', '(App) E-Mail', 'x', p => p.email || ''], ['_mobil', '(App) Mobil', 'x', p => p.mobil || ''],
       ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || '']] },
@@ -96,7 +96,9 @@
   function toRow(obj, cols, S) {
     const known = new Set(cols.map(c => c[0]));
     const row = cols.map(([k, , t, fn]) => t === 'x' ? (fn ? String(fn(obj, S) ?? '') : '') : cellOut(t, obj[k]));
-    const rest = {}; Object.keys(obj).forEach(k => { if (!known.has(k) && obj[k] !== undefined) rest[k] = obj[k]; });
+    // „kategorie“ ist bei Personen nur die erste Gruppe und wird nicht gespeichert
+    const derived = k => k === 'kategorie' && known.has('kreise');
+    const rest = {}; Object.keys(obj).forEach(k => { if (!known.has(k) && obj[k] !== undefined && !derived(k)) rest[k] = obj[k]; });
     row.push(Object.keys(rest).length ? JSON.stringify(rest) : '');
     return row;
   }
@@ -104,6 +106,11 @@
     const o = {};
     cols.forEach(([k, h, t]) => { if (t === 'x' || !(h in hidx)) return; const v = cellIn(t, vals[hidx[h]]); if (t === 'b' ? v : (v !== '' && v !== undefined)) o[k] = v; else if (t === 'l') o[k] = []; else if (t !== 'b' && t !== 'j') o[k] = ''; });
     if (REST in hidx && vals[hidx[REST]] !== '' && vals[hidx[REST]] != null) { try { Object.assign(o, JSON.parse(vals[hidx[REST]])); } catch (e) {} }
+    if (Array.isArray(o.kreise) && cols.some(c => c[0] === 'kreise')) {
+      // ältere Mappen: Spalte „Hauptgruppe“ nur noch lesen, wenn „Gruppen“ leer ist
+      if (!o.kreise.length && 'Hauptgruppe' in hidx) { const h = String(vals[hidx.Hauptgruppe] ?? '').trim(); if (h) o.kreise = [h]; }
+      o.kategorie = o.kreise[0] || '';
+    }
     return o;
   }
   const keyOf = (spec, o) => spec.append ? o.ts + '|' + o.wer + '|' + o.text : o.id;
@@ -354,7 +361,7 @@
         <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
         <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
-      if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
+      if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
       if (this.mode !== 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div><div class="s">Angemeldet als ${esc(this.user)}. In OneDrive bei der Mappe „Teilen › Link kopieren“ und hier einfügen.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="addrow"><input type="url" id="kbLink" placeholder="https://1drv.ms/x/… oder https://onedrive.live.com/…" aria-label="Link zur Mappe"><button class="btn primary" data-act="kbConnect">Verbinden</button></div><div class="toolbar end"><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
       return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ok">verbunden</span></div><div class="rows">
         <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
@@ -385,7 +392,7 @@
       kats: ['Familie', 'Freunde'], dupIgn: [], filter: [], lastReview: T,
       sync: { every: { apple: 30, linkedin: 90, stoffels: 7, backup: 7 }, outlook: false, backupLast: '' },
       rechte: { kats: [], elternSehen: false },
-      backupPlan: { rhythm: 'woche', tag: 'So', zeit: '20:00', behalten: 10, last: T },
+      backupPlan: { rhythm: 'woche', behalten: 10, last: T },
       upd: { auto: true, checked: T }, firmAuto: false,
       // Beispieldaten der Demo nie in eine echte Mappe schreiben
       pflegeSeed: true, appleSeed: true, benchSeed: true, waSeed: true, v7Seed: 1, v10Seed: 1, v11Seed: true

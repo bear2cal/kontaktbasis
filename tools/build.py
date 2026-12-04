@@ -42,7 +42,6 @@ s = rep(s, "const KEY='kontaktbasis-prototyp-v1';", "const KEY=(window.KB_STORE&
 s = rep(s, "let BULK=0;const save=()=>{if(BULK)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};",
         "let BULK=0;const save=()=>{if(BULK)return;if(window.KB_STORE&&window.KB_STORE.mode==='graph'){window.KB_STORE.schedule(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};")
 s = rep(s, "U.user==='Clara'", "U.user===USERS[2]")
-s = rep(s, "U.user='Clara'", "U.user=USERS[2]")
 s = rep(s, "U.user='Elternteil 1'", "U.user=USERS[0]")
 s = rep(s, "user:'Elternteil 1'", "user:USERS[0]")
 # Seitenleiste: Hinweis statt Prototyp-Text
