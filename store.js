@@ -1,233 +1,395 @@
-/* Kontaktbasis – Datenzugriff
- * Zwei Backends mit derselben Schnittstelle:
- *  - DemoBackend: Beispieldaten im Browser (keine Anmeldung nötig)
- *  - GraphBackend: liest und schreibt die Excel-Mappe in OneDrive über Microsoft Graph
- * Datensätze werden mit den Spaltenüberschriften der Mappe als Schlüssel ausgetauscht.
- * _r ist die Zeilennummer im Arbeitsblatt.
+/* Kontaktbasis – Speicherschicht (Version 2)
+ *
+ * Zwei Betriebsarten:
+ *  - Demo:  erfundene Beispieldaten, gespeichert nur in diesem Browser (ohne Anmeldung).
+ *  - Mappe: die App liest und schreibt die Excel-Mappe Kontaktbasis.xlsx in OneDrive
+ *           über Microsoft Graph. Die Mappe ist die einzige Datenquelle; es gibt keinen Server.
+ *
+ * Aufbau der Mappe: je Datenart ein Blatt mit einer benannten Tabelle (SCHEMA unten),
+ * je Anlass ein eigenes Blatt mit den Empfängern. Spalten „(App) …“ schreibt die App nur
+ * zur Information für Excel-Nutzer, sie werden beim Lesen ignoriert. „Weitere Daten“
+ * enthält seltene Felder als JSON.
+ *
+ * Speichern: Änderungen werden gesammelt und nach kurzer Pause geschrieben. Vor jedem
+ * Schreiben liest die App die Tabelle neu und schreibt nur die Zeilen, die sie selbst
+ * geändert hat (Zuordnung über die ID). Was jemand anderes zwischenzeitlich geändert hat,
+ * bleibt erhalten.
  */
 (function () {
   'use strict';
+  const CFG = window.KB_CONFIG || {};
+  const GRAPH = 'https://graph.microsoft.com/v1.0';
+  const CONN_KEY = 'kb-mappe-v2';
 
-  const TABLES = {
-    Familien:  { table: 'tblFamilien',  sheet: 'Familien',  key: 'Familien-ID' },
-    Personen:  { table: 'tblPersonen',  sheet: 'Personen',  key: 'Personen-ID' },
-    'Anlässe': { table: 'tblAnlaesse',  sheet: 'Anlässe',   key: 'Anlass-ID' },
-    Eingang:   { table: 'tblEingang',   sheet: 'Eingang',   key: 'Eingegangen am' },
-    Protokoll: { table: 'tblProtokoll', sheet: 'Protokoll', key: 'Protokoll-Nr.' }
+  /* ---------- Schema ---------- */
+  // Typen: s Text, d Datum, b ja/nein, n Zahl, l Liste („; “), j JSON, x nur Anzeige (wird nicht gelesen)
+  const SCHEMA = {
+    fam: { sheet: 'Familien', table: 'tblFamilien', cols: [
+      ['id', 'Familien-ID'], ['name', 'Familienname'], ['eltern', 'Vornamen'], ['briefanrede', 'Briefanrede'],
+      ['strasse', 'Straße und Nr.'], ['plz', 'PLZ'], ['ort', 'Ort'], ['land', 'Land'], ['email', 'E-Mail gemeinsam'], ['festnetz', 'Festnetz'],
+      ['hochzeitstag', 'Hochzeitstag', 'd'], ['code', 'Stoffels-Code'], ['prio', 'Priorität', 'n'], ['sprache', 'Sprache'],
+      ['_mitglieder', '(App) Mitglieder', 'x', (f, S) => S.per.filter(p => p.famId === f.id).map(p => p.vorname).join(', ')]] },
+    per: { sheet: 'Personen', table: 'tblPersonen', cols: [
+      ['id', 'Personen-ID'], ['famId', 'Familien-ID'], ['anrede', 'Anrede'], ['titel', 'Titel'], ['vorname', 'Vorname'], ['nachname', 'Nachname'],
+      ['suffix', 'Namenszusatz'], ['spitzname', 'Rufname'], ['geburtsname', 'Geburtsname'], ['geburtstag', 'Geburtstag', 'd'], ['gebOJ', 'Geburtsjahr unbekannt', 'b'],
+      ['kategorie', 'Hauptgruppe'], ['kreise', 'Gruppen', 'l'], ['beziehung', 'Beziehung'], ['status', 'Status'], ['orgId', 'Firmen-ID'], ['funktion', 'Funktion'],
+      ['abteilung', 'Abteilung'], ['letzter', 'Letzter Kontakt', 'd'], ['geprueft', 'Zuletzt geprüft', 'd'], ['appleUid', 'Apple-ID'], ['notiz', 'Notiz'],
+      ['_email', '(App) E-Mail', 'x', p => p.email || ''], ['_mobil', '(App) Mobil', 'x', p => p.mobil || ''],
+      ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || '']] },
+    org: { sheet: 'Firmen', table: 'tblFirmen', cols: [
+      ['id', 'Firmen-ID'], ['name', 'Name'], ['rechtsform', 'Rechtsform'], ['branche', 'Branche'], ['kategorie', 'Gruppe'], ['status', 'Status'],
+      ['register', 'Handelsregister'], ['notiz', 'Notiz']] },
+    kw: { sheet: 'Kontaktwege', table: 'tblKontaktwege', cols: [
+      ['id', 'Kontaktweg-ID'], ['owner', 'Gehört zu'], ['art', 'Art'], ['typ', 'Typ'], ['wert', 'Wert'], ['bev', 'Bevorzugt', 'b'], ['rund', 'Rundmail erlaubt', 'b'],
+      ['rundAm', 'Rundmail seit', 'd'], ['dienst', 'Dienst'], ['status', 'Status'], ['ab', 'Gültig ab', 'd'], ['bis', 'Gültig bis', 'd'], ['quelle', 'Quelle'], ['von', 'Erfasst von'],
+      ['_name', '(App) Name', 'x', (k, S) => { const p = S.per.find(x => x.id === k.owner); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === k.owner); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === k.owner); return o ? o.name : ''; }]] },
+    anl: { sheet: 'Anlässe', table: 'tblAnlaesse', cols: [
+      ['id', 'Anlass-ID'], ['name', 'Anlass'], ['art', 'Art'], ['ebene', 'Ebene'], ['datum', 'Datum', 'd'], ['status', 'Status'], ['von', 'Verantwortlich'], ['tab', 'Blatt']] },
+    vorg: { sheet: 'Eingang', table: 'tblVorgaenge', cols: [
+      ['id', 'Vorgang-ID'], ['datum', 'Datum', 'd'], ['quelle', 'Quelle'], ['von', 'Gemeldet von'], ['ziel', 'Betrifft'], ['status', 'Status'], ['text', 'Text']] },
+    kind: { sheet: 'Eigene Kontakte', table: 'tblEigeneKontakte', cols: [
+      ['id', 'ID'], ['vorname', 'Vorname'], ['nachname', 'Nachname'], ['mobil', 'Mobil'], ['email', 'E-Mail'], ['geburtstag', 'Geburtstag', 'd'], ['notiz', 'Notiz']] },
+    log: { sheet: 'Protokoll', table: 'tblProtokoll', append: true, cols: [['ts', 'Zeitpunkt'], ['wer', 'bearbeitet von'], ['text', 'Änderung']] },
+    set: { sheet: 'Einstellungen', table: 'tblEinstellungen', cols: [['id', 'Schlüssel'], ['wert', 'Wert', 'j']] }
   };
-  const TEMPLATE = {
-    Familie: { sheet: 'Vorlage_Familie', last: 'O', historie: ['Historie Personen', 'Historie Familien'] },
-    Person:  { sheet: 'Vorlage_Person',  last: 'Q', historie: ['Historie Personen'] }
-  };
-  // erste Spalte, ab der in den Historie-Blättern Tab-Namen stehen (0-basiert)
-  const HISTORIE_FIRST = { 'Historie Personen': 6, 'Historie Familien': 5 };
-  const TAB_ROWS = 301;
-  const DATE_HEADERS = new Set(['Hochzeitstag', 'Geburtstag', 'Zuletzt geprüft', 'Datum', 'Eingegangen am', 'Erledigt am', 'Versendet am', 'Eingeladen am']);
+  const TEIL_COLS = [['id', 'ID'], ['typ', 'Ebene'], ['_name', '(App) Name', 'x', (t, S) => { const p = S.per.find(x => x.id === t.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === t.id); return f ? 'Familie ' + f.name : ''; }],
+    ['kanal', 'Kanal'], ['datum', 'Versendet am', 'd'], ['rueck', 'Rückmeldung'], ['notiz', 'Notiz']];
+  const REST = 'Weitere Daten';
+  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log'];
+  const SKIP_SET = new Set(['teil', ...LIST_KEYS]);
+  const teilTable = a => 'tblA_' + String(a.id).replace(/[^A-Za-z0-9]/g, '_');
+  const teilSheet = (a, used) => { let n = (a.id + ' ' + (a.name || '')).replace(/[\\/?*[\]:']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let k = 2; const base = n; while (used && used.has(n)) n = base.slice(0, 28) + ' ' + k++; return n; };
 
-  const isoFromSerial = n => { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5); return d.toISOString().slice(0, 10); };
+  /* ---------- Hilfen ---------- */
+  const isoFromSerial = n => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5).toISOString().slice(0, 10);
   const serialFromIso = s => { const [y, m, d] = s.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5); };
   const colLetter = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   const colIndex = l => l.split('').reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  const sheetRef = n => "worksheets('" + encodeURIComponent(n.replace(/'/g, "''")) + "')";
+  const tableRef = n => "tables('" + encodeURIComponent(n) + "')";
+  const headersOf = cols => [...cols.map(c => c[1]), REST];
 
-  function cellIn(h, v) {
-    if (v === null || v === undefined) return '';
-    if (DATE_HEADERS.has(h) && typeof v === 'number' && v > 0) return isoFromSerial(v);
-    return typeof v === 'string' ? v : String(v);
+  function cellOut(type, v) {
+    if (v === undefined || v === null || v === '') return '';
+    switch (type) {
+      case 'd': return /^\d{4}-\d{2}-\d{2}$/.test(v) ? serialFromIso(v) : String(v);
+      case 'b': return v ? 'ja' : '';
+      case 'n': return v === '' ? '' : Number(v);
+      case 'l': return Array.isArray(v) ? v.join('; ') : String(v);
+      case 'j': return JSON.stringify(v);
+      default: { const t = typeof v === 'string' ? v : String(v);
+        // Excel soll Text nicht in Zahl, Datum oder Formel umwandeln (PLZ 01099, Telefonnummern, „=…“)
+        return /^[=+\-@]/.test(t) || /^[\d\s.,:/T]+$/.test(t) ? "'" + t : t; }
+    }
   }
-  function cellOut(h, v) {
-    if (v === null || v === undefined || v === '') return '';
-    if (DATE_HEADERS.has(h) && /^\d{4}-\d{2}-\d{2}$/.test(v)) return serialFromIso(v);
-    return String(v);
+  function cellIn(type, v) {
+    if (v === undefined || v === null) v = '';
+    switch (type) {
+      case 'd': return typeof v === 'number' && v > 0 ? isoFromSerial(v) : String(v).trim();
+      case 'b': return /^(ja|wahr|true|1|x)$/i.test(String(v).trim());
+      case 'n': return v === '' ? '' : Number(v);
+      case 'l': return String(v).split(/\s*[;,]\s*/).map(x => x.trim()).filter(Boolean);
+      case 'j': if (v === '') return undefined; try { return JSON.parse(v); } catch (e) { return String(v); }
+      default: return typeof v === 'number' ? String(v) : String(v).replace(/^'/, '').trim();
+    }
   }
-  // zusammenhängende Spaltenblöcke bilden, damit nur Eingabespalten beschrieben werden
-  function runs(headerIdx, headers) {
-    const cols = headers.map(h => { if (!(h in headerIdx)) throw new Error('Spalte „' + h + '“ fehlt in der Mappe'); return [headerIdx[h], h]; }).sort((a, b) => a[0] - b[0]);
-    const out = []; let cur = null;
-    cols.forEach(([i, h]) => { if (cur && i === cur.end + 1) { cur.end = i; cur.h.push(h); } else { cur = { start: i, end: i, h: [h] }; out.push(cur); } });
+  function toRow(obj, cols, S) {
+    const known = new Set(cols.map(c => c[0]));
+    const row = cols.map(([k, , t, fn]) => t === 'x' ? (fn ? String(fn(obj, S) ?? '') : '') : cellOut(t, obj[k]));
+    const rest = {}; Object.keys(obj).forEach(k => { if (!known.has(k) && obj[k] !== undefined) rest[k] = obj[k]; });
+    row.push(Object.keys(rest).length ? JSON.stringify(rest) : '');
+    return row;
+  }
+  function fromRow(vals, hidx, cols) {
+    const o = {};
+    cols.forEach(([k, h, t]) => { if (t === 'x' || !(h in hidx)) return; const v = cellIn(t, vals[hidx[h]]); if (t === 'b' ? v : (v !== '' && v !== undefined)) o[k] = v; else if (t === 'l') o[k] = []; else if (t !== 'b' && t !== 'j') o[k] = ''; });
+    if (REST in hidx && vals[hidx[REST]] !== '' && vals[hidx[REST]] != null) { try { Object.assign(o, JSON.parse(vals[hidx[REST]])); } catch (e) {} }
+    return o;
+  }
+  const keyOf = (spec, o) => spec.append ? o.ts + '|' + o.wer + '|' + o.text : o.id;
+
+  /* ---------- Microsoft-Anmeldung ---------- */
+  const Auth = {
+    app: null, account: null,
+    get ready() { return !!CFG.clientId && typeof msal !== 'undefined'; },
+    async init() {
+      if (!this.ready) return null;
+      this.app = new msal.PublicClientApplication({ auth: { clientId: CFG.clientId, authority: CFG.authority, redirectUri: location.origin + location.pathname.replace(/index\.html$/, '') }, cache: { cacheLocation: 'localStorage' } });
+      if (this.app.initialize) await this.app.initialize();
+      const r = await this.app.handleRedirectPromise();
+      this.account = (r && r.account) || this.app.getAllAccounts()[0] || null;
+      return this.account;
+    },
+    login() { return this.app.loginRedirect({ scopes: CFG.scopes, prompt: 'select_account' }); },
+    logout() { localStorage.removeItem(CONN_KEY); return this.app.logoutRedirect({ account: this.account }); },
+    async token() {
+      if (window.KB_TEST_TOKEN) return window.KB_TEST_TOKEN;
+      try { return (await this.app.acquireTokenSilent({ scopes: CFG.scopes, account: this.account })).accessToken; }
+      catch (e) { if (typeof msal !== 'undefined' && e instanceof msal.InteractionRequiredAuthError) await this.app.acquireTokenRedirect({ scopes: CFG.scopes }); throw e; }
+    }
+  };
+
+  async function call(method, url, body, attempt = 0) {
+    const token = await Auth.token();
+    const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt < 4) {
+      await new Promise(r => setTimeout(r, (+res.headers.get('Retry-After') || 2 ** attempt) * 1000));
+      return call(method, url, body, attempt + 1);
+    }
+    if (!res.ok) {
+      let msg = res.status + ' ' + res.statusText;
+      try { const j = await res.json(); if (j.error) msg = j.error.code + ': ' + j.error.message; } catch (e) {}
+      const err = new Error(msg); err.status = res.status; throw err;
+    }
+    if (res.status === 202 || res.status === 204) return null;
+    const txt = await res.text(); return txt ? JSON.parse(txt) : null;
+  }
+
+  /* ---------- Mappe ---------- */
+  class Workbook {
+    constructor(file) { this.file = file; this.item = GRAPH + '/drives/' + encodeURIComponent(file.driveId) + '/items/' + encodeURIComponent(file.itemId); this.base = this.item + '/workbook/'; }
+    static async fromShareLink(link) {
+      const b64 = btoa(unescape(encodeURIComponent(link.trim()))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+      const r = await call('GET', GRAPH + '/shares/u!' + b64 + '/driveItem?$select=id,name,parentReference');
+      return { driveId: r.parentReference.driveId, itemId: r.id, name: r.name, parentId: r.parentReference.id };
+    }
+    api(m, p, b) { return call(m, this.base + p, b); }
+    async tableNames() { const r = await this.api('GET', 'tables?$select=name'); return new Set(r.value.map(t => t.name)); }
+    async sheetNames() { const r = await this.api('GET', 'worksheets?$select=name'); return new Set(r.value.map(t => t.name)); }
+    async readTable(name) {
+      const r = await this.api('GET', tableRef(name) + '/range?$select=address,values');
+      const m = r.address.match(/^'?(.*?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
+      const sheet = m[1].replace(/''/g, "'"), c0 = colIndex(m[2]), r0 = +m[3];
+      const headers = r.values[0].map(v => String(v ?? '').trim()); const hidx = {}; headers.forEach((h, i) => { if (h) hidx[h] = i; });
+      return { sheet, c0, r0, headers, hidx, rows: r.values.slice(1) };
+    }
+    rowAddr(t, i) { return colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + 1 + i); }
+    patchRows(t, i, rows) { const a = colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + i + rows.length); return this.api('PATCH', sheetRef(t.sheet) + "/range(address='" + a + "')", { values: rows }); }
+    patchRow(t, i, vals) { return this.api('PATCH', sheetRef(t.sheet) + "/range(address='" + this.rowAddr(t, i) + "')", { values: [vals] }); }
+    addRows(name, rows) { return this.api('POST', tableRef(name) + '/rows/add', { values: rows }); }
+    deleteRow(t, i) { return this.api('POST', sheetRef(t.sheet) + "/range(address='" + this.rowAddr(t, i) + "')/delete", { shift: 'Up' }); }
+    async createTable(sheet, table, headers, types) {
+      await this.api('POST', 'worksheets/add', { name: sheet });
+      const last = colLetter(headers.length - 1);
+      await this.api('PATCH', sheetRef(sheet) + "/range(address='A1:" + last + "1')", { values: [headers] });
+      const t = await this.api('POST', sheetRef(sheet) + '/tables/add', { address: 'A1:' + last + '2', hasHeaders: true });
+      await this.api('PATCH', 'tables/' + encodeURIComponent(t.id) + '', { name: table });
+      try { await this.api('POST', sheetRef(sheet) + '/freezePanes/freezeRows', { count: 1 }); } catch (e) {}
+      if (types) { try { for (let i = 0; i < types.length; i++) { const f = types[i] === 'd' ? 'dd.mm.yyyy' : null; if (!f) continue; const L = colLetter(i);
+        await this.api('PATCH', sheetRef(sheet) + "/range(address='" + L + '2:' + L + "1000')", { numberFormat: Array.from({ length: 999 }, () => [f]) }); } } catch (e) {} }
+      try { await this.api('POST', sheetRef(sheet) + "/range(address='A1:" + last + "1')/format/autofitColumns"); } catch (e) {}
+    }
+    async meta() { return call('GET', this.item + '?$select=eTag,lastModifiedDateTime,name,parentReference'); }
+  }
+
+  /* ---------- Laden und Speichern ---------- */
+  const Store = {
+    mode: 'demo', wb: null, file: null, snap: {}, status: 'bereit', lastSaved: null, pending: false, timer: null, busy: null, hooks: null, error: null, user: '',
+
+    async boot() {
+      const conn = (() => { try { return JSON.parse(localStorage.getItem(CONN_KEY)); } catch (e) { return null; } })();
+      let account = null;
+      if (Auth.ready && !window.KB_TEST_TOKEN) { try { account = await Auth.init(); } catch (e) { this.error = 'Anmeldung: ' + e.message; } }
+      this.user = (account && (account.name || account.username)) || (window.KB_TEST_TOKEN ? 'Test' : '');
+      if (conn && (account || window.KB_TEST_TOKEN)) {
+        this.file = conn; this.wb = new Workbook(conn); this.mode = 'graph';
+        try { window.KB_BOOT_STATE = await this.load(); }
+        catch (e) { this.error = 'Mappe konnte nicht geladen werden: ' + e.message; this.mode = 'demo'; window.KB_BOOT_STATE = null; }
+      }
+      return this.mode;
+    },
+
+    async ensureTables() {
+      const have = await this.wb.tableNames();
+      for (const k of Object.keys(SCHEMA)) { const s = SCHEMA[k]; if (!have.has(s.table)) await this.wb.createTable(s.sheet, s.table, headersOf(s.cols), s.cols.map(c => c[2] || 's')); }
+    },
+
+    async load() {
+      await this.ensureTables();
+      const S = {}; this.snap = {}; this.tables = {};
+      for (const [k, spec] of Object.entries(SCHEMA)) {
+        const t = await this.wb.readTable(spec.table); this.tables[k] = t;
+        const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
+        if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
+        else S[k] = list;
+        this.snap[k] = new Map(list.map(o => [keyOf(spec, o), JSON.stringify(toRow(o, spec.cols.filter(c => c[2] !== 'x'), {}))]));
+      }
+      // Protokoll: neueste zuerst wie in der App
+      S.log.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+      // Teilnahmen: ein Blatt je Anlass
+      S.teil = []; this.snap.teil = {};
+      const have = await this.wb.tableNames();
+      for (const a of S.anl) {
+        const tn = teilTable(a); if (!have.has(tn)) { this.snap.teil[a.id] = new Map(); continue; }
+        const t = await this.wb.readTable(tn); if (!a.tab) a.tab = t.sheet;
+        const list = t.rows.map(v => Object.assign(fromRow(v, t.hidx, TEIL_COLS), { a: a.id })).filter(o => o.id);
+        list.forEach(o => { if (!o.typ) o.typ = a.ebene || (o.id[0] === 'F' ? 'F' : 'P'); });
+        S.teil.push(...list);
+        this.snap.teil[a.id] = new Map(list.map(o => [o.id, JSON.stringify(toRow(teilObj(o), TEIL_COLS.filter(c => c[2] !== 'x'), {}))]));
+      }
+      Object.assign(S, emptyDefaults(S));
+      const m = await this.wb.meta(); this.eTag = m.eTag; this.lastSaved = new Date();
+      return S;
+    },
+
+    schedule(S) {
+      if (this.mode !== 'graph') return;
+      this.S = S; this.pending = true; this.setStatus('Änderungen werden gespeichert …');
+      clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1200);
+    },
+
+    async flush() {
+      if (this.busy) { await this.busy; if (this.pending) return this.flush(); return; }
+      if (!this.pending) return;
+      this.pending = false;
+      this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; this.setStatus(); },
+        e => { this.error = e.message; this.pending = true; this.setStatus('Speichern fehlgeschlagen: ' + e.message); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 15000); })
+        .finally(() => { this.busy = null; });
+      return this.busy;
+    },
+
+    async _write(S) {
+      const setObjs = Object.keys(S).filter(k => !SKIP_SET.has(k) && S[k] !== undefined && typeof S[k] !== 'function').map(k => ({ id: k, wert: S[k] }));
+      for (const [k, spec] of Object.entries(SCHEMA)) {
+        const objs = k === 'set' ? setObjs : (S[k] || []);
+        await this._writeTable(spec.table, spec, objs, this.snap[k], S, spec.cols);
+      }
+      // Teilnahmen je Anlass
+      let sheets = null, tables = null;
+      for (const a of S.anl) {
+        const objs = S.teil.filter(t => t.a === a.id).map(teilObj);
+        const snap = this.snap.teil[a.id] || (this.snap.teil[a.id] = new Map());
+        const tn = teilTable(a);
+        if (!objs.length && !snap.size) continue;
+        tables = tables || await this.wb.tableNames();
+        if (!tables.has(tn)) {
+          sheets = sheets || await this.wb.sheetNames();
+          const name = teilSheet(a, sheets); sheets.add(name);
+          await this.wb.createTable(name, tn, headersOf(TEIL_COLS), TEIL_COLS.map(c => c[2] || 's')); tables.add(tn);
+          a.tab = name; this.snap.anl.delete(a.id); // Blattname im Anlass nachtragen
+          await this._writeTable(SCHEMA.anl.table, SCHEMA.anl, S.anl, this.snap.anl, S, SCHEMA.anl.cols);
+        }
+        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, S, TEIL_COLS);
+      }
+      const m = await this.wb.meta(); this.eTag = m.eTag;
+    },
+
+    async _writeTable(name, spec, objs, snap, S, cols) {
+      const dataCols = cols.filter(c => c[2] !== 'x');
+      const cur = new Map(objs.map(o => [keyOf(spec, o), o]));
+      const sig = o => JSON.stringify(toRow(o, dataCols, {}));
+      const changed = [], added = [], removed = [];
+      cur.forEach((o, k) => { if (!snap.has(k)) added.push(k); else if (snap.get(k) !== sig(o)) changed.push(k); });
+      if (!spec.append) snap.forEach((v, k) => { if (!cur.has(k)) removed.push(k); });
+      if (!changed.length && !added.length && !removed.length) return;
+      const t = await this.wb.readTable(name);
+      const keyH = cols[0][1], kIdx = t.hidx[keyH];
+      const missing = headersOf(cols).filter(h => !(h in t.hidx));
+      if (missing.length) throw new Error('Im Blatt „' + t.sheet + '“ fehlen Spalten: ' + missing.join(', '));
+      const order = t.headers;
+      const lay = row => { const out = order.map(() => ''); headersOf(cols).forEach((h, i) => { out[t.hidx[h]] = row[i]; }); return out; };
+      const rowOf = new Map(); const blanks = [];
+      t.rows.forEach((v, i) => { const k = spec.append ? [v[t.hidx['Zeitpunkt']], v[t.hidx['bearbeitet von']], v[t.hidx['Änderung']]].join('|') : String(v[kIdx] ?? '').trim(); if (k && k !== '||') rowOf.set(k, i); else blanks.push(i); });
+      // Geänderte Zeilen sammeln und zusammenhängende Zeilen in einem Aufruf schreiben (max. 200 Zeilen je Aufruf)
+      const put = new Map();
+      for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else put.set(i, lay(toRow(cur.get(k), cols, S))); }
+      const newRows = [];
+      for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); if (rowOf.has(k)) put.set(rowOf.get(k), row); else if (blanks.length) put.set(blanks.shift(), row); else newRows.push(row); }
+      const idx = [...put.keys()].sort((a, b) => a - b);
+      for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await this.wb.patchRows(t, idx[j], idx.slice(j, e + 1).map(i => put.get(i))); j = e + 1; }
+      changed.concat(added).forEach(k => snap.set(k, sig(cur.get(k))));
+      if (newRows.length) for (let i = 0; i < newRows.length; i += 200) await this.wb.addRows(name, newRows.slice(i, i + 200));
+      const del = removed.map(k => rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => b - a);
+      // Tabelle muss mindestens eine Datenzeile behalten: letzte Zeile leeren statt löschen
+      let total = t.rows.length + newRows.length;
+      for (const i of del) { if (total <= 1) await this.wb.patchRow(t, i, order.map(() => '')); else { await this.wb.deleteRow(t, i); total--; } }
+      removed.forEach(k => snap.delete(k));
+    },
+
+    async reloadIfChanged() {
+      if (this.mode !== 'graph' || this.pending || this.busy) return false;
+      try { const m = await this.wb.meta(); if (m.eTag === this.eTag) return false; } catch (e) { return false; }
+      const S = await this.load(); this.hooks && this.hooks.replace(S); return true;
+    },
+
+    /* Sicherungskopie der Mappe in OneDrive (Ordner „Kontaktbasis Sicherungen“ neben der Mappe) */
+    async backup(keep) {
+      if (this.mode !== 'graph') throw new Error('nur mit verbundener Mappe');
+      await this.flush();
+      const m = await this.wb.meta(); const parent = m.parentReference; const drive = GRAPH + '/drives/' + encodeURIComponent(parent.driveId);
+      let folder;
+      try { folder = await call('GET', drive + '/items/' + parent.id + ':/Kontaktbasis Sicherungen'); }
+      catch (e) { if (e.status !== 404) throw e; folder = await call('POST', drive + '/items/' + parent.id + '/children', { name: 'Kontaktbasis Sicherungen', folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }); }
+      const d = new Date(); const z = n => String(n).padStart(2, '0');
+      const name = (this.file.name || 'Kontaktbasis.xlsx').replace(/\.xlsx$/i, '') + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + z(d.getMinutes()) + '.xlsx';
+      await call('POST', this.wb.item + '/copy', { parentReference: { driveId: parent.driveId, id: folder.id }, name });
+      if (keep) {
+        try {
+          const list = await call('GET', drive + '/items/' + folder.id + '/children?$select=id,name,createdDateTime&$top=200');
+          const old = list.value.filter(x => /\.xlsx$/i.test(x.name)).sort((a, b) => b.createdDateTime.localeCompare(a.createdDateTime)).slice(keep);
+          for (const x of old) await call('DELETE', drive + '/items/' + x.id);
+        } catch (e) { /* Aufräumen ist optional */ }
+      }
+      return name;
+    },
+
+    async connect(link) {
+      const file = await Workbook.fromShareLink(link);
+      localStorage.setItem(CONN_KEY, JSON.stringify(file));
+      location.reload();
+    },
+    disconnect() { localStorage.removeItem(CONN_KEY); location.reload(); },
+
+    setStatus(msg) { this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status; },
+
+    /* Oberfläche in den Einstellungen */
+    panelHtml(esc) {
+      const acc = Auth.account; const f = this.file;
+      if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ok">verbunden</span></div><div class="rows">
+        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
+        <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
+      if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
+      if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
+      if (this.mode !== 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div><div class="s">Angemeldet als ${esc(this.user)}. In OneDrive bei der Mappe „Teilen › Link kopieren“ und hier einfügen.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="addrow"><input type="url" id="kbLink" placeholder="https://1drv.ms/x/… oder https://onedrive.live.com/…" aria-label="Link zur Mappe"><button class="btn primary" data-act="kbConnect">Verbinden</button></div><div class="toolbar end"><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
+      return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ok">verbunden</span></div><div class="rows">
+        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
+        <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
+    },
+
+    install(h) {
+      this.hooks = h;
+      Object.assign(h.ACT, {
+        kbLogin: () => Auth.login(),
+        kbLogout: () => Auth.logout(),
+        kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); try { await this.connect(v); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
+        kbDisconnect: () => this.disconnect(),
+        kbReload: async () => { await this.flush(); const S = await this.load(); h.replace(S); h.toast('Daten neu geladen'); }
+      });
+      if (this.mode === 'graph') {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.reloadIfChanged().then(r => { if (r) h.toast('Neue Daten aus der Mappe geladen'); }); else this.flush(); });
+        window.addEventListener('beforeunload', e => { if (this.pending || this.busy) { this.flush(); e.preventDefault(); e.returnValue = ''; } });
+      }
+    }
+  };
+
+  function teilObj(t) { const o = Object.assign({}, t); delete o.a; return o; }
+  function emptyDefaults(S) {
+    const T = new Date().toISOString().slice(0, 10);
+    const d = {
+      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [],
+      kats: ['Familie', 'Freunde'], dupIgn: [], filter: [], lastReview: T,
+      sync: { every: { apple: 30, linkedin: 90, stoffels: 7, backup: 7 }, outlook: false, backupLast: '' },
+      rechte: { kats: [], elternSehen: false },
+      backupPlan: { rhythm: 'woche', tag: 'So', zeit: '20:00', behalten: 10, last: T },
+      upd: { auto: true, checked: T }, firmAuto: false,
+      // Beispieldaten der Demo nie in eine echte Mappe schreiben
+      pflegeSeed: true, appleSeed: true, benchSeed: true, waSeed: true, v7Seed: 1, v10Seed: 1, v11Seed: true
+    };
+    const out = {}; Object.keys(d).forEach(k => { if (S[k] === undefined || S[k] === null || S[k] === '') out[k] = d[k]; });
     return out;
   }
-  function recordsFromValues(values, startRow, keyHeader) {
-    const headers = values[0].map(v => String(v ?? '').trim());
-    const idx = {}; headers.forEach((h, i) => { if (h) idx[h] = i; });
-    const recs = [];
-    for (let i = 1; i < values.length; i++) {
-      const row = values[i];
-      const k = keyHeader ? row[idx[keyHeader]] : row[0];
-      if (k === '' || k === null || k === undefined) continue;
-      const r = { _r: startRow + i };
-      headers.forEach((h, j) => { if (h) r[h] = cellIn(h, row[j]); });
-      recs.push(r);
-    }
-    return { headers, idx, recs };
-  }
 
-  /* ---------------- Demo ---------------- */
-  class DemoBackend {
-    constructor() {
-      this.kind = 'demo';
-      const KEY = 'kb-demo-v2';
-      this.KEY = KEY;
-      let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-      this.d = d && d.Familien ? d : JSON.parse(JSON.stringify(window.KB_DEMO));
-    }
-    reset() { this.d = JSON.parse(JSON.stringify(window.KB_DEMO)); this._save(); }
-    _save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) {} }
-    async loadAll() {
-      const c = JSON.parse(JSON.stringify(this.d));
-      return { Familien: c.Familien, Personen: c.Personen, 'Anlässe': c['Anlässe'], Eingang: c.Eingang, Protokoll: c.Protokoll, Listen: c.Listen };
-    }
-    async readTab(name) { return JSON.parse(JSON.stringify(this.d.tabs[name] || [])); }
-    _put(arr, rec, headers, keyHeader) {
-      let row = rec._r ? arr.find(x => x._r === rec._r) : null;
-      if (!row) {
-        const used = new Set(arr.map(x => x._r)); let r = 2; while (used.has(r)) r++;
-        row = { _r: r }; arr.push(row); rec._r = r;
-      }
-      headers.forEach(h => { row[h] = rec[h] ?? ''; });
-      if (keyHeader && !row[keyHeader]) arr.splice(arr.indexOf(row), 1);
-      return rec._r;
-    }
-    async writeRecord(tk, rec, headers) { const r = this._put(this.d[tk], rec, headers, TABLES[tk].key); this._save(); return r; }
-    async writeTabRow(tab, rec, headers) { const arr = this.d.tabs[tab] || (this.d.tabs[tab] = []); const key = 'Familien-ID' in rec ? 'Familien-ID' : 'Personen-ID'; const r = this._put(arr, rec, headers, key); this._save(); return r; }
-    async writeTabBulk(tab, recs, headers) { for (const r of recs) { r._r = undefined; await this.writeTabRow(tab, r, headers); } }
-    async createTab(tab, ebene) { if (this.d.tabs[tab]) throw new Error('Den Tab „' + tab + '“ gibt es schon'); this.d.tabs[tab] = []; this._save(); }
-    async addHistorie() {}
-  }
-
-  /* ---------------- Microsoft Graph ---------------- */
-  const GRAPH = 'https://graph.microsoft.com/v1.0';
-  const sheetRef = n => "worksheets('" + encodeURIComponent(n.replace(/'/g, "''")) + "')";
-
-  class GraphBackend {
-    constructor(getToken, file) {
-      this.kind = 'graph';
-      this.getToken = getToken;
-      this.file = file; // {driveId,itemId,name}
-      this.base = GRAPH + '/drives/' + encodeURIComponent(file.driveId) + '/items/' + encodeURIComponent(file.itemId) + '/workbook/';
-      this.meta = {}; this.tabMeta = {};
-    }
-    static async resolveShareLink(getToken, link) {
-      const b64 = btoa(unescape(encodeURIComponent(link.trim()))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
-      const res = await GraphBackend.call(getToken, 'GET', GRAPH + '/shares/u!' + b64 + '/driveItem?$select=id,name,parentReference');
-      return { driveId: res.parentReference.driveId, itemId: res.id, name: res.name };
-    }
-    static async call(getToken, method, url, body, attempt = 0) {
-      const token = await getToken();
-      const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
-      if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt < 4) {
-        const wait = (+res.headers.get('Retry-After') || 2 ** attempt) * 1000;
-        await new Promise(r => setTimeout(r, wait));
-        return GraphBackend.call(getToken, method, url, body, attempt + 1);
-      }
-      if (!res.ok) {
-        let msg = res.status + ' ' + res.statusText;
-        try { const j = await res.json(); if (j.error) msg = j.error.code + ': ' + j.error.message; } catch (e) {}
-        const err = new Error(msg); err.status = res.status; throw err;
-      }
-      return res.status === 204 ? null : res.json();
-    }
-    api(method, path, body) { return GraphBackend.call(this.getToken, method, this.base + path, body); }
-
-    async loadTable(tk) {
-      const t = TABLES[tk];
-      const res = await this.api('GET', 'tables/' + t.table + '/range?$select=address,values');
-      const m = res.address.match(/!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/);
-      const startRow = +m[2], startCol = colIndex(m[1]), endRow = +m[4];
-      const { headers, idx, recs } = recordsFromValues(res.values, startRow, t.key);
-      const absIdx = {}; Object.keys(idx).forEach(h => absIdx[h] = idx[h] + startCol);
-      this.meta[tk] = { headers, idx: absIdx, startRow, endRow, sheet: t.sheet };
-      return recs;
-    }
-    async loadAll() {
-      const out = {};
-      for (const tk of Object.keys(TABLES)) out[tk] = await this.loadTable(tk);
-      out.Listen = await this.loadLists();
-      return out;
-    }
-    async loadLists() {
-      const res = await this.api('GET', sheetRef('Listen') + "/range(address='A1:P30')?$select=values");
-      const lists = {}; const v = res.values;
-      for (let c = 0; c < v[0].length; c++) {
-        const h = String(v[0][c] || '').trim(); if (!h) continue;
-        lists[h] = v.slice(1).map(r => String(r[c] ?? '').trim()).filter(x => x && !x.startsWith('Namen in'));
-      }
-      return lists;
-    }
-    async _firstEmptyRow(sheet, colIdx, startRow, endRow) {
-      const L = colLetter(colIdx);
-      const res = await this.api('GET', sheetRef(sheet) + "/range(address='" + L + (startRow + 1) + ':' + L + endRow + "')?$select=values");
-      const i = res.values.findIndex(r => r[0] === '' || r[0] === null);
-      if (i < 0) throw new Error('Im Blatt „' + sheet + '“ ist keine freie Zeile mehr. Bitte die Tabelle in Excel verlängern.');
-      return startRow + 1 + i;
-    }
-    async _writeRuns(sheet, idx, row, rec, headers) {
-      for (const run of runs(idx, headers)) {
-        const vals = []; for (let c = run.start; c <= run.end; c++) { const h = Object.keys(idx).find(k => idx[k] === c); vals.push(cellOut(h, rec[h])); }
-        const addr = colLetter(run.start) + row + ':' + colLetter(run.end) + row;
-        await this.api('PATCH', sheetRef(sheet) + "/range(address='" + addr + "')", { values: [vals] });
-      }
-    }
-    async writeRecord(tk, rec, headers) {
-      if (!this.meta[tk]) await this.loadTable(tk);
-      const m = this.meta[tk]; const t = TABLES[tk];
-      if (!rec._r) rec._r = await this._firstEmptyRow(m.sheet, m.idx[t.key], m.startRow, m.endRow);
-      await this._writeRuns(m.sheet, m.idx, rec._r, rec, headers);
-      return rec._r;
-    }
-    async readTab(name) {
-      const res = await this.api('GET', sheetRef(name) + "/range(address='A1:Q" + TAB_ROWS + "')?$select=values");
-      const { headers, idx, recs } = recordsFromValues(res.values, 1, null);
-      this.tabMeta[name] = { headers, idx };
-      return recs;
-    }
-    async writeTabRow(name, rec, headers) {
-      if (!this.tabMeta[name]) await this.readTab(name);
-      const m = this.tabMeta[name];
-      if (!rec._r) rec._r = await this._firstEmptyRow(name, 0, 1, TAB_ROWS);
-      await this._writeRuns(name, m.idx, rec._r, rec, headers);
-      return rec._r;
-    }
-    // nur für einen frisch angelegten Tab: Zeilen 2..n+1 in einem Schritt je Spaltenblock schreiben
-    async writeTabBulk(name, recs, headers) {
-      if (!recs.length) return;
-      if (!this.tabMeta[name]) await this.readTab(name);
-      const m = this.tabMeta[name];
-      for (const run of runs(m.idx, headers)) {
-        const hs = []; for (let c = run.start; c <= run.end; c++) hs.push(Object.keys(m.idx).find(k => m.idx[k] === c));
-        const vals = recs.map(r => hs.map(h => cellOut(h, r[h])));
-        const addr = colLetter(run.start) + 2 + ':' + colLetter(run.end) + (recs.length + 1);
-        await this.api('PATCH', sheetRef(name) + "/range(address='" + addr + "')", { values: vals });
-      }
-      recs.forEach((r, i) => { r._r = i + 2; });
-    }
-    async createTab(name, ebene) {
-      const tpl = TEMPLATE[ebene];
-      await this.api('POST', 'worksheets/add', { name });
-      const src = await this.api('GET', sheetRef(tpl.sheet) + "/range(address='A1:" + tpl.last + TAB_ROWS + "')?$select=formulas,numberFormat");
-      const CH = 60;
-      for (let s = 0; s < TAB_ROWS; s += CH) {
-        const e = Math.min(TAB_ROWS, s + CH);
-        const addr = 'A' + (s + 1) + ':' + tpl.last + e;
-        await this.api('PATCH', sheetRef(name) + "/range(address='" + addr + "')", { formulas: src.formulas.slice(s, e), numberFormat: src.numberFormat.slice(s, e) });
-      }
-      try {
-        await this.api('PATCH', sheetRef(name) + "/range(address='A1:" + tpl.last + "1')/format/font", { bold: true });
-        await this.api('POST', sheetRef(name) + "/range(address='A1:" + tpl.last + "1')/format/autofitColumns");
-        await this.api('POST', sheetRef(name) + '/freezePanes/freezeRows', { count: 1 });
-      } catch (e) { /* Formatierung ist optional */ }
-      delete this.tabMeta[name];
-    }
-    async addHistorie(name, ebene) {
-      for (const sh of TEMPLATE[ebene].historie) {
-        const res = await this.api('GET', sheetRef(sh) + "/range(address='A1:AZ1')?$select=values");
-        const row = res.values[0];
-        if (row.some(v => String(v).trim() === name)) continue;
-        let i = HISTORIE_FIRST[sh]; while (i < row.length && String(row[i] ?? '').trim() !== '') i++;
-        if (i >= row.length) throw new Error('In „' + sh + '“ ist keine freie Spalte mehr.');
-        await this.api('PATCH', sheetRef(sh) + "/range(address='" + colLetter(i) + "1')", { values: [[name]] });
-      }
-    }
-  }
-
-  window.KBStore = { DemoBackend, GraphBackend, TABLES, TEMPLATE, DATE_HEADERS, _test: { isoFromSerial, serialFromIso, colLetter, colIndex, runs, recordsFromValues } };
+  window.KB_STORE = Store;
+  window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
+  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet };
 })();

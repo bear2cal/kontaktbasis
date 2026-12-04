@@ -1,64 +1,125 @@
-# Kontaktbasis-App einrichten
+# Kontaktbasis: Testbetrieb einrichten
 
-Die App ist eine Web-App. Sie läuft im Browser am Rechner und als Symbol auf dem iPhone-Home-Bildschirm. Sie liest und schreibt direkt die Excel-Mappe in OneDrive. Die Mappe bleibt die einzige Datenquelle, und die App speichert keine Kontaktdaten auf einem Server.
+Die App ist eine Web-App. Sie läuft im Browser auf dem Mac und als Symbol auf dem iPhone. Sie liest und schreibt eine Excel-Mappe in eurem OneDrive. Die Mappe ist die einzige Datenquelle. Die App speichert keine Kontaktdaten auf einem fremden Server.
 
-Ohne Einrichtung läuft die App im **Demo-Modus** mit den erfundenen Beispieldaten aus der Vorlage.
+Ohne Anmeldung läuft die App im **Demo-Modus** mit erfundenen Beispieldaten. Was ihr dort ändert, bleibt nur im jeweiligen Browser.
 
-## Was einmal nötig ist
+Schritte mit 👤 könnt nur ihr selbst erledigen. Alles andere übernimmt Claude.
 
-1. **Die App bekommt eine Webadresse.** Das übernimmt Claude, sobald entschieden ist, wo sie liegt (z. B. GitHub Pages).
-2. **Die App wird bei Microsoft registriert.** Dafür vergibt Microsoft eine Client-ID. Nur mit ihr darf die App nach der Anmeldung auf OneDrive zugreifen.
-3. **Die Client-ID kommt in `config.js`.** Das übernimmt Claude.
-4. **Jede Person verbindet die App einmal mit der Mappe** (siehe unten).
+## Überblick
 
-## Schritt 2: Registrierung bei Microsoft
+| # | Schritt | Wer | Dauer |
+|---|---|---|---|
+| 1 | Neue Version freigeben (Pull Request zusammenführen) | 👤 | 2 Min. |
+| 2 | App bei Microsoft registrieren, Client-ID schicken | 👤 | 20 Min. |
+| 3 | Client-ID eintragen | Claude | 5 Min. |
+| 4 | Testmappe in OneDrive ablegen | 👤 | 5 Min. |
+| 5 | App auf iPhone und Mac installieren, Mappe verbinden | 👤 | 10 Min. |
+| 6 | Testweise befüllen (Apple Kontakte, Excel-Listen) | 👤 | 30 Min. |
+| 7 | Rückmeldung geben | 👤 | |
 
-Wichtig vorab: Seit 2024 kann man mit einem reinen Privatkonto (wie Microsoft 365 Family) keine App mehr ohne eigenes „Verzeichnis“ registrieren. Man braucht dafür ein kostenloses Microsoft-Entra-Verzeichnis. Den einfachsten Weg dorthin bietet ein kostenloses Azure-Konto. Microsoft prüft dabei in der Regel die Identität, meist per Kreditkarte. Die App-Registrierung selbst kostet nichts. Kosten entstehen nur, wenn man in Azure andere, kostenpflichtige Dienste nutzt. Ob das Verzeichnis nach Ende der Azure-Testphase dauerhaft ohne Abo nutzbar bleibt, beschreibt Microsoft nicht eindeutig. Ein Verzeichnis, das länger ungenutzt bleibt, kann gelöscht werden. Die App nutzt es aber bei jeder Anmeldung.
+## 1. 👤 Neue Version freigeben
+
+Auf GitHub den Pull Request „App Version 2 für den Testbetrieb“ öffnen und **Merge pull request** klicken. Er enthält auch das neue Logo, der ältere Pull Request zum Logo kann danach geschlossen werden.
+
+GitHub Pages ist für das Repository schon eingeschaltet. Die App liegt danach unter
+**https://bear2cal.github.io/kontaktbasis/** (es kann ein paar Minuten dauern).
+
+Falls die Adresse nicht erreichbar ist: **Settings › Pages**, bei „Source“ **Deploy from a branch** wählen, Branch **main**, Ordner **/ (root)**, **Save**.
+
+## 2. 👤 Registrierung bei Microsoft
+
+Damit die App nach eurer Anmeldung auf OneDrive zugreifen darf, braucht sie eine **Client-ID** von Microsoft.
+
+Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man keine App ohne eigenes „Verzeichnis“ registrieren. Den einfachsten Weg dorthin bietet ein kostenloses Azure-Konto. Microsoft prüft dabei meist die Identität per Kreditkarte. Die App-Registrierung selbst kostet nichts.
 
 1. Auf https://azure.microsoft.com/free ein kostenloses Azure-Konto mit dem gemeinsamen Microsoft-Konto der Eltern anlegen.
 2. https://entra.microsoft.com öffnen, dann **Anwendungen › App-Registrierungen › Neue Registrierung**.
 3. Name: `Kontaktbasis`.
 4. Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
-5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse = die Webadresse der App, `https://bear2cal.github.io/kontaktbasis/`. Den Schrägstrich am Ende mit eintragen.
+5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://bear2cal.github.io/kontaktbasis/` (mit Schrägstrich am Ende).
 6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren und an Claude schicken. Sie ist kein Geheimnis.
-7. Unter **API-Berechtigungen** prüfen, dass `User.Read` vorhanden ist. Mit **Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** zusätzlich `Files.ReadWrite.All` hinzufügen. Beim ersten Anmelden fragt Microsoft jede Person einmal um Zustimmung.
+7. Unter **API-Berechtigungen › Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** `Files.ReadWrite.All` hinzufügen (`User.Read` ist schon da).
 
-`Files.ReadWrite.All` ist nötig, damit auch Clara die Mappe bearbeiten kann, die im OneDrive der Eltern liegt. Die App öffnet trotzdem nur die eine Mappe, deren Link ihr eintragt.
+## 3. Client-ID eintragen (Claude)
 
-## Schritt 4: Jede Person verbindet sich einmal
+Erledigt: Die Client-ID steht in `config.js`. Die App zeigt unter **Einstellungen › Konten** die Anmeldung.
 
-1. Die Mappe in OneDrive mit Clara teilen (**Teilen › bestimmte Personen › kann bearbeiten**).
-2. In OneDrive bei der Mappe **Teilen › Link kopieren**.
-3. Die App öffnen, **Einstellungen › Mit Microsoft anmelden**, dann den Link einfügen und **Mappe verbinden** tippen.
-4. Unter **Ich bearbeite als** den eigenen Namen wählen. Er steht danach bei jeder Änderung in „bearbeitet von“. Die Namen kommen aus dem Blatt **Listen**, Spalte **Bearbeiter**. Dort „Elternteil A/B“ durch eure Namen ersetzen.
 
-## Auf dem iPhone
+## 4. 👤 Testmappe in OneDrive ablegen
 
-1. Die App in Safari öffnen, **Teilen › Zum Home-Bildschirm**.
-2. Kurzbefehl „An Kontaktbasis“ anlegen:
-   - In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe: **Text**.
-   - Aktion **Text codieren** (Modus: URL-Codierung) mit der Kurzbefehl-Eingabe.
-   - Aktion **URL öffnen** mit `https://<adresse-der-app>/?hinweis=` und direkt dahinter dem codierten Text.
-   - Optional die Quelle mitgeben: `…?kanal=WhatsApp&hinweis=…`
-3. In WhatsApp oder Mail einen Text markieren, **Teilen › An Kontaktbasis**. Die App öffnet sich mit dem Text, und du tippst auf **In den Eingang legen**.
+1. Die Datei `vorlage/Kontaktbasis_Test.xlsx` (leer) herunterladen. Sie liegt auch in der Projekt-Ablage unter `kontaktpflege/testbetrieb/`.
+2. In OneDrive einen Ordner `Kontaktbasis` anlegen und die Datei hochladen.
+3. Bei der Datei **Teilen › Link kopieren**.
 
-Damit ersetzt die App die Textdatei `Kontaktbasis_Eingang.txt` aus der bisherigen Anleitung. Hinweise landen direkt im Blatt **Eingang**.
+Für einen ersten Blick mit Beispieldaten gibt es `Kontaktbasis_Demo.xlsx`. Die Personen darin sind erfunden.
 
-## Was die App in der Mappe schreibt
+**Im Test bitte keine Echtdaten-Mappe verwenden.** Die Testmappe ist eine Kopie, die ihr nach dem Test löschen oder als Start für den Echtbetrieb behalten könnt.
 
-- Nur in Eingabespalten. Die grauen Formelspalten bleiben unberührt.
-- Neue Familien, Personen, Anlässe, Eingänge und Protokollzeilen kommen jeweils in die erste Zeile mit leerer ID der Tabellen `tblFamilien`, `tblPersonen`, `tblAnlaesse`, `tblEingang` und `tblProtokoll`.
-- Jede Änderung an Familien und Personen setzt „bearbeitet von“ und „Zuletzt geprüft“ und schreibt eine Zeile ins Protokoll (alter und neuer Wert).
-- Ein neuer Anlass legt einen Tab nach `Vorlage_Familie` bzw. `Vorlage_Person` an (Formeln und Zahlenformate). Die Auswahllisten (Datenüberprüfung) und Farben der Vorlage kann die Microsoft-Schnittstelle nicht kopieren. Danach trägt die App den Anlass im Blatt **Anlässe** ein und schreibt den Tab-Namen in **Historie Personen** und bei Familien-Anlässen auch in **Historie Familien**.
-- Wer in Excel arbeitet, kann das wie bisher weiter tun. App und Excel sehen dieselben Daten. Nach Änderungen in Excel in der App **Einstellungen › Daten neu laden** tippen.
+## 5. 👤 Installieren und verbinden
+
+**Mac:** Die Adresse in Safari öffnen, **Ablage › Zum Dock hinzufügen**.
+**iPhone:** Die Adresse in Safari öffnen, **Teilen › Zum Home-Bildschirm**.
+
+Dann auf jedem Gerät einmal:
+
+1. **Einstellungen › Konten › Mit Microsoft anmelden** (gemeinsames Konto der Eltern). Microsoft fragt einmal um Zustimmung.
+2. Den Link aus Schritt 4 einfügen, **Mappe verbinden**.
+3. **Einstellungen › Personen**: die Namen der Bearbeitenden eintragen. Sie stehen danach bei jeder Änderung im Protokoll.
+
+Der Test läuft zuerst nur mit den Eltern. Clara kommt später dazu, weil ihre eigenen Kontakte sonst in der gemeinsamen Mappe sichtbar wären.
+
+## 6. 👤 Testweise befüllen
+
+Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet ungefragt in der Mappe.
+
+**Apple Kontakte (Mac):**
+1. App **Kontakte** öffnen, links **Alle Kontakte**, dann **⌘A** (alle markieren).
+2. **Ablage › Exportieren › vCard exportieren …** und speichern.
+3. In der Kontaktbasis **Eingang › Apple / vCard**, Datei wählen, **Vorschläge erstellen**.
+4. **Neue übernehmen** legt alle Kontakte an, die es noch nicht gibt. Doppelte Namen und unklare Fälle bleiben einzeln zur Prüfung stehen.
+5. **Eindeutige übernehmen** übernimmt Änderungen an schon vorhandenen Kontakten, wenn E-Mail, Nummer oder Name eindeutig passen.
+
+**Excel-Listen:** **Eingang › Excel / CSV**, Datei wählen. Die App ordnet bekannte Spalten selbst zu, den Rest wählt ihr. Treffer auf vorhandene Kontakte erscheinen als Änderungsvorschlag.
+
+**Hinweise aus WhatsApp oder Mail (iPhone-Kurzbefehl, optional):**
+1. In der App Kurzbefehle einen neuen Kurzbefehl „An Kontaktbasis“ anlegen. In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe **Text**.
+2. Aktion **Text codieren** (URL-Codierung) mit der Kurzbefehl-Eingabe.
+3. Aktion **URL öffnen** mit `https://bear2cal.github.io/kontaktbasis/?kanal=WhatsApp&hinweis=` und direkt dahinter dem codierten Text.
+4. In WhatsApp oder Mail Text markieren, **Teilen › An Kontaktbasis**. Der Hinweis landet im Eingang.
+
+Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte bleibt unverändert.
+
+## 7. 👤 Worauf ihr im Test achtet
+
+- Stimmen die übernommenen Kontakte (Namen, Adressen, Familien)?
+- Was ist umständlich oder fehlt?
+- Ändert jemand die Mappe direkt in Excel, sieht die App das beim nächsten Öffnen. Gleichzeitige Änderungen an verschiedenen Zeilen gehen nicht verloren.
+
+## Sicherung
+
+**Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem nach eurem eingestellten Rhythmus und behält die letzten Kopien. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
+
+## Noch nicht getestet
+
+Die Firmendaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnten vorab nicht online getestet werden. Fallen sie aus, arbeitet die App ohne sie weiter.
+
+## Wie die Mappe aufgebaut ist
+
+- Ein Blatt mit Tabelle je Bereich: Familien, Personen, Firmen, Kontaktwege, Anlässe, Eingang, Eigene Kontakte, Protokoll, Einstellungen.
+- Je Anlass ein eigenes Blatt (Tabelle `tblA_…`) mit Ebene, Versanddatum, Rückmeldung und Notiz.
+- Spalten mit „(App)“ zeigt die App nur an und überschreibt sie. Die Spalte „Weitere Daten“ enthält übrige Angaben und sollte nicht von Hand geändert werden.
+- Die App schreibt nur geänderte Zeilen, erkennt sie an der ID und liest die Tabelle vorher neu. Das Protokoll wird nur ergänzt.
 
 ## Dateien
 
 | Datei | Zweck |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | Oberfläche |
+| `index.html` | die App (aus `tools/prototyp.html` und `tools/app-real.js` gebaut) |
 | `store.js` | Lesen und Schreiben der Mappe über Microsoft Graph, Demo-Modus |
 | `config.js` | Client-ID |
-| `demo-data.js` | erfundene Beispieldaten für den Demo-Modus |
+| `version.json`, `sw.js` | Update-Erkennung, Offline-Start |
 | `vendor/msal-browser.min.js` | Microsoft-Anmeldebibliothek (MSAL 3.28.1, MIT-Lizenz) |
-| `manifest.webmanifest`, `sw.js`, `icons/` | Installation als App auf dem Home-Bildschirm |
+| `manifest.webmanifest`, `icons/` | Installation als App, Logo |
+| `vorlage/` | leere Testmappe und Demo-Mappe |
+| `tools/build.py` | baut `index.html` und `version.json`: `python3 tools/build.py` |
