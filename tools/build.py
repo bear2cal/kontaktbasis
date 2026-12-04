@@ -39,8 +39,8 @@ s = rep(s, '})();\n</script>', '};\n(window.KB_STORE?window.KB_STORE.boot():Prom
 s = rep(s, "let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}\nif(!S||!S.fam)S=seed();",
         "let S=window.KB_BOOT_STATE||null; if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}\nif(!S||!S.fam)S=seed();}\nif(Array.isArray(S.users)&&S.users.length===3)USERS.splice(0,3,...S.users);")
 s = rep(s, "const KEY='kontaktbasis-prototyp-v1';", "const KEY=(window.KB_STORE&&window.KB_STORE.mode==='graph')?'kontaktbasis-app':'kontaktbasis-demo-v2';")
-s = rep(s, "const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};",
-        "const save=()=>{if(window.KB_STORE&&window.KB_STORE.mode==='graph'){window.KB_STORE.schedule(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};")
+s = rep(s, "let BULK=0;const save=()=>{if(BULK)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};",
+        "let BULK=0;const save=()=>{if(BULK)return;if(window.KB_STORE&&window.KB_STORE.mode==='graph'){window.KB_STORE.schedule(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};")
 s = rep(s, "U.user==='Clara'", "U.user===USERS[2]")
 s = rep(s, "U.user='Clara'", "U.user=USERS[2]")
 s = rep(s, "U.user='Elternteil 1'", "U.user=USERS[0]")

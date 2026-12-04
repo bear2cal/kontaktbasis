@@ -23,7 +23,7 @@ Schritte mit 👤 könnt nur ihr selbst erledigen. Alles andere übernimmt Claud
 Auf GitHub den Pull Request „App Version 2 für den Testbetrieb“ öffnen und **Merge pull request** klicken. Er enthält auch das neue Logo, der ältere Pull Request zum Logo kann danach geschlossen werden.
 
 GitHub Pages ist für das Repository schon eingeschaltet. Die App liegt danach unter
-**https://bear2cal.github.io/kontaktbasis/** (es kann ein paar Minuten dauern).
+**https://kontakte.stoffels.name/** (es kann ein paar Minuten dauern). Die Adresse ist in der Datei `CNAME` hinterlegt; bei IONOS zeigt ein CNAME-Eintrag `kontakte` auf `bear2cal.github.io`. In **Settings › Pages** steht sie als Custom domain, mit **Enforce HTTPS**.
 
 Falls die Adresse nicht erreichbar ist: **Settings › Pages**, bei „Source“ **Deploy from a branch** wählen, Branch **main**, Ordner **/ (root)**, **Save**.
 
@@ -37,7 +37,7 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 2. https://entra.microsoft.com öffnen, dann **Anwendungen › App-Registrierungen › Neue Registrierung**.
 3. Name: `Kontaktbasis`.
 4. Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
-5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://bear2cal.github.io/kontaktbasis/` (mit Schrägstrich am Ende).
+5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://kontakte.stoffels.name/` (mit Schrägstrich am Ende).
 6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren und an Claude schicken. Sie ist kein Geheimnis.
 7. Unter **API-Berechtigungen › Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** `Files.ReadWrite.All` hinzufügen (`User.Read` ist schon da).
 
@@ -85,7 +85,7 @@ Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet
 **Hinweise aus WhatsApp oder Mail (iPhone-Kurzbefehl, optional):**
 1. In der App Kurzbefehle einen neuen Kurzbefehl „An Kontaktbasis“ anlegen. In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe **Text**.
 2. Aktion **Text codieren** (URL-Codierung) mit der Kurzbefehl-Eingabe.
-3. Aktion **URL öffnen** mit `https://bear2cal.github.io/kontaktbasis/?kanal=WhatsApp&hinweis=` und direkt dahinter dem codierten Text.
+3. Aktion **URL öffnen** mit `https://kontakte.stoffels.name/?kanal=WhatsApp&hinweis=` und direkt dahinter dem codierten Text.
 4. In WhatsApp oder Mail Text markieren, **Teilen › An Kontaktbasis**. Der Hinweis landet im Eingang.
 
 Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte bleibt unverändert.

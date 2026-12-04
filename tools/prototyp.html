@@ -445,7 +445,7 @@ function migrate(){
   if(!S.kats)S.kats=KAT.slice();
 }
 migrate();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let BULK=0;const save=()=>{if(BULK)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let U={view:'start',kmode:'P',sel:null,q:'',kat:'',aSel:null,user:'Elternteil 1',phone:false};
 try{const u=localStorage.getItem(KEY+'-user');if(u&&USERS.includes(u))U.user=u}catch(e){}
 
@@ -760,7 +760,7 @@ function vEingang(){
   const since=days(parse(S.lastReview),TODAY);
   return `<section class="view">
   <div class="view-head"><div><h1>Prüfen</h1><div class="sub">Der wöchentliche Durchgang: oben neue Änderungen aus Erfassen und Abgleich, darunter Dubletten, Rückläufer und Lücken im Bestand.</div></div><div class="spacer"></div>${S.vorg.some(safeVorg)?`<button class="btn" data-act="safeAll">Eindeutige übernehmen (${S.vorg.filter(safeVorg).length})</button>`:''}<button class="btn primary" data-act="reviewDone">Prüfung abschließen</button></div>
-  ${open.length?open.map(vorgCard).join(''):'<div class="panel empty">Keine neuen Änderungen. Sie erscheinen hier, sobald jemand etwas erfasst oder ein Abgleich etwas findet.</div>'}
+  ${open.length?open.slice(0,U.vLim||50).map(vorgCard).join('')+(open.length>(U.vLim||50)?`<div class="toolbar end"><span class="s muted" style="flex:1">${(U.vLim||50)} von ${open.length} angezeigt</span><button class="btn" data-act="vMore">Weitere 50 anzeigen</button></div>`:''):'<div class="panel empty">Keine neuen Änderungen. Sie erscheinen hier, sobald jemand etwas erfasst oder ein Abgleich etwas findet.</div>'}
   ${pflegePanel(true)}
   <details class="panel howto-d"><summary class="panel-h"><h3>So funktioniert Prüfen</h3><span class="chip ${since>7?'gold':'ok'}">letzte Prüfung ${fmt(S.lastReview)}</span></summary>
    <div class="howto"><div><span class="step-n">1</span><span>In WhatsApp oder Mail die Nachricht markieren und <b>Teilen</b> tippen.</span></div><div><span class="step-n">2</span><span><b>An Kontaktbasis</b> wählen. Der Kurzbefehl legt den Text mit Datum und Absender hier ab.</span></div><div><span class="step-n">3</span><span>Fotos von Visitenkarten, vCards aus Apple Kontakte, Outlook oder WhatsApp und Excel-Listen lädst du über <b>Importieren</b> hoch.</span></div><div><span class="step-n">4</span><span>Die App zeigt je Vorgang alt und neu nebeneinander. Du übernimmst oder verwirfst jede Zeile einzeln. Ersetzte Werte wandern ins Archiv.</span></div></div></details>
@@ -771,7 +771,7 @@ function vEingang2(){U.ptab=U.ptab||'neu';
   const open=openVorg();const done=S.vorg.filter(v=>v.status!=='offen').slice().reverse();const since=days(parse(S.lastReview),TODAY);const pc=pflegeCount();
   const seg=`<div class="seg vtabs" role="group" aria-label="Bereich">${[['neu','Neu',open.length],['bestand','Im Bestand',pc],['erledigt','Erledigt',done.length]].map(([k,l,n])=>`<button data-act="ptab" data-t="${k}" aria-pressed="${U.ptab===k}">${l}${n?' ('+n+')':''}</button>`).join('')}</div>`;
   let body='';
-  if(U.ptab==='neu')body=impPanel()+(open.length?(S.vorg.some(safeVorg)||newVorgs().length>1?`<div class="toolbar end" style="margin-top:0">${S.vorg.some(safeVorg)?`<button class="btn" data-act="safeAll">Eindeutige übernehmen (${S.vorg.filter(safeVorg).length})</button>`:''}${newVorgs().length>1?`<button class="btn" data-act="newAll">Neue übernehmen (${newVorgs().length})</button>`:''}</div>`:'')+open.map(vorgCard).join(''):'<div class="panel empty">Keine neuen Änderungen. Sie erscheinen hier, sobald jemand etwas erfasst oder ein Abgleich etwas findet.</div>')
+  if(U.ptab==='neu')body=impPanel()+(open.length?(S.vorg.some(safeVorg)||newVorgs().length>1?`<div class="toolbar end" style="margin-top:0">${S.vorg.some(safeVorg)?`<button class="btn" data-act="safeAll">Eindeutige übernehmen (${S.vorg.filter(safeVorg).length})</button>`:''}${newVorgs().length>1?`<button class="btn" data-act="newAll">Neue übernehmen (${newVorgs().length})</button>`:''}</div>`:'')+open.slice(0,U.vLim||50).map(vorgCard).join('')+(open.length>(U.vLim||50)?`<div class="toolbar end"><span class="s muted" style="flex:1">${(U.vLim||50)} von ${open.length} angezeigt</span><button class="btn" data-act="vMore">Weitere 50 anzeigen</button></div>`:''):'<div class="panel empty">Keine neuen Änderungen. Sie erscheinen hier, sobald jemand etwas erfasst oder ein Abgleich etwas findet.</div>')
    +`<details class="panel howto-d"><summary class="panel-h"><h3>So kommt etwas in den Eingang</h3></summary><div class="howto"><div><span class="step-n">1</span><span>In WhatsApp oder Mail die Nachricht markieren und <b>Teilen</b> tippen.</span></div><div><span class="step-n">2</span><span><b>An Kontaktbasis</b> wählen. Der Kurzbefehl legt den Text mit Datum und Absender hier ab.</span></div><div><span class="step-n">3</span><span>Fotos, vCards, Excel-Listen und LinkedIn über die Kacheln oben.</span></div><div><span class="step-n">4</span><span>Je Vorgang stehen alt und neu nebeneinander. Du übernimmst oder verwirfst jede Zeile einzeln. Ersetzte Werte wandern ins Archiv.</span></div></div></details>`;
   else if(U.ptab==='bestand')body=pflegePanel(true);
   else body=done.length?`<div class="panel"><div class="rows">${done.map(v=>{const t=v.items.filter(i=>i.status==='übernommen').length,d=v.items.filter(i=>i.status==='verworfen').length;return `<div class="row clickable" data-act="vShow" data-v="${v.id}"><div class="grow"><div class="t">${esc(ownerName(v.ziel)||v.text.split('\n')[0])}</div><div class="s">${esc(v.quelle)} · ${fmt(v.datum)} · ${t} übernommen, ${d} verworfen</div></div></div>`}).join('')}</div></div>`:'<div class="panel empty">Noch nichts erledigt.</div>';
@@ -790,7 +790,7 @@ function vProtokoll(){
     <input type="search" id="archQ" placeholder="z. B. Heidelberg, altmail, 0151 …" value="${esc(U.archQ||'')}" data-inp="arch">
     <div id="archRes" style="display:flex;flex-direction:column;gap:6px">${U.archQ?archSearch(U.archQ):''}</div></div>
    <div class="toolbar"><h3 style="margin:0;flex:1">Alle Änderungen</h3><select data-chg="logWer" aria-label="Filter nach Person"><option value="">Alle</option>${USERS.map(u=>`<option ${u===f?'selected':''}>${u}</option>`).join('')}</select></div>
-   <div class="panel log"><div class="rows">${rows.map(l=>`<div class="row"><div class="when num">${fmt(l.ts.slice(0,10))}<br>${l.ts.slice(11,16)}</div><div class="grow"><div>${esc(l.text)}</div><div class="s">${esc(l.wer)}</div></div></div>`).join('')||'<div class="empty">Noch keine Einträge.</div>'}</div></div></section>`;
+   <div class="panel log"><div class="rows">${rows.slice(0,U.lLim||200).map(l=>`<div class="row"><div class="when num">${fmt(l.ts.slice(0,10))}<br>${l.ts.slice(11,16)}</div><div class="grow"><div>${esc(l.text)}</div><div class="s">${esc(l.wer)}</div></div></div>`).join('')||'<div class="empty">Noch keine Einträge.</div>'}${rows.length>(U.lLim||200)?`<div class="row"><div class="grow s muted">${U.lLim||200} von ${rows.length} Einträgen angezeigt</div><button class="btn sm" data-act="lMore">Weitere 200</button></div>`:''}</div></div></section>`;
 }
 
 /* ---------- Netz ---------- */
@@ -873,7 +873,10 @@ let kwN=0;const kwId=()=>'K-'+String(Math.max(kwN,...(S.kw||[]).map(k=>+k.id.sli
 function addKw(owner,art,typ,wert,extra){const k=Object.assign({id:kwId(),owner,art,typ,wert,bev:false,status:'aktiv',ab:T,bis:'',quelle:'App',von:U.user},extra||{});if(/^(Mobil|Telefon|Fax)$/.test(k.art))k.wert=fmtTel(k.wert);kwN=+k.id.slice(2);S.kw.push(k);return k}
 const activeKw=(owner,art)=>S.kw.filter(k=>k.owner===owner&&k.status==='aktiv'&&(!art||k.art===art));
 const prefKw=(owner,art)=>{const a=activeKw(owner,art);const ok=a.filter(k=>!k.flag);return ok.find(k=>k.bev)||ok[0]||a.find(k=>k.bev)||a[0]||null};
-function syncLegacy(){
+function syncLegacy(){if(BULK)return;
+  const idx=new Map();S.kw.forEach(k=>{if(k.status!=='aktiv')return;let a=idx.get(k.owner);if(!a)idx.set(k.owner,a=[]);a.push(k)});
+  const act=(o,art)=>(idx.get(o)||[]).filter(k=>k.art===art);const pref=(o,art)=>{const a=act(o,art);const ok=a.filter(k=>!k.flag);return ok.find(k=>k.bev)||ok[0]||a.find(k=>k.bev)||a[0]||null};
+  const activeKw=act,prefKw=pref;
   S.per.forEach(p=>{const em=activeKw(p.id,'E-Mail').filter(k=>!k.flag);p.email=(em.find(k=>k.rund&&k.bev)||em.find(k=>k.rund)||em.find(k=>k.bev)||em[0]||{}).wert||'';p.rundmail=em.some(k=>k.rund)?'ja':'nein';p.mobil=(prefKw(p.id,'Mobil')||{}).wert||''});
   S.fam.forEach(f=>{const a=prefKw(f.id,'Adresse');const m=a&&a.wert.match(/^(.*?),\s*(\d{4,5})\s+(.+)$/);if(m){f.strasse=m[1];f.plz=m[2];f.ort=m[3]}else if(!a){f.strasse='';f.plz='';f.ort=''}
     f.email=(prefKw(f.id,'E-Mail')||{}).wert||'';f.festnetz=(prefKw(f.id,'Telefon')||{}).wert||''});
@@ -1219,7 +1222,34 @@ function archSearch(q){q=q.toLowerCase().trim();if(q.length<2)return '<div class
 function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let prev=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
 const nameKey=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\b(gmbh|ag|e\.?\s?v\.?|kg|ug|mbh)\b/g,'').replace(/[^a-z]/g,'');
 function sharedKw(a,b){const out=[];activeKw(a).forEach(k=>{const m=activeKw(b).find(x=>sameArt(x.art,k.art)&&normVal(k.art,x.wert)===normVal(k.art,k.wert));if(m)out.push((k.art==='E-Mail'?'gleiche E-Mail ':k.art==='Adresse'?'gleiche Adresse ':'gleiche Nummer ')+k.wert)});return out}
+// Dubletten: Kandidaten über Schlüssel (Name, Klang, Kontaktweg, Namens-Varianten) statt jeder-mit-jedem
+let DP_CACHE=null;
+function delVariants(w){const out=new Set([w]);for(let i=0;i<w.length;i++){const a=w.slice(0,i)+w.slice(i+1);out.add(a);for(let j=i;j<a.length;j++)out.add(a.slice(0,j)+a.slice(j+1))}return out}
 function dupPairs(){
+  if(DP_CACHE)return DP_CACHE;
+  const ign=new Set(S.dupIgn||[]);const out=[];
+  const kwIdx=new Map();S.kw.forEach(k=>{if(k.status!=='aktiv')return;let a=kwIdx.get(k.owner);if(!a)kwIdx.set(k.owner,a=[]);a.push(k)});
+  const shared=(a,b)=>{const o=[];const bl=kwIdx.get(b)||[];(kwIdx.get(a)||[]).forEach(k=>{const m=bl.find(x=>sameArt(x.art,k.art)&&normVal(k.art,x.wert)===normVal(k.art,k.wert));if(m)o.push((k.art==='E-Mail'?'gleiche E-Mail ':k.art==='Adresse'?'gleiche Adresse ':'gleiche Nummer ')+k.wert)});return o};
+  const cmp=(list,nm,typ)=>{
+    const pos=new Map(list.map((x,i)=>[x.id,i]));const keys=list.map(x=>nameKey(nm(x)));const cand=new Set();
+    const bucket=new Map();const put=(key,i)=>{let a=bucket.get(key);if(!a)bucket.set(key,a=[]);if(a[a.length-1]!==i)a.push(i)};
+    keys.forEach((na,i)=>{if(!na)return;put('n'+na,i);if(na.length>5)delVariants(na).forEach(v=>put('v'+v,i))});
+    if(typ==='P')list.forEach((x,i)=>put('k'+koeln(x.nachname)+'|'+koeln(x.vorname),i));
+    list.forEach((x,i)=>(kwIdx.get(x.id)||[]).forEach(k=>{const v=normVal(k.art,k.wert);if(v)put('w'+((k.art==='Mobil'||k.art==='Telefon')?'Tel':k.art)+'\u0001'+v,i)}));
+    bucket.forEach(a=>{if(a.length<2)return;for(let x=0;x<a.length;x++)for(let y=x+1;y<a.length;y++){const i=Math.min(a[x],a[y]),j=Math.max(a[x],a[y]);if(i!==j)cand.add(i*1e6+j)}});
+    [...cand].sort((p,q)=>p-q).forEach(c=>{const i=Math.floor(c/1e6),j=c%1e6;const a=list[i],b=list[j];if(ign.has(a.id+'|'+b.id))return;
+      const r=[];const na=keys[i],nb=keys[j];
+      if(na&&na===nb)r.push('gleicher Name');else if(na&&nb&&Math.min(na.length,nb.length)>5&&lev(na,nb)<=2)r.push('ähnlicher Name ('+nm(a)+' / '+nm(b)+')');
+      if(typ==='P'&&!r.length&&koeln(a.nachname)===koeln(b.nachname)&&koeln(a.vorname)===koeln(b.vorname))r.push('klingt gleich ('+nm(a)+' / '+nm(b)+')');
+      const sh=shared(a.id,b.id);r.push(...sh);
+      if(typ==='P'&&a.geburtstag&&a.geburtstag===b.geburtstag&&r.length)r.push('gleicher Geburtstag');
+      const strong=sh.length>0||r.includes('gleicher Name');
+      if(r.length)out.push({typ,a,b,r,strong})})};
+  cmp(S.per,pname,'P');cmp(S.fam,f=>f.name+' '+f.eltern,'F');cmp(S.org,o=>o.name,'O');
+  DP_CACHE=out.filter(d=>d.typ!=='F'||d.r.some(x=>/Adresse|E-Mail|Nummer/.test(x)));queueMicrotask(()=>{DP_CACHE=null});return DP_CACHE;
+}
+// Alte Fassung (jeder mit jedem), nur für Tests
+function dupPairsAlt(){
   const ign=S.dupIgn||[];const out=[];
   const cmp=(list,nm,typ)=>{for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if(ign.includes(a.id+'|'+b.id))continue;
     const r=[];const na=nameKey(nm(a)),nb=nameKey(nm(b));
@@ -1232,6 +1262,7 @@ function dupPairs(){
   cmp(S.per,pname,'P');cmp(S.fam,f=>f.name+' '+f.eltern,'F');cmp(S.org,o=>o.name,'O');
   return out.filter(d=>d.typ!=='F'||d.r.some(x=>/Adresse|E-Mail|Nummer/.test(x)));
 }
+window.KB_DUPTEST=()=>{const a=dupPairs().map(d=>d.a.id+'|'+d.b.id+':'+d.r.join(';')),b=dupPairsAlt().map(d=>d.a.id+'|'+d.b.id+':'+d.r.join(';'));return {neu:a.length,alt:b.length,gleich:JSON.stringify(a)===JSON.stringify(b),nurAlt:b.filter(x=>!a.includes(x)).slice(0,5),nurNeu:a.filter(x=>!b.includes(x)).slice(0,5)}};
 function bounceList(){
   const kw=S.kw.filter(k=>k.status==='aktiv'&&k.flag==='unzustellbar').map(k=>({id:k.owner,txt:k.art+' '+k.wert+' unzustellbar seit '+fmt(k.flagAm),kw:k}));
   const post=S.teil.filter(t=>t.rueck==='unzustellbar').map(t=>{const own=t.typ==='F'?t.id:(P(t.id)||{}).famId;const a=prefKw(own,'Adresse');const an=A(t.a);if(!an||a&&a.ab&&a.ab>(t.datum||an.datum))return null;return{id:own,txt:'Post zu „'+an.name+'“ kam zurück, Adresse '+(a?a.wert:'fehlt')}}).filter(Boolean);
@@ -1250,7 +1281,7 @@ function pflegePanel(full){
   const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
   const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${btn}</div>`;
   return `<div class="panel"><div class="panel-h"><h3>${full?'Im Bestand':'Datenpflege'}</h3><span class="muted" style="font-size:.8rem">die App prüft laufend selbst</span></div><div class="rows">
-   ${d.map((x,i)=>row(`<span class="chip ${x.strong?'bad':'gold'}">Dublette?</span> ${esc(ownerName(x.a.id))} und ${esc(ownerName(x.b.id))}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).join('')}
+   ${d.slice(0,U.dLim||50).map((x,i)=>row(`<span class="chip ${x.strong?'bad':'gold'}">Dublette?</span> ${esc(ownerName(x.a.id))} und ${esc(ownerName(x.b.id))}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).join('')}${d.length>(U.dLim||50)?row(`${U.dLim||50} von ${d.length} möglichen Dubletten angezeigt`,'','<button class="btn sm" data-act="dMore">Weitere 50</button>'):''}
    ${b.map(x=>row(`<span class="chip bad">Unzustellbar</span> ${esc(ownerName(x.id))}`,esc(x.txt),`<button class="btn sm" data-act="openRef" data-id="${x.id}">Prüfen</button>`)).join('')}
    ${full?g.map(x=>row(`<span class="chip">Lücke</span> ${esc(x.txt)}`,'',`<button class="btn sm ghost" data-act="openRef" data-id="${x.id}">Ergänzen</button>`)).join(''):''}
    ${row(`${old.length} Kontakte länger als 12 Monate nicht geprüft`,old.map(p=>esc(pname(p))).join(', ')||'Alles aktuell',old.length?`<button class="btn sm" data-act="openRef" data-id="${old[0].id}">Ansehen</button>`:'')}
@@ -1355,10 +1386,10 @@ const PFL_ACT={
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="safeAllDo" ${n?'':'disabled'}>${n} Änderungen übernehmen</button>`)},
   newAll:()=>{const vs=newVorgs();modal('Neue Kontakte übernehmen',`<div>${vs.length} Vorgänge legen neue Kontakte an, für die es im Bestand keinen passenden Eintrag gibt:</div><div class="rows">${vs.slice(0,400).map(v=>`<div class="row"><div class="grow"><div class="t">${esc([v.rec.vorname,v.rec.nachname].filter(Boolean).join(' ')||v.rec.org||'?')}</div><div class="s">${v.id} · ${esc(v.quelle)} · ${v.items.length} Angaben</div></div></div>`).join('')}</div><div class="s muted">Gedacht für die Erstbefüllung. Doppelte Namen innerhalb der Lieferung, Rückläufer und unklare Vorgänge bleiben zur Einzelprüfung im Eingang.</div>`,
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="newAllDo" ${vs.length?'':'disabled'}>${vs.length} neue Kontakte anlegen</button>`)},
-  newAllDo:()=>{let n=0,k=0;newVorgs().forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}k++});
-    let re=0;S.vorg.filter(v=>v.status==='offen'&&v.ziel==='neu').forEach(v=>{const m=matchRec(v.rec);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v);re++}});
-    save();closeModal();render();toast(k+' neue Kontakte angelegt'+(re?', '+re+' weitere jetzt einem Kontakt zugeordnet':''))},
-  safeAllDo:()=>{let n=0;S.vorg.filter(safeVorg).forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}});closeModal();render();toast(n+' Änderungen übernommen')}
+  newAllDo:()=>{let n=0,k=0,re=0;BULK++;try{newVorgs().forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}k++});
+    S.vorg.filter(v=>v.status==='offen'&&v.ziel==='neu').forEach(v=>{const m=matchRec(v.rec);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v);re++}})}finally{BULK--}
+    syncLegacy();save();closeModal();render();toast(k+' neue Kontakte angelegt'+(re?', '+re+' weitere jetzt einem Kontakt zugeordnet':''))},
+  safeAllDo:()=>{let n=0;BULK++;try{S.vorg.filter(safeVorg).forEach(v=>{let g=0,again=true;while(again&&g++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}})}finally{BULK--}syncLegacy();save();closeModal();render();toast(n+' Änderungen übernommen')}
 };
 document.addEventListener('keydown',ev=>{const tag=(ev.target.tagName||'').toLowerCase();const typing=/input|textarea|select/.test(tag);
   if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();quickDlg();return}
@@ -1545,6 +1576,9 @@ const BENCH_ACT={
       ${emptyFam.length?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="del-fam" checked> Dadurch leere Familien mitlöschen (${emptyFam.length}: ${esc(emptyFam.slice(0,5).map(fname).join(', '))}${emptyFam.length>5?' …':''})</label>`:''}
       <div class="s muted" style="margin-top:8px">Direkt danach kannst du mit „Rückgängig“ alles zurückholen. Die gelöschten Angaben stehen außerdem vollständig im Protokoll.</div>`,
       `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="delDo">${ids.length} löschen</button>`)},
+  dMore:()=>{U.dLim=(U.dLim||50)+50;render()},
+  lMore:()=>{U.lLim=(U.lLim||200)+200;render()},
+  vMore:()=>{U.vLim=(U.vLim||50)+50;render()},
   delDo:()=>{const ids=(U.bulk||[]).slice();const m=U.kmode;const withFam=!!($('#del-fam')&&$('#del-fam').checked);
     const R={per:[],fam:[],org:[],kw:[],teil:[],rel:[],famRef:[],orgRef:[],vorg:[]};
     let perIds=m==='P'?ids:[],famIds=m==='F'?ids:[],orgIds=m==='O'?ids:[];
@@ -1559,8 +1593,8 @@ const BENCH_ACT={
     S.per.forEach(p=>{if(p.rel)p.rel=p.rel.filter(r=>!all.has(r.ref));if(famIds.includes(p.famId))p.famId='';if(orgIds.includes(p.orgId))p.orgId=''});
     R.vorg.forEach(([vid])=>{const v=S.vorg.find(x=>x.id===vid);v.ziel='neu';v.grund='Kontakt wurde gelöscht';buildItems(v)});
     const n=R.per.length+R.fam.length+R.org.length;
-    [...R.per.map(p=>['Person',p.id,pname(p),p]),...R.fam.map(f=>['Familie',f.id,fname(f),f]),...R.org.map(o=>['Firma',o.id,o.name,o])].forEach(([t,id,name,o])=>{
-      log(t+' '+name+' ('+id+') gelöscht. Gespeicherte Angaben: '+JSON.stringify({daten:o,kontaktwege:R.kw.filter(k=>k.owner===id).map(k=>k.art+': '+k.wert)}))});
+    BULK++;try{[...R.per.map(p=>['Person',p.id,pname(p),p]),...R.fam.map(f=>['Familie',f.id,fname(f),f]),...R.org.map(o=>['Firma',o.id,o.name,o])].forEach(([t,id,name,o])=>{
+      log(t+' '+name+' ('+id+') gelöscht. Gespeicherte Angaben: '+JSON.stringify({daten:o,kontaktwege:R.kw.filter(k=>k.owner===id).map(k=>k.art+': '+k.wert)}))});}finally{BULK--}
     U.undoDel={label:n+' gelöscht',R};U.bulk=[];U.bulkOn=false;U.sel=null;save();closeModal();render();toast(n+' gelöscht')},
   delUndo:()=>{const u=U.undoDel;if(!u)return;const R=u.R;const has=(arr,id)=>arr.some(x=>x.id===id);
     R.per.forEach(p=>{if(!has(S.per,p.id))S.per.push(p)});R.fam.forEach(f=>{if(!has(S.fam,f.id))S.fam.push(f)});R.org.forEach(o=>{if(!has(S.org,o.id))S.org.push(o)});
