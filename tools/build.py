@@ -21,7 +21,7 @@ s = src
 title_end = s.index('</title>') + len('</title>')
 head_extra = ('\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
               '\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">'
-              '\n<meta name="apple-mobile-web-app-title" content="Kontaktbasis">\n<meta name="theme-color" content="#1D6470">'
+              '\n<meta name="apple-mobile-web-app-title" content="Kontaktbasis">\n<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBFAF7">\n<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12191B">'
               '\n<link rel="manifest" href="manifest.webmanifest">')
 s = '<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n' + s[:title_end].replace('<title>Kontaktbasis App</title>', '<title>Kontaktbasis</title>') + head_extra + s[title_end:]
 s = s.replace('<link rel="apple-touch-icon" href="data:image/png;base64,', '<link rel="apple-touch-icon-x" href="data:image/png;base64,', 1)
