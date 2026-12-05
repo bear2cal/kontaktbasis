@@ -1,0 +1,38 @@
+# Automatische Prüfung bei jedem Pull Request: App starten, Laden/Speichern mit nachgebauter Mappe,
+# vCard- und Excel-Rundlauf. Nur erfundene Demodaten, keine echten Kontakte, keine Anmeldung.
+name: Prüfung
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: index.html passt zu tools/
+        run: |
+          cp index.html /tmp/index.alt.html
+          python3 tools/build.py
+          diff <(grep -v 'KB_BUILD\|Content-Security-Policy' /tmp/index.alt.html) <(grep -v 'KB_BUILD\|Content-Security-Policy' index.html) > /dev/null \
+            || { echo "index.html ist nicht aus tools/ gebaut. Bitte python3 tools/build.py ausführen."; exit 1; }
+          git checkout -- index.html version.json
+      - name: Excel-Bibliothek entspricht dem Original von SheetJS
+        run: |
+          V=$(grep -o 'version="0\.[0-9.]*"' vendor/xlsx.full.min.js | head -1 | grep -o '[0-9.]*[0-9]')
+          curl -fsSL "https://cdn.sheetjs.com/xlsx-$V/package/dist/xlsx.full.min.js" -o /tmp/xlsx.orig.js
+          cmp vendor/xlsx.full.min.js /tmp/xlsx.orig.js && echo "SheetJS $V unverändert"
+      - name: Playwright einrichten
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Tests
+        working-directory: tests
+        run: node run.js
