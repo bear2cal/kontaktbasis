@@ -13,13 +13,24 @@
  * Speichern: Änderungen werden gesammelt und nach kurzer Pause geschrieben. Vor jedem
  * Schreiben liest die App die Tabelle neu und schreibt nur die Zeilen, die sie selbst
  * geändert hat (Zuordnung über die ID). Was jemand anderes zwischenzeitlich geändert hat,
- * bleibt erhalten.
+ * bleibt erhalten. Hat jemand dieselbe Zeile inzwischen geändert, schreibt die App sie nicht,
+ * sondern zeigt beide Fassungen zur Wahl. Vor dem Schreiben prüft sie außerdem, dass an der
+ * Zielposition noch die richtige ID steht (falls jemand in Excel sortiert hat).
+ *
+ * Offene Änderungen hält die App bis zum erfolgreichen Speichern auch im Gerät (kb-offen-v1),
+ * damit sie ohne Netz oder nach dem Wegwischen der App nicht verloren gehen. Abmelden löscht sie.
  */
 (function () {
   'use strict';
   const CFG = window.KB_CONFIG || {};
   const GRAPH = 'https://graph.microsoft.com/v1.0';
   const CONN_KEY = 'kb-mappe-v2';
+  const OFFEN_KEY = 'kb-offen-v1';
+  // Microsoft-Berechtigung: zuerst nur die eigenen Dateien. Das weitere Recht (auch Dateien, die
+  // andere Konten freigegeben haben) fordert die App erst an, wenn eine Funktion es braucht.
+  const SC_SMALL = CFG.scopes || ['User.Read', 'Files.ReadWrite'];
+  const SC_WIDE = CFG.scopesWide || ['User.Read', 'Files.ReadWrite.All'];
+  const WIDE_KEY = 'kb-recht-weit';
 
   /* ---------- Schema ---------- */
   // Typen: s Text, d Datum, b ja/nein, n Zahl, l Liste („; “), j JSON, x nur Anzeige (wird nicht gelesen)
@@ -130,40 +141,54 @@
       this.account = (r && r.account) || this.app.getAllAccounts()[0] || null;
       return this.account;
     },
-    login() { return this.app.loginRedirect({ scopes: CFG.scopes, prompt: 'select_account' }); },
+    wideOn() { try { return localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { return false; } },
+    scopes() { return this.wideOn() ? SC_WIDE : SC_SMALL; },
+    // Weiteres Recht anfordern. Microsoft fragt dabei einmal um Zustimmung (Seite lädt neu).
+    async widen() {
+      if (this.wideOn()) return false;
+      try { localStorage.setItem(WIDE_KEY, '1'); } catch (e) {}
+      if (window.KB_TEST_TOKEN || !this.app) return true;
+      try { await this.app.acquireTokenSilent({ scopes: SC_WIDE, account: this.account }); return true; }
+      catch (e) { await this.app.acquireTokenRedirect({ scopes: SC_WIDE, account: this.account }); throw new Error('Microsoft fragt nach der Zustimmung für freigegebene Dateien'); }
+    },
+    login() { return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'select_account' }); },
     logout() {
       // Abmelden löscht alles, was die App in diesem Browser abgelegt hat (außer der Tag/Nacht-Einstellung)
       try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus').forEach(k => localStorage.removeItem(k)); } catch (e) {}
       return this.app.logoutRedirect({ account: this.account });
     },
     // Erneut mit Passwort anmelden (Entsperren nach Inaktivität)
-    relogin() { return this.app.loginRedirect({ scopes: CFG.scopes, prompt: 'login', loginHint: this.account && this.account.username }); },
+    relogin() { return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'login', loginHint: this.account && this.account.username }); },
     async token() {
       if (window.KB_TEST_TOKEN) return window.KB_TEST_TOKEN;
-      try { return (await this.app.acquireTokenSilent({ scopes: CFG.scopes, account: this.account })).accessToken; }
-      catch (e) { if (typeof msal !== 'undefined' && e instanceof msal.InteractionRequiredAuthError) await this.app.acquireTokenRedirect({ scopes: CFG.scopes }); throw e; }
+      try { return (await this.app.acquireTokenSilent({ scopes: this.scopes(), account: this.account })).accessToken; }
+      catch (e) { if (typeof msal !== 'undefined' && e instanceof msal.InteractionRequiredAuthError) await this.app.acquireTokenRedirect({ scopes: this.scopes() }); throw e; }
     }
   };
 
   // Dateien hoch- und herunterladen (Auszug für das Kind, Vorschläge)
-  async function callRaw(method, url, bytes, type) {
+  async function callRaw(method, url, bytes, type, again) {
     const token = await Auth.token();
     const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, type ? { 'Content-Type': type } : {}), body: bytes || undefined });
+    if (res.status === 403 && !again && await Auth.widen()) return callRaw(method, url, bytes, type, true);
     if (!res.ok) { const err = new Error(res.status + ' ' + res.statusText); err.status = res.status; throw err; }
     return method === 'GET' ? res.arrayBuffer() : res.json();
   }
-  async function call(method, url, body, attempt = 0) {
+  async function call(method, url, body, attempt = 0, hdr = null, full = false) {
     const token = await Auth.token();
-    const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}, hdr || {}), body: body ? JSON.stringify(body) : undefined });
     if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt < 4) {
       await new Promise(r => setTimeout(r, (+res.headers.get('Retry-After') || 2 ** attempt) * 1000));
-      return call(method, url, body, attempt + 1);
+      return call(method, url, body, attempt + 1, hdr, full);
     }
+    if (res.status === 403 && attempt < 5 && await Auth.widen()) return call(method, url, body, 5, hdr, full);
     if (!res.ok) {
-      let msg = res.status + ' ' + res.statusText;
-      try { const j = await res.json(); if (j.error) msg = j.error.code + ': ' + j.error.message; } catch (e) {}
-      const err = new Error(msg); err.status = res.status; throw err;
+      let msg = res.status + ' ' + res.statusText, code = '';
+      try { const j = await res.json(); if (j.error) { code = j.error.code || ''; msg = code + ': ' + j.error.message; } } catch (e) {}
+      const err = new Error(msg); err.status = res.status; err.code = code; throw err;
     }
+    // Kopieren in OneDrive antwortet mit 202 und der Adresse, unter der man den Fortschritt abfragt
+    if (full) return { status: res.status, location: res.headers.get('Location') || '' };
     if (res.status === 202 || res.status === 204) return null;
     const txt = await res.text(); return txt ? JSON.parse(txt) : null;
   }
@@ -176,15 +201,55 @@
       const r = await call('GET', GRAPH + '/shares/u!' + b64 + '/driveItem?$select=id,name,parentReference');
       return { driveId: r.parentReference.driveId, itemId: r.id, name: r.name, parentId: r.parentReference.id };
     }
-    api(m, p, b) { return call(m, this.base + p, b); }
+    // Excel-Sitzung: Excel hält die Mappe zwischen den Aufrufen offen, das spart viel Zeit
+    async startSession(persist) {
+      try { const r = await call('POST', this.base + 'createSession', { persistChanges: !!persist }); this.sid = r && r.id; this.sidAt = Date.now(); }
+      catch (e) { this.sid = null; }
+      return !!this.sid;
+    }
+    hdr() { if (this.sid) this.sidAt = Date.now(); return this.sid ? { 'workbook-session-id': this.sid } : null; }
+    async api(m, p, b) {
+      if (this.sid && Date.now() - this.sidAt > 4 * 60e3) this.sid = null; // Sitzungen laufen nach 5 Minuten Pause ab
+      try { return await call(m, this.base + p, b, 0, this.hdr()); }
+      catch (e) { if (this.sid && /session/i.test((e.code || '') + ' ' + e.message)) { this.sid = null; return call(m, this.base + p, b); } throw e; }
+    }
     async tableNames() { const r = await this.api('GET', 'tables?$select=name'); return new Set(r.value.map(t => t.name)); }
     async sheetNames() { const r = await this.api('GET', 'worksheets?$select=name'); return new Set(r.value.map(t => t.name)); }
-    async readTable(name) {
-      const r = await this.api('GET', tableRef(name) + '/range?$select=address,values');
+    static parseRange(r) {
       const m = r.address.match(/^'?(.*?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
       const sheet = m[1].replace(/''/g, "'"), c0 = colIndex(m[2]), r0 = +m[3];
       const headers = r.values[0].map(v => String(v ?? '').trim()); const hidx = {}; headers.forEach((h, i) => { if (h) hidx[h] = i; });
       return { sheet, c0, r0, headers, hidx, rows: r.values.slice(1) };
+    }
+    async readTable(name) { return Workbook.parseRange(await this.api('GET', tableRef(name) + '/range?$select=address,values')); }
+    // Mehrere Tabellen in einer Anfrage lesen (Graph-Batch, je 20). Klappt das nicht, parallel einzeln.
+    async readTables(names) {
+      const out = {}; if (!names.length) return out;
+      const rel = this.base.slice(GRAPH.length);
+      const one = async n => { try { out[n] = await this.readTable(n); } catch (e) { out[n] = e; } };
+      try {
+        for (let i = 0; i < names.length; i += 20) {
+          const part = names.slice(i, i + 20); const h = this.hdr();
+          const r = await call('POST', GRAPH + '/$batch', { requests: part.map((n, j) => Object.assign({ id: String(j), method: 'GET', url: rel + tableRef(n) + '/range?$select=address,values' }, h ? { headers: h } : {})) });
+          const again = [];
+          (r.responses || []).forEach(x => { const n = part[+x.id];
+            if (x.status === 200 && x.body && x.body.values) out[n] = Workbook.parseRange(x.body);
+            else if (x.status === 404) { const e = new Error('ItemNotFound'); e.status = 404; out[n] = e; }
+            else again.push(n); });
+          part.forEach(n => { if (!(n in out) && !again.includes(n)) again.push(n); });
+          await Promise.all(again.map(one));
+        }
+      } catch (e) {
+        const rest = names.filter(n => !(n in out));
+        for (let i = 0; i < rest.length; i += 4) await Promise.all(rest.slice(i, i + 4).map(one));
+      }
+      return out;
+    }
+    // ID-Spalte an bestimmten Zeilen lesen (Prüfung vor dem Schreiben)
+    async readKeys(t, kIdx, i, n) {
+      const L = colLetter(t.c0 + kIdx);
+      const r = await this.api('GET', sheetRef(t.sheet) + "/range(address='" + L + (t.r0 + 1 + i) + ':' + L + (t.r0 + i + n) + "')?$select=values");
+      return (r.values || []).map(v => String(v[0] ?? '').trim());
     }
     rowAddr(t, i) { return colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + 1 + i); }
     patchRows(t, i, rows) { const a = colLetter(t.c0) + (t.r0 + 1 + i) + ':' + colLetter(t.c0 + t.headers.length - 1) + (t.r0 + i + rows.length); return this.api('PATCH', sheetRef(t.sheet) + "/range(address='" + a + "')", { values: rows }); }
@@ -204,6 +269,7 @@
       try { await this.api('POST', sheetRef(sheet) + "/range(address='A1:" + last + "1')/format/autofitColumns"); } catch (e) {}
     }
     async meta() { return call('GET', this.item + '?$select=eTag,lastModifiedDateTime,name,parentReference'); }
+    content() { return callRaw('GET', this.item + '/content'); }
   }
 
   /* ---------- Laden und Speichern ---------- */
@@ -226,17 +292,23 @@
       return this.mode;
     },
 
-    async ensureTables() {
-      const have = await this.wb.tableNames();
-      for (const k of Object.keys(SCHEMA)) { const s = SCHEMA[k]; if (!have.has(s.table)) await this.wb.createTable(s.sheet, s.table, headersOf(s.cols), s.cols.map(c => c[2] || 's')); }
+    async ensureTables(have) {
+      for (const k of Object.keys(SCHEMA)) { const s = SCHEMA[k]; if (!have.has(s.table)) { await this.wb.createTable(s.sheet, s.table, headersOf(s.cols), s.cols.map(c => c[2] || 's')); have.add(s.table); } }
     },
 
     async load() {
-      if (!this.readOnly) await this.ensureTables();
+      const t0 = Date.now();
+      // Eine Excel-Sitzung für Laden und Speichern (schreibt direkt in die Mappe)
+      if (!this.wb.sid) await this.wb.startSession(!this.readOnly);
+      const have = await this.wb.tableNames();
+      if (!this.readOnly) await this.ensureTables(have);
       const S = {}; this.snap = {}; this.tables = {};
+      // Alle Tabellen gebündelt lesen statt nacheinander
+      const got = await this.wb.readTables(Object.values(SCHEMA).map(s => s.table).filter(n => have.has(n)));
       for (const [k, spec] of Object.entries(SCHEMA)) {
-        let t;
-        try { t = await this.wb.readTable(spec.table); } catch (e) { if (!this.readOnly || e.status !== 404) throw e; t = { hidx: {}, rows: [], headers: [] }; }
+        let t = got[spec.table];
+        if (!t) { if (!this.readOnly) throw new Error('Tabelle ' + spec.table + ' fehlt'); t = { hidx: {}, rows: [], headers: [] }; }
+        else if (t instanceof Error) { if (!this.readOnly || t.status !== 404) throw t; t = { hidx: {}, rows: [], headers: [] }; }
         this.tables[k] = t;
         const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
         if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
@@ -247,10 +319,10 @@
       S.log.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
       // Teilnahmen: ein Blatt je Anlass
       S.teil = []; this.snap.teil = {};
-      const have = await this.wb.tableNames();
+      const tgot = await this.wb.readTables(S.anl.map(teilTable).filter(n => have.has(n)));
       for (const a of S.anl) {
         const tn = teilTable(a); if (!have.has(tn)) { this.snap.teil[a.id] = new Map(); continue; }
-        const t = await this.wb.readTable(tn); if (!a.tab) a.tab = t.sheet;
+        const t = tgot[tn]; if (t instanceof Error) throw t; if (!a.tab) a.tab = t.sheet;
         const list = t.rows.map(v => Object.assign(fromRow(v, t.hidx, TEIL_COLS), { a: a.id })).filter(o => o.id);
         list.forEach(o => { if (!o.typ) o.typ = a.ebene || (o.id[0] === 'F' ? 'F' : 'P'); });
         S.teil.push(...list);
@@ -261,13 +333,59 @@
       if (!S.mappenTyp && this.file.typ && !this.readOnly) S.mappenTyp = this.file.typ;
       this.role = this.readOnly ? 'lesen' : (S.mappenTyp === 'kind' ? 'kind' : 'eltern');
       const m = await this.wb.meta(); this.eTag = m.eTag; this.lastSaved = new Date();
+      this.loadMs = Date.now() - t0;
+      this.restored = this.restoreOffen(S);
       return S;
+    },
+
+    /* ---------- Offene Änderungen im Gerät halten ---------- */
+    sigOf(o, cols) { return JSON.stringify(toRow(o, cols.filter(c => c[2] !== 'x'), {})); },
+    setObjsOf(S) { return Object.keys(S).filter(k => !SKIP_SET.has(k) && S[k] !== undefined && typeof S[k] !== 'function').map(k => ({ id: k, wert: S[k] })); },
+    // Was ist gegenüber dem letzten Stand der Mappe geändert? (je Tabelle: geänderte/neue Objekte, gelöschte Schlüssel)
+    diff(S) {
+      const out = {}; let n = 0;
+      const one = (key, spec, objs, snap, cols) => {
+        if (!snap) return; const put = [], del = []; const seen = new Set();
+        objs.forEach(o => { const k = keyOf(spec, o); seen.add(k); if (snap.get(k) !== this.sigOf(o, cols)) put.push(o); });
+        if (!spec.append) snap.forEach((v, k) => { if (!seen.has(k)) del.push(k); });
+        if (put.length || del.length) { out[key] = { put, del }; n += put.length + del.length; }
+      };
+      for (const [k, spec] of Object.entries(SCHEMA)) one(k, spec, k === 'set' ? this.setObjsOf(S) : (S[k] || []), this.snap[k], spec.cols);
+      (S.anl || []).forEach(a => one('teil:' + a.id, { cols: TEIL_COLS }, (S.teil || []).filter(x => x.a === a.id).map(teilObj), this.snap.teil && this.snap.teil[a.id] || new Map(), TEIL_COLS));
+      return { tables: out, n };
+    },
+    keepOffen(S) {
+      clearTimeout(this.keepT);
+      this.keepT = setTimeout(() => {
+        try { const d = this.diff(S); this.offenN = d.n;
+          if (d.n) localStorage.setItem(OFFEN_KEY, JSON.stringify({ item: this.file.itemId, at: new Date().toISOString(), tables: d.tables }));
+          else localStorage.removeItem(OFFEN_KEY);
+        } catch (e) {}
+        this.setStatus(this.statusMsg);
+      }, 250);
+    },
+    restoreOffen(S) {
+      let o = null; try { o = JSON.parse(localStorage.getItem(OFFEN_KEY)); } catch (e) {}
+      if (!o || o.item !== this.file.itemId || !o.tables || this.readOnly) return 0;
+      let n = 0;
+      for (const [key, d] of Object.entries(o.tables)) {
+        if (key === 'set') { d.put.forEach(x => { S[x.id] = x.wert; n++; }); d.del.forEach(id => { delete S[id]; n++; }); continue; }
+        if (key.startsWith('teil:')) { const aid = key.slice(5);
+          d.put.forEach(x => { const i = S.teil.findIndex(y => y.a === aid && y.id === x.id); const v = Object.assign({}, x, { a: aid }); if (i < 0) S.teil.push(v); else S.teil[i] = v; n++; });
+          d.del.forEach(id => { const i = S.teil.findIndex(y => y.a === aid && y.id === id); if (i >= 0) { S.teil.splice(i, 1); n++; } }); continue; }
+        const spec = SCHEMA[key]; if (!spec || !Array.isArray(S[key])) continue;
+        d.put.forEach(x => { const i = S[key].findIndex(y => keyOf(spec, y) === keyOf(spec, x)); if (i < 0) S[key].push(x); else S[key][i] = x; n++; });
+        d.del.forEach(k => { const i = S[key].findIndex(y => keyOf(spec, y) === k); if (i >= 0) { S[key].splice(i, 1); n++; } });
+      }
+      if (n) { this.S = S; this.pending = true; }
+      return n;
     },
 
     schedule(S) {
       if (this.mode !== 'graph') return;
       if (this.readOnly) { this.setStatus('nur lesen, nichts wird gespeichert'); return; }
-      this.S = S; this.pending = true; this.setStatus('Änderungen werden gespeichert …');
+      this.S = S; this.pending = true; this.pendSince = this.pendSince || Date.now(); this.setStatus('Änderungen werden gespeichert …');
+      this.keepOffen(S);
       clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1200);
     },
 
@@ -275,17 +393,18 @@
       if (this.busy) { await this.busy; if (this.pending) return this.flush(); return; }
       if (!this.pending) return;
       this.pending = false;
-      this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; this.setStatus(); },
-        e => { this.error = e.message; this.pending = true; this.setStatus('Speichern fehlgeschlagen: ' + e.message); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 15000); })
+      this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; if (!this.pending) this.pendSince = 0; this.keepOffen(this.S); this.setStatus(); },
+        e => { this.error = navigator.onLine === false ? 'keine Internetverbindung' : e instanceof TypeError ? 'keine Verbindung zu Microsoft' : e.message; this.pending = true; this.keepOffen(this.S); this.setStatus(e.moved ? e.message : 'Speichern fehlgeschlagen: ' + this.error); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), e.moved ? 1500 : 15000); })
         .finally(() => { this.busy = null; if (!this.error && this.afterWrite) { try { this.afterWrite(); } catch (e) {} } });
       return this.busy;
     },
 
     async _write(S) {
-      const setObjs = Object.keys(S).filter(k => !SKIP_SET.has(k) && S[k] !== undefined && typeof S[k] !== 'function').map(k => ({ id: k, wert: S[k] }));
+      const setObjs = this.setObjsOf(S);
+      this.conf = [];
       for (const [k, spec] of Object.entries(SCHEMA)) {
         const objs = k === 'set' ? setObjs : (S[k] || []);
-        await this._writeTable(spec.table, spec, objs, this.snap[k], S, spec.cols);
+        await this._writeTable(spec.table, spec, objs, this.snap[k], S, spec.cols, k);
       }
       // Teilnahmen je Anlass
       let sheets = null, tables = null;
@@ -313,9 +432,25 @@
         delete this.snap.teil[aid];
       }
       const m = await this.wb.meta(); this.eTag = m.eTag;
+      if (this.conf.length && this.hooks && this.hooks.conflict) { const c = this.conf; this.conf = []; this.hooks.conflict(c); }
     },
 
-    async _writeTable(name, spec, objs, snap, S, cols) {
+    /* Konflikt auflösen: 'mappe' übernimmt die Fassung aus der Mappe, 'meine' schreibt die eigene */
+    resolve(c, wahl) {
+      const S = this.S || (this.hooks && this.hooks.state && this.hooks.state()); const spec = SCHEMA[c.k]; const snap = this.snap[c.k];
+      if (!S || !spec || !snap) return;
+      const list = S[c.k]; const i = list.findIndex(o => keyOf(spec, o) === c.id);
+      if (wahl === 'mappe') {
+        if (c.theirs) { if (i >= 0) list[i] = c.theirs; else list.push(c.theirs); snap.set(c.id, this.sigOf(c.theirs, spec.cols)); }
+        else { if (i >= 0) list.splice(i, 1); snap.delete(c.id); }
+      } else {
+        // eigene Fassung: Stand der Mappe als bekannt merken, dann normal schreiben
+        if (c.theirs) snap.set(c.id, this.sigOf(c.theirs, spec.cols)); else snap.delete(c.id);
+      }
+      this.schedule(S);
+    },
+
+    async _writeTable(name, spec, objs, snap, S, cols, k0) {
       const dataCols = cols.filter(c => c[2] !== 'x');
       const cur = new Map(objs.map(o => [keyOf(spec, o), o]));
       const sig = o => JSON.stringify(toRow(o, dataCols, {}));
@@ -331,20 +466,39 @@
       const lay = row => { const out = order.map(() => ''); headersOf(cols).forEach((h, i) => { out[t.hidx[h]] = row[i]; }); return out; };
       const rowOf = new Map(); const blanks = [];
       t.rows.forEach((v, i) => { const k = spec.append ? [v[t.hidx['Zeitpunkt']], v[t.hidx['bearbeitet von']], v[t.hidx['Änderung']]].join('|') : String(v[kIdx] ?? '').trim(); if (k && k !== '||') rowOf.set(k, i); else blanks.push(i); });
+      // Gleichzeitige Änderungen: Sieht die Zeile in der Mappe anders aus als beim Laden, hat jemand anderes sie
+      // inzwischen geändert. Dann nichts überschreiben, sondern beide Fassungen zur Wahl stellen.
+      if (!spec.append && k0 && k0 !== 'set') {
+        const isConf = k => { const i = rowOf.get(k); const was = snap.get(k);
+          if (i === undefined) return was !== undefined && removed.indexOf(k) < 0 ? { theirs: null } : null; // in der Mappe gelöscht
+          const theirs = fromRow(t.rows[i], t.hidx, cols); const s = sig(theirs);
+          if (s === was) return null;
+          if (cur.has(k) && s === sig(cur.get(k))) { snap.set(k, s); return null; } // schon gleich
+          return { theirs }; };
+        for (const list of [changed, removed]) for (let j = list.length - 1; j >= 0; j--) {
+          const k = list[j]; const c = isConf(k); if (!c) continue;
+          this.conf.push({ k: k0, id: k, mine: cur.get(k) || null, theirs: c.theirs }); list.splice(j, 1);
+        }
+        if (!changed.length && !added.length && !removed.length) return;
+      }
       // Geänderte Zeilen sammeln und zusammenhängende Zeilen in einem Aufruf schreiben (max. 200 Zeilen je Aufruf)
       const put = new Map();
       for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else put.set(i, lay(toRow(cur.get(k), cols, S))); }
       const newRows = [];
       for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); if (rowOf.has(k)) put.set(rowOf.get(k), row); else if (blanks.length) put.set(blanks.shift(), row); else newRows.push(row); }
       const idx = [...put.keys()].sort((a, b) => a - b);
-      for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await this.wb.patchRows(t, idx[j], idx.slice(j, e + 1).map(i => put.get(i))); j = e + 1; }
+      // Vor dem Schreiben prüfen, ob an der Zielposition noch die erwartete ID steht (jemand könnte in Excel sortiert haben)
+      const want = i => spec.append ? null : String(t.rows[i][kIdx] ?? '').trim();
+      const check = async (i0, n) => { if (spec.append || kIdx === undefined) return; const got = await this.wb.readKeys(t, kIdx, i0, n);
+        for (let q = 0; q < n; q++) if ((got[q] || '') !== want(i0 + q)) { const e = new Error('Die Mappe wurde gerade in Excel umsortiert. Die App liest neu und speichert gleich noch einmal.'); e.moved = true; throw e; } };
+      for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await check(idx[j], e - j + 1); await this.wb.patchRows(t, idx[j], idx.slice(j, e + 1).map(i => put.get(i))); j = e + 1; }
       changed.concat(added).forEach(k => snap.set(k, sig(cur.get(k))));
       if (newRows.length) for (let i = 0; i < newRows.length; i += 200) await this.wb.addRows(name, newRows.slice(i, i + 200));
       const del = removed.map(k => rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => b - a);
       // Tabelle muss mindestens eine Datenzeile behalten: letzte Zeile leeren statt löschen
       let total = t.rows.length + newRows.length;
       // zusammenhängende Zeilen in einem Aufruf löschen, von unten nach oben
-      for (let j = 0; j < del.length;) { let e = j; while (e + 1 < del.length && del[e + 1] === del[e] - 1) e++; const top = del[e], cnt = e - j + 1;
+      for (let j = 0; j < del.length;) { let e = j; while (e + 1 < del.length && del[e + 1] === del[e] - 1) e++; const top = del[e], cnt = e - j + 1; await check(top, cnt);
         if (total - cnt >= 1) { await this.wb.deleteRows(t, top, cnt); total -= cnt; }
         else { if (cnt > 1) await this.wb.deleteRows(t, top + 1, cnt - 1); total -= cnt - 1; await this.wb.patchRow(t, top, order.map(() => '')); }
         j = e + 1; }
@@ -367,7 +521,10 @@
       catch (e) { if (e.status !== 404) throw e; folder = await call('POST', drive + '/items/' + parent.id + '/children', { name: 'Kontaktbasis Sicherungen', folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }); }
       const d = new Date(); const z = n => String(n).padStart(2, '0');
       const name = (this.file.name || 'Kontaktbasis.xlsx').replace(/\.xlsx$/i, '') + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + z(d.getMinutes()) + '.xlsx';
-      await call('POST', this.wb.item + '/copy', { parentReference: { driveId: parent.driveId, id: folder.id }, name });
+      const r = await call('POST', this.wb.item + '/copy', { parentReference: { driveId: parent.driveId, id: folder.id }, name }, 0, null, true);
+      // OneDrive kopiert im Hintergrund. Erst aufräumen, wenn die neue Kopie sicher da ist.
+      const ok = await this.waitCopy(r && r.location, drive + '/items/' + folder.id + ':/' + encodeURIComponent(name));
+      if (!ok) throw new Error('Die Kopie ist nach 2 Minuten noch nicht fertig. Alte Sicherungen bleiben erhalten.');
       if (keep) {
         try {
           const list = await call('GET', drive + '/items/' + folder.id + '/children?$select=id,name,createdDateTime&$top=200');
@@ -377,6 +534,17 @@
       }
       return name;
     },
+    async waitCopy(monitor, byName) {
+      const t0 = Date.now(); const pause = ms => new Promise(r => setTimeout(r, ms));
+      while (Date.now() - t0 < 120e3) {
+        if (monitor) { try { const j = await (await fetch(monitor)).json(); if (j.status === 'completed') return true; if (j.status === 'failed') throw new Error('OneDrive meldet: Kopie fehlgeschlagen'); } catch (e) { if (/fehlgeschlagen/.test(e.message)) throw e; monitor = ''; } }
+        else { try { const f = await call('GET', byName + '?$select=id,size'); if (f && f.size > 0) return true; } catch (e) { if (e.status !== 404) throw e; } }
+        await pause(window.KB_TEST_TOKEN ? 200 : 2000);
+      }
+      return false;
+    },
+    // Ganze Mappe als Datei (für eine Kopie außerhalb von OneDrive)
+    async download() { await this.flush(); return this.wb.content(); },
 
     /* Freigaben der Mappe (nur für das Konto, dem sie gehört) */
     async permissions() { const r = await call('GET', this.wb.item + '/permissions'); return r.value || []; },
@@ -389,11 +557,13 @@
       return { driveId: p.driveId, id: r.id, name: r.name, webUrl: r.webUrl };
     },
     async inviteRead(f, email, send) {
+      await Auth.widen();
       const r = await call('POST', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.id) + '/invite', { recipients: [{ email }], roles: ['read'], requireSignIn: true, sendInvitation: !!send, message: 'ABC Kontakte: nur lesen' });
       return r && r.value ? r.value : [];
     },
     async filePermissions(f) { const r = await call('GET', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.id) + '/permissions'); return r.value || []; },
     async readShared(link) {
+      await Auth.widen();
       const f = await Workbook.fromShareLink(link);
       const buf = await callRaw('GET', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.itemId) + '/content');
       return { file: f, buf };
@@ -404,9 +574,14 @@
       localStorage.setItem(CONN_KEY, JSON.stringify(file));
       location.reload();
     },
-    disconnect() { localStorage.removeItem(CONN_KEY); location.reload(); },
+    disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
-    setStatus(msg) { this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status; },
+    setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
+      if (this.hooks && this.hooks.offen) this.hooks.offen(this.offenInfo()); },
+    // Hinweis „x Änderungen noch nicht gespeichert“: sofort bei Fehler oder ohne Netz, sonst nach 5 Sekunden
+    offenInfo() { const n = this.offenN || 0; if (!n || this.mode !== 'graph') return null;
+      const late = this.error || navigator.onLine === false || (this.pendSince && Date.now() - this.pendSince > 5000);
+      return late ? { n, error: this.error } : null; },
 
     /* Oberfläche in den Einstellungen */
     panelHtml(esc) {
@@ -434,6 +609,8 @@
         kbReload: async () => { await this.flush(); const S = await this.load(); h.replace(S); h.toast('Daten neu geladen'); }
       });
       if (this.mode === 'graph') {
+        window.addEventListener('online', () => { if (this.pending) this.flush(); });
+        setInterval(() => { if (this.pending || this.offenN) this.setStatus(this.statusMsg); }, 3000);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.reloadIfChanged().then(r => { if (r) h.toast('Neue Daten aus der Mappe geladen'); }); else this.flush(); });
         window.addEventListener('beforeunload', e => { if (this.pending || this.busy) { this.flush(); e.preventDefault(); e.returnValue = ''; } });
       }
@@ -457,6 +634,7 @@
     return out;
   }
 
+  Store.auth = Auth;
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
   window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet };

@@ -1,6 +1,29 @@
 /* ---------- Echte App: Anbindung an Speicherschicht, Online-Dienste, Updates ---------- */
 const KBS=window.KB_STORE;const REAL=!!(KBS&&KBS.mode==='graph');
-if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()}});
+if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()},state:()=>S,conflict:c=>kbConflict(c),offen:i=>kbOffen(i)});
+/* Ungespeicherte Änderungen: oben deutlich zeigen */
+function kbOffen(i){let el=document.getElementById('kbOffen');
+  if(!i){if(el)el.hidden=true;return}
+  if(!el){el=document.createElement('div');el.id='kbOffen';el.setAttribute('role','status');document.body.appendChild(el)}
+  const html=`<span class="grow"><b>${i.n===1?'1 Änderung':i.n+' Änderungen'} noch nicht gespeichert.</b> ${i.error?esc(i.error)+'. ':''}Sie bleiben auf diesem Gerät, bis das Speichern klappt.</span><button class="btn sm primary" data-act="kbFlush">Jetzt speichern</button>`;
+  if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false}
+ACT.kbFlush=()=>{if(!KBS)return;toast('Speichere …');KBS.error=null;KBS.flush().then(()=>{if(!KBS.error)toast('Gespeichert')})};
+/* Gleichzeitige Änderungen: beide Fassungen zeigen und wählen lassen */
+const CONF_T={per:'Person',fam:'Haushalt',org:'Firma',kw:'Kontaktweg',anl:'Anlass',vorg:'Eingang',kind:'Eigener Kontakt',bild:'Bild'};
+function confName(c){const o=c.mine||c.theirs||{};if(c.k==='kw')return ownerName(o.owner)+': '+(o.art||'')+' '+(o.typ||'');if(c.k==='bild')return 'Bild von '+ownerName(o.id);if(c.k==='vorg')return 'Eingang: '+(o.text||'').slice(0,40);if(c.k==='anl')return o.name||c.id;return ownerName(c.id)}
+function confVal(v){if(v===undefined||v===null||v===''||v===false)return '–';if(Array.isArray(v))return v.join(', ')||'–';if(typeof v==='object')return JSON.stringify(v);if(typeof v==='boolean')return v?'ja':'nein';const s=String(v);return /^data:image/.test(s)?'(Bild)':s}
+function confRows(c){const a=c.theirs||{},b=c.mine||{};const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>k!=='kategorie'&&confVal(a[k])!==confVal(b[k]));
+  if(!c.theirs)return '<tr><td colspan="3">In der Mappe inzwischen gelöscht.</td></tr>';if(!c.mine)return '<tr><td colspan="3">Hier gelöscht, in der Mappe inzwischen geändert.</td></tr>';
+  const lbl=k=>{const s=window.KB_SCHEMA&&KB_SCHEMA.SCHEMA[c.k];const col=s&&s.cols.find(x=>x[0]===k);return col?col[1]:k};return ks.map(k=>`<tr><th>${esc(lbl(k))}</th><td>${esc(confVal(a[k]))}</td><td>${esc(confVal(b[k]))}</td></tr>`).join('')||'<tr><td colspan="3">Gleicher Inhalt.</td></tr>'}
+function kbConflict(list){U.conf=(U.conf||[]).concat(list);confDlg()}
+function confDlg(){const l=U.conf||[];if(!l.length){closeModal();return}
+  modal('Gleichzeitig geändert',`<div class="s">Jemand hat ${l.length===1?'diesen Eintrag':'diese Einträge'} in der Mappe geändert, während du hier auch geändert hast. Nichts wurde überschrieben. Bitte je Eintrag wählen, welche Fassung gilt.</div>
+   ${l.map((c,i)=>`<div class="panel" style="margin-top:10px"><div class="panel-h"><h3>${esc(confName(c))}</h3><span class="chip">${CONF_T[c.k]||c.k}</span></div>
+    <table class="conf-t"><thead><tr><th>Feld</th><th>In der Mappe</th><th>Hier</th></tr></thead><tbody>${confRows(c)}</tbody></table>
+    <div class="toolbar end"><button class="btn sm" data-act="confPick" data-i="${i}" data-w="mappe">Fassung der Mappe</button><button class="btn sm primary" data-act="confPick" data-i="${i}" data-w="meine">Meine Fassung</button></div></div>`).join('')}`,
+   `<button class="btn" data-act="close">Später</button>`)}
+ACT.confPick=d=>{const c=(U.conf||[])[+d.i];if(!c)return;U.conf.splice(+d.i,1);KBS.resolve(c,d.w);log('Gleichzeitige Änderung bei '+confName(c)+': '+(d.w==='mappe'?'Fassung der Mappe':'eigene Fassung')+' übernommen');render();confDlg()};
+if(KBS&&KBS.restored)setTimeout(()=>toast(KBS.restored+(KBS.restored===1?' ungespeicherte Änderung':' ungespeicherte Änderungen')+' vom letzten Mal werden jetzt gespeichert'),900);
 // Hinweis unten in der Seitenleiste
 function kbNote(){const el=document.getElementById('kbNote');if(!el)return;
   el.innerHTML=REAL?`Mappe: <b>${esc(KBS.file.name||'Kontaktbasis.xlsx')}</b><br><span id="kbStoreStatus">${esc(KBS.status)}</span>`
@@ -29,6 +52,7 @@ if(REAL){
   ACT.bakNow=()=>{toast('Sicherung wird angelegt …');bakMake(false)};
   ACT.bakList=()=>modal('Sicherung wiederherstellen',`<div class="howto"><div><span class="step-n">1</span><span>In OneDrive den Ordner <b>Kontaktbasis Sicherungen</b> neben eurer Mappe öffnen.</span></div><div><span class="step-n">2</span><span>Die gewünschte Kopie herunterladen oder öffnen und prüfen.</span></div><div><span class="step-n">3</span><span>Zum Zurücksetzen: in OneDrive bei der Mappe <b>Versionsverlauf</b> wählen und eine ältere Version wiederherstellen, oder die Kopie umbenennen und hier unter Konten neu verbinden.</span></div></div>`,'<button class="btn primary" data-act="close">Verstanden</button>');
   bakGet=()=>[];
+  bakExternDl=()=>KBS.download().then(buf=>fileSave((KBS.file.name||'Kontaktbasis.xlsx').replace(/\.xlsx$/i,'')+' Kopie '+T+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})));
 }
 // Nutzer umbenennen (Personen-Tab der Einstellungen)
 function usersPanel(){return `<div class="panel"><div class="panel-h"><h3>Namen in der App</h3></div><div class="s muted">Erscheinen bei „Ich bearbeite als“ und in „bearbeitet von“. Die dritte Person sieht die Kinder-Ansicht.</div><div class="form">${USERS.map((u,i)=>`<label for="usr-${i}">${i<2?'Elternteil '+(i+1):'Kind'}</label><input type="text" id="usr-${i}" value="${esc(u)}">`).join('')}</div><div class="toolbar end"><button class="btn primary" data-act="usersSave">Speichern</button></div></div>`}
@@ -36,7 +60,7 @@ ACT.usersSave=()=>{const n=[0,1,2].map(i=>($('#usr-'+i).value||'').trim());if(n.
 // Firmendaten aus Wikidata (öffentlich, ohne Anmeldung)
 const WD={};const WD_API='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const RF_MAP=[[/aktiengesellschaft/i,'AG'],[/europäische gesellschaft|societas europaea/i,'SE'],[/gesellschaft mit beschränkter haftung/i,'GmbH'],[/kommanditgesellschaft/i,'KG'],[/eingetragener verein/i,'e. V.'],[/genossenschaft/i,'eG']];
-async function wdLookup(name){const k=firmKey(name);if(k in WD)return WD[k];
+async function wdLookup(name){if(!dienst('wd'))return null;const k=firmKey(name);if(k in WD)return WD[k];
   const s=await fetch(WD_API+'action=wbsearchentities&language=de&uselang=de&type=item&limit=5&search='+encodeURIComponent(name)).then(r=>r.json());
   const hit=(s.search||[]).find(x=>/unternehmen|hersteller|konzern|firma|gesellschaft|company|bank|versicherung|verein|verband|gmbh|ag\b/i.test(x.description||''))||null;
   if(!hit){WD[k]=null;return null}
@@ -57,14 +81,14 @@ let firmCheckWD;{const _fc=firmCheck;firmCheckWD=(o,quiet)=>{const k=firmKey(o.n
 ACT.firmCheck=d=>{const v=firmCheck(O(d.id));if(v)render()};
 // Logo: Wikidata, sonst das Symbol der Firmen-Webseite. Nach außen geht nur die Firmen-Domain.
 // Ohne Google: Wikidata/Commons, dann das große Symbol direkt von der Firmen-Webseite, dann DuckDuckGo
-logoSrc=(d,web)=>{const h=webHost(web);return [d&&d.logo,h&&'https://'+(h.split('.').length===2?'www.':'')+h+'/apple-touch-icon.png',h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
+logoSrc=(d,web)=>{const h=dienst('logo')&&webHost(web);return [dienst('wd')&&d&&d.logo,h&&'https://'+(h.split('.').length===2?'www.':'')+h+'/apple-touch-icon.png',h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
 // Datenpflege für Firmen ohne Webseite oder Logo: der Reihe nach nachschlagen, Treffer als Vorschlag in den Eingang
-firmPflege=async function(quiet,max){const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
+firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quiet)toast('Die Online-Dienste für Firmen sind ausgeschaltet (Einstellungen › App & Sicherung)');return 0}const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
   if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
   for(const o of l){try{await wdLookup(o.name)}catch(e){}if(firmCheckWD(o,true))n++}
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
-async function plzFetch(list){const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
+async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
   for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name)PLZ_ORT[p]=r[0].name}catch(e){}}return need.length}
 {const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen …');plzFetch(pl).then(()=>_ac())}}
 // Update: neue Version erkennen
@@ -192,3 +216,5 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
   setInterval(()=>{if(Date.now()-last<15*60*1000||document.getElementById('kbLock'))return;KBS.flush();const d=document.createElement('div');d.id='kbLock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
+// Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,toVcard,parseVcard};
