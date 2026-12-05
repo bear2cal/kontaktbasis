@@ -1,4 +1,4 @@
-# Kontaktbasis: Testbetrieb einrichten
+# ABC Kontakte: Testbetrieb einrichten
 
 Die App ist eine Web-App. Sie läuft im Browser auf dem Mac und als Symbol auf dem iPhone. Sie liest und schreibt eine Excel-Mappe in eurem OneDrive. Die Mappe ist die einzige Datenquelle. Die App speichert keine Kontaktdaten auf einem fremden Server.
 
@@ -35,7 +35,7 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 
 1. Auf https://azure.microsoft.com/free ein kostenloses Azure-Konto mit dem gemeinsamen Microsoft-Konto der Eltern anlegen.
 2. https://entra.microsoft.com öffnen, dann **Anwendungen › App-Registrierungen › Neue Registrierung**.
-3. Name: `Kontaktbasis`.
+3. Name: `Kontaktbasis` (interner Name bei Microsoft, die App heißt ABC Kontakte).
 4. Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
 5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://kontakte.stoffels.name/` (mit Schrägstrich am Ende).
 6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren und an Claude schicken. Sie ist kein Geheimnis.
@@ -76,17 +76,17 @@ Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet
 **Apple Kontakte (Mac):**
 1. App **Kontakte** öffnen, links **Alle Kontakte**, dann **⌘A** (alle markieren).
 2. **Ablage › Exportieren › vCard exportieren …** und speichern.
-3. In der Kontaktbasis **Eingang › Apple / vCard**, Datei wählen, **Vorschläge erstellen**.
+3. In ABC Kontakte **Eingang › Apple / vCard**, Datei wählen, **Vorschläge erstellen**.
 4. **Neue übernehmen** legt alle Kontakte an, die es noch nicht gibt. Doppelte Namen und unklare Fälle bleiben einzeln zur Prüfung stehen.
 5. **Eindeutige übernehmen** übernimmt Änderungen an schon vorhandenen Kontakten, wenn E-Mail, Nummer oder Name eindeutig passen.
 
 **Excel-Listen:** **Eingang › Excel / CSV**, Datei wählen. Die App ordnet bekannte Spalten selbst zu, den Rest wählt ihr. Treffer auf vorhandene Kontakte erscheinen als Änderungsvorschlag.
 
 **Hinweise aus WhatsApp oder Mail (iPhone-Kurzbefehl, optional):**
-1. In der App Kurzbefehle einen neuen Kurzbefehl „An Kontaktbasis“ anlegen. In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe **Text**.
+1. In der App Kurzbefehle einen neuen Kurzbefehl „An ABC Kontakte“ anlegen. In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe **Text**.
 2. Aktion **Text codieren** (URL-Codierung) mit der Kurzbefehl-Eingabe.
 3. Aktion **URL öffnen** mit `https://kontakte.stoffels.name/?kanal=WhatsApp&hinweis=` und direkt dahinter dem codierten Text.
-4. In WhatsApp oder Mail Text markieren, **Teilen › An Kontaktbasis**. Der Hinweis landet im Eingang.
+4. In WhatsApp oder Mail Text markieren, **Teilen › An ABC Kontakte**. Der Hinweis landet im Eingang.
 
 Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte bleibt unverändert.
 
