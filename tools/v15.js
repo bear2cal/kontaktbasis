@@ -206,7 +206,9 @@ const FL_FEHLT=[['','–'],['mail','ohne E-Mail'],['tel','ohne Telefon'],['adr',
 const FL_NEU=[['','–'],['0','heute'],['7','letzte 7 Tage'],['30','letzte 30 Tage']];
 function kFl(){return U.fl||(U.fl={ort:'',fehlt:'',neu:'',firma:''})}
 function kFlActive(){const f=kFl();return !!(U.kat||f.ort||f.fehlt||f.neu||f.firma)}
-function kGrpOk(p){return !U.kat||(U.kat==='__ohne'?!grpOf(p).length:grpOf(p).includes(U.kat))}
+function kGrpOk(p){if(!U.kat)return true;if(U.kat==='__ohne')return !grpOf(p).length;if(U.kat[0]==='!')return !grpOf(p).includes(U.kat.slice(1));return grpOf(p).includes(U.kat)}
+// Treffer des Filters in der aktuellen Ansicht (Personen; Haushalte, wenn ein Mitglied passt)
+const kFlHits=()=>{const pOk=p=>kGrpOk(p)&&kFlOk(p);if(U.kmode==='F')return S.fam.filter(f=>isHH(f)&&members(f).some(pOk)).map(f=>f.id);return S.per.filter(pOk).map(p=>p.id)};
 function kFlOk(p){const f=kFl();
   if(f.ort){const q=f.ort.toLowerCase();const fm=F(p.famId);const adr=[fm&&fm.plz,fm&&fm.ort,fm&&fm.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(fm?activeKw(fm.id,'Adresse').map(k=>k.wert):[])].join(' ').toLowerCase();if(!adr.includes(q))return false}
   if(f.fehlt){const fm=F(p.famId);const has=a=>activeKw(p.id).some(k=>a.includes(k.art))||(fm&&activeKw(fm.id).some(k=>a.includes(k.art)));
@@ -215,14 +217,14 @@ function kFlOk(p){const f=kFl();
   if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
   if(f.firma==='mit'&&!firmOf(p))return false;if(f.firma==='ohne'&&firmOf(p))return false;
   return true}
-function kFilterBar(){const f=kFl();const n=U.kmode==='P'?S.per.filter(p=>kGrpOk(p)&&kFlOk(p)).length:0;
+function kFilterBar(){const f=kFl();const n=kFlHits().length;const w=U.kmode==='F'?(n===1?'Haushalt passt':'Haushalte passen'):(n===1?'Person passt':'Personen passen');
   return `<div class="kfilter">
-   <label><span>Gruppe</span><select data-chg="kat"><option value="">alle</option><option value="__ohne" ${U.kat==='__ohne'?'selected':''}>ohne Gruppe</option>${S.kats.map(k=>`<option ${U.kat===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
+   <label><span>Gruppe</span><select data-chg="kat"><option value="">alle</option><option value="__ohne" ${U.kat==='__ohne'?'selected':''}>ohne jede Gruppe</option><optgroup label="in Gruppe">${S.kats.map(k=>`<option value="${esc(k)}" ${U.kat===k?'selected':''}>${esc(k)}</option>`).join('')}</optgroup><optgroup label="nicht in Gruppe">${S.kats.map(k=>`<option value="!${esc(k)}" ${U.kat==='!'+k?'selected':''}>nicht in ${esc(k)}</option>`).join('')}</optgroup></select></label>
    <label><span>Ort oder PLZ</span><input type="search" value="${esc(f.ort)}" data-chg="flOrt" placeholder="z. B. Dresden, 01"></label>
    <label><span>Eigenschaft</span><select data-chg="flFehlt">${FL_FEHLT.map(([k,l])=>`<option value="${k}" ${f.fehlt===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label><span>Neu angelegt</span><select data-chg="flNeu">${FL_NEU.map(([k,l])=>`<option value="${k}" ${String(f.neu)===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label><span>Firma</span><select data-chg="flFirma">${[['','–'],['mit','mit Firma'],['ohne','ohne Firma']].map(([k,l])=>`<option value="${k}" ${f.firma===k?'selected':''}>${l}</option>`).join('')}</select></label>
-   ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${n===1?'Person passt':'Personen passen'} <button class="btn sm primary" data-act="flSelAll">Alle ${n} auswählen</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
+   ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${w} <button class="btn sm primary" data-act="flSelAll">Alle ${n} auswählen</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
 // Sammelbearbeitung: Haushalte zählen mit ihren Personen, Firmen werden übersprungen
 function bulkPer(){const out=[];(U.bulk||[]).forEach(id=>{if(id[0]==='P')out.push(id);else if(id[0]==='F')members(F(id)).forEach(p=>out.push(p.id))});return [...new Set(out)].filter(P)}
 function bulk2Dlg(){const ids=bulkPer();const a=U.b2||'gadd';const nF=(U.bulk||[]).filter(id=>id[0]==='F').length,nO=(U.bulk||[]).filter(id=>id[0]==='O').length;
@@ -234,8 +236,15 @@ function bulk2Dlg(){const ids=bulkPer();const a=U.b2||'gadd';const nF=(U.bulk||[
   if(a==='hh'){const fams=[...new Set(ids.map(id=>P(id).famId))].map(F).filter(Boolean);field=`<label for="b2-v">Haushalt</label><select id="b2-v">${fams.map(f=>`<option value="${f.id}">${esc(fname(f))}${activeKw(f.id,'Adresse')[0]?' · '+esc(activeKw(f.id,'Adresse')[0].wert):''}</option>`).join('')}<option value="__neu">Neuer Haushalt …</option></select><label for="b2-n">Name</label><input type="text" id="b2-n" placeholder="nur bei „Neuer Haushalt“, z. B. Brandt"><div></div><div class="s muted">Alle Ausgewählten wohnen danach zusammen und haben die Adresse des gewählten Haushalts. Ihre bisherigen privaten Adressen bleiben im Archiv.</div>`}
   modal('Sammelbearbeitung',`<div>${ids.length} Personen ausgewählt: ${esc(ids.slice(0,30).map(id=>pname(P(id))).join(', '))}${ids.length>30?' …':''}</div>${nF||nO?`<div class="s muted">${[nF?nF+(nF===1?' Haushalt zählt':' Haushalte zählen')+' mit allen Personen.':'',nO?nO+(nO===1?' Firma wird':' Firmen werden')+' übersprungen.':''].filter(Boolean).join(' ')}</div>`:''}
    <div class="form"><label for="b2-a">Aktion</label><select id="b2-a" data-chg="b2a">${acts.map(([k,l])=>`<option value="${k}" ${k===a?'selected':''}>${l}</option>`).join('')}</select>${field}</div>`,
-   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bulk2Do">Für ${ids.length} übernehmen</button>`)}
+   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bulk2Do">Für ${ids.length} übernehmen</button>`);U.b2ok=false}
+const BULK_WARN=20;
+// Stand vor einer Sammeländerung, damit „Rückgängig“ sie zurücknehmen kann
+function bulkSnap(ids,label){U.undoDel=null;U.undoBulk={label,snap:ids.map(P).filter(Boolean).map(p=>({id:p.id,kreise:[...grpOf(p)],status:p.status,geprueft:p.geprueft}))}}
 function bulk2Do(){const ids=bulkPer();const a=$('#b2-a').value;let v=($('#b2-v')||{}).value||'';const nn=(($('#b2-n')||{}).value||'').trim();let n=0;
+  if(ids.length>=BULK_WARN&&!U.b2ok){U.b2ok=true;const lbl=($('#b2-a').selectedOptions[0]||{}).textContent||'';const f=document.querySelector('.modal-f');
+    document.querySelector('.modal-b').insertAdjacentHTML('beforeend',`<div class="s warnline" style="margin-top:10px"><b>Achtung:</b> „${esc(lbl)}${v&&v!=='__neu'&&a!=='hh'?': '+esc(v):''}“ ändert ${ids.length} Personen auf einmal. Bitte noch einmal bestätigen.</div>`);
+    const b=document.querySelector('[data-act="bulk2Do"]');if(b)b.textContent='Ja, '+ids.length+' Personen ändern';return}
+  if(a!=='hh')bulkSnap(ids,'Sammeländerung');else U.undoBulk=null;
   BULK++;try{
   if(a==='gadd'){if(v==='__neu'){if(!nn){BULK--;toast('Bitte einen Namen für die neue Gruppe eintragen');BULK++;return}v=nn;if(!S.kats.includes(v))S.kats.push(v)}ids.map(P).forEach(p=>{if(!grpOf(p).includes(v)){setGrp(p,[...grpOf(p),v]);n++}});log(n+' Personen zur Gruppe „'+v+'“ hinzugefügt')}
   if(a==='gdel'){ids.map(P).forEach(p=>{if(grpOf(p).includes(v)){setGrp(p,grpOf(p).filter(x=>x!==v));n++}});log(n+' Personen aus der Gruppe „'+v+'“ entfernt')}
@@ -243,7 +252,17 @@ function bulk2Do(){const ids=bulkPer();const a=$('#b2-a').value;let v=($('#b2-v'
   if(a==='geprueft'){ids.map(P).forEach(p=>{p.geprueft=T;n++});log(n+' Personen als geprüft markiert')}
   if(a==='hh'){let fid=v;if(v==='__neu'){const p0=P(ids[0]);const f=newHousehold(p0,nn||p0.nachname);fid=f.id;log(fname(f)+' als Haushalt angelegt')}ids.map(P).forEach(p=>{if(moveToHH(p,fid,'Sammelbearbeitung'))n++})}
   }finally{BULK--}
-  U.bulk=[];U.bulkOn=false;syncLegacy();save();closeModal();render();toast(n+' geändert')}
+  if(U.undoBulk)U.undoBulk.label=n+' geändert';U.bulk=[];U.bulkOn=false;syncLegacy();save();closeModal();render();toast(n+' geändert')}
+// Schnell zuordnen direkt aus der Auswahlleiste, ohne Karte und ohne Dialog
+function bulkQuick(add){const ids=bulkPer();let g=($('#bq-g')||{}).value||'';if(!ids.length){toast('Bitte zuerst Kontakte auswählen');return}
+  if(g==='__neu'){const nn=(($('#bq-n')||{}).value||'').trim();if(!nn){toast('Bitte einen Namen für die neue Gruppe eintragen');return}g=nn;if(!S.kats.includes(g))U.bqNew=g}
+  if(!g){toast('Bitte eine Gruppe wählen');return}
+  if(g!==U.bqNew)U.bqNew=null;const hit=ids.map(P).filter(p=>add?!grpOf(p).includes(g):grpOf(p).includes(g));if(!hit.length){toast(add?'Alle sind schon in „'+g+'“':'Niemand davon ist in „'+g+'“');return}
+  const go=()=>{const nk=U.bqNew===g;U.bqNew=null;if(nk&&!S.kats.includes(g)){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}bulkSnap(hit.map(p=>p.id),'');if(nk)U.undoBulk.newKat=g;BULK++;try{hit.forEach(p=>setGrp(p,add?[...grpOf(p),g]:grpOf(p).filter(x=>x!==g)))}finally{BULK--}
+    log(hit.length+' Personen '+(add?'zur Gruppe „'+g+'“ hinzugefügt':'aus der Gruppe „'+g+'“ entfernt')+' (Sammelbearbeitung)');U.undoBulk.label=hit.length+(add?' zu „'+g+'“ hinzugefügt':' aus „'+g+'“ entfernt');
+    U.bulk=[];U.bulkOn=false;save();closeModal();render();toast(U.undoBulk.label)};
+  if(hit.length>=BULK_WARN){U.bqGo=go;modal('Viele auf einmal ändern?',`<div>${hit.length} Personen werden ${add?'zur Gruppe':'aus der Gruppe'} <b>${esc(g)}</b> ${add?'hinzugefügt':'entfernt'}:</div><div class="s muted">${esc(hit.slice(0,40).map(pname).join(', '))}${hit.length>40?' …':''}</div><div class="s muted" style="margin-top:6px">Direkt danach kannst du mit „Rückgängig“ alles zurücknehmen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bqGo">Ja, ${hit.length} ändern</button>`);return}
+  go()}
 const V15_ACT={
   edAdd:(d,el)=>{const sec=el.closest('fieldset');const box=sec.querySelector('.ed-rows');box.insertAdjacentHTML('beforeend',d.k==='tag'?tagRow():d.k==='rel'?relRow():edRow(d.k,null));const last=box.lastElementChild;const i=last&&last.querySelector('input:not([type=hidden]):not([type=checkbox]),select');if(i)i.focus()},
   edDel:(d,el)=>{const r=el.closest('.ed-row');if(r)r.remove()},
@@ -256,14 +275,18 @@ const V15_ACT={
     <button class="row clickable" data-act="newOrg" style="text-align:left;border:0;background:none;width:100%"><div class="avatar fam" style="border-radius:6px">F</div><div class="grow"><div class="t">Firma</div><div class="s">Eine Firma, ein Verein oder eine Behörde mit Zentrale.</div></div></button></div>`,'<button class="btn" data-act="close">Abbrechen</button>'),
   flToggle:()=>{U.flOpen=!U.flOpen;render()},
   flReset:()=>{U.fl={ort:'',fehlt:'',neu:'',firma:''};U.kat='';render()},
-  flSelAll:()=>{U.bulkOn=true;U.bulk=S.per.filter(p=>kGrpOk(p)&&kFlOk(p)&&(!U.q||true)).map(p=>p.id);render()},
+  flSelAll:()=>{U.bulkOn=true;U.bulk=kFlHits();render()},
   bulkOpen:()=>{if(!(U.bulk||[]).length){toast('Bitte zuerst Kontakte auswählen');return}if(!bulkPer().length){toast('Sammelbearbeitung gibt es für Personen und Haushalte');return}bulk2Dlg()},
-  bulk2Do:()=>bulk2Do()
+  bulk2Do:()=>bulk2Do(),
+  bqAdd:()=>bulkQuick(true),bqDel:()=>bulkQuick(false),bqGo:()=>{const g=U.bqGo;U.bqGo=null;if(g)g()},
+  bulkUndo:()=>{const u=U.undoBulk;if(!u)return;BULK++;try{u.snap.forEach(s=>{const p=P(s.id);if(!p)return;setGrp(p,s.kreise);p.status=s.status;p.geprueft=s.geprueft})}finally{BULK--}
+    if(u.newKat&&!S.per.some(p=>grpOf(p).includes(u.newKat)))S.kats=S.kats.filter(k=>k!==u.newKat);log('Sammeländerung zurückgenommen ('+u.snap.length+' Personen)');U.undoBulk=null;syncLegacy();save();render();toast('Zurückgenommen')}
 };
 const V15_CHG={
   flOrt:el=>{kFl().ort=el.value.trim();render()},flFehlt:el=>{kFl().fehlt=el.value;render()},flNeu:el=>{kFl().neu=el.value;render()},flFirma:el=>{kFl().firma=el.value;render()},
   kat:el=>{U.kat=el.value;render()},
-  b2a:el=>{U.b2=el.value;bulk2Dlg()}
+  b2a:el=>{U.b2=el.value;bulk2Dlg()},
+  bqG:el=>{const n=$('#bq-n');if(n){n.hidden=el.value!=='__neu';if(!n.hidden)n.focus()}}
 };
 
 /* ---------- V16: Familien-Einträge beim Import in Haushalt und Personen aufteilen ---------- */

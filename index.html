@@ -303,7 +303,7 @@ body.phone-preview .exit-preview{display:inline-flex;position:fixed;top:calc(14p
 .mc{display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}.mc.same{opacity:.65}
 #app.mobile .mtab{grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);font-size:.82rem}
 .fchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.fchip{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:0 4px}.fchip .btn{padding:2px 6px}
-.bulkbar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--accent-soft)}.bulkbar span{flex:1}
+.bulkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--accent-soft)}.bulkbar>span#bulkN{flex:1;min-width:90px}.bulkbar .bq{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.bulkbar .bq select,.bulkbar .bq input{width:auto;min-width:0;max-width:200px;padding:5px 8px;font-size:.85rem}#app.mobile .bulkbar .bq{flex-basis:100%}
 .bkrow{display:flex;align-items:center;padding-right:4px}
 details.more{border-top:1px solid var(--line);padding-top:8px}details.more>summary{cursor:pointer;color:var(--accent);font-size:.88rem;margin-bottom:8px}
 details.howto-d>summary{cursor:pointer;list-style:none}details.howto-d>summary::-webkit-details-marker{display:none}details.howto-d .howto{margin-top:10px}
@@ -419,7 +419,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-05 04:37";</script>
+<script>window.KB_BUILD="2026-12-05 07:18";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -592,13 +592,13 @@ function vKontakte(){
    <div class="split ${sel?'has-sel':''} ${wide?'wide':''}">
      <div class="list-wrap" style="display:flex;flex-direction:column;gap:10px;min-width:0">
        <div class="toolbar list-tools"><div class="seg" role="group" aria-label="Ansicht"><button data-act="kmode" data-m="A" aria-pressed="${U.kmode==='A'}">Alle</button><button data-act="kmode" data-m="P" aria-pressed="${U.kmode==='P'}">Personen</button><button data-act="kmode" data-m="F" aria-pressed="${U.kmode==='F'}">Haushalte</button><button data-act="kmode" data-m="O" aria-pressed="${U.kmode==='O'}">Firmen</button></div>
-         <span class="sortgrp"><select id="kSort" class="sortsel" data-chg="ksort" aria-label="Sortieren nach">${(KSORT[U.kmode]||[]).map(([k,l])=>`<option value="${k}" ${kSortKey()===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn icon" data-act="kdir" aria-label="Richtung umkehren" title="Richtung umkehren">${kDir()*(KDESC[kSortKey()]?-1:1)>0?'↑':'↓'}</button></span>${U.kmode==='P'?`<button class="btn ${U.flOpen||kFlActive()?'primary':''}" data-act="flToggle" aria-pressed="${!!(U.flOpen||kFlActive())}">Filter${kFlActive()?' ●':''}</button>`:''}</div>
+         <span class="sortgrp"><select id="kSort" class="sortsel" data-chg="ksort" aria-label="Sortieren nach">${(KSORT[U.kmode]||[]).map(([k,l])=>`<option value="${k}" ${kSortKey()===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn icon" data-act="kdir" aria-label="Richtung umkehren" title="Richtung umkehren">${kDir()*(KDESC[kSortKey()]?-1:1)>0?'↑':'↓'}</button></span>${U.kmode!=='O'?`<button class="btn ${U.flOpen||kFlActive()?'primary':''}" data-act="flToggle" aria-pressed="${!!(U.flOpen||kFlActive())}">Filter${kFlActive()?' ●':''}</button>`:''}</div>
        <div class="s muted" style="margin-top:-4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px">${U.kmode==='A'?'Haushalte, Personen und Firmen in einer Liste.':U.kmode==='P'?'Einzelne Menschen.':U.kmode==='F'?'Wer zusammen wohnt: eine gemeinsame Postadresse für mehrere Personen.':'Firmen, Vereine und Behörden.'}</span>${`<span class="seg sm-seg" role="group" aria-label="Darstellung"><button data-act="famVoll" data-v="0" aria-pressed="${!kFamVoll()}">Kurz</button><button data-act="famVoll" data-v="1" aria-pressed="${kFamVoll()}">Ausführlich</button></span>`}</div>
-       ${U.kmode==='P'&&(U.flOpen||kFlActive())?kFilterBar():''}
+       ${U.kmode!=='O'&&(U.flOpen||kFlActive())?kFilterBar():''}
        <input type="search" id="kSearch" placeholder="Name, Ort, E-Mail, Nummer, auch alte Daten" value="${esc(U.q)}" data-inp="q">
        ${U.kmode==='P'?`<div class="fchips">${(S.filter||[]).map(f=>`<span class="fchip"><button class="btn ghost sm" data-act="fUse" data-id="${f.id}">★ ${esc(f.name)}</button><button class="btn ghost sm" data-act="fDel" data-id="${f.id}" aria-label="Filter löschen">✕</button></span>`).join('')}${U.q||U.kat?'<button class="btn ghost sm" data-act="fSave">Filter speichern</button>':''}</div>`:''}
-       <div class="toolbar end" style="margin:0">${U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:''}<button class="btn ghost sm" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button></div>
-       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode!=='O'?'<button class="btn sm primary" data-act="bulkOpen">Bearbeiten …</button>':''}<button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
+       <div class="toolbar end" style="margin:0">${U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:U.undoBulk?`<span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button>`:''}<button class="btn ghost sm" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button></div>
+       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode!=='O'?`<span class="bq"><select id="bq-g" aria-label="Gruppe" data-chg="bqG"><option value="">Gruppe …</option>${S.kats.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}<option value="__neu">Neue Gruppe …</option></select><input type="text" id="bq-n" placeholder="Name der neuen Gruppe" aria-label="Name der neuen Gruppe" hidden><button class="btn sm" data-act="bqAdd">Hinzufügen</button><button class="btn sm ghost" data-act="bqDel">Entfernen</button></span><button class="btn sm" data-act="bulkOpen">Weitere Änderungen …</button>`:''}<button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
        <div class="list" id="klist" role="listbox" aria-label="Kontakte"></div>
      </div>
      <div class="detail">${sel?(sel.id[0]==='P'?personDetail(sel):sel.id[0]==='O'?orgDetail(sel):famDetail(sel)):'<div class="panel empty">Wähle links einen Kontakt aus.</div>'}</div>
@@ -615,10 +615,10 @@ function fillKList(){
   const fItem=f=>`<div class="item" role="option" data-act="sel" data-id="${f.id}" aria-selected="${U.sel===f.id}">${bk(f.id,fname(f))}<div class="avatar fam">${initials(f.name)}</div><div class="grow"><div class="t">${esc(fname(f))}</div><div class="s">${esc(hhVornamen(f))}${f.ort?' · '+esc(f.ort):''}</div></div>${archChip(f.id)}${typ('Haushalt')}<span class="chip">${members(f).length}</span></div>`;
   const oOk=o=>(!U.kat||o.kategorie===U.kat)&&(!q||o.name.toLowerCase().includes(q)||kwHit(o.id)||S.per.some(p=>p.orgId===o.id&&pname(p).toLowerCase().includes(q)));
   const pOk=p=>kGrpOk(p)&&kFlOk(p)&&(!q||[pname(p),F(p.famId)?.ort,firmOf(p)].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId));
-  const fOk=f=>isHH(f)&&(!U.kat||members(f).some(kGrpOk))&&(!q||[fname(f),f.eltern,f.ort,members(f).map(pname).join(' ')].join(' ').toLowerCase().includes(q)||kwHit(f.id));
+  const fOk=f=>isHH(f)&&(!kFlActive()||members(f).some(p=>kGrpOk(p)&&kFlOk(p)))&&(!q||[fname(f),f.eltern,f.ort,members(f).map(pname).join(' ')].join(' ').toLowerCase().includes(q)||kwHit(f.id));
   let items;
   const voll=kFamVoll();const tbl=(l,fn)=>{el.innerHTML=l.length?fn(l,bk):'<div class="empty">Keine Treffer.</div>'};
-  if(U.kmode==='A'){const l=[...S.fam.filter(fOk),...S.per.filter(pOk),...S.org.filter(oOk)].sort(kSorter('A'));if(voll)return tbl(l,allTable);items=l.map(x=>x.id[0]==='P'?pItem(x):x.id[0]==='O'?oItem(x):fItem(x))}
+  if(U.kmode==='A'){const l=[...S.fam.filter(fOk),...S.per.filter(pOk),...(kFlActive()?[]:S.org.filter(oOk))].sort(kSorter('A'));if(voll)return tbl(l,allTable);items=l.map(x=>x.id[0]==='P'?pItem(x):x.id[0]==='O'?oItem(x):fItem(x))}
   else if(U.kmode==='O'){const l=S.org.filter(oOk).sort(kSorter('O'));if(voll)return tbl(l,orgTable);items=l.map(oItem)}
   else if(U.kmode==='P'){const l=S.per.filter(pOk).sort(kSorter('P'));if(voll)return tbl(l,perTable);items=l.map(pItem)}
   else{const l=S.fam.filter(fOk).sort(kSorter('F'));
@@ -1705,11 +1705,13 @@ const BENCH_ACT={
       <div class="s" style="margin-top:8px">Gelöscht werden auch: ${what}</div>
       ${emptyFam.length?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="del-fam" checked> Dadurch leere Familien mitlöschen (${emptyFam.length}: ${esc(emptyFam.slice(0,5).map(fname).join(', '))}${emptyFam.length>5?' …':''})</label>`:''}
       <div class="s muted" style="margin-top:8px">Direkt danach kannst du mit „Rückgängig“ alles zurückholen. Die gelöschten Angaben stehen außerdem vollständig im Protokoll.</div>`,
-      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="delDo">${ids.length} löschen</button>`)},
+      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="delDo">${ids.length} löschen</button>`);U.delOk=false},
   dMore:()=>{U.dLim=(U.dLim||50)+50;render()},
   lMore:()=>{U.lLim=(U.lLim||200)+200;render()},
   vMore:()=>{U.vLim=(U.vLim||50)+50;render()},
-  delDo:()=>{const ids=(U.bulk||[]).slice();const m=U.kmode;const withFam=!!($('#del-fam')&&$('#del-fam').checked);
+  delDo:()=>{const ids=(U.bulk||[]).slice();const m=U.kmode;const withFam0=!!($('#del-fam')&&$('#del-fam').checked);
+    if(ids.length>=10&&!U.delOk){U.delOk=true;U.delFam=withFam0;modal('Wirklich '+ids.length+' Kontakte löschen?',`<div class="s warnline"><b>Zweite Rückfrage:</b> Du löschst ${ids.length} Kontakte auf einmal${withFam0?' und dadurch leere Haushalte':''}. Bitte bestätige das noch einmal.</div><div class="s muted" style="margin-top:8px">Direkt danach kannst du mit „Rückgängig“ alles zurückholen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="delDo">Ja, endgültig ${ids.length} löschen</button>`);return}
+    const withFam=U.delOk?!!U.delFam:withFam0;U.delOk=false;
     const R={per:[],fam:[],org:[],kw:[],teil:[],rel:[],famRef:[],orgRef:[],vorg:[]};
     const perIds=ids.filter(id=>id[0]==='P'),orgIds=ids.filter(id=>id[0]==='O');let famIds=ids.filter(id=>id[0]==='F');
     if(perIds.length&&withFam)famIds=famIds.concat(S.fam.filter(f=>{if(famIds.includes(f.id))return false;const ms=members(f);return ms.length&&ms.every(p=>perIds.includes(p.id))}).map(f=>f.id));
@@ -1725,7 +1727,7 @@ const BENCH_ACT={
     const n=R.per.length+R.fam.length+R.org.length;
     BULK++;try{[...R.per.map(p=>['Person',p.id,pname(p),p]),...R.fam.map(f=>['Familie',f.id,fname(f),f]),...R.org.map(o=>['Firma',o.id,o.name,o])].forEach(([t,id,name,o])=>{
       log(t+' '+name+' ('+id+') gelöscht. Gespeicherte Angaben: '+JSON.stringify({daten:o,kontaktwege:R.kw.filter(k=>k.owner===id).map(k=>k.art+': '+k.wert)}))});}finally{BULK--}
-    U.undoDel={label:n+' gelöscht',R};U.bulk=[];U.bulkOn=false;U.sel=null;save();closeModal();render();toast(n+' gelöscht')},
+    U.undoDel={label:n+' gelöscht',R};U.undoBulk=null;U.bulk=[];U.bulkOn=false;U.sel=null;save();closeModal();render();toast(n+' gelöscht')},
   delUndo:()=>{const u=U.undoDel;if(!u)return;const R=u.R;const has=(arr,id)=>arr.some(x=>x.id===id);
     R.per.forEach(p=>{if(!has(S.per,p.id))S.per.push(p)});R.fam.forEach(f=>{if(!has(S.fam,f.id))S.fam.push(f)});R.org.forEach(o=>{if(!has(S.org,o.id))S.org.push(o)});
     R.kw.forEach(k=>{if(!S.kw.includes(k))S.kw.push(k)});R.teil.forEach(t=>{if(!S.teil.includes(t))S.teil.push(t)});
@@ -2676,7 +2678,9 @@ const FL_FEHLT=[['','–'],['mail','ohne E-Mail'],['tel','ohne Telefon'],['adr',
 const FL_NEU=[['','–'],['0','heute'],['7','letzte 7 Tage'],['30','letzte 30 Tage']];
 function kFl(){return U.fl||(U.fl={ort:'',fehlt:'',neu:'',firma:''})}
 function kFlActive(){const f=kFl();return !!(U.kat||f.ort||f.fehlt||f.neu||f.firma)}
-function kGrpOk(p){return !U.kat||(U.kat==='__ohne'?!grpOf(p).length:grpOf(p).includes(U.kat))}
+function kGrpOk(p){if(!U.kat)return true;if(U.kat==='__ohne')return !grpOf(p).length;if(U.kat[0]==='!')return !grpOf(p).includes(U.kat.slice(1));return grpOf(p).includes(U.kat)}
+// Treffer des Filters in der aktuellen Ansicht (Personen; Haushalte, wenn ein Mitglied passt)
+const kFlHits=()=>{const pOk=p=>kGrpOk(p)&&kFlOk(p);if(U.kmode==='F')return S.fam.filter(f=>isHH(f)&&members(f).some(pOk)).map(f=>f.id);return S.per.filter(pOk).map(p=>p.id)};
 function kFlOk(p){const f=kFl();
   if(f.ort){const q=f.ort.toLowerCase();const fm=F(p.famId);const adr=[fm&&fm.plz,fm&&fm.ort,fm&&fm.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(fm?activeKw(fm.id,'Adresse').map(k=>k.wert):[])].join(' ').toLowerCase();if(!adr.includes(q))return false}
   if(f.fehlt){const fm=F(p.famId);const has=a=>activeKw(p.id).some(k=>a.includes(k.art))||(fm&&activeKw(fm.id).some(k=>a.includes(k.art)));
@@ -2685,14 +2689,14 @@ function kFlOk(p){const f=kFl();
   if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
   if(f.firma==='mit'&&!firmOf(p))return false;if(f.firma==='ohne'&&firmOf(p))return false;
   return true}
-function kFilterBar(){const f=kFl();const n=U.kmode==='P'?S.per.filter(p=>kGrpOk(p)&&kFlOk(p)).length:0;
+function kFilterBar(){const f=kFl();const n=kFlHits().length;const w=U.kmode==='F'?(n===1?'Haushalt passt':'Haushalte passen'):(n===1?'Person passt':'Personen passen');
   return `<div class="kfilter">
-   <label><span>Gruppe</span><select data-chg="kat"><option value="">alle</option><option value="__ohne" ${U.kat==='__ohne'?'selected':''}>ohne Gruppe</option>${S.kats.map(k=>`<option ${U.kat===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
+   <label><span>Gruppe</span><select data-chg="kat"><option value="">alle</option><option value="__ohne" ${U.kat==='__ohne'?'selected':''}>ohne jede Gruppe</option><optgroup label="in Gruppe">${S.kats.map(k=>`<option value="${esc(k)}" ${U.kat===k?'selected':''}>${esc(k)}</option>`).join('')}</optgroup><optgroup label="nicht in Gruppe">${S.kats.map(k=>`<option value="!${esc(k)}" ${U.kat==='!'+k?'selected':''}>nicht in ${esc(k)}</option>`).join('')}</optgroup></select></label>
    <label><span>Ort oder PLZ</span><input type="search" value="${esc(f.ort)}" data-chg="flOrt" placeholder="z. B. Dresden, 01"></label>
    <label><span>Eigenschaft</span><select data-chg="flFehlt">${FL_FEHLT.map(([k,l])=>`<option value="${k}" ${f.fehlt===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label><span>Neu angelegt</span><select data-chg="flNeu">${FL_NEU.map(([k,l])=>`<option value="${k}" ${String(f.neu)===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label><span>Firma</span><select data-chg="flFirma">${[['','–'],['mit','mit Firma'],['ohne','ohne Firma']].map(([k,l])=>`<option value="${k}" ${f.firma===k?'selected':''}>${l}</option>`).join('')}</select></label>
-   ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${n===1?'Person passt':'Personen passen'} <button class="btn sm primary" data-act="flSelAll">Alle ${n} auswählen</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
+   ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${w} <button class="btn sm primary" data-act="flSelAll">Alle ${n} auswählen</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
 // Sammelbearbeitung: Haushalte zählen mit ihren Personen, Firmen werden übersprungen
 function bulkPer(){const out=[];(U.bulk||[]).forEach(id=>{if(id[0]==='P')out.push(id);else if(id[0]==='F')members(F(id)).forEach(p=>out.push(p.id))});return [...new Set(out)].filter(P)}
 function bulk2Dlg(){const ids=bulkPer();const a=U.b2||'gadd';const nF=(U.bulk||[]).filter(id=>id[0]==='F').length,nO=(U.bulk||[]).filter(id=>id[0]==='O').length;
@@ -2704,8 +2708,15 @@ function bulk2Dlg(){const ids=bulkPer();const a=U.b2||'gadd';const nF=(U.bulk||[
   if(a==='hh'){const fams=[...new Set(ids.map(id=>P(id).famId))].map(F).filter(Boolean);field=`<label for="b2-v">Haushalt</label><select id="b2-v">${fams.map(f=>`<option value="${f.id}">${esc(fname(f))}${activeKw(f.id,'Adresse')[0]?' · '+esc(activeKw(f.id,'Adresse')[0].wert):''}</option>`).join('')}<option value="__neu">Neuer Haushalt …</option></select><label for="b2-n">Name</label><input type="text" id="b2-n" placeholder="nur bei „Neuer Haushalt“, z. B. Brandt"><div></div><div class="s muted">Alle Ausgewählten wohnen danach zusammen und haben die Adresse des gewählten Haushalts. Ihre bisherigen privaten Adressen bleiben im Archiv.</div>`}
   modal('Sammelbearbeitung',`<div>${ids.length} Personen ausgewählt: ${esc(ids.slice(0,30).map(id=>pname(P(id))).join(', '))}${ids.length>30?' …':''}</div>${nF||nO?`<div class="s muted">${[nF?nF+(nF===1?' Haushalt zählt':' Haushalte zählen')+' mit allen Personen.':'',nO?nO+(nO===1?' Firma wird':' Firmen werden')+' übersprungen.':''].filter(Boolean).join(' ')}</div>`:''}
    <div class="form"><label for="b2-a">Aktion</label><select id="b2-a" data-chg="b2a">${acts.map(([k,l])=>`<option value="${k}" ${k===a?'selected':''}>${l}</option>`).join('')}</select>${field}</div>`,
-   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bulk2Do">Für ${ids.length} übernehmen</button>`)}
+   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bulk2Do">Für ${ids.length} übernehmen</button>`);U.b2ok=false}
+const BULK_WARN=20;
+// Stand vor einer Sammeländerung, damit „Rückgängig“ sie zurücknehmen kann
+function bulkSnap(ids,label){U.undoDel=null;U.undoBulk={label,snap:ids.map(P).filter(Boolean).map(p=>({id:p.id,kreise:[...grpOf(p)],status:p.status,geprueft:p.geprueft}))}}
 function bulk2Do(){const ids=bulkPer();const a=$('#b2-a').value;let v=($('#b2-v')||{}).value||'';const nn=(($('#b2-n')||{}).value||'').trim();let n=0;
+  if(ids.length>=BULK_WARN&&!U.b2ok){U.b2ok=true;const lbl=($('#b2-a').selectedOptions[0]||{}).textContent||'';const f=document.querySelector('.modal-f');
+    document.querySelector('.modal-b').insertAdjacentHTML('beforeend',`<div class="s warnline" style="margin-top:10px"><b>Achtung:</b> „${esc(lbl)}${v&&v!=='__neu'&&a!=='hh'?': '+esc(v):''}“ ändert ${ids.length} Personen auf einmal. Bitte noch einmal bestätigen.</div>`);
+    const b=document.querySelector('[data-act="bulk2Do"]');if(b)b.textContent='Ja, '+ids.length+' Personen ändern';return}
+  if(a!=='hh')bulkSnap(ids,'Sammeländerung');else U.undoBulk=null;
   BULK++;try{
   if(a==='gadd'){if(v==='__neu'){if(!nn){BULK--;toast('Bitte einen Namen für die neue Gruppe eintragen');BULK++;return}v=nn;if(!S.kats.includes(v))S.kats.push(v)}ids.map(P).forEach(p=>{if(!grpOf(p).includes(v)){setGrp(p,[...grpOf(p),v]);n++}});log(n+' Personen zur Gruppe „'+v+'“ hinzugefügt')}
   if(a==='gdel'){ids.map(P).forEach(p=>{if(grpOf(p).includes(v)){setGrp(p,grpOf(p).filter(x=>x!==v));n++}});log(n+' Personen aus der Gruppe „'+v+'“ entfernt')}
@@ -2713,7 +2724,17 @@ function bulk2Do(){const ids=bulkPer();const a=$('#b2-a').value;let v=($('#b2-v'
   if(a==='geprueft'){ids.map(P).forEach(p=>{p.geprueft=T;n++});log(n+' Personen als geprüft markiert')}
   if(a==='hh'){let fid=v;if(v==='__neu'){const p0=P(ids[0]);const f=newHousehold(p0,nn||p0.nachname);fid=f.id;log(fname(f)+' als Haushalt angelegt')}ids.map(P).forEach(p=>{if(moveToHH(p,fid,'Sammelbearbeitung'))n++})}
   }finally{BULK--}
-  U.bulk=[];U.bulkOn=false;syncLegacy();save();closeModal();render();toast(n+' geändert')}
+  if(U.undoBulk)U.undoBulk.label=n+' geändert';U.bulk=[];U.bulkOn=false;syncLegacy();save();closeModal();render();toast(n+' geändert')}
+// Schnell zuordnen direkt aus der Auswahlleiste, ohne Karte und ohne Dialog
+function bulkQuick(add){const ids=bulkPer();let g=($('#bq-g')||{}).value||'';if(!ids.length){toast('Bitte zuerst Kontakte auswählen');return}
+  if(g==='__neu'){const nn=(($('#bq-n')||{}).value||'').trim();if(!nn){toast('Bitte einen Namen für die neue Gruppe eintragen');return}g=nn;if(!S.kats.includes(g))U.bqNew=g}
+  if(!g){toast('Bitte eine Gruppe wählen');return}
+  if(g!==U.bqNew)U.bqNew=null;const hit=ids.map(P).filter(p=>add?!grpOf(p).includes(g):grpOf(p).includes(g));if(!hit.length){toast(add?'Alle sind schon in „'+g+'“':'Niemand davon ist in „'+g+'“');return}
+  const go=()=>{const nk=U.bqNew===g;U.bqNew=null;if(nk&&!S.kats.includes(g)){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}bulkSnap(hit.map(p=>p.id),'');if(nk)U.undoBulk.newKat=g;BULK++;try{hit.forEach(p=>setGrp(p,add?[...grpOf(p),g]:grpOf(p).filter(x=>x!==g)))}finally{BULK--}
+    log(hit.length+' Personen '+(add?'zur Gruppe „'+g+'“ hinzugefügt':'aus der Gruppe „'+g+'“ entfernt')+' (Sammelbearbeitung)');U.undoBulk.label=hit.length+(add?' zu „'+g+'“ hinzugefügt':' aus „'+g+'“ entfernt');
+    U.bulk=[];U.bulkOn=false;save();closeModal();render();toast(U.undoBulk.label)};
+  if(hit.length>=BULK_WARN){U.bqGo=go;modal('Viele auf einmal ändern?',`<div>${hit.length} Personen werden ${add?'zur Gruppe':'aus der Gruppe'} <b>${esc(g)}</b> ${add?'hinzugefügt':'entfernt'}:</div><div class="s muted">${esc(hit.slice(0,40).map(pname).join(', '))}${hit.length>40?' …':''}</div><div class="s muted" style="margin-top:6px">Direkt danach kannst du mit „Rückgängig“ alles zurücknehmen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="bqGo">Ja, ${hit.length} ändern</button>`);return}
+  go()}
 const V15_ACT={
   edAdd:(d,el)=>{const sec=el.closest('fieldset');const box=sec.querySelector('.ed-rows');box.insertAdjacentHTML('beforeend',d.k==='tag'?tagRow():d.k==='rel'?relRow():edRow(d.k,null));const last=box.lastElementChild;const i=last&&last.querySelector('input:not([type=hidden]):not([type=checkbox]),select');if(i)i.focus()},
   edDel:(d,el)=>{const r=el.closest('.ed-row');if(r)r.remove()},
@@ -2726,14 +2747,18 @@ const V15_ACT={
     <button class="row clickable" data-act="newOrg" style="text-align:left;border:0;background:none;width:100%"><div class="avatar fam" style="border-radius:6px">F</div><div class="grow"><div class="t">Firma</div><div class="s">Eine Firma, ein Verein oder eine Behörde mit Zentrale.</div></div></button></div>`,'<button class="btn" data-act="close">Abbrechen</button>'),
   flToggle:()=>{U.flOpen=!U.flOpen;render()},
   flReset:()=>{U.fl={ort:'',fehlt:'',neu:'',firma:''};U.kat='';render()},
-  flSelAll:()=>{U.bulkOn=true;U.bulk=S.per.filter(p=>kGrpOk(p)&&kFlOk(p)&&(!U.q||true)).map(p=>p.id);render()},
+  flSelAll:()=>{U.bulkOn=true;U.bulk=kFlHits();render()},
   bulkOpen:()=>{if(!(U.bulk||[]).length){toast('Bitte zuerst Kontakte auswählen');return}if(!bulkPer().length){toast('Sammelbearbeitung gibt es für Personen und Haushalte');return}bulk2Dlg()},
-  bulk2Do:()=>bulk2Do()
+  bulk2Do:()=>bulk2Do(),
+  bqAdd:()=>bulkQuick(true),bqDel:()=>bulkQuick(false),bqGo:()=>{const g=U.bqGo;U.bqGo=null;if(g)g()},
+  bulkUndo:()=>{const u=U.undoBulk;if(!u)return;BULK++;try{u.snap.forEach(s=>{const p=P(s.id);if(!p)return;setGrp(p,s.kreise);p.status=s.status;p.geprueft=s.geprueft})}finally{BULK--}
+    if(u.newKat&&!S.per.some(p=>grpOf(p).includes(u.newKat)))S.kats=S.kats.filter(k=>k!==u.newKat);log('Sammeländerung zurückgenommen ('+u.snap.length+' Personen)');U.undoBulk=null;syncLegacy();save();render();toast('Zurückgenommen')}
 };
 const V15_CHG={
   flOrt:el=>{kFl().ort=el.value.trim();render()},flFehlt:el=>{kFl().fehlt=el.value;render()},flNeu:el=>{kFl().neu=el.value;render()},flFirma:el=>{kFl().firma=el.value;render()},
   kat:el=>{U.kat=el.value;render()},
-  b2a:el=>{U.b2=el.value;bulk2Dlg()}
+  b2a:el=>{U.b2=el.value;bulk2Dlg()},
+  bqG:el=>{const n=$('#bq-n');if(n){n.hidden=el.value!=='__neu';if(!n.hidden)n.focus()}}
 };
 
 /* ---------- V16: Familien-Einträge beim Import in Haushalt und Personen aufteilen ---------- */
