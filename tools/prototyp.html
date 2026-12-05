@@ -82,7 +82,7 @@ textarea{width:100%;resize:vertical}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:.74rem;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .chip.acc{background:var(--accent-soft);color:var(--acc-text)}
-.kv a{color:var(--link);text-decoration:none}.kv a:hover{text-decoration:underline}.kv dd.hh,.kv dd.hh a{color:var(--muted)}
+.kv a,.kwrow .t a{color:var(--link);text-decoration:none}.kv a:hover,.kwrow .t a:hover{text-decoration:underline}.kv dd.hh,.kv dd.hh a{color:var(--muted)}.kv dd.hh a{text-decoration:underline dotted}
 .chip.gold{background:var(--gold-soft);color:var(--gold)}
 .vi.guess,.row.guess{background:var(--gold-soft);border-radius:8px}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
@@ -1144,7 +1144,7 @@ function kwPanel(owner,title){
   U.arch=U.arch||{};const act=activeKw(owner).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));const arch=S.kw.filter(k=>k.owner===owner&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));
   const ap=owner[0]==='P'&&(recOf(owner)||{}).appleUid;
   return `<div class="panel"><div class="panel-h"><h3>${esc(title||'Kontaktwege')}</h3>${owner[0]==='P'?`<span class="chip ${ap?'ok':''}" title="Telefonnummern und E-Mails pflegt ihr in Apple Kontakte. Die App übernimmt sie über vCard und erkennt die Person an ihrer Apple-ID.">${ap?'mit Apple verknüpft':'noch nicht mit Apple verknüpft'}</span>`:''}<button class="btn sm" data-act="kwNew" data-o="${owner}">Hinzufügen</button></div>
-   <div class="rows">${act.map(k=>`<div class="row kwrow"><div class="kwart">${esc(k.art)}</div><div class="grow" style="min-width:0"><div class="t" style="white-space:normal;overflow-wrap:anywhere">${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${esc(k.wert)} ${k.bev?(k.art==='E-Mail'?'<span class="chip ok" title="wird für die Kontaktaufnahme und Exporte verwendet">primär</span>':'<span class="star" title="bevorzugt">★</span>'):''}</div><div class="s">${typChip(k.typ)} ${k.flag?`<span class="chip bad">unzustellbar seit ${fmt(k.flagAm)}</span> <button class="btn ghost sm" style="padding:0 4px" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button> `:''}${k.quelle&&k.quelle!=='Bestand'?'· '+esc(k.quelle):''}${k.ab?' · seit '+fmt(k.ab):''}</div></div>
+   <div class="rows">${act.map(k=>`<div class="row kwrow"><div class="kwart">${esc(k.art)}</div><div class="grow" style="min-width:0"><div class="t" style="white-space:normal;overflow-wrap:anywhere">${kwVal(k)} ${k.bev?(k.art==='E-Mail'?'<span class="chip ok" title="wird für die Kontaktaufnahme und Exporte verwendet">primär</span>':'<span class="star" title="bevorzugt">★</span>'):''}</div><div class="s">${typChip(k.typ)} ${k.flag?`<span class="chip bad">unzustellbar seit ${fmt(k.flagAm)}</span> <button class="btn ghost sm" style="padding:0 4px" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button> `:''}${k.quelle&&k.quelle!=='Bestand'?'· '+esc(k.quelle):''}${k.ab?' · seit '+fmt(k.ab):''}</div></div>
      <div class="kwbtns">${k.bev?'':`<button class="btn ghost sm" data-act="kwBev" data-id="${k.id}" title="${k.art==='E-Mail'?'Als primäre E-Mail markieren':'Als bevorzugt markieren'}" aria-label="${k.art==='E-Mail'?'Als primäre E-Mail markieren':'Als bevorzugt markieren'}">${k.art==='E-Mail'?'primär':'☆'}</button>`}<button class="btn ghost sm" data-act="kwEdit" data-id="${k.id}" aria-label="Ändern">Ändern</button><button class="btn ghost sm" data-act="kwArch" data-id="${k.id}" aria-label="Archivieren">Archiv</button></div></div>`).join('')||'<div class="empty">Noch keine Kontaktwege.</div>'}</div>
    ${arch.length?`<button class="btn ghost sm" data-act="kwShowArch" data-o="${owner}" style="align-self:flex-start">${U.arch[owner]?'Archiv ausblenden':'Archiv zeigen ('+arch.length+')'}</button>`:''}
    ${U.arch[owner]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · ${k.ab?fmt(k.ab)+' bis ':'bis '}${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}</div>`;
@@ -2554,7 +2554,27 @@ function edHHSave(id){
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
-function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${k.art==='E-Mail'?`<a href="mailto:${esc(k.wert)}">${esc(k.wert)}</a>`:/^(Mobil|Telefon)$/.test(k.art)?`<a href="tel:${esc(k.wert.replace(/\s/g,''))}">${esc(k.wert)}</a>`:esc(k.wert)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+// Kontaktweg als Link: Mail, Anruf, Google Maps, Webseite, Profil
+function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.dienst||'').toLowerCase();
+  if(k.art==='E-Mail')return 'mailto:'+w;
+  if(k.art==='Mobil'||k.art==='Telefon')return 'tel:'+w.replace(/[^\d+]/g,'');
+  if(k.art==='Adresse')return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(w.replace(/\n/g,', '));
+  const url=/^https?:\/\//i.test(w)?w:/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/?/i.test(w)&&!/^@/.test(w)&&!(d==='bluesky'&&!w.includes('/'))?'https://'+w:'';
+  if(k.art==='Web')return url||'https://'+w;
+  if(url)return url;
+  const h=w.replace(/^@/,'');const e=encodeURIComponent;
+  if(k.art==='Social Media'){
+    if(d==='mastodon'){const m=h.match(/^([^@]+)@(.+)$/);return m?'https://'+m[2]+'/@'+e(m[1]):''}
+    const base={instagram:'https://www.instagram.com/',facebook:'https://www.facebook.com/',linkedin:'https://www.linkedin.com/in/',xing:'https://www.xing.com/profile/',x:'https://x.com/',twitter:'https://x.com/',bluesky:'https://bsky.app/profile/',threads:'https://www.threads.net/@',tiktok:'https://www.tiktok.com/@',youtube:'https://www.youtube.com/@',flickr:'https://www.flickr.com/people/'}[d];
+    return base?base+e(h):''}
+  if(k.art==='Messenger'){const n=w.replace(/[^\d+]/g,'');
+    if(d==='whatsapp'&&n.length>6)return 'https://wa.me/'+n.replace(/^\+/,'').replace(/^00/,'');
+    if(d==='telegram')return 'https://t.me/'+e(h);
+    if(d==='signal'&&n.length>6)return 'https://signal.me/#p/'+(n.startsWith('+')?n:'+'+n.replace(/^00/,''))}
+  return ''}
+function kwVal(k){const h=kwHref(k);const ext=/^https?:/.test(h);const v=esc(k.wert);
+  return (k.dienst?'<b>'+esc(k.dienst)+'</b> · ':'')+(h?`<a href="${esc(h)}"${ext?' target="_blank" rel="noopener"':''} title="${k.art==='Adresse'?'In Google Maps öffnen':ext?'Im Browser öffnen':''}">${v}</a>`:v)}
+function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${kwVal(k)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
 function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
   return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
 personDetail=function(p){

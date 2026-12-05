@@ -145,7 +145,27 @@ function edHHSave(id){
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
-function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${k.art==='E-Mail'?`<a href="mailto:${esc(k.wert)}">${esc(k.wert)}</a>`:/^(Mobil|Telefon)$/.test(k.art)?`<a href="tel:${esc(k.wert.replace(/\s/g,''))}">${esc(k.wert)}</a>`:esc(k.wert)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+// Kontaktweg als Link: Mail, Anruf, Google Maps, Webseite, Profil
+function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.dienst||'').toLowerCase();
+  if(k.art==='E-Mail')return 'mailto:'+w;
+  if(k.art==='Mobil'||k.art==='Telefon')return 'tel:'+w.replace(/[^\d+]/g,'');
+  if(k.art==='Adresse')return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(w.replace(/\n/g,', '));
+  const url=/^https?:\/\//i.test(w)?w:/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/?/i.test(w)&&!/^@/.test(w)&&!(d==='bluesky'&&!w.includes('/'))?'https://'+w:'';
+  if(k.art==='Web')return url||'https://'+w;
+  if(url)return url;
+  const h=w.replace(/^@/,'');const e=encodeURIComponent;
+  if(k.art==='Social Media'){
+    if(d==='mastodon'){const m=h.match(/^([^@]+)@(.+)$/);return m?'https://'+m[2]+'/@'+e(m[1]):''}
+    const base={instagram:'https://www.instagram.com/',facebook:'https://www.facebook.com/',linkedin:'https://www.linkedin.com/in/',xing:'https://www.xing.com/profile/',x:'https://x.com/',twitter:'https://x.com/',bluesky:'https://bsky.app/profile/',threads:'https://www.threads.net/@',tiktok:'https://www.tiktok.com/@',youtube:'https://www.youtube.com/@',flickr:'https://www.flickr.com/people/'}[d];
+    return base?base+e(h):''}
+  if(k.art==='Messenger'){const n=w.replace(/[^\d+]/g,'');
+    if(d==='whatsapp'&&n.length>6)return 'https://wa.me/'+n.replace(/^\+/,'').replace(/^00/,'');
+    if(d==='telegram')return 'https://t.me/'+e(h);
+    if(d==='signal'&&n.length>6)return 'https://signal.me/#p/'+(n.startsWith('+')?n:'+'+n.replace(/^00/,''))}
+  return ''}
+function kwVal(k){const h=kwHref(k);const ext=/^https?:/.test(h);const v=esc(k.wert);
+  return (k.dienst?'<b>'+esc(k.dienst)+'</b> · ':'')+(h?`<a href="${esc(h)}"${ext?' target="_blank" rel="noopener"':''} title="${k.art==='Adresse'?'In Google Maps öffnen':ext?'Im Browser öffnen':''}">${v}</a>`:v)}
+function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${kwVal(k)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
 function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
   return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
 personDetail=function(p){
