@@ -48,11 +48,20 @@ async function wdLookup(name){const k=firmKey(name);if(k in WD)return WD[k];
   const rf=(RF_MAP.find(([re])=>re.test(rfL))||[])[1]||((off&&off.text||'').match(/\b(AG|SE|GmbH|KG|e\. ?V\.|eG)$/)||[''])[0];
   const str=c('P6375').find(v=>v.language==='de')||c('P6375')[0];const plz=c('P281')[0];const hq=c('P159').map(v=>lab[v.id]).filter(Boolean)[0]||'';
   const d={name:off?off.text:'',rechtsform:rf,branche:c('P452').map(v=>lab[v.id]).filter(Boolean)[0]||'',adresse:str&&plz?str.text+', '+plz+' '+hq:'',telefon:c('P1329')[0]?fmtTel(c('P1329')[0]):'',web:c('P856')[0]||'',register:'',quelleId:hit.id};
+  const lf=c('P154')[0];if(lf){try{const r=await fetch('https://commons.wikimedia.org/w/api.php?format=json&origin=*&action=query&prop=imageinfo&iiprop=url&iiurlwidth=240&titles='+encodeURIComponent('File:'+lf)).then(r=>r.json());const pg=Object.values((r.query||{}).pages||{})[0];const ii=pg&&pg.imageinfo&&pg.imageinfo[0];if(ii)d.logo=ii.thumburl||ii.url}catch(e){}}
   WD[k]=d;return d}
 firmLookup=o=>WD[firmKey(o.name)]||null;
-{const _fc=firmCheck;firmCheck=function(o,quiet){const k=firmKey(o.name);if(k in WD){const v=_fc(o,quiet);if(v){v.text='Öffentliche Angaben zu „'+o.name+'“ aus Wikidata (www.wikidata.org/wiki/'+((WD[k]||{}).quelleId||'')+'). Bitte jede Angabe prüfen.';save()}return v}
-  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
+let firmCheckWD;{const _fc=firmCheck;firmCheckWD=(o,quiet)=>{const k=firmKey(o.name);const v=_fc(o,quiet);if(v&&WD[k]&&WD[k].quelleId){v.text=v.text.replace('Wikidata','Wikidata (www.wikidata.org/wiki/'+WD[k].quelleId+')');save()}return v};
+ firmCheck=function(o,quiet){const k=firmKey(o.name);if(k in WD)return firmCheckWD(o,quiet);
+  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
 ACT.firmCheck=d=>{const v=firmCheck(O(d.id));if(v)render()};
+// Logo: Wikidata, sonst das Symbol der Firmen-Webseite. Nach außen geht nur die Firmen-Domain.
+logoSrc=(d,web)=>d&&d.logo||(webHost(web)?'https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(webHost(web)):'');
+// Datenpflege für Firmen ohne Webseite oder Logo: der Reihe nach nachschlagen, Treffer als Vorschlag in den Eingang
+firmPflege=async function(quiet,max){const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
+  if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
+  for(const o of l){try{await wdLookup(o.name)}catch(e){}if(firmCheckWD(o,true))n++}
+  save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
 async function plzFetch(list){const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
   for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name)PLZ_ORT[p]=r[0].name}catch(e){}}return need.length}
@@ -148,6 +157,8 @@ async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'|
     const v=mkVorg(rec,'Vorschlag von '+KID(),(x['Kontakt']||'')+': '+t,KID(),String(x['Datum']||'').slice(0,10)||T);v.sugId=id;if(p&&v.ziel!==p.id){v.ziel=p.id;v.grund='Vorschlag zu diesem Kontakt';buildItems(v)}n++});
   r.vorschlagStand=new Date().toISOString().slice(0,16);if(n)log(n+' Vorschläge von '+KID()+' in den Eingang übernommen');save();if(!quiet||n){render();toast(n?n+' neue Vorschläge im Eingang':'Keine neuen Vorschläge')}return n}
 ACT.vsSave=()=>{const v=($('#vs-link')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link einfügen');return}S.rechte.vorschlagLink=v.trim();save();vorschlagFetch(false).catch(e=>toast('Abholen fehlgeschlagen: '+e.message))};
+// Regelmäßige Datenpflege: einmal pro Woche bis zu 10 Firmen ohne Webseite oder Logo nachschlagen (nur Firmendaten gehen nach außen)
+if(REAL&&ROLE==='eltern')setTimeout(()=>{if(S.firmAuto&&(!S.firmPflegeAm||days(parse(S.firmPflegeAm),TODAY)>=7)){S.firmPflegeAm=T;save();firmPflege(true,10).catch(()=>{})}},6000);
 if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
 /* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
 let AZ_ROWS=null,AZ_ERR='';

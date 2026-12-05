@@ -11,7 +11,7 @@ const EDK={
   tel:{t:'Telefon',add:'Telefonnummer',arts:['Mobil','Telefon','Fax'],ph:'+49 …'},
   mail:{t:'E-Mail',add:'E-Mail-Adresse',arts:['E-Mail'],ph:'name@beispiel.de'},
   adr:{t:'Adresse',add:'Adresse',arts:['Adresse'],ph:'Straße Nr., PLZ Ort'},
-  web:{t:'Web, Social Media, Messenger',add:'Profil oder Webseite',arts:['Web','Social Media','Messenger'],ph:'Link oder @name'}
+  web:{t:'Webseite, Social Media, Messenger',add:'Webseite oder Profil',arts:['Web','Social Media','Messenger'],ph:'Link oder @name'}
 };
 const kindOf=art=>art==='E-Mail'?'mail':art==='Adresse'?'adr':/^(Mobil|Telefon|Fax)$/.test(art)?'tel':'web';
 function edRow(kind,k,hh){k=k||{};const d=EDK[kind];const typ=k.typ||(kind==='web'?'privat':'privat');
@@ -124,7 +124,7 @@ function edHH(id){
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}
     <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label></div></fieldset>
-   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}
+   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}</span><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">✕</button></div>`).join('')}</div>
     <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
     <div class="s muted">Wer hinzukommt, übernimmt die Adresse dieses Haushalts. Wer herausgenommen wird, bekommt einen eigenen Haushalt.</div></fieldset>
@@ -141,7 +141,7 @@ function edHHSave(id){
   const keepIds=new Set([...document.querySelectorAll('[data-list="mem"] .ed-row')].map(r=>r.dataset.pid));
   members(f).forEach(p=>{if(!keepIds.has(p.id)){const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
-  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]')];
+  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
@@ -165,7 +165,19 @@ function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.
   return ''}
 function kwVal(k){const h=kwHref(k);const ext=/^https?:/.test(h);const v=esc(k.wert);
   return (k.dienst?'<b>'+esc(k.dienst)+'</b> · ':'')+(h?`<a href="${esc(h)}"${ext?' target="_blank" rel="noopener"':''} title="${k.art==='Adresse'?'In Google Maps öffnen':ext?'Im Browser öffnen':''}">${v}</a>`:v)}
-function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${kwVal(k)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+// Eine Zeile je Kontaktweg, überall gleich: links Art und Bezeichnung, rechts Wert und kompakte Kennzeichen
+const IC={star:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z" fill="currentColor"/></svg>',
+ starO:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+ arch:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>'};
+const kwArtL=a=>a==='Web'?'Webseite':a;
+function kwRow(k,o){o=o||{};const prim=k.art==='E-Mail'?'primäre E-Mail':'bevorzugt';const meta=[k.quelle&&k.quelle!=='Bestand'?'Quelle: '+k.quelle:'',k.ab?'seit '+fmt(k.ab):''].filter(Boolean).join(' · ');
+  const star=o.many&&k.bev?`<span class="mk-star" title="${prim}" aria-label="${prim}">${IC.star}</span>`:'';
+  const flag=k.flag?`<span class="chip bad mk-flag" title="unzustellbar seit ${fmt(k.flagAm)}">unzustellbar</span>${o.edit?`<button class="btn ghost sm" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button>`:''}`:'';
+  const acts=o.edit?`<span class="kwacts">${o.many&&!k.bev?`<button class="ib" data-act="kwBev" data-id="${k.id}" title="Als ${prim} markieren" aria-label="Als ${prim} markieren">${IC.starO}</button>`:''}<button class="ib" data-act="kwEdit" data-id="${k.id}" title="Ändern" aria-label="${esc(k.art)} ändern">${IC.edit}</button><button class="ib" data-act="kwArch" data-id="${k.id}" title="Ins Archiv" aria-label="${esc(k.art)} ins Archiv">${IC.arch}</button></span>`:'';
+  return `<dt><span class="kl-a">${esc(kwArtL(k.art))}</span>${k.typ?`<span class="kl-t">${esc(k.typ)}</span>`:''}</dt><dd class="kwdd${o.hh?' hh':''}"${o.hh?' title="Gehört zum Haushalt und wird dort gepflegt"':meta?` title="${esc(meta)}"`:''}><span class="v">${kwVal(k)}</span><span class="mk">${star}${flag}</span>${acts}</dd>`}
+function kvRows(list,hh,edit){const n={};list.forEach(k=>{n[k.art]=(n[k.art]||0)+1});return list.map(k=>kwRow(k,{hh,edit,many:n[k.art]>1})).join('')}
+const kvSub=(t,btn)=>`<div class="kv-sub"><span>${t}</span>${btn||''}</div>`;
 function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
   return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
 personDetail=function(p){
@@ -178,13 +190,13 @@ personDetail=function(p){
     ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
-   <dl class="kv">${kvRows(own.filter(k=>kindOf(k.art)!=='adr'))}${kvRows(fk.filter(k=>kindOf(k.art)!=='adr'),true)}${kvRows(fk.filter(k=>k.art==='Adresse'),true)}${kvRows(own.filter(k=>k.art==='Adresse'))}
+   <dl class="kv">${kvRows(own)}${fk.length?kvSub('Vom Haushalt',`<button class="btn ghost sm" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button>`)+kvRows(fk,true):''}${own.length||fk.length?kvSub(''):''}
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
     ${(p.rel||[]).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
     <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:'wohnt allein (eigener Haushalt)'}</dd>
     ${p.beziehung?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
-    ${appleDl(p)}
+    ${appleDl(p,['titel','spitzname','suffix','abteilung','notiz'])}
     ${p.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(p.notiz)}</dd>`:''}
     ${p.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(p.geaendert)}</dd>`:''}
     <dt>Zuletzt in Kontakt</dt><dd>${lastOf(p)?fmt(lastOf(p)):'–'} <button class="btn ghost sm" data-act="letzterHeute" data-id="${p.id}">heute</button></dd>
