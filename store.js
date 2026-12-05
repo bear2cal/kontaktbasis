@@ -35,7 +35,7 @@
       ['kreise', 'Gruppen', 'l'], ['beziehung', 'Beziehung'], ['status', 'Status'], ['orgId', 'Firmen-ID'], ['funktion', 'Funktion'],
       ['abteilung', 'Abteilung'], ['letzter', 'Letzter Kontakt', 'd'], ['geprueft', 'Zuletzt geprüft', 'd'], ['appleUid', 'Apple-ID'], ['notiz', 'Notiz'],
       ['_email', '(App) E-Mail', 'x', p => p.email || ''], ['_mobil', '(App) Mobil', 'x', p => p.mobil || ''],
-      ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || '']] },
+      ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || p.firma || '']] },
     org: { sheet: 'Firmen', table: 'tblFirmen', cols: [
       ['id', 'Firmen-ID'], ['name', 'Name'], ['rechtsform', 'Rechtsform'], ['branche', 'Branche'], ['kategorie', 'Gruppe'], ['status', 'Status'],
       ['register', 'Handelsregister'], ['notiz', 'Notiz']] },
@@ -300,6 +300,14 @@
           await this._writeTable(SCHEMA.anl.table, SCHEMA.anl, S.anl, this.snap.anl, S, SCHEMA.anl.cols);
         }
         await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, S, TEIL_COLS);
+      }
+      // Gelöschte Anlass-Vermerke: ihre Teilnahme-Zeilen leeren (das Blatt bleibt, falls jemand es noch braucht)
+      for (const [aid, snap] of Object.entries(this.snap.teil)) {
+        if (!snap.size || S.anl.some(a => a.id === aid)) continue;
+        tables = tables || await this.wb.tableNames();
+        const tn = teilTable({ id: aid });
+        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, S, TEIL_COLS);
+        delete this.snap.teil[aid];
       }
       const m = await this.wb.meta(); this.eTag = m.eTag;
     },
