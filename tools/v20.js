@@ -111,4 +111,52 @@ function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)
 ACT.anlDel=d=>{const a=A(d.id);if(!a)return;const n=S.teil.filter(t=>t.a===a.id).length;
   modal('Vermerk löschen?',`<div>„${esc(a.name)}“ mit ${n} Empfängern und ihren Rückmeldungen wird entfernt. Die Kontakte selbst bleiben.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="anlDelDo" data-id="${a.id}">Löschen</button>`)};
 ACT.anlDelDo=d=>{const a=A(d.id);if(!a)return;S.anl=S.anl.filter(x=>x.id!==a.id);S.teil=S.teil.filter(t=>t.a!==a.id);log('Anlass „'+a.name+'“ entfernt');U.aSel=null;save();closeModal();render();toast('Entfernt')};
+/* ---------- Bilder: Profilbild, Firmenlogo, Haushaltsbild (nur Miniaturen, liegen im Blatt „Bilder“) ---------- */
+const BILD_GR={P:[112,112,'cover'],F:[160,120,'cover'],O:[112,112,'contain']};
+function bildOf(id){if(!id||!S.bild)return '';const b=S.bild.find(x=>x.id===id);return b&&b.bild||''}
+function setBild(id,url){S.bild=S.bild||[];const b=S.bild.find(x=>x.id===id);if(!url){S.bild=S.bild.filter(x=>x.id!==id);return}if(b)b.bild=url;else S.bild.push({id,bild:url})}
+// Kreis (Person), abgerundetes Quadrat (Firma), Rechteck (Haushalt); ohne Bild die Initialen wie bisher
+function av(id,txt,cls){const b=bildOf(id);const k=(id||'')[0];const c=(cls||(k==='F'?'fam':k==='O'?'fam org':''))+(b?' pic':'');
+  return `<div class="avatar ${c}"${k==='O'&&!b?' style="border-radius:6px"':''}>${b?`<img src="${b}" alt="" loading="lazy">`:esc(txt)}</div>`}
+function avBtn(id,txt){const k=id[0];const wer=k==='P'?'Profilbild':k==='O'?'Logo':'Bild des Haushalts';
+  return `<button type="button" class="avatar-btn" data-act="bildDlg" data-id="${id}" aria-label="${wer} ${bildOf(id)?'ändern':'hinzufügen'}" title="${wer} ${bildOf(id)?'ändern':'hinzufügen'}">${av(id,txt)}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>`}
+// Datei oder data:-URL auf Miniaturgröße bringen (JPEG, Personen leicht nach oben versetzt, Logos unbeschnitten auf Weiß)
+function bildKlein(src,kind){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{try{const [W,H,fit]=BILD_GR[kind]||BILD_GR.P;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)throw new Error('Bild ist leer');let sw=iw,sh=ih,sx=0,sy=0,dx=0,dy=0,dw=W,dh=H;
+    if(fit==='cover'){const r=Math.max(W/iw,H/ih);sw=W/r;sh=H/r;sx=(iw-sw)/2;sy=(ih-sh)*(kind==='P'&&ih>iw?.3:.5)}
+    else{const r=Math.min(W/iw,H/ih)*.9;dw=iw*r;dh=ih*r;dx=(W-dw)/2;dy=(H-dh)/2}
+    g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);res(c.toDataURL('image/jpeg',.74))}catch(e){rej(e)}};img.onerror=()=>rej(new Error('Bild konnte nicht gelesen werden'));
+  img.src=typeof src==='string'?src:URL.createObjectURL(src)})}
+function bildDlg(id){const o=anyObj(id);if(!o)return;const k=id[0];const b=bildOf(id);const wer=k==='P'?'Profilbild':k==='O'?'Firmenlogo':'Bild des Haushalts';
+  const tipp=k==='F'?'Am schönsten ist ein Bild, auf dem möglichst viele aus dem Haushalt zu sehen sind. Es wird auf 160 × 120 Pixel verkleinert.':k==='O'?'Das Logo wird nicht beschnitten, sondern auf weißem Grund auf 112 × 112 Pixel verkleinert.':'Das Bild wird quadratisch auf 112 × 112 Pixel zugeschnitten.';
+  modal(wer+': '+ownerName(id),`<div class="bild-dlg"><div class="bild-prev ${k==='F'?'wide':k==='O'?'org':''}">${b?`<img src="${b}" alt="${esc(wer)}">`:`<span>${esc(initials(ownerName(id)))}</span>`}</div>
+    <div class="s muted">${tipp} So bleibt die Mappe klein (wenige KB je Bild).</div>
+    <label class="btn primary" style="align-self:flex-start">${b?'Anderes Bild wählen …':'Bild wählen …'}<input type="file" id="bild-file" accept="image/*" data-chg="bildFile" data-id="${id}" hidden></label></div>`,
+   `${b?`<button class="btn danger" data-act="bildDel" data-id="${id}">Entfernen</button>`:''}<span class="spacer"></span><button class="btn" data-act="close">Fertig</button>`)}
+ACT.bildDlg=d=>bildDlg(d.id);
+ACT.bildDel=d=>{setBild(d.id,'');log(ownerName(d.id)+': Bild entfernt');save();closeModal();render();toast('Bild entfernt')};
+CHG.bildFile=el=>{const f=el.files&&el.files[0];const id=el.dataset.id;if(!f)return;
+  bildKlein(f,id[0]).then(url=>{const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.round(url.length*3/4/1024)+' KB)')},e=>toast(e.message))};
+// Profilbild aus einer vCard: wird beim Einlesen verkleinert und im Eingang zur Freigabe angeboten
+function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
+function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
+  bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
+// Viele Bilder auf einmal (z. B. Export aus Lightroom oder Fotos): Zuordnung über den Dateinamen, jedes Bild zur Freigabe
+function bilderBody(){return `<input type="file" id="bi-files" accept="image/*" multiple aria-label="Bilder wählen">
+  <div class="s muted">Der Dateiname sagt, zu wem ein Bild gehört: „Miriam Brandt.jpg“, „Brandt, Miriam.jpg“, „Familie Brandt.jpg“ oder der Firmenname. Aus Lightroom: Bilder auswählen, Exportieren, Dateibenennung „Titel“ oder „Personen“, Bildgröße klein. Aus Fotos am Mac: Bilder auswählen, Ablage › Exportieren, Dateiname „Titel“. Jedes Bild wird verkleinert und im Eingang einzeln zur Freigabe vorgelegt.</div>
+  <div id="bi-res"></div>`}
+function bildZiel(datei){const n=fold(datei.replace(/\.[a-z0-9]+$/i,'').replace(/[_]+/g,' ').replace(/\s*[-(]\s*\d+\)?$/,'').replace(/\s+\d+$/,'').trim());if(!n)return null;
+  const f2=s=>fold(s).replace(/\s+/g,' ').trim();
+  const p=S.per.find(p=>[p.vorname+' '+p.nachname,p.nachname+', '+p.vorname,p.nachname+' '+p.vorname,p.nachname+','+p.vorname,p.spitzname?p.spitzname+' '+p.nachname:''].filter(Boolean).some(x=>f2(x)===n));if(p)return p.id;
+  const f=S.fam.find(f=>[fname(f),'familie '+f.name,'family '+f.name,'haushalt '+f.name].some(x=>f2(x)===n));if(f)return f.id;
+  const rf=s=>s.replace(/\s+(gmbh|ag|kg|ug|se|e\.?\s?v\.?|gmbh & co\.? kg)$/,'').trim();const o=S.org.find(o=>f2(o.name)===n||rf(f2(o.name))===rf(n));if(o)return o.id;return null}
+function bilderDo(){const files=[...((($('#bi-files')||{}).files)||[])];if(!files.length){toast('Bitte Bilder wählen');return}
+  const ok=[],nein=[];files.forEach(f=>{const id=bildZiel(f.name);if(id)ok.push([f,id]);else nein.push(f.name)});
+  const nid=()=>'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2)||0)):0)+1).padStart(3,'0');
+  const jobs=ok.map(([f,id])=>{const lbl=id[0]==='O'?'Firmenlogo':id[0]==='F'?'Bild des Haushalts':'Profilbild';
+    const v={id:nid(),datum:T,quelle:'Bilder',von:U.user,text:'Bild „'+f.name+'“',rec:{vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},ziel:id,grund:'Dateiname passt',status:'offen',items:[{id:'i'+(++itN),status:'offen',kind:'foto',label:lbl,neu:f.name}]};S.vorg.push(v);
+    return bildKlein(f,id[0]).then(url=>{v.foto=url;if(bildOf(id)===url){v.items[0].status='gleich';v.status='erledigt'}},()=>{v.items[0].status='verworfen';v.status='erledigt'})});
+  if(ok.length)log(ok.length+' Bilder in den Eingang gelegt'+(nein.length?', '+nein.length+' ohne Zuordnung':''));
+  Promise.all(jobs).then(()=>{save();if(!nein.length){closeModal();U.ptab='neu';go('pruefen');toast(ok.length+' Bilder zur Freigabe im Eingang');return}
+    const r=$('#bi-res');if(r)r.innerHTML=`<div class="checkbox-line ${ok.length?'okline':'warnline'}" style="margin-top:8px">${ok.length} Bilder zugeordnet und im Eingang. ${nein.length} ohne passenden Kontakt: ${esc(nein.slice(0,12).join(', '))}${nein.length>12?' …':''}. Bitte diese Dateien umbenennen oder einzeln beim Kontakt hinzufügen.</div>`;render()})}
 /*V20-END*/
