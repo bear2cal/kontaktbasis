@@ -91,4 +91,24 @@ function awAfter(){const el=document.getElementById('awMap');if(!el)return;const
       try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&postalcode='+encodeURIComponent(o.plz)+'&countrycodes='+o.iso.toLowerCase());const j=await r.json();cache[o.k]=j&&j[0]?[+j[0].lat,+j[0].lon]:0}catch(e){cache[o.k]=0}
       try{localStorage.setItem(AW_GKEY,JSON.stringify(cache))}catch(e){}todo.shift();say();draw(o);fit();await new Promise(r=>setTimeout(r,1100))}})()
   }).catch(e=>{el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
+/* ---------- Anlässe gehen in Gruppen auf: beim Export Anlass und Datum mitspeichern ---------- */
+function anlBox(){const v=U.av||(U.av={on:false,n:'',d:T});
+  // beim Wechsel des Formats steht der alte Dialog noch im DOM: Eingaben übernehmen
+  if($('#av-on')){v.on=$('#av-on').checked;v.n=$('#av-n').value;v.d=$('#av-d').value||v.d}
+  return `<div class="fieldset anl-box" style="margin-top:10px"><label class="checks" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="av-on" data-chg="avOn" ${v.on?'checked':''}> <span>Als Anlass vermerken, damit bei jedem Kontakt steht, was er bekommen hat</span></label>
+   <div class="form au-form" id="av-f" ${v.on?'':'hidden'}><label for="av-n">Anlass</label><input type="text" id="av-n" data-chg="avN" value="${esc(v.n)}" placeholder="z. B. Weihnachtskarten 2026"><label for="av-d">Datum</label><input type="date" id="av-d" data-chg="avD" value="${esc(v.d||T)}"></div></div>`}
+CHG.avOn=el=>{U.av=U.av||{};U.av.on=el.checked;const f=$('#av-f');if(f)f.hidden=!el.checked;if(el.checked&&$('#av-n'))$('#av-n').focus()};
+CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};U.av.d=el.value};
+// legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
+function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
+  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);
+  let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.PLZ);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
+  const kanal=U.auFmt==='mail'?'E-Mail':'Post';const ids=[...new Set(rows.map(r=>r.ID))];if(!ids.length)return null;
+  const nF=ids.filter(x=>x[0]==='F').length;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
+  S.anl.push({id,name,datum,art:U.auFmt==='mail'?'Rundmail':'Einladung',ebene:nF*2>=ids.length?'F':'P',status:'versendet',von:U.user});
+  ids.forEach(x=>S.teil.push({a:id,typ:x[0]==='F'?'F':'P',id:x,kanal,datum,rueck:'offen'}));
+  log('Anlass „'+name+'“ vermerkt: '+ids.length+' Empfänger ('+kanal+')');U.av={on:false,n:'',d:T};save();setTimeout(()=>toast('Als Anlass „'+name+'“ vermerkt'),900);return id}
+ACT.anlDel=d=>{const a=A(d.id);if(!a)return;const n=S.teil.filter(t=>t.a===a.id).length;
+  modal('Vermerk löschen?',`<div>„${esc(a.name)}“ mit ${n} Empfängern und ihren Rückmeldungen wird entfernt. Die Kontakte selbst bleiben.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="anlDelDo" data-id="${a.id}">Löschen</button>`)};
+ACT.anlDelDo=d=>{const a=A(d.id);if(!a)return;S.anl=S.anl.filter(x=>x.id!==a.id);S.teil=S.teil.filter(t=>t.a!==a.id);log('Anlass „'+a.name+'“ entfernt');U.aSel=null;save();closeModal();render();toast('Entfernt')};
 /*V20-END*/

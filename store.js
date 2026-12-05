@@ -301,6 +301,14 @@
         }
         await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, S, TEIL_COLS);
       }
+      // Gelöschte Anlass-Vermerke: ihre Teilnahme-Zeilen leeren (das Blatt bleibt, falls jemand es noch braucht)
+      for (const [aid, snap] of Object.entries(this.snap.teil)) {
+        if (!snap.size || S.anl.some(a => a.id === aid)) continue;
+        tables = tables || await this.wb.tableNames();
+        const tn = teilTable({ id: aid });
+        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, S, TEIL_COLS);
+        delete this.snap.teil[aid];
+      }
       const m = await this.wb.meta(); this.eTag = m.eTag;
     },
 

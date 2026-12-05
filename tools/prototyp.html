@@ -538,7 +538,7 @@ ICON.mehr='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 ICON.ehrentage='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M12 14.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 16.3l2-.3z"/></svg>';
 ICON.auswertung='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 ICON.plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
-const VIEWS=[['start','Start'],['kontakte','Kontakte'],['pruefen','Eingang'],['gruppen','Gruppen'],['anlaesse2','Anlässe'],['ehrentage','Ehrentage'],['auswertung','Auswertungen'],['protokoll','Verlauf'],['einstellungen','Einstellungen']];
+const VIEWS=[['start','Start'],['kontakte','Kontakte'],['pruefen','Eingang'],['gruppen','Gruppen'],['ehrentage','Ehrentage'],['auswertung','Auswertungen'],['protokoll','Verlauf'],['einstellungen','Einstellungen']];
 const TAB_MAIN=['start','kontakte','pruefen','gruppen'];
 const openCount=()=>openVorg().length;
 
@@ -742,12 +742,11 @@ function saveFam(id){
 function vAnlaesse(){
   const a=U.aSel&&A(U.aSel);
   const list=[...S.anl].sort((x,y)=>y.datum.localeCompare(x.datum));
-  return `<section class="view">
-   <div class="view-head"><div><h1>Anlässe</h1><div class="sub">Jede Einladung, Karte oder Rundmail mit Empfängern und Rückmeldungen</div></div><div class="spacer"></div><button class="btn primary" data-act="newAnlass">Neuer Anlass</button></div>
-   <div class="split ${a?'has-sel':''}">
+  if(!list.length)return `<div class="panel empty">Noch nichts vermerkt. Beim Exportieren unter „Exportieren“ kannst du Anlass und Datum mitspeichern, z. B. „Weihnachtskarten 2026“. Danach siehst du hier, wer was bekommen hat, und trägst Rückmeldungen ein.</div>`;
+  return `<div class="split ${a?'has-sel':''}">
     <div class="list">${list.map(x=>{const s=stand(x);return `<div class="item" data-act="openAnlass" data-id="${x.id}" aria-selected="${U.aSel===x.id}"><div class="date-tile" style="background:var(--accent-soft);color:var(--accent)"><b class="num">${parse(x.datum).getDate()}</b><span>${MON[parse(x.datum).getMonth()]} ${String(parse(x.datum).getFullYear()).slice(2)}</span></div><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${x.ebene==='F'?'je Familie':'je Person'} · ${s.n} Empfänger</div></div><span class="chip ${x.status==='abgeschlossen'?'':x.status==='versendet'?'acc':'gold'}">${esc(x.status)}</span></div>`}).join('')}</div>
-    <div class="detail">${a?anlassDetail(a):'<div class="panel empty">Wähle einen Anlass aus oder lege einen neuen an.</div>'}</div>
-   </div></section>`;
+    <div class="detail">${a?anlassDetail(a):'<div class="panel empty">Wähle einen Anlass aus.</div>'}</div>
+   </div>`;
 }
 function target(t){
   if(t.typ==='F'){const f=F(t.id);return{name:fname(f),addr:f?[f.strasse,[f.plz,f.ort].join(' ').trim()].filter(Boolean).join(', '):'',email:f?(f.email||members(f).map(p=>p.email).find(Boolean)||''):'',ok:f&&members(f).some(p=>p.status==='aktiv')}}
@@ -758,12 +757,12 @@ function issues(t){const g=target(t);const w=[];if(t.kanal==='Post'&&!g.addr)w.p
   if(t.kanal==='E-Mail'&&S.kw.some(k=>ids.includes(k.owner)&&k.flag&&k.status==='aktiv'))w.push('eine E-Mail ist unzustellbar');return w}
 function anlassDetail(a){
   const rows=S.teil.map((t,i)=>({t,i})).filter(x=>x.t.a===a.id);const s=stand(a);const nw=rows.filter(({t})=>issues(t).length).length;
-  return `<button class="btn ghost back" data-act="unselA">‹ Alle Anlässe</button>
+  return `<button class="btn ghost back" data-act="unselA">‹ Alle Versände</button>
   <div class="panel"><div class="detail-head"><div style="flex:1;min-width:0"><div class="eyebrow">${esc(a.art)} · ${a.ebene==='F'?'adressiert je Familie':'adressiert je Person'}</div><h2>${esc(a.name)}</h2><div class="muted">${fmt(a.datum)} · verantwortlich: ${esc(a.von)} <span class="mono">${a.id}</span></div></div>
     <select id="aStatus" data-chg="aStatus" data-id="${a.id}" aria-label="Status">${ASTATUS.map(x=>`<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="stats"><div class="stat"><b class="num">${s.n}</b><span>Empfänger</span></div>${['offen','zugesagt','abgesagt','unzustellbar'].map(r=>`<div class="stat"><b class="num">${s.c[r]}</b><span>${r}</span></div>`).join('')}</div>
-   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${a.id}">Empfänger hinzufügen</button><button class="btn" data-act="copyAnlass" data-id="${a.id}">Als Vorlage für neuen Anlass</button><button class="btn primary" data-act="export" data-id="${a.id}">Auszug exportieren</button></div>
-   ${a.status!=='abgeschlossen'?`<div class="checkbox-line ${nw?'warnline':'okline'}">${nw?`Vor dem Versand prüfen: <b>${nw}</b> Empfänger mit Hinweisen (⚠ unten)`:'Prüfliste: keine Hinweise, alles bereit zum Versand'}</div>`:''}</div>
+   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${a.id}">Empfänger hinzufügen</button><button class="btn primary" data-act="export" data-id="${a.id}">Erneut exportieren</button><button class="btn ghost danger" data-act="anlDel" data-id="${a.id}">Vermerk löschen</button></div>
+   ${a.status==='in Vorbereitung'?`<div class="checkbox-line ${nw?'warnline':'okline'}">${nw?`Vor dem Versand prüfen: <b>${nw}</b> Empfänger mit Hinweisen (⚠ unten)`:'Prüfliste: keine Hinweise, alles bereit zum Versand'}</div>`:''}</div>
   <div class="panel"><div class="rtable">
    <div class="rrow head"><div>Empfänger</div><div>Adresse / E-Mail</div><div>Kanal</div><div>Rückmeldung</div><div></div></div>
    ${rows.map(({t,i})=>{const g=target(t);const w=issues(t);return `<div class="rrow"><div class="first" style="min-width:0"><div class="t clickable" data-act="openRef" data-id="${t.id}">${esc(g.name)}</div>${w.length?`<div class="warn">⚠ ${w.map(esc).join(' · ')}</div>`:''}</div>
@@ -817,7 +816,7 @@ function createAnlass(){
   S.anl.push({id,name,datum,art:$('#w-art').value,ebene:eb,status:'in Vorbereitung',von:U.user});
   ids.forEach(x=>S.teil.push({a:id,typ:eb,id:x,kanal,datum:'',rueck:'offen'}));
   log('Anlass „'+name+'“ angelegt'+(o.mode==='copy'?' als Kopie von „'+A(o.src).name+'“':o.mode==='saved'?' aus Filter „'+((S.filter||[]).find(x=>x.id===o.saved)||{}).name+'“':' nach Gruppen ('+o.kat.join(', ')+')')+', '+ids.length+' Empfänger');if(o.mode==='saved'){}
-  save();closeModal();U.view='anlaesse2';U.atab='anlaesse';U.aSel=id;location.hash='anlaesse2';render();toast('Anlass angelegt');
+  save();closeModal();U.atab='anlaesse';U.aSel=id;go('anlaesse');toast('Anlass angelegt');
 }
 function addRec(aid){
   const a=A(aid);const have=new Set(S.teil.filter(t=>t.a===aid).map(t=>t.id));
@@ -1494,7 +1493,7 @@ function takeBounce(v,i){
 function quickDlg(){
   modal('Schnellsuche',`<input type="search" id="qk" placeholder="Name, Ort, E-Mail, Nummer oder Befehl" data-inp="qk" autocomplete="off"><div id="qkRes" class="rows" style="max-height:52vh;overflow:auto">${quickRes('')}</div><div class="s muted">Enter öffnet den ersten Treffer. Tastenkürzel: <span class="mono">/</span> oder <span class="mono">⌘K</span> Suche, <span class="mono">N</span> Hinweis, <span class="mono">I</span> Import, <span class="mono">E</span> Prüfen.</div>`,'<button class="btn" data-act="close">Schließen</button>');
 }
-const QCMD=[['Erfassen oder importieren','importOpen'],['Für Apple exportieren','appleExp'],['Person anlegen','newPerson'],['Firma anlegen','newOrg'],['Neuer Anlass','newAnlass'],['Änderungen prüfen','goEin']];
+const QCMD=[['Erfassen oder importieren','importOpen'],['Für Apple exportieren','appleExp'],['Person anlegen','newPerson'],['Firma anlegen','newOrg'],['Änderungen prüfen','goEin']];
 function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
   const cmds=QCMD.filter(c=>!q||c[0].toLowerCase().includes(q)).map(c=>`<div class="row clickable qk-hit" data-act="${c[1]}"><div class="kwart">Aktion</div><div class="grow"><div class="t">${c[0]}</div></div></div>`);
   if(!q)return cmds.join('');
@@ -1811,17 +1810,17 @@ function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)
 function csvOf(rows,cols){const q=c=>{c=String(c??'');return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};return [cols.join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\n')}
 function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels'){stExportDlg();return}const rows=auRows();let out='',info='';
   if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
-  if(U.auFmt==='excel'){const C=AU_COLS;modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div><div class="s">${rows.length} Zeilen mit allen Spalten: Anrede, Namen, Adresse, E-Mail, Mobil, WhatsApp, Gruppen. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div><div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
+  if(U.auFmt==='excel'){const C=AU_COLS;modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div><div class="s">${rows.length} Zeilen mit allen Spalten: Anrede, Namen, Adresse, E-Mail, Mobil, WhatsApp, Gruppen. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div><div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${anlBox()}`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
   if(U.auFmt==='post'){const r=rows.filter(x=>x.PLZ);out=csvOf(r,['Briefanrede','Anzeigename','Straße','PLZ','Ort','Land']);info=r.length+' mit Postadresse'}
   if(U.auFmt==='mail'){const r=rows.filter(x=>x['E-Mail']);out=r.map(x=>x['E-Mail']).join(', ');info=r.length+' mit E-Mail'}
   if(U.auFmt==='vcard'){const ids=[...new Set(rows.flatMap(x=>x.ID[0]==='F'?members(F(x.ID)).map(p=>p.id):[x.ID]))];out=ids.map(toVcard).join('\n');info=ids.length+' Personen als vCard. In Apple Kontakte importieren und als Gruppe ablegen.'}
   modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
-   <textarea id="au-out" rows="9" class="mono" readonly aria-label="Exportierte Liste">${esc(out)}</textarea><div class="s muted">${esc(info)} In der echten App wird daraus eine Datei zum Speichern oder Teilen.</div>`,
+   <textarea id="au-out" rows="9" class="mono" readonly aria-label="Exportierte Liste">${esc(out)}</textarea><div class="s muted">${esc(info)} In der echten App wird daraus eine Datei zum Speichern oder Teilen.</div>${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auExpCopy">Kopieren</button>`)}
 const MENU_ACT={
   auKat:d=>{const a=auDef();a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];a.ex=[];render()},
   auSend:()=>auSendDlg(),auExport:()=>auExportDlg(),auFmt:d=>auExportDlg(d.f),
-  auExpCopy:()=>{const ta=$('#au-out');const n=auRows().length;const lbl=EXF.find(x=>x[0]===U.auFmt)[1];const done=()=>{log('Export-Protokoll: Auswahl als „'+lbl+'“, '+n+' Einträge');save();toast('Kopiert und im Protokoll vermerkt')};try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();done()})}catch(e){ta.select();done()}},
+  auExpCopy:()=>{anlVermerk();const ta=$('#au-out');const n=auRows().length;const lbl=EXF.find(x=>x[0]===U.auFmt)[1];const done=()=>{log('Export-Protokoll: Auswahl als „'+lbl+'“, '+n+' Einträge');save();toast('Kopiert und im Protokoll vermerkt')};try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();done()})}catch(e){ta.select();done()}},
   auCopy:d=>{try{navigator.clipboard.writeText(d.t).then(()=>toast('Kopiert'),()=>toast('Bitte markieren und kopieren'))}catch(e){toast('Bitte markieren und kopieren')}},
   auAnlass:()=>{const a=auDef();const hits=auHits().filter(h=>!a.ex.includes(h.id));const fam=hits.filter(h=>h.id[0]==='F').length;
     const eb=fam&&fam<hits.length?'F':fam?'F':'P';const ids=eb==='F'?[...new Set(hits.map(h=>h.id[0]==='F'?h.id:P(h.id).famId))]:hits.map(h=>h.id);
@@ -1829,7 +1828,7 @@ const MENU_ACT={
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="auAnlassDo" data-e="${eb}" data-ids="${ids.join(',')}">Anlegen</button>`)},
   auAnlassDo:d=>{const name=$('#aa-n').value.trim();if(!name){toast('Bitte einen Namen eintragen');return}const datum=$('#aa-d').value||T;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
     const ids=d.ids.split(',').filter(Boolean);S.anl.push({id,name,datum,art:'Einladung',ebene:d.e,status:'in Vorbereitung',von:U.user});ids.forEach(x=>S.teil.push({a:id,typ:d.e,id:x,kanal:$('#aa-k').value,datum:'',rueck:'offen'}));
-    log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;go('anlaesse');toast('Anlass angelegt')},
+    log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;U.atab='anlaesse';go('anlaesse');toast('Anlass angelegt')},
   imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)},
   more:()=>moreDlg(),goMore:d=>{closeModal();go(d.v)}
 };
@@ -1841,9 +1840,9 @@ const MENU_CHG={
 
 /* ---------- V7: Menü nach Häufigkeit, Prüfen, Verteiler & Anlässe, Abgleich, Einstellungen, Rollen, Stoffels.name ---------- */
 const isKind=()=>(window.KB_STORE&&window.KB_STORE.mode==='graph')?window.KB_STORE.role!=='eltern':U.user==='Clara';
-const ALIAS={eingang:['pruefen'],pflege:['pruefen','bestand','ptab'],netz:['gruppen'],verteiler:['gruppen'],anlaesse:['anlaesse2','anlaesse','atab'],austausch:['pruefen'],abgleich:['pruefen']};
+const ALIAS={eingang:['pruefen'],pflege:['pruefen','bestand','ptab'],netz:['gruppen'],verteiler:['gruppen'],anlaesse:['gruppen','versand','gtab'],anlaesse2:['gruppen','versand','gtab'],austausch:['pruefen'],abgleich:['pruefen']};
 const VIEWS_K=[['start','Start'],['kontakte','Kontakte'],['einstellungen','Einstellungen']];
-const VIEW_GROUP={start:1,kontakte:1,pruefen:1,gruppen:1,anlaesse2:1,ehrentage:1,auswertung:1,protokoll:3,einstellungen:3};ICON.gruppen=ICON.netz;ICON.anlaesse2=ICON.anlaesse;
+const VIEW_GROUP={start:1,kontakte:1,pruefen:1,gruppen:1,ehrentage:1,auswertung:1,protokoll:3,einstellungen:3};ICON.gruppen=ICON.netz;ICON.anlaesse2=ICON.anlaesse;
 ICON.pruefen=ICON.eingang;ICON.verteiler=ICON.netz;ICON.abgleich=ICON.austausch;
 ICON.einstellungen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 function migrate7(){
@@ -1868,7 +1867,7 @@ function renderShell(){
 function render(){
   if(isKind()&&!VIEWS_K.some(v=>v[0]===U.view))U.view='start';
   renderShell();
-  const fn=isKind()?{start:vKindStart,kontakte:vKindKontakte,einstellungen:vKindSettings}[U.view]:{start:vStart,kontakte:vKontakte,pruefen:vEingang2,gruppen:vGruppen,anlaesse2:vAnl2,ehrentage:vEhrentage,auswertung:vAuswertung,abgleich:vAbgleich,protokoll:vProtokoll,einstellungen:vSettings}[U.view];
+  const fn=isKind()?{start:vKindStart,kontakte:vKindKontakte,einstellungen:vKindSettings}[U.view]:{start:vStart,kontakte:vKontakte,pruefen:vEingang2,gruppen:vGruppen,ehrentage:vEhrentage,auswertung:vAuswertung,abgleich:vAbgleich,protokoll:vProtokoll,einstellungen:vSettings}[U.view];
   $('#main').innerHTML=(fn||vStart)();if(U.view==='kontakte'&&!isKind())fillKList();if(U.view==='auswertung'&&!isKind())awAfter()}
 function moreDlg(){const items=VIEWS.filter(([k])=>!['start','kontakte','pruefen','gruppen'].includes(k));
   modal('Mehr',`<div class="rows">${items.map(([k,l])=>`<div class="row clickable" data-act="goMore" data-v="${k}"><span class="micon">${ICON[k]||''}</span><div class="grow"><div class="t">${l}</div><div class="s">${{anlaesse2:'Einladungen, Karten, Teilnahme, Stoffels.name',protokoll:'Wer hat was geändert, Archiv alter Daten',einstellungen:'Personen und Rechte, Konten, Update, Sicherung, Datenschutz'}[k]||''}</div></div></div>`).join('')}</div>`,'<button class="btn" data-act="close">Schließen</button>')}
@@ -1992,7 +1991,7 @@ function stImportDlg(){modal('Rückmeldungen von Stoffels.name einlesen',`<div c
   <label class="btn" style="margin-top:8px">Datei auswählen<input type="file" id="st-file" accept=".xlsx,.xlsm,.xls" data-chg="stFile" class="sr-only"></label> <button class="btn" data-act="stDemo">Beispieldatei verwenden</button><div id="st-res" class="s" style="margin-top:8px"></div>`,`<button class="btn" data-act="close">Schließen</button>`)}
 function stResult(r){render();const el=$('#st-res');const t=`${r.nV} Vorschläge im Eingang, ${r.nR} Rückmeldungen und ${r.nP} Prioritäten übernommen.${r.unk.length?' Nur im Tool, bitte in ABC Kontakte anlegen: '+r.unk.join(', ')+'.':''}`;if(el)el.innerHTML=esc(t)+(r.nV?` <a href="#pruefen" data-act="goMore" data-v="pruefen">Zu Prüfen ›</a>`:'');toast('Einladungsliste eingelesen')}
 function vStoffels(){const fam=S.fam.filter(f=>f.code);const an=S.anl.find(a=>a.stoffels);const st=an?stand(an):null;
-  return `<section class="view"><div class="view-head"><div><h1>Stoffels.name</h1><div class="sub">Euer Einladungstool liest die Einladungsliste. ABC Kontakte erzeugt sie im selben Format und liest die Rückmeldungen wieder ein.</div></div></div>
+  return `<div class="s muted" style="margin:0 0 10px">Euer Einladungstool liest die Einladungsliste. ABC Kontakte erzeugt sie im selben Format und liest die Rückmeldungen wieder ein.</div>
    <div class="grid-2"><div class="panel"><div class="panel-h"><h3>So läuft es</h3></div><div class="howto">
      <div><span class="step-n">1</span><span>Unter <b>Gruppen › Auswählen</b> die Gäste wählen, z. B. Familie und Freunde.</span></div>
      <div><span class="step-n">2</span><span><b>Gruppen › Exportieren › Stoffels.name</b>: Excel-Datei laden oder die Zeilen in eure Mappe einfügen.</span></div>
@@ -2085,7 +2084,7 @@ const V7_ACT={
   stCopy:()=>{const d=stData(stHouses());const t=tsvOf(d.map(x=>x[U.stSh]));const lbl=ST_SHEETS.find(s=>s[0]===U.stSh)[1];const done=()=>{log('Stoffels.name: Blatt „'+lbl+'“ kopiert, '+d.length+' Haushalte');save();toast('Kopiert. In der Mappe ab Zeile 5 einfügen.')};try{navigator.clipboard.writeText(t).then(done,done)}catch(e){done()}},
   stXlsx:()=>{const d=stData(stHouses());if(!window.XLSX){toast('Excel-Modul nicht geladen. Bitte „Zeilen kopieren“ nutzen.');return}const wb=XLSX.utils.book_new();ST_SHEETS.forEach(([k,l])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(stAoa(k,d)),l));fileSave('Einladungsliste_ABC_Kontakte_'+T+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})));log('Stoffels.name: Einladungsliste als Excel-Datei erzeugt, '+d.length+' Haushalte');save();toast('Datei erzeugt')},
   stImp:()=>stImportDlg(),stDemo:()=>{stResult(stDemo())},
-  stAnl:d=>{U.aSel=d.a;U.atab='anlaesse';render()},
+  stAnl:d=>{U.aSel=d.a;U.atab='anlaesse';go('anlaesse')},
   bakNow:()=>{const b=bakGet();b.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:U.user,data:JSON.stringify(S)});try{localStorage.setItem(BAK,JSON.stringify(b.slice(0,4)))}catch(e){}S.sync.backupLast=T;log('Backup: Kopie angelegt');save();render();toast('Kopie angelegt')},
   bakList:()=>{const b=bakGet();modal('Aus Backup wiederherstellen',`<div class="s">Demo: die letzten Kopien in diesem Browser. Mit verbundener Mappe liegen die Kopien in OneDrive.</div><div class="rows">${b.map((x,i)=>`<div class="row"><div class="grow"><div class="t">${fmt(x.ts.slice(0,10))} ${x.ts.slice(11)}</div><div class="s">${esc(x.wer)}</div></div><button class="btn sm" data-act="bakDo" data-i="${i}">Wiederherstellen</button></div>`).join('')||'<div class="empty">Noch keine Kopie. „Jetzt Kopie anlegen“ erstellt eine.</div>'}</div>`,'<button class="btn" data-act="close">Schließen</button>')},
   bakDo:d=>{const b=bakGet()[+d.i];if(!b)return;S=JSON.parse(b.data);log('Backup vom '+fmt(b.ts.slice(0,10))+' wiederhergestellt');save();closeModal();render();toast('Wiederhergestellt')},
@@ -2122,7 +2121,7 @@ function kListRows(){const q=(U.q||'').toLowerCase();const m=U.kmode;
   return [['Anrede','Vorname','Nachname','Familie','Straße','PLZ','Ort','E-Mail','Mobil','Geburtstag','Gruppen','Firma','Status','Letzter Kontakt'],...l.map(p=>{const f=F(p.famId)||{};return [p.anrede||'',p.vorname,p.nachname,f.name||'',f.strasse||'',f.plz||'',f.ort||'',p.email||'',p.mobil||'',gebTxt(p),(p.kreise||[p.kategorie]).join(', '),firmOf(p)||'',p.status,lastOf(p)?fmt(lastOf(p)):'']})]}
 Object.assign(V7_ACT,{
   kExcel:()=>{const rows=kListRows();const nm={A:'Kontakte',P:'Personen',F:'Familien',O:'Firmen'}[U.kmode];const t=xlsxSave('ABC_Kontakte_'+nm,nm,rows);log('Export: '+nm+'-Liste als '+(t==='xlsx'?'Excel':'CSV')+', '+(rows.length-1)+' Zeilen'+(U.q||U.kat?' (gefiltert)':''));save();toast((rows.length-1)+' '+nm+' exportiert'+(t==='csv'?' (CSV, Excel-Modul nicht geladen)':''))},
-  auXlsx:()=>{const rows=auRows();const t=xlsxSave('ABC_Kontakte_Auswahl','Auswahl',[AU_COLS,...rows.map(r=>AU_COLS.map(c=>r[c]??''))]);log('Export-Protokoll: Auswahl als Excel-Liste, '+rows.length+' Einträge');save();toast(rows.length+' Zeilen exportiert'+(t==='csv'?' (CSV)':''))},
+  auXlsx:()=>{anlVermerk();const rows=auRows();const t=xlsxSave('ABC_Kontakte_Auswahl','Auswahl',[AU_COLS,...rows.map(r=>AU_COLS.map(c=>r[c]??''))]);log('Export-Protokoll: Auswahl als Excel-Liste, '+rows.length+' Einträge');save();toast(rows.length+' Zeilen exportiert'+(t==='csv'?' (CSV)':''))},
   xXlsx:()=>{const a=A(MODAL.ctx.aid);const rows=U.xRows||[];const t=xlsxSave('Auszug_'+a.name.replace(/[^\wäöüÄÖÜß-]+/g,'_'),a.name,rows);log('Export: Auszug „'+a.name+'“ als '+(t==='xlsx'?'Excel':'CSV')+', '+Math.max(0,rows.length-1)+' Zeilen');save();toast('Exportiert')}
 });
 const V7_CHG={
@@ -2189,13 +2188,14 @@ const dueSrc=()=>IMP_SRC.filter(srcDue).map(x=>x[1]);
 function impPanel(){return `<div class="panel"><div class="panel-h"><h3>Einlesen</h3><span class="muted" style="font-size:.8rem">alles, was hereinkommt</span></div><div class="srcgrid">${IMP_SRC.map(x=>{const [k,l,sub]=x;const due=srcDue(x);return `<button class="srcbtn${due?' due':''}" data-act="${k==='stoffels'?'stImp':'imOpenTab'}" data-k="${k}"><b>${l}</b><span>${sub}</span>${due?'<i class="chip gold">fällig</i>':''}</button>`}).join('')}</div><div class="s muted">Alles landet hier als Vorschlag und wird erst nach deiner Freigabe übernommen.</div></div>`}
 
 /* Gruppen */
-const GTABS=[['auswahl','Auswählen'],['zuordnen','Bearbeiten'],['export','Exportieren']];
+const GTABS=[['auswahl','Auswählen'],['zuordnen','Bearbeiten'],['export','Exportieren'],['versand','Versendet']];
 function vGruppen(){U.gtab=U.gtab||'auswahl';
   const seg=`<div class="seg vtabs" role="group" aria-label="Bereich">${GTABS.map(([k,l])=>`<button data-act="gtab" data-t="${k}" aria-pressed="${U.gtab===k}">${l}</button>`).join('')}</div>`;
-  const head=`<div class="view-head"><div><h1>Gruppen</h1><div class="sub">Kontakte nach Gruppen und Kriterien auswählen, Gruppen pflegen und alles exportieren.</div></div></div>`;
+  const head=`<div class="view-head"><div><h1>Gruppen</h1><div class="sub">Kontakte nach Gruppen und Kriterien auswählen, Gruppen pflegen, exportieren und sehen, wer was bekommen hat.</div></div></div>`;
   let body='';
   if(U.gtab==='auswahl')body=auPanel();
   else if(U.gtab==='zuordnen')body=gBoard();
+  else if(U.gtab==='versand')body=gVersand();
   else body=gExport();
   return `<section class="view">${head}${seg}${body}</section>`}
 function gBoard(){const hitSet=auPersons();const sel=U.nSel.map(P).filter(Boolean);
@@ -2223,10 +2223,9 @@ function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.i
     ${row('Alle Personen als Excel','mit Adresse, Gruppen, Firma, letztem Kontakt',b('kExcel','Exportieren','data-m="P"'))}
     ${row('Alle Familien als Excel','Haushalte mit Anrede und Adresse',b('kExcel','Exportieren','data-m="F"'))}
     ${row('Alle Firmen als Excel','mit Zentrale und Ansprechpartnern',b('kExcel','Exportieren','data-m="O"'))}
-    ${row('Für Apple Kontakte','nur geänderte Kontakte, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}</div></div>
-   <div class="panel"><div class="panel-h"><h3>Auszug aus einem Anlass</h3></div><div class="rows">${[...S.anl].sort((x,y)=>y.datum.localeCompare(x.datum)).slice(0,5).map(x=>row(esc(x.name),fmt(x.datum)+' · '+S.teil.filter(t=>t.a===x.id).length+' Empfänger',b('export','Exportieren','data-id="'+x.id+'"'))).join('')}</div></div>`}
-function vAnl2(){U.atab=U.atab||'anlaesse';const seg=`<div class="seg vtabs" role="group" aria-label="Bereich"><button data-act="atab" data-t="anlaesse" aria-pressed="${U.atab==='anlaesse'}">Anlässe</button><button data-act="atab" data-t="stoffels" aria-pressed="${U.atab==='stoffels'}">Stoffels.name</button></div>`;
-  return (U.atab==='stoffels'?vStoffels():vAnlaesse()).replace(/<section class="view[^"]*">/,m=>m+seg)}
+    ${row('Für Apple Kontakte','nur geänderte Kontakte, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}</div></div>`}
+function gVersand(){U.atab=U.atab==='stoffels'?'stoffels':'anlaesse';const seg=`<div class="seg" role="group" aria-label="Versendet" style="margin-bottom:10px"><button data-act="atab" data-t="anlaesse" aria-pressed="${U.atab==='anlaesse'}">Anlässe und Rückmeldungen</button><button data-act="atab" data-t="stoffels" aria-pressed="${U.atab==='stoffels'}">Stoffels.name</button></div>`;
+  return seg+(U.atab==='stoffels'?vStoffels():vAnlaesse())}
 
 /* Zuordnung Person ↔ Familie / Firma */
 function assignPanel(p){return `<div class="panel"><div class="panel-h"><h3>Zuordnung</h3></div><div class="form au-form">
@@ -2253,8 +2252,8 @@ function updPanel(){const b=S.backupPlan;const bk=bakGet();
 
 const V10_ACT={
   gtab:d=>{U.gtab=d.t;if(U.view!=='gruppen')go('gruppen');else render()},
-  atab:d=>{U.atab=d.t;if(U.view!=='anlaesse2')go('anlaesse2');else render()},
-  vtab:d=>{if(d.t==='anlaesse'||d.t==='stoffels'){U.atab=d.t;go('anlaesse2')}else{U.gtab=d.t==='export'?'export':'auswahl';go('gruppen')}},
+  atab:d=>{U.atab=d.t;U.gtab='versand';if(U.view!=='gruppen')go('gruppen');else render()},
+  vtab:d=>{if(d.t==='anlaesse'||d.t==='stoffels'){U.atab=d.t;go('anlaesse')}else{U.gtab=d.t==='export'?'export':'auswahl';go('gruppen')}},
   ptab:d=>{U.ptab=d.t;render()},
   gRen:d=>{modal('Gruppe umbenennen',`<div class="form au-form"><label for="g-n">Neuer Name</label><input type="text" id="g-n" value="${esc(d.c)}"></div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gRenDo" data-c="${esc(d.c)}">Umbenennen</button>`)},
   gRenDo:d=>{const n=$('#g-n').value.trim();if(!n||n===d.c){closeModal();return}if(S.kats.some(k=>k.toLowerCase()===n.toLowerCase()&&k!==d.c)){toast('Diese Gruppe gibt es schon');return}
@@ -2408,7 +2407,7 @@ const ACT={
   unsel:()=>{U.sel=null;render()},
   unselA:()=>{U.aSel=null;render()},
   openRef:d=>{closeModal();if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};U.kmode=d.id[0]==='F'?'F':d.id[0]==='O'?'O':'P';U.sel=d.id;U.q='';U.kat='';go('kontakte')},
-  openAnlass:d=>{U.aSel=d.id;go('anlaesse')},
+  openAnlass:d=>{U.aSel=d.id;U.atab='anlaesse';go('anlaesse')},
   newPerson:d=>editPerson(null,d.fam),editPerson:d=>editPerson(d.id),savePerson:d=>savePerson(d.id),
   newFam:()=>editFam(null),editFam:d=>editFam(d.id),saveFam:d=>saveFam(d.id),
   checked:d=>{const p=P(d.id);p.geprueft=T;log(pname(p)+' als geprüft markiert');save();render();toast('Als geprüft markiert')},
@@ -2986,6 +2985,26 @@ function awAfter(){const el=document.getElementById('awMap');if(!el)return;const
       try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&postalcode='+encodeURIComponent(o.plz)+'&countrycodes='+o.iso.toLowerCase());const j=await r.json();cache[o.k]=j&&j[0]?[+j[0].lat,+j[0].lon]:0}catch(e){cache[o.k]=0}
       try{localStorage.setItem(AW_GKEY,JSON.stringify(cache))}catch(e){}todo.shift();say();draw(o);fit();await new Promise(r=>setTimeout(r,1100))}})()
   }).catch(e=>{el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
+/* ---------- Anlässe gehen in Gruppen auf: beim Export Anlass und Datum mitspeichern ---------- */
+function anlBox(){const v=U.av||(U.av={on:false,n:'',d:T});
+  // beim Wechsel des Formats steht der alte Dialog noch im DOM: Eingaben übernehmen
+  if($('#av-on')){v.on=$('#av-on').checked;v.n=$('#av-n').value;v.d=$('#av-d').value||v.d}
+  return `<div class="fieldset anl-box" style="margin-top:10px"><label class="checks" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="av-on" data-chg="avOn" ${v.on?'checked':''}> <span>Als Anlass vermerken, damit bei jedem Kontakt steht, was er bekommen hat</span></label>
+   <div class="form au-form" id="av-f" ${v.on?'':'hidden'}><label for="av-n">Anlass</label><input type="text" id="av-n" data-chg="avN" value="${esc(v.n)}" placeholder="z. B. Weihnachtskarten 2026"><label for="av-d">Datum</label><input type="date" id="av-d" data-chg="avD" value="${esc(v.d||T)}"></div></div>`}
+CHG.avOn=el=>{U.av=U.av||{};U.av.on=el.checked;const f=$('#av-f');if(f)f.hidden=!el.checked;if(el.checked&&$('#av-n'))$('#av-n').focus()};
+CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};U.av.d=el.value};
+// legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
+function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
+  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);
+  let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.PLZ);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
+  const kanal=U.auFmt==='mail'?'E-Mail':'Post';const ids=[...new Set(rows.map(r=>r.ID))];if(!ids.length)return null;
+  const nF=ids.filter(x=>x[0]==='F').length;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
+  S.anl.push({id,name,datum,art:U.auFmt==='mail'?'Rundmail':'Einladung',ebene:nF*2>=ids.length?'F':'P',status:'versendet',von:U.user});
+  ids.forEach(x=>S.teil.push({a:id,typ:x[0]==='F'?'F':'P',id:x,kanal,datum,rueck:'offen'}));
+  log('Anlass „'+name+'“ vermerkt: '+ids.length+' Empfänger ('+kanal+')');U.av={on:false,n:'',d:T};save();setTimeout(()=>toast('Als Anlass „'+name+'“ vermerkt'),900);return id}
+ACT.anlDel=d=>{const a=A(d.id);if(!a)return;const n=S.teil.filter(t=>t.a===a.id).length;
+  modal('Vermerk löschen?',`<div>„${esc(a.name)}“ mit ${n} Empfängern und ihren Rückmeldungen wird entfernt. Die Kontakte selbst bleiben.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="anlDelDo" data-id="${a.id}">Löschen</button>`)};
+ACT.anlDelDo=d=>{const a=A(d.id);if(!a)return;S.anl=S.anl.filter(x=>x.id!==a.id);S.teil=S.teil.filter(t=>t.a!==a.id);log('Anlass „'+a.name+'“ entfernt');U.aSel=null;save();closeModal();render();toast('Entfernt')};
 /*V20-END*/
 ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
