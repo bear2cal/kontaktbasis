@@ -21,7 +21,7 @@ def rep(s, a, b, n=1):
 s = src
 # Kopf: echtes HTML-Dokument
 title_end = s.index('</title>') + len('</title>')
-head_extra = ('\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+head_extra = ('\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">'
               '\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">'
               '\n<meta name="apple-mobile-web-app-title" content="ABC Kontakte">\n<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBFAF7">\n<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12191B">'
               '\n<link rel="manifest" href="manifest.webmanifest">')
