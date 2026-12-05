@@ -112,7 +112,7 @@ ACT.anlDel=d=>{const a=A(d.id);if(!a)return;const n=S.teil.filter(t=>t.a===a.id)
   modal('Vermerk löschen?',`<div>„${esc(a.name)}“ mit ${n} Empfängern und ihren Rückmeldungen wird entfernt. Die Kontakte selbst bleiben.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="anlDelDo" data-id="${a.id}">Löschen</button>`)};
 ACT.anlDelDo=d=>{const a=A(d.id);if(!a)return;S.anl=S.anl.filter(x=>x.id!==a.id);S.teil=S.teil.filter(t=>t.a!==a.id);log('Anlass „'+a.name+'“ entfernt');U.aSel=null;save();closeModal();render();toast('Entfernt')};
 /* ---------- Bilder: Profilbild, Firmenlogo, Haushaltsbild (nur Miniaturen, liegen im Blatt „Bilder“) ---------- */
-const BILD_GR={P:[112,112,'cover'],F:[160,120,'cover'],O:[112,112,'contain']};
+const BILD_GR={P:[112,112,'cover'],F:[112,112,'cover'],O:[112,112,'contain']};
 function bildOf(id){if(!id||!S.bild)return '';const b=S.bild.find(x=>x.id===id);return b&&b.bild||''}
 function setBild(id,url){S.bild=S.bild||[];const b=S.bild.find(x=>x.id===id);if(!url){S.bild=S.bild.filter(x=>x.id!==id);return}if(b)b.bild=url;else S.bild.push({id,bild:url})}
 // Kreis (Person), abgerundetes Quadrat (Firma), Rechteck (Haushalt); ohne Bild die Initialen wie bisher
@@ -121,26 +121,57 @@ function av(id,txt,cls){const b=bildOf(id);const k=(id||'')[0];const c=(cls||(k=
 function avBtn(id,txt){const k=id[0];const wer=k==='P'?'Profilbild':k==='O'?'Logo':'Bild des Haushalts';
   return `<button type="button" class="avatar-btn" data-act="bildDlg" data-id="${id}" aria-label="${wer} ${bildOf(id)?'ändern':'hinzufügen'}" title="${wer} ${bildOf(id)?'ändern':'hinzufügen'}">${av(id,txt)}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>`}
 // Datei oder data:-URL auf Miniaturgröße bringen (JPEG, Personen leicht nach oben versetzt, Logos unbeschnitten auf Weiß)
-function bildKlein(src,kind){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{try{const [W,H,fit]=BILD_GR[kind]||BILD_GR.P;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
-    const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)throw new Error('Bild ist leer');let sw=iw,sh=ih,sx=0,sy=0,dx=0,dy=0,dw=W,dh=H;
+function bildKlein(src,kind,min){return new Promise((res,rej)=>{const img=new Image();const web=typeof src==='string'&&/^https?:/.test(src);if(web)img.crossOrigin='anonymous';img.onload=()=>{try{const [W,H,fit]=BILD_GR[kind]||BILD_GR.P;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)throw new Error('Bild ist leer');if(min&&iw<min&&ih<min)throw new Error('Bild zu klein');let sw=iw,sh=ih,sx=0,sy=0,dx=0,dy=0,dw=W,dh=H;
     if(fit==='cover'){const r=Math.max(W/iw,H/ih);sw=W/r;sh=H/r;sx=(iw-sw)/2;sy=(ih-sh)*(kind==='P'&&ih>iw?.3:.5)}
     else{const r=Math.min(W/iw,H/ih)*.9;dw=iw*r;dh=ih*r;dx=(W-dw)/2;dy=(H-dh)/2}
     g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);res(c.toDataURL('image/jpeg',.74))}catch(e){rej(e)}};img.onerror=()=>rej(new Error('Bild konnte nicht gelesen werden'));
   img.src=typeof src==='string'?src:URL.createObjectURL(src)})}
 function bildDlg(id){const o=anyObj(id);if(!o)return;const k=id[0];const b=bildOf(id);const wer=k==='P'?'Profilbild':k==='O'?'Firmenlogo':'Bild des Haushalts';
-  const tipp=k==='F'?'Am schönsten ist ein Bild, auf dem möglichst viele aus dem Haushalt zu sehen sind. Es wird auf 160 × 120 Pixel verkleinert.':k==='O'?'Das Logo wird nicht beschnitten, sondern auf weißem Grund auf 112 × 112 Pixel verkleinert.':'Das Bild wird quadratisch auf 112 × 112 Pixel zugeschnitten.';
+  const tipp=k==='F'?'Am schönsten ist ein Bild, auf dem möglichst viele aus dem Haushalt zu sehen sind. Es wird quadratisch aus der Mitte zugeschnitten und auf 112 × 112 Pixel verkleinert, damit es in der Liste genauso groß ist wie alle anderen.':k==='O'?'Das Logo wird nicht beschnitten, sondern auf weißem Grund auf 112 × 112 Pixel verkleinert.':'Das Bild wird quadratisch auf 112 × 112 Pixel zugeschnitten.';
   modal(wer+': '+ownerName(id),`<div class="bild-dlg"><div class="bild-prev ${k==='F'?'wide':k==='O'?'org':''}">${b?`<img src="${b}" alt="${esc(wer)}">`:`<span>${esc(initials(ownerName(id)))}</span>`}</div>
     <div class="s muted">${tipp} So bleibt die Mappe klein (wenige KB je Bild).</div>
     <label class="btn primary" style="align-self:flex-start">${b?'Anderes Bild wählen …':'Bild wählen …'}<input type="file" id="bild-file" accept="image/*" data-chg="bildFile" data-id="${id}" hidden></label></div>`,
    `${b?`<button class="btn danger" data-act="bildDel" data-id="${id}">Entfernen</button>`:''}<span class="spacer"></span><button class="btn" data-act="close">Fertig</button>`)}
 ACT.bildDlg=d=>bildDlg(d.id);
 ACT.bildDel=d=>{setBild(d.id,'');log(ownerName(d.id)+': Bild entfernt');save();closeModal();render();toast('Bild entfernt')};
-CHG.bildFile=el=>{const f=el.files&&el.files[0];const id=el.dataset.id;if(!f)return;
-  bildKlein(f,id[0]).then(url=>{const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.round(url.length*3/4/1024)+' KB)')},e=>toast(e.message))};
+CHG.bildFile=el=>{const f=el.files&&el.files[0];const id=el.dataset.id;if(!f)return;const url=URL.createObjectURL(f);const img=new Image();
+  img.onload=()=>cropDlg(id,img);img.onerror=()=>toast('Bild konnte nicht gelesen werden');img.src=url};
+// Ausschnitt wählen: verschieben (ziehen), vergrößern (Regler, Mausrad, zwei Finger); erst danach verkleinert speichern
+const CROP_V=240;
+function cropDlg(id,img){const k=id[0];const iw=img.naturalWidth,ih=img.naturalHeight;const fit=k==='O'?'contain':'cover';
+  const s0=fit==='cover'?Math.max(CROP_V/iw,CROP_V/ih):Math.min(CROP_V/iw,CROP_V/ih)*.9;
+  const c=U.crop={id,img,k,s0,z:1,x:0,y:0};if(k==='P'&&ih>iw)c.y=(ih*s0-CROP_V)*.2;cropClamp();
+  modal('Ausschnitt wählen',`<div class="crop-wrap"><div class="crop ${k==='P'?'round':''} ${k==='O'?'org':''}" id="crop" role="img" aria-label="Vorschau des Ausschnitts" tabindex="0"><img id="crop-img" src="${img.src}" alt="" draggable="false"></div>
+    <label class="crop-z"><span aria-hidden="true">−</span><input type="range" id="crop-z" min="1" max="5" step="0.01" value="1" aria-label="Vergrößern"><span aria-hidden="true">+</span></label>
+    <div class="s muted">Bild mit Maus oder Finger verschieben, mit dem Regler, dem Mausrad oder zwei Fingern vergrößern. ${k==='P'?'Am besten so, dass das Gesicht die Fläche gut ausfüllt.':k==='F'?'Am besten so, dass möglichst viele gut zu sehen sind.':'Das Logo darf Rand haben.'}</div></div>`,
+   `<button class="btn" data-act="cropBack" data-id="${id}">Abbrechen</button><span class="spacer"></span><button class="btn primary" data-act="cropOk">Übernehmen</button>`);
+  cropDraw();const el=$('#crop');const pts=new Map();let last=null,pinch=0;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){cropZoom(c.z*d/pinch)}pinch=d;return}
+    c.x+=e.clientX-last[0];c.y+=e.clientY-last[1];last=[e.clientX,e.clientY];cropClamp();cropDraw()});
+  const up=e=>{pts.delete(e.pointerId);pinch=0;const r=[...pts.values()][0];last=r||null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{e.preventDefault();cropZoom(c.z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+  el.addEventListener('keydown',e=>{const m={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(m){e.preventDefault();c.x+=m[0];c.y+=m[1];cropClamp();cropDraw()}else if(e.key==='+'||e.key==='='){cropZoom(c.z*1.1)}else if(e.key==='-'){cropZoom(c.z/1.1)}});
+  $('#crop-z').addEventListener('input',e=>cropZoom(+e.target.value))}
+function cropBox(){const c=U.crop;const s=c.s0*c.z;const dw=c.img.naturalWidth*s,dh=c.img.naturalHeight*s;return{dw,dh,l:(CROP_V-dw)/2+c.x,t:(CROP_V-dh)/2+c.y}}
+function cropClamp(){const c=U.crop;const s=c.s0*c.z;const dw=c.img.naturalWidth*s,dh=c.img.naturalHeight*s;
+  const mx=Math.abs(dw-CROP_V)/2+(c.k==='O'?CROP_V*.3:0),my=Math.abs(dh-CROP_V)/2+(c.k==='O'?CROP_V*.3:0);c.x=Math.max(-mx,Math.min(mx,c.x));c.y=Math.max(-my,Math.min(my,c.y))}
+function cropZoom(z){const c=U.crop;if(!c)return;const z0=c.z;c.z=Math.max(1,Math.min(5,z));c.x*=c.z/z0;c.y*=c.z/z0;cropClamp();cropDraw();const r=$('#crop-z');if(r&&+r.value!==c.z)r.value=c.z}
+function cropDraw(){const i=$('#crop-img');if(!i||!U.crop)return;const b=cropBox();i.style.width=b.dw+'px';i.style.height=b.dh+'px';i.style.left=b.l+'px';i.style.top=b.t+'px'}
+ACT.cropBack=d=>{U.crop=null;bildDlg(d.id)};
+ACT.cropOk=()=>{const c=U.crop;if(!c)return;const W=BILD_GR[c.k][0];const r=W/CROP_V;const cv=document.createElement('canvas');cv.width=W;cv.height=W;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,W);
+  const b=cropBox();g.imageSmoothingQuality='high';g.drawImage(c.img,b.l*r,b.t*r,b.dw*r,b.dh*r);const url=cv.toDataURL('image/jpeg',.74);const id=c.id;U.crop=null;try{URL.revokeObjectURL(c.img.src)}catch(e){}
+  const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.max(1,Math.round(url.length*3/4/1024))+' KB)')};
 // Profilbild aus einer vCard: wird beim Einlesen verkleinert und im Eingang zur Freigabe angeboten
 function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
 function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
   bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
+// Firmenlogo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
+function vorgLogo(v,src){bildKlein(src,'O',48).then(url=>{v.foto=url;save();if(U.view==='pruefen')render()},()=>{v.items=(v.items||[]).filter(i=>i.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}save();if(typeof renderShell==='function')renderShell();if(U.view==='pruefen')render()})}
+const demoLogo=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="14" fill="${c}"/><text x="120" y="74" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
+if(typeof FIRMEN_NETZ!=='undefined')[['audi','Audi','#3d4650'],['siemens','Siemens','#0f7c80'],['bosch','Bosch','#9b1c1c'],['sap','SAP','#1f5fae'],['deutsche bahn','DB','#b3262a']].forEach(([k,n,c])=>{if(FIRMEN_NETZ[k])FIRMEN_NETZ[k].logo=demoLogo(n,c)});
 // Viele Bilder auf einmal (z. B. Export aus Lightroom oder Fotos): Zuordnung über den Dateinamen, jedes Bild zur Freigabe
 function bilderBody(){return `<input type="file" id="bi-files" accept="image/*" multiple aria-label="Bilder wählen">
   <div class="s muted">Der Dateiname sagt, zu wem ein Bild gehört: „Miriam Brandt.jpg“, „Brandt, Miriam.jpg“, „Familie Brandt.jpg“ oder der Firmenname. Aus Lightroom: Bilder auswählen, Exportieren, Dateibenennung „Titel“ oder „Personen“, Bildgröße klein. Aus Fotos am Mac: Bilder auswählen, Ablage › Exportieren, Dateiname „Titel“. Jedes Bild wird verkleinert und im Eingang einzeln zur Freigabe vorgelegt.</div>

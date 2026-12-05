@@ -145,15 +145,23 @@ textarea{width:100%;resize:vertical}
 .detail-head .avatar{width:54px;height:54px;font-size:1rem}
 .avatar.pic{padding:0;overflow:hidden;background:var(--surface,#fff);box-shadow:inset 0 0 0 1px var(--line)}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar.org,.avatar.org.pic{border-radius:6px}.avatar.org.pic{border:1px solid var(--line);background:#fff}.avatar.org img{object-fit:contain;background:#fff}
-.avatar.fam.pic:not(.org){width:48px;border-radius:8px}.detail-head .avatar.fam.pic:not(.org){width:72px;height:54px}
+
 .avatar-btn{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;border-radius:12px;color:inherit}.avatar-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .avatar-btn .cam{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--surface,#fff);color:var(--acc-text);box-shadow:0 1px 3px rgba(0,0,0,.18);display:grid;place-items:center}
 .bild-dlg{display:grid;gap:12px;justify-items:start}.bild-prev{width:112px;height:112px;border-radius:50%;overflow:hidden;background:var(--accent-soft);color:var(--acc-text);display:grid;place-items:center;font-weight:600;font-size:1.6rem;box-shadow:inset 0 0 0 1px var(--line)}
-.bild-prev.wide{width:160px;height:120px;border-radius:12px;background:var(--gold-soft);color:var(--gold)}.bild-prev.org{border-radius:12px}.bild-prev img{width:100%;height:100%;object-fit:cover}.bild-prev.org img{object-fit:contain;background:#fff}
+.bild-prev.wide{border-radius:12px;background:var(--gold-soft);color:var(--gold)}.bild-prev.org{border-radius:12px}.bild-prev img{width:100%;height:100%;object-fit:cover}.bild-prev.org img{object-fit:contain;background:#fff}
+.crop-wrap{display:grid;gap:12px;justify-items:center}.crop{position:relative;width:240px;height:240px;overflow:hidden;border-radius:16px;background:#fff;touch-action:none;cursor:grab;box-shadow:0 0 0 1px var(--line);user-select:none}.crop:active{cursor:grabbing}.crop.round{border-radius:50%}.crop img{position:absolute;max-width:none;pointer-events:none;user-select:none}.crop:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.crop-z{display:flex;align-items:center;gap:10px;width:240px;color:var(--muted)}.crop-z input{flex:1;accent-color:var(--accent)}
 .vi-foto{width:48px;height:48px;border-radius:50%;object-fit:cover;vertical-align:middle;box-shadow:inset 0 0 0 1px var(--line)}.vi-foto.org{border-radius:6px;object-fit:contain;background:#fff}
 .kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:7px 14px}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0;overflow-wrap:anywhere}
+.kv dt .kl-t{display:block;font-size:.76rem;opacity:.8;margin-top:1px}
+.kv dd.kwdd{display:flex;align-items:flex-start;gap:8px}.kv dd.kwdd .v{flex:1;min-width:0;overflow-wrap:anywhere}.kv dd.kwdd .mk{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:1.4em}
+.mk-star{color:var(--hi);display:inline-flex}.mk-flag{font-size:.72rem}
+.kwacts{flex:none;display:inline-flex;gap:2px;margin:-4px -6px -4px 0}.ib{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.ib:hover{background:var(--accent-soft);color:var(--acc-text)}.ib:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kv .kv-sub{grid-column:1/-1;display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.kv .kv-sub .btn{text-transform:none;letter-spacing:0;font-size:.8rem;padding:0 4px}.kv .kv-sub:empty{padding-top:2px}
+.kv.kv-edit{gap:10px 14px}.kv.kv-edit dd.kwdd{border-bottom:1px solid var(--line);padding-bottom:9px}.kv.kv-edit dt{padding-bottom:9px;border-bottom:1px solid var(--line)}.kv.kv-edit dt:nth-last-of-type(1),.kv.kv-edit dd:last-of-type{border-bottom:0;padding-bottom:0}
 .addr{font-style:normal;line-height:1.5;background:var(--surface-2);border-radius:8px;padding:10px 12px}
 .back{display:none}
 
@@ -257,7 +265,7 @@ textarea{width:100%;resize:vertical}
 #app.mobile .split:not(.has-sel) .detail{display:none}
 #app.mobile .back{display:inline-flex}
 #app.mobile .kv{grid-template-columns:minmax(0,1fr)}
-#app.mobile .kv dt{font-size:.75rem;margin-top:4px}
+#app.mobile .kv dt{font-size:.75rem;margin-top:4px}#app.mobile .kv dt .kl-t{display:inline;font-size:inherit}#app.mobile .kv dt .kl-t::before{content:' · '}#app.mobile .kv.kv-edit dt{border-bottom:0;padding-bottom:0}
 #app.mobile .inbox-card{grid-template-columns:minmax(0,1fr)}
 #app.mobile .rrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:6px}
 #app.mobile .rrow.head{display:none}
@@ -1207,8 +1215,7 @@ function kwPanel(owner,title){
   U.arch=U.arch||{};const act=activeKw(owner).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));const arch=S.kw.filter(k=>k.owner===owner&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));
   const ap=owner[0]==='P'&&(recOf(owner)||{}).appleUid;
   return `<div class="panel"><div class="panel-h"><h3>${esc(title||'Kontaktwege')}</h3>${owner[0]==='P'?`<span class="chip ${ap?'ok':''}" title="Telefonnummern und E-Mails pflegt ihr in Apple Kontakte. Die App übernimmt sie über vCard und erkennt die Person an ihrer Apple-ID.">${ap?'mit Apple verknüpft':'noch nicht mit Apple verknüpft'}</span>`:''}<button class="btn sm" data-act="kwNew" data-o="${owner}">Hinzufügen</button></div>
-   <div class="rows">${act.map(k=>`<div class="row kwrow"><div class="kwart">${esc(k.art)}</div><div class="grow" style="min-width:0"><div class="t" style="white-space:normal;overflow-wrap:anywhere">${kwVal(k)} ${k.bev?(k.art==='E-Mail'?'<span class="chip ok" title="wird für die Kontaktaufnahme und Exporte verwendet">primär</span>':'<span class="star" title="bevorzugt">★</span>'):''}</div><div class="s">${typChip(k.typ)} ${k.flag?`<span class="chip bad">unzustellbar seit ${fmt(k.flagAm)}</span> <button class="btn ghost sm" style="padding:0 4px" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button> `:''}${k.quelle&&k.quelle!=='Bestand'?'· '+esc(k.quelle):''}${k.ab?' · seit '+fmt(k.ab):''}</div></div>
-     <div class="kwbtns">${k.bev?'':`<button class="btn ghost sm" data-act="kwBev" data-id="${k.id}" title="${k.art==='E-Mail'?'Als primäre E-Mail markieren':'Als bevorzugt markieren'}" aria-label="${k.art==='E-Mail'?'Als primäre E-Mail markieren':'Als bevorzugt markieren'}">${k.art==='E-Mail'?'primär':'☆'}</button>`}<button class="btn ghost sm" data-act="kwEdit" data-id="${k.id}" aria-label="Ändern">Ändern</button><button class="btn ghost sm" data-act="kwArch" data-id="${k.id}" aria-label="Archivieren">Archiv</button></div></div>`).join('')||'<div class="empty">Noch keine Kontaktwege.</div>'}</div>
+   ${act.length?`<dl class="kv kv-edit">${kvRows(act,false,true)}</dl>`:'<div class="empty">Noch keine Kontaktwege.</div>'}
    ${arch.length?`<button class="btn ghost sm" data-act="kwShowArch" data-o="${owner}" style="align-self:flex-start">${U.arch[owner]?'Archiv ausblenden':'Archiv zeigen ('+arch.length+')'}</button>`:''}
    ${U.arch[owner]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · ${k.ab?fmt(k.ab)+' bis ':'bis '}${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}</div>`;
 }
@@ -1228,7 +1235,7 @@ function orgDetail(o){
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Firmen</button>
   <div class="panel"><div class="detail-head">${avBtn(o.id,initials(o.name))}<div style="flex:1;min-width:0"><h2>${esc(o.name)}</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip acc">juristische Person</span>${o.rechtsform?`<span class="chip">${esc(o.rechtsform)}</span>`:''}${o.branche?`<span class="chip">${esc(o.branche)}</span>`:''}<span class="mono">${o.id}</span></div></div><button class="btn" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div>
    ${o.notiz?`<div class="muted">${esc(o.notiz)}</div>`:''}</div>
-  <div class="panel"><div class="row"><div class="grow"><div class="t">Firmendaten aus dem Netz</div><div class="s">Offizieller Name, Rechtsform, Zentrale, Register. Jede Änderung fragt der Eingang einzeln ab.</div></div><button class="btn sm" data-act="firmCheck" data-id="${o.id}">Prüfen</button></div></div>
+  <div class="panel"><div class="row"><div class="grow"><div class="t">Firmendaten aus dem Netz</div><div class="s">Offizieller Name, Rechtsform, Zentrale, Register, Webseite und Logo. Jede Änderung fragt der Eingang einzeln ab.</div></div><button class="btn sm" data-act="firmCheck" data-id="${o.id}">Prüfen</button></div></div>
   ${kwPanel(o.id,'Zentrale und Kontaktwege')}
   <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><select id="oa-p" aria-label="Person zuordnen"><option value="">Person zuordnen …</option>${S.per.filter(p=>p.orgId!==o.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join('')}</select><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Zuordnen</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Firma“ zuordnen.</div>'}</div></div>`;
 }
@@ -1416,7 +1423,7 @@ function kwDupCheck(){const list=kwDups().filter(x=>!S.vorg.some(v=>v.status==='
   const by={};list.forEach(x=>{(by[x.keep.owner]=by[x.keep.owner]||[]).push(x)});
   Object.entries(by).forEach(([owner,l])=>S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Bestandsprüfung',von:U.user,text:'Diese Angaben sind beim selben Kontakt doppelt gespeichert. Übernehmen legt den zweiten Eintrag ins Archiv, der erste bleibt.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'doppelt gespeichert',status:'offen',items:l.map(x=>({id:'i'+(++itN),status:'offen',kind:'kwdup',label:x.drop.art+' '+x.drop.typ+' doppelt',alt:x.drop.wert,neu:x.keep.wert,dropId:x.drop.id,keepId:x.keep.id}))}));
   log('Bestandsprüfung: '+list.length+' doppelte Angaben als Vorschläge im Eingang');save();toast(list.length+' Vorschläge im Eingang (Neu)');return list.length}
-const pflegeCount=()=>dupPairs().length+bounceList().length+loeschList().length+(telOff().length?1:0)+(adrIssues().length?1:0)+(kwDups().length?1:0);
+const pflegeCount=()=>dupPairs().length+bounceList().length+loeschList().length+(telOff().length?1:0)+(adrIssues().length?1:0)+(kwDups().length?1:0)+(firmLuecken().length?1:0);
 function pflegePanel(full){
   const d=dupPairs(),b=bounceList(),g=gapList();
   const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
@@ -1429,6 +1436,7 @@ function pflegePanel(full){
    ${!full&&g.length?row(`${g.length} Kontakte mit Lücken`,g.slice(0,4).map(x=>esc(x.txt)).join(' · '),`<button class="btn sm ghost" data-act="go" data-v="pflege">Alle</button>`):''}
    ${adrIssues().length?row(`<span class="chip gold">Adressen</span> ${adrIssues().length} Postadressen unvollständig oder uneinheitlich`,'Ort laut PLZ, Straßenschreibweise, fehlendes Land. Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="adrCheck">Vorschläge erstellen</button>`):''}
    ${kwDups().length?row(`<span class="chip gold">Doppelt</span> ${kwDups().length===1?'1 Angabe':kwDups().length+' Angaben'} beim selben Kontakt doppelt gespeichert`,kwDups().slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',`<button class="btn sm primary" data-act="kwDupCheck">Vorschläge erstellen</button>`):''}
+   ${(()=>{const l=firmLuecken();return l.length?row(`<span class="chip gold">Firmen</span> ${l.length===1?'1 Firma':l.length+' Firmen'} ohne Webseite oder Logo`,l.slice(0,3).map(o=>esc(o.name)).join(' · ')+'. Gesucht wird nur mit Firmenname und Firmen-Domain. Jeden Treffer gibst du einzeln frei.',`<button class="btn sm primary" data-act="firmPflege">Vorschläge erstellen</button>`):''})()}
    ${telOff().length?row(`<span class="chip gold">Format</span> ${telOff().length} Telefonnummern nicht im einheitlichen Format`,telOff().slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',`<button class="btn sm primary" data-act="telAll">Vereinheitlichen …</button>`):''}
    ${loeschList().map(p=>row(`<span class="chip">Löschfrist</span> ${esc(pname(p))}`,esc(p.status)+' seit '+fmt(p.geprueft)+', seit drei Jahren bei keinem Anlass',`<button class="btn sm" data-act="loeschDlg" data-id="${p.id}">Löschen …</button>`)).join('')}
    ${!d.length&&!b.length?row('<span class="chip ok">keine Dubletten, keine Rückläufer</span>','',''):''}
@@ -1574,7 +1582,7 @@ function relPanel(p){
    ${rs.map((r,i)=>`<div class="row ${r.ref?'clickable':''}" ${r.ref?`data-act="openRef" data-id="${r.ref}"`:''}><div class="kwart">${esc(r.label)}</div><div class="grow"><div class="t">${esc(r.ref?ownerName(r.ref):r.name)}</div>${r.ref?'<div class="s">in ABC Kontakte</div>':''}</div><button class="btn ghost sm" data-act="relDel" data-o="${p.id}" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join('')||'<div class="empty">Noch keine Einträge. Wie in Apple Kontakte: Mutter, Partner/in, Patenkind, Assistent/in …</div>'}</div></div>`;
 }
 const APPLE_F=[['titel','Titel / Präfix'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['suffix','Namenszusatz'],['abteilung','Abteilung'],['notiz','Notiz']];
-function appleDl(p){return APPLE_F.filter(([k])=>p[k]).map(([k,l])=>`<dt>${l}</dt><dd style="white-space:pre-wrap">${esc(p[k])}</dd>`).join('')}
+function appleDl(p,ohne){return APPLE_F.filter(([k])=>p[k]&&!(ohne||[]).includes(k)).map(([k,l])=>`<dt>${l}</dt><dd style="white-space:pre-wrap">${esc(p[k])}</dd>`).join('')}
 /* vCard-Export */
 const vEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
 const VTYPE={privat:'HOME','geschäftlich':'WORK',Zentrale:'WORK',Schule:'OTHER',sonstige:'OTHER'};
@@ -2062,7 +2070,7 @@ ${U.stab==='personen'?`   <div class="panel"><div class="panel-h"><h3>Personen u
     <div class="row"><div class="grow"><div class="t">Apple Kontakte / iCloud</div></div>${sel('apple',[14,30,60])}</div>
     <div class="row"><div class="grow"><div class="t">LinkedIn</div></div>${sel('linkedin',[30,90,180])}</div>
     <div class="row"><div class="grow"><div class="t">Stoffels.name</div><div class="s">in der Einladungsphase</div></div>${sel('stoffels',[3,7,14])}</div>
-    <label class="row"><div class="grow"><div class="t">Firmendaten automatisch nachschlagen</div><div class="s">Bei neuen Firmen öffentliche Angaben suchen und als Vorschlag in den Eingang legen.</div></div><input type="checkbox" data-chg="firmAuto" ${S.firmAuto?'checked':''}></label></div></div>
+    <label class="row"><div class="grow"><div class="t">Firmendaten automatisch nachschlagen</div><div class="s">Bei neuen Firmen und einmal pro Woche für Firmen ohne Webseite oder Logo öffentliche Angaben suchen und als Vorschlag in den Eingang legen. Nach außen gehen nur Firmenname und Firmen-Domain.</div></div><input type="checkbox" data-chg="firmAuto" ${S.firmAuto?'checked':''}></label></div></div>
    </div>
 `:''}${U.stab==='app'?updPanel():''}${U.stab==='daten'?`   <div class="grid-2">
    <div class="panel"><div class="panel-h"><h3>Datenschutz</h3></div><div class="rows">
@@ -2176,14 +2184,31 @@ const FIRMEN_NETZ={
  'deutsche bahn':{name:'Deutsche Bahn AG',rechtsform:'AG',branche:'Verkehr und Logistik',adresse:'Potsdamer Platz 2, 10785 Berlin',telefon:'+49 30 2970',web:'https://www.deutschebahn.com',register:'Amtsgericht Berlin-Charlottenburg, HRB 50000'}};
 const firmKey=n=>String(n||'').toLowerCase().replace(/\b(ag|gmbh|se|kg|e\.?\s?v\.?|aktiengesellschaft|co\.?)\b/g,'').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
 function firmLookup(o){const k=firmKey(o.name);return FIRMEN_NETZ[k]||Object.entries(FIRMEN_NETZ).find(([x])=>k&&(k.startsWith(x)||x.startsWith(k)))?.[1]||null}
-function firmCheck(o,quiet){const d=firmLookup(o);if(!d){if(!quiet)toast('Keine öffentlichen Firmendaten gefunden');return null}
-  const items=[];const it=x=>items.push(Object.assign({id:'i'+(++itN),status:'offen'},x));
-  [['name','Offizieller Name'],['rechtsform','Rechtsform'],['branche','Branche'],['register','Handelsregister']].forEach(([f,l])=>{if(d[f]&&d[f]!==(o[f]||''))it({kind:'orgfeld',feld:f,label:l,alt:o[f]||'',neu:d[f]})});
-  [['Adresse',d.adresse],['Telefon',d.telefon],['Web',d.web]].forEach(([art,w])=>{if(!w)return;const cur=activeKw(o.id,art);if(cur.some(k=>normVal(art,k.wert)===normVal(art,w)))return;const alt=cur.find(k=>k.typ==='Zentrale')||cur[0];it({kind:'kw',art,typ:'Zentrale',neu:w,alt:alt?alt.wert:'',altId:alt?alt.id:'',mode:alt?'ersetzen':'neu',label:art+' der Zentrale',dienst:''})});
-  if(!items.length){if(!quiet)toast('Firmendaten sind schon aktuell');return null}
-  if(S.vorg.some(v=>v.status==='offen'&&v.quelle==='Firmenrecherche'&&v.ziel===o.id)){if(!quiet)toast('Liegt schon im Eingang');return null}
-  const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Firmenrecherche',von:U.user,text:'Öffentliche Angaben zu „'+o.name+'“ (Register, Impressum, Wikidata). Quelle: Wikidata.',rec:{emails:[],phones:[],adressen:[]},ziel:o.id,grund:'Firma in ABC Kontakte',status:'offen',items};
-  S.vorg.push(v);log('Firmenrecherche „'+o.name+'“: '+items.length+' Vorschläge im Eingang');save();if(!quiet)toast(items.length+' Vorschläge zu '+o.name+' im Eingang');return v}
+// Firmen-Domain aus E-Mails der Firma und geschäftlichen E-Mails ihrer Leute (ohne Freemailer). Nach außen geht nur diese Domain.
+function firmDomain(o){const n={};const add=(w,g)=>{const m=String(w||'').toLowerCase().trim().match(/@([a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,})$/);if(!m||FREEMAIL.test('@'+m[1]))return;const d=m[1].replace(/^(mail|email|e-mail|post|smtp|mx)\./,'');n[d]=(n[d]||0)+g};
+  activeKw(o.id,'E-Mail').forEach(k=>add(k.wert,3));S.per.filter(p=>p.orgId===o.id).forEach(p=>activeKw(p.id,'E-Mail').filter(k=>k.typ==='geschäftlich').forEach(k=>add(k.wert,1)));
+  return (Object.entries(n).sort((a,b)=>b[1]-a[1])[0]||[''])[0]}
+const webHost=w=>String(w||'').toLowerCase().trim().replace(/^[a-z]+:\/\//,'').replace(/^www\./,'').replace(/[\/?#].*$/,'');
+const domWeb=d=>d?'https://'+(d.split('.').length===2?'www.':'')+d:'';
+// Logo-Quelle: im Prototyp aus den Demodaten, in der echten App aus Wikidata oder dem Symbol der Webseite
+function logoSrc(d,web){return d&&d.logo||''}
+function firmOffen(o){return S.vorg.some(v=>v.status==='offen'&&v.quelle==='Firmenrecherche'&&v.ziel===o.id)}
+function firmCheck(o,quiet){const d=firmLookup(o);const dom=firmDomain(o);S.firmChk=S.firmChk||{};S.firmChk[o.id]=T;
+  if(!d&&!dom){if(!quiet)toast('Keine öffentlichen Firmendaten gefunden');save();return null}
+  if(firmOffen(o)){if(!quiet)toast('Liegt schon im Eingang');return null}
+  const items=[];const it=x=>items.push(Object.assign({id:'i'+(++itN),status:'offen'},x));const q=[];if(d)q.push('Wikidata');
+  if(d)[['name','Offizieller Name'],['rechtsform','Rechtsform'],['branche','Branche'],['register','Handelsregister']].forEach(([f,l])=>{if(d[f]&&d[f]!==(o[f]||''))it({kind:'orgfeld',feld:f,label:l,alt:o[f]||'',neu:d[f]})});
+  if(d)[['Adresse',d.adresse],['Telefon',d.telefon]].forEach(([art,w])=>{if(!w)return;const cur=activeKw(o.id,art);if(cur.some(k=>normVal(art,k.wert)===normVal(art,w)))return;const alt=cur.find(k=>k.typ==='Zentrale')||cur[0];it({kind:'kw',art,typ:'Zentrale',neu:w,alt:alt?alt.wert:'',altId:alt?alt.id:'',mode:alt?'ersetzen':'neu',label:art+' der Zentrale',dienst:''})});
+  const webs=activeKw(o.id,'Web');let web=d&&d.web||'';if(!web&&dom&&!webs.length){web=domWeb(dom);q.push('E-Mail-Domain '+dom)}
+  if(web&&!webs.some(k=>webHost(k.wert)===webHost(web))){const alt=webs.find(k=>k.typ==='geschäftlich')||webs[0];it({kind:'kw',art:'Web',typ:'geschäftlich',neu:web,alt:alt?alt.wert:'',altId:alt?alt.id:'',mode:alt?'ersetzen':'neu',label:d&&d.web?'Webseite':'Webseite (aus der E-Mail-Domain)',dienst:''})}
+  const lg=!bildOf(o.id)&&logoSrc(d,web||(webs[0]||{}).wert||'');if(lg){it({kind:'foto',label:'Firmenlogo',neu:'Logo von '+(d&&d.logo?'Wikidata':webHost(web||(webs[0]||{}).wert))});if(!q.includes('Wikidata')&&d&&d.logo)q.push('Wikidata')}
+  if(!items.length){if(!quiet)toast('Firmendaten sind schon aktuell');save();return null}
+  const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Firmenrecherche',von:U.user,text:'Öffentliche Angaben zu „'+o.name+'“'+(q.length?'. Quelle: '+q.join(', '):'')+'. Bitte jede Angabe prüfen.',rec:{emails:[],phones:[],adressen:[]},ziel:o.id,grund:'Firma in ABC Kontakte',status:'offen',items};
+  S.vorg.push(v);if(lg)vorgLogo(v,lg);log('Firmenrecherche „'+o.name+'“: '+items.length+' Vorschläge im Eingang');save();if(!quiet)toast(items.length+' Vorschläge zu '+o.name+' im Eingang');return v}
+// Datenpflege: Firmen ohne Webseite oder Logo, die seit 90 Tagen nicht nachgeschlagen wurden
+const firmLuecken=()=>S.org.filter(o=>o.status!=='archiviert'&&(!activeKw(o.id,'Web').length||!bildOf(o.id))&&!firmOffen(o)&&!(S.firmChk&&S.firmChk[o.id]&&days(parse(S.firmChk[o.id]),TODAY)<90));
+function firmPflege(quiet,max){const l=firmLuecken().slice(0,max||50);let n=0;for(const o of l){if(firmCheck(o,true))n++}
+  if(!quiet)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');save();return n}
 /* Migration */
 function migrate10(){
   if(!S.backupPlan)S.backupPlan={rhythm:'woche',behalten:10,last:(S.sync&&S.sync.backupLast)||rel(-8)};
@@ -2381,7 +2406,7 @@ function adrCheck(quiet){const iss=adrIssues();if(!iss.length){if(!quiet)toast('
     S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Adressprüfung',von:U.user,text:'Automatische Prüfung der Postadresse: Straße, PLZ, Ort laut PLZ-Verzeichnis (OpenPLZ), Land.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'Adresse in ABC Kontakte',status:'offen',items});n+=items.length});
   log('Adressprüfung: '+n+' Vorschläge im Eingang');save();if(!quiet)toast(n?n+' Vorschläge im Eingang (Neu)':'Liegt schon im Eingang');return n}
 function anyObj(id){return id[0]==='P'?P(id):id[0]==='F'?F(id):O(id)}
-function migrate11(){S.bild=(S.bild||[]).filter(b=>b&&b.bild&&anyObj(b.id));if(S.v11Seed)return;S.v11Seed=true;
+function migrate11(){S.bild=(S.bild||[]).filter(b=>b&&b.bild&&anyObj(b.id));if(!S.firmAuto2){S.firmAuto2=1;S.firmAuto=true}if(S.v11Seed)return;S.v11Seed=true;
   const ch=(fid,from,to)=>{const k=S.kw.find(k=>k.owner===fid&&k.art==='Adresse'&&k.status==='aktiv'&&k.wert===from);if(k)k.wert=to};
   ch('F-004','Hafenstraße 40, 20359 Hamburg','Hafenstr.40, 20359 hamburg');
   const f=S.fam.find(f=>f.plz==='79098');if(f){const k=S.kw.find(k=>k.owner===f.id&&k.art==='Adresse'&&k.status==='aktiv');if(k&&!/Breisgau/.test(k.wert))k.wert=k.wert.replace(/79098 Freiburg$/,'79098 freiburg')}}
@@ -2498,7 +2523,7 @@ const EDK={
   tel:{t:'Telefon',add:'Telefonnummer',arts:['Mobil','Telefon','Fax'],ph:'+49 …'},
   mail:{t:'E-Mail',add:'E-Mail-Adresse',arts:['E-Mail'],ph:'name@beispiel.de'},
   adr:{t:'Adresse',add:'Adresse',arts:['Adresse'],ph:'Straße Nr., PLZ Ort'},
-  web:{t:'Web, Social Media, Messenger',add:'Profil oder Webseite',arts:['Web','Social Media','Messenger'],ph:'Link oder @name'}
+  web:{t:'Webseite, Social Media, Messenger',add:'Webseite oder Profil',arts:['Web','Social Media','Messenger'],ph:'Link oder @name'}
 };
 const kindOf=art=>art==='E-Mail'?'mail':art==='Adresse'?'adr':/^(Mobil|Telefon|Fax)$/.test(art)?'tel':'web';
 function edRow(kind,k,hh){k=k||{};const d=EDK[kind];const typ=k.typ||(kind==='web'?'privat':'privat');
@@ -2611,7 +2636,7 @@ function edHH(id){
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}
     <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label></div></fieldset>
-   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}
+   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}</span><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">✕</button></div>`).join('')}</div>
     <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
     <div class="s muted">Wer hinzukommt, übernimmt die Adresse dieses Haushalts. Wer herausgenommen wird, bekommt einen eigenen Haushalt.</div></fieldset>
@@ -2628,7 +2653,7 @@ function edHHSave(id){
   const keepIds=new Set([...document.querySelectorAll('[data-list="mem"] .ed-row')].map(r=>r.dataset.pid));
   members(f).forEach(p=>{if(!keepIds.has(p.id)){const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
-  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]')];
+  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
@@ -2652,7 +2677,19 @@ function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.
   return ''}
 function kwVal(k){const h=kwHref(k);const ext=/^https?:/.test(h);const v=esc(k.wert);
   return (k.dienst?'<b>'+esc(k.dienst)+'</b> · ':'')+(h?`<a href="${esc(h)}"${ext?' target="_blank" rel="noopener"':''} title="${k.art==='Adresse'?'In Google Maps öffnen':ext?'Im Browser öffnen':''}">${v}</a>`:v)}
-function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${kwVal(k)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+// Eine Zeile je Kontaktweg, überall gleich: links Art und Bezeichnung, rechts Wert und kompakte Kennzeichen
+const IC={star:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z" fill="currentColor"/></svg>',
+ starO:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+ arch:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>'};
+const kwArtL=a=>a==='Web'?'Webseite':a;
+function kwRow(k,o){o=o||{};const prim=k.art==='E-Mail'?'primäre E-Mail':'bevorzugt';const meta=[k.quelle&&k.quelle!=='Bestand'?'Quelle: '+k.quelle:'',k.ab?'seit '+fmt(k.ab):''].filter(Boolean).join(' · ');
+  const star=o.many&&k.bev?`<span class="mk-star" title="${prim}" aria-label="${prim}">${IC.star}</span>`:'';
+  const flag=k.flag?`<span class="chip bad mk-flag" title="unzustellbar seit ${fmt(k.flagAm)}">unzustellbar</span>${o.edit?`<button class="btn ghost sm" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button>`:''}`:'';
+  const acts=o.edit?`<span class="kwacts">${o.many&&!k.bev?`<button class="ib" data-act="kwBev" data-id="${k.id}" title="Als ${prim} markieren" aria-label="Als ${prim} markieren">${IC.starO}</button>`:''}<button class="ib" data-act="kwEdit" data-id="${k.id}" title="Ändern" aria-label="${esc(k.art)} ändern">${IC.edit}</button><button class="ib" data-act="kwArch" data-id="${k.id}" title="Ins Archiv" aria-label="${esc(k.art)} ins Archiv">${IC.arch}</button></span>`:'';
+  return `<dt><span class="kl-a">${esc(kwArtL(k.art))}</span>${k.typ?`<span class="kl-t">${esc(k.typ)}</span>`:''}</dt><dd class="kwdd${o.hh?' hh':''}"${o.hh?' title="Gehört zum Haushalt und wird dort gepflegt"':meta?` title="${esc(meta)}"`:''}><span class="v">${kwVal(k)}</span><span class="mk">${star}${flag}</span>${acts}</dd>`}
+function kvRows(list,hh,edit){const n={};list.forEach(k=>{n[k.art]=(n[k.art]||0)+1});return list.map(k=>kwRow(k,{hh,edit,many:n[k.art]>1})).join('')}
+const kvSub=(t,btn)=>`<div class="kv-sub"><span>${t}</span>${btn||''}</div>`;
 function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
   return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
 personDetail=function(p){
@@ -2665,13 +2702,13 @@ personDetail=function(p){
     ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
-   <dl class="kv">${kvRows(own.filter(k=>kindOf(k.art)!=='adr'))}${kvRows(fk.filter(k=>kindOf(k.art)!=='adr'),true)}${kvRows(fk.filter(k=>k.art==='Adresse'),true)}${kvRows(own.filter(k=>k.art==='Adresse'))}
+   <dl class="kv">${kvRows(own)}${fk.length?kvSub('Vom Haushalt',`<button class="btn ghost sm" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button>`)+kvRows(fk,true):''}${own.length||fk.length?kvSub(''):''}
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
     ${(p.rel||[]).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
     <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:'wohnt allein (eigener Haushalt)'}</dd>
     ${p.beziehung?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
-    ${appleDl(p)}
+    ${appleDl(p,['titel','spitzname','suffix','abteilung','notiz'])}
     ${p.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(p.notiz)}</dd>`:''}
     ${p.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(p.geaendert)}</dd>`:''}
     <dt>Zuletzt in Kontakt</dt><dd>${lastOf(p)?fmt(lastOf(p)):'–'} <button class="btn ghost sm" data-act="letzterHeute" data-id="${p.id}">heute</button></dd>
@@ -3023,7 +3060,7 @@ ACT.anlDel=d=>{const a=A(d.id);if(!a)return;const n=S.teil.filter(t=>t.a===a.id)
   modal('Vermerk löschen?',`<div>„${esc(a.name)}“ mit ${n} Empfängern und ihren Rückmeldungen wird entfernt. Die Kontakte selbst bleiben.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="anlDelDo" data-id="${a.id}">Löschen</button>`)};
 ACT.anlDelDo=d=>{const a=A(d.id);if(!a)return;S.anl=S.anl.filter(x=>x.id!==a.id);S.teil=S.teil.filter(t=>t.a!==a.id);log('Anlass „'+a.name+'“ entfernt');U.aSel=null;save();closeModal();render();toast('Entfernt')};
 /* ---------- Bilder: Profilbild, Firmenlogo, Haushaltsbild (nur Miniaturen, liegen im Blatt „Bilder“) ---------- */
-const BILD_GR={P:[112,112,'cover'],F:[160,120,'cover'],O:[112,112,'contain']};
+const BILD_GR={P:[112,112,'cover'],F:[112,112,'cover'],O:[112,112,'contain']};
 function bildOf(id){if(!id||!S.bild)return '';const b=S.bild.find(x=>x.id===id);return b&&b.bild||''}
 function setBild(id,url){S.bild=S.bild||[];const b=S.bild.find(x=>x.id===id);if(!url){S.bild=S.bild.filter(x=>x.id!==id);return}if(b)b.bild=url;else S.bild.push({id,bild:url})}
 // Kreis (Person), abgerundetes Quadrat (Firma), Rechteck (Haushalt); ohne Bild die Initialen wie bisher
@@ -3032,26 +3069,57 @@ function av(id,txt,cls){const b=bildOf(id);const k=(id||'')[0];const c=(cls||(k=
 function avBtn(id,txt){const k=id[0];const wer=k==='P'?'Profilbild':k==='O'?'Logo':'Bild des Haushalts';
   return `<button type="button" class="avatar-btn" data-act="bildDlg" data-id="${id}" aria-label="${wer} ${bildOf(id)?'ändern':'hinzufügen'}" title="${wer} ${bildOf(id)?'ändern':'hinzufügen'}">${av(id,txt)}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>`}
 // Datei oder data:-URL auf Miniaturgröße bringen (JPEG, Personen leicht nach oben versetzt, Logos unbeschnitten auf Weiß)
-function bildKlein(src,kind){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{try{const [W,H,fit]=BILD_GR[kind]||BILD_GR.P;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
-    const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)throw new Error('Bild ist leer');let sw=iw,sh=ih,sx=0,sy=0,dx=0,dy=0,dw=W,dh=H;
+function bildKlein(src,kind,min){return new Promise((res,rej)=>{const img=new Image();const web=typeof src==='string'&&/^https?:/.test(src);if(web)img.crossOrigin='anonymous';img.onload=()=>{try{const [W,H,fit]=BILD_GR[kind]||BILD_GR.P;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)throw new Error('Bild ist leer');if(min&&iw<min&&ih<min)throw new Error('Bild zu klein');let sw=iw,sh=ih,sx=0,sy=0,dx=0,dy=0,dw=W,dh=H;
     if(fit==='cover'){const r=Math.max(W/iw,H/ih);sw=W/r;sh=H/r;sx=(iw-sw)/2;sy=(ih-sh)*(kind==='P'&&ih>iw?.3:.5)}
     else{const r=Math.min(W/iw,H/ih)*.9;dw=iw*r;dh=ih*r;dx=(W-dw)/2;dy=(H-dh)/2}
     g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);res(c.toDataURL('image/jpeg',.74))}catch(e){rej(e)}};img.onerror=()=>rej(new Error('Bild konnte nicht gelesen werden'));
   img.src=typeof src==='string'?src:URL.createObjectURL(src)})}
 function bildDlg(id){const o=anyObj(id);if(!o)return;const k=id[0];const b=bildOf(id);const wer=k==='P'?'Profilbild':k==='O'?'Firmenlogo':'Bild des Haushalts';
-  const tipp=k==='F'?'Am schönsten ist ein Bild, auf dem möglichst viele aus dem Haushalt zu sehen sind. Es wird auf 160 × 120 Pixel verkleinert.':k==='O'?'Das Logo wird nicht beschnitten, sondern auf weißem Grund auf 112 × 112 Pixel verkleinert.':'Das Bild wird quadratisch auf 112 × 112 Pixel zugeschnitten.';
+  const tipp=k==='F'?'Am schönsten ist ein Bild, auf dem möglichst viele aus dem Haushalt zu sehen sind. Es wird quadratisch aus der Mitte zugeschnitten und auf 112 × 112 Pixel verkleinert, damit es in der Liste genauso groß ist wie alle anderen.':k==='O'?'Das Logo wird nicht beschnitten, sondern auf weißem Grund auf 112 × 112 Pixel verkleinert.':'Das Bild wird quadratisch auf 112 × 112 Pixel zugeschnitten.';
   modal(wer+': '+ownerName(id),`<div class="bild-dlg"><div class="bild-prev ${k==='F'?'wide':k==='O'?'org':''}">${b?`<img src="${b}" alt="${esc(wer)}">`:`<span>${esc(initials(ownerName(id)))}</span>`}</div>
     <div class="s muted">${tipp} So bleibt die Mappe klein (wenige KB je Bild).</div>
     <label class="btn primary" style="align-self:flex-start">${b?'Anderes Bild wählen …':'Bild wählen …'}<input type="file" id="bild-file" accept="image/*" data-chg="bildFile" data-id="${id}" hidden></label></div>`,
    `${b?`<button class="btn danger" data-act="bildDel" data-id="${id}">Entfernen</button>`:''}<span class="spacer"></span><button class="btn" data-act="close">Fertig</button>`)}
 ACT.bildDlg=d=>bildDlg(d.id);
 ACT.bildDel=d=>{setBild(d.id,'');log(ownerName(d.id)+': Bild entfernt');save();closeModal();render();toast('Bild entfernt')};
-CHG.bildFile=el=>{const f=el.files&&el.files[0];const id=el.dataset.id;if(!f)return;
-  bildKlein(f,id[0]).then(url=>{const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.round(url.length*3/4/1024)+' KB)')},e=>toast(e.message))};
+CHG.bildFile=el=>{const f=el.files&&el.files[0];const id=el.dataset.id;if(!f)return;const url=URL.createObjectURL(f);const img=new Image();
+  img.onload=()=>cropDlg(id,img);img.onerror=()=>toast('Bild konnte nicht gelesen werden');img.src=url};
+// Ausschnitt wählen: verschieben (ziehen), vergrößern (Regler, Mausrad, zwei Finger); erst danach verkleinert speichern
+const CROP_V=240;
+function cropDlg(id,img){const k=id[0];const iw=img.naturalWidth,ih=img.naturalHeight;const fit=k==='O'?'contain':'cover';
+  const s0=fit==='cover'?Math.max(CROP_V/iw,CROP_V/ih):Math.min(CROP_V/iw,CROP_V/ih)*.9;
+  const c=U.crop={id,img,k,s0,z:1,x:0,y:0};if(k==='P'&&ih>iw)c.y=(ih*s0-CROP_V)*.2;cropClamp();
+  modal('Ausschnitt wählen',`<div class="crop-wrap"><div class="crop ${k==='P'?'round':''} ${k==='O'?'org':''}" id="crop" role="img" aria-label="Vorschau des Ausschnitts" tabindex="0"><img id="crop-img" src="${img.src}" alt="" draggable="false"></div>
+    <label class="crop-z"><span aria-hidden="true">−</span><input type="range" id="crop-z" min="1" max="5" step="0.01" value="1" aria-label="Vergrößern"><span aria-hidden="true">+</span></label>
+    <div class="s muted">Bild mit Maus oder Finger verschieben, mit dem Regler, dem Mausrad oder zwei Fingern vergrößern. ${k==='P'?'Am besten so, dass das Gesicht die Fläche gut ausfüllt.':k==='F'?'Am besten so, dass möglichst viele gut zu sehen sind.':'Das Logo darf Rand haben.'}</div></div>`,
+   `<button class="btn" data-act="cropBack" data-id="${id}">Abbrechen</button><span class="spacer"></span><button class="btn primary" data-act="cropOk">Übernehmen</button>`);
+  cropDraw();const el=$('#crop');const pts=new Map();let last=null,pinch=0;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){cropZoom(c.z*d/pinch)}pinch=d;return}
+    c.x+=e.clientX-last[0];c.y+=e.clientY-last[1];last=[e.clientX,e.clientY];cropClamp();cropDraw()});
+  const up=e=>{pts.delete(e.pointerId);pinch=0;const r=[...pts.values()][0];last=r||null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{e.preventDefault();cropZoom(c.z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+  el.addEventListener('keydown',e=>{const m={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(m){e.preventDefault();c.x+=m[0];c.y+=m[1];cropClamp();cropDraw()}else if(e.key==='+'||e.key==='='){cropZoom(c.z*1.1)}else if(e.key==='-'){cropZoom(c.z/1.1)}});
+  $('#crop-z').addEventListener('input',e=>cropZoom(+e.target.value))}
+function cropBox(){const c=U.crop;const s=c.s0*c.z;const dw=c.img.naturalWidth*s,dh=c.img.naturalHeight*s;return{dw,dh,l:(CROP_V-dw)/2+c.x,t:(CROP_V-dh)/2+c.y}}
+function cropClamp(){const c=U.crop;const s=c.s0*c.z;const dw=c.img.naturalWidth*s,dh=c.img.naturalHeight*s;
+  const mx=Math.abs(dw-CROP_V)/2+(c.k==='O'?CROP_V*.3:0),my=Math.abs(dh-CROP_V)/2+(c.k==='O'?CROP_V*.3:0);c.x=Math.max(-mx,Math.min(mx,c.x));c.y=Math.max(-my,Math.min(my,c.y))}
+function cropZoom(z){const c=U.crop;if(!c)return;const z0=c.z;c.z=Math.max(1,Math.min(5,z));c.x*=c.z/z0;c.y*=c.z/z0;cropClamp();cropDraw();const r=$('#crop-z');if(r&&+r.value!==c.z)r.value=c.z}
+function cropDraw(){const i=$('#crop-img');if(!i||!U.crop)return;const b=cropBox();i.style.width=b.dw+'px';i.style.height=b.dh+'px';i.style.left=b.l+'px';i.style.top=b.t+'px'}
+ACT.cropBack=d=>{U.crop=null;bildDlg(d.id)};
+ACT.cropOk=()=>{const c=U.crop;if(!c)return;const W=BILD_GR[c.k][0];const r=W/CROP_V;const cv=document.createElement('canvas');cv.width=W;cv.height=W;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,W);
+  const b=cropBox();g.imageSmoothingQuality='high';g.drawImage(c.img,b.l*r,b.t*r,b.dw*r,b.dh*r);const url=cv.toDataURL('image/jpeg',.74);const id=c.id;U.crop=null;try{URL.revokeObjectURL(c.img.src)}catch(e){}
+  const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.max(1,Math.round(url.length*3/4/1024))+' KB)')};
 // Profilbild aus einer vCard: wird beim Einlesen verkleinert und im Eingang zur Freigabe angeboten
 function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
 function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
   bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
+// Firmenlogo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
+function vorgLogo(v,src){bildKlein(src,'O',48).then(url=>{v.foto=url;save();if(U.view==='pruefen')render()},()=>{v.items=(v.items||[]).filter(i=>i.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}save();if(typeof renderShell==='function')renderShell();if(U.view==='pruefen')render()})}
+const demoLogo=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="14" fill="${c}"/><text x="120" y="74" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
+if(typeof FIRMEN_NETZ!=='undefined')[['audi','Audi','#3d4650'],['siemens','Siemens','#0f7c80'],['bosch','Bosch','#9b1c1c'],['sap','SAP','#1f5fae'],['deutsche bahn','DB','#b3262a']].forEach(([k,n,c])=>{if(FIRMEN_NETZ[k])FIRMEN_NETZ[k].logo=demoLogo(n,c)});
 // Viele Bilder auf einmal (z. B. Export aus Lightroom oder Fotos): Zuordnung über den Dateinamen, jedes Bild zur Freigabe
 function bilderBody(){return `<input type="file" id="bi-files" accept="image/*" multiple aria-label="Bilder wählen">
   <div class="s muted">Der Dateiname sagt, zu wem ein Bild gehört: „Miriam Brandt.jpg“, „Brandt, Miriam.jpg“, „Familie Brandt.jpg“ oder der Firmenname. Aus Lightroom: Bilder auswählen, Exportieren, Dateibenennung „Titel“ oder „Personen“, Bildgröße klein. Aus Fotos am Mac: Bilder auswählen, Ablage › Exportieren, Dateiname „Titel“. Jedes Bild wird verkleinert und im Eingang einzeln zur Freigabe vorgelegt.</div>
@@ -3071,7 +3139,7 @@ function bilderDo(){const files=[...((($('#bi-files')||{}).files)||[])];if(!file
   Promise.all(jobs).then(()=>{save();if(!nein.length){closeModal();U.ptab='neu';go('pruefen');toast(ok.length+' Bilder zur Freigabe im Eingang');return}
     const r=$('#bi-res');if(r)r.innerHTML=`<div class="checkbox-line ${ok.length?'okline':'warnline'}" style="margin-top:8px">${ok.length} Bilder zugeordnet und im Eingang. ${nein.length} ohne passenden Kontakt: ${esc(nein.slice(0,12).join(', '))}${nein.length>12?' …':''}. Bitte diese Dateien umbenennen oder einzeln beim Kontakt hinzufügen.</div>`;render()})}
 /*V20-END*/
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
