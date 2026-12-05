@@ -40,8 +40,8 @@
       ['id', 'Firmen-ID'], ['name', 'Name'], ['rechtsform', 'Rechtsform'], ['branche', 'Branche'], ['kategorie', 'Gruppe'], ['status', 'Status'],
       ['register', 'Handelsregister'], ['notiz', 'Notiz']] },
     kw: { sheet: 'Kontaktwege', table: 'tblKontaktwege', cols: [
-      ['id', 'Kontaktweg-ID'], ['owner', 'Gehört zu'], ['art', 'Art'], ['typ', 'Typ'], ['wert', 'Wert'], ['bev', 'Bevorzugt', 'b'], ['rund', 'Rundmail erlaubt', 'b'],
-      ['rundAm', 'Rundmail seit', 'd'], ['dienst', 'Dienst'], ['status', 'Status'], ['ab', 'Gültig ab', 'd'], ['bis', 'Gültig bis', 'd'], ['quelle', 'Quelle'], ['von', 'Erfasst von'],
+      ['id', 'Kontaktweg-ID'], ['owner', 'Gehört zu'], ['art', 'Art'], ['typ', 'Typ'], ['wert', 'Wert'], ['bev', 'Bevorzugt', 'b'],
+      ['dienst', 'Dienst'], ['status', 'Status'], ['ab', 'Gültig ab', 'd'], ['bis', 'Gültig bis', 'd'], ['quelle', 'Quelle'], ['von', 'Erfasst von'],
       ['_name', '(App) Name', 'x', (k, S) => { const p = S.per.find(x => x.id === k.owner); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === k.owner); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === k.owner); return o ? o.name : ''; }]] },
     anl: { sheet: 'Anlässe', table: 'tblAnlaesse', cols: [
       ['id', 'Anlass-ID'], ['name', 'Anlass'], ['art', 'Art'], ['ebene', 'Ebene'], ['datum', 'Datum', 'd'], ['status', 'Status'], ['von', 'Verantwortlich'], ['tab', 'Blatt']] },

@@ -21,9 +21,9 @@ s = src
 title_end = s.index('</title>') + len('</title>')
 head_extra = ('\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
               '\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">'
-              '\n<meta name="apple-mobile-web-app-title" content="Kontaktbasis">\n<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBFAF7">\n<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12191B">'
+              '\n<meta name="apple-mobile-web-app-title" content="ABC Kontakte">\n<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBFAF7">\n<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12191B">'
               '\n<link rel="manifest" href="manifest.webmanifest">')
-s = '<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n' + s[:title_end].replace('<title>Kontaktbasis App</title>', '<title>Kontaktbasis</title>') + head_extra + s[title_end:]
+s = '<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n' + s[:title_end] + head_extra + s[title_end:]
 s = s.replace('<link rel="apple-touch-icon" href="data:image/png;base64,', '<link rel="apple-touch-icon-x" href="data:image/png;base64,', 1)
 s = re.sub(r'<link rel="apple-touch-icon-x" href="[^"]*">', '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', s)
 s = s.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
@@ -46,7 +46,9 @@ s = rep(s, "U.user='Elternteil 1'", "U.user=USERS[0]")
 s = rep(s, "user:'Elternteil 1'", "user:USERS[0]")
 # Seitenleiste: Hinweis statt Prototyp-Text
 s = re.sub(r'<div class="proto-note">.*?</div>', '<div class="proto-note" id="kbNote"></div>', s, count=1, flags=re.S)
-s = rep(s, '<button class="btn" data-act="phone">iPhone-Ansicht zeigen</button>', '<button class="btn" data-act="phone">iPhone-Ansicht</button>')
+# Ansicht richtet sich nur nach der Bildschirmbreite: kein Knopf für die iPhone-Vorschau
+s = rep(s, '      <button class="btn" data-act="phone">iPhone-Ansicht zeigen</button>\n', '')
+s = rep(s, '<button class="btn exit-preview" id="exitPreview" data-act="phone">Zur Desktop-Ansicht</button>\n', '')
 # Einstellungen: Mappen-Verbindung und Namen
 s = rep(s, '   <div class="panel"><div class="panel-h"><h3>Verbundene Konten</h3>', "   ${window.KB_STORE?window.KB_STORE.panelHtml(esc):''}\n   <div class=\"panel\"><div class=\"panel-h\"><h3>Verbundene Konten</h3>")
 s = rep(s, "${U.stab==='personen'?`", "${U.stab==='personen'?usersPanel()+`")

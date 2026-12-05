@@ -12,7 +12,7 @@ const demoOn=()=>{try{return localStorage.getItem(DEMO_KEY)==='1'}catch(e){retur
 function kbWelcome(){let el=document.getElementById('kbWelcome');
   if(REAL||demoOn()){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='kbWelcome';el.className='kb-welcome';el.setAttribute('role','dialog');el.setAttribute('aria-label','Anmelden');document.body.appendChild(el)}
-  const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>Kontaktbasis</h1><div class="s muted">Eure Kontakte aus der Excel-Mappe in OneDrive</div></div></div>
+  const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>ABC Kontakte</h1><div class="s muted">Eure Kontakte aus der Excel-Mappe in OneDrive</div></div></div>
    ${KBS?KBS.panelHtml(esc):''}
    <div class="s muted">Die App speichert keine Kontaktdaten auf einem fremden Server. Sie liest und schreibt nur eure Mappe.</div>
    <div><button class="btn ghost sm" data-act="demoStart">Demo mit erfundenen Beispieldaten ansehen</button></div></div>`;
