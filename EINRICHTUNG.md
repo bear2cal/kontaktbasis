@@ -67,7 +67,26 @@ Dann auf jedem Gerät einmal:
 2. Den Link aus Schritt 4 einfügen, **Mappe verbinden**.
 3. **Einstellungen › Personen**: die Namen der Bearbeitenden eintragen. Sie stehen danach bei jeder Änderung im Protokoll.
 
-Der Test läuft zuerst nur mit den Eltern. Clara kommt später dazu, weil ihre eigenen Kontakte sonst in der gemeinsamen Mappe sichtbar wären.
+Der Test läuft zuerst nur mit den Eltern. Clara bekommt eine eigene Mappe und liest die Familienkontakte nur (siehe nächster Abschnitt).
+
+Öffnet jemand mit einem anderen Microsoft-Konto die Mappe der Eltern, zeigt die App sie **nur zum Lesen** und speichert nichts. Nach 15 Minuten ohne Eingabe sperrt sich die App und fragt beim Entsperren erneut bei Microsoft an.
+
+## 5a. 👤 Clara einrichten (eigene Mappe, Familienkontakte nur lesen)
+
+Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**. Die Mappe der Eltern sieht sie nicht. Sie bekommt nur einen Auszug der Familienkontakte zum Lesen, und Änderungswünsche schickt sie als Vorschlag.
+
+**Eltern (einmal):**
+1. **Einstellungen › Personen › Auszug für Clara**: Gruppen wählen (z. B. „Familie“), **Auszug anlegen**. Die App legt in eurem OneDrive die Datei „ABC Kontakte Familie für Clara (nur lesen).xlsx“ an und hält sie bei jeder Änderung aktuell.
+2. **Mit Clara teilen**, Claras E-Mail-Adresse eintragen, **Jetzt teilen**. Microsoft schickt Clara einen Link, nur zum Lesen und nur mit Anmeldung.
+3. Unter **Zugriff auf die Mappe** seht ihr, wer eure Mappe öffnen kann. Ein offener Link oder Schreibrecht für Clara wird rot markiert und lässt sich dort entfernen.
+
+**Clara (einmal, auf ihrem iPhone oder Mac):**
+1. Eine leere Mappe aus `vorlage/` in ihr eigenes OneDrive legen und den Link kopieren.
+2. App öffnen, **Mit Microsoft anmelden** (ihr eigenes Konto), Link einfügen, **Meine eigene Mappe (Kind)** wählen, **Mappe verbinden**.
+3. **Einstellungen › Familienkontakte**: den Link aus der E-Mail von Microsoft einfügen, **Laden**.
+4. **Einstellungen › Vorschläge an die Eltern**: die E-Mail-Adresse der Eltern eintragen, **Teilen**. Die Eltern bekommen einen Link.
+
+**Eltern (einmal):** **Einstellungen › Personen › Vorschläge von Clara**: den Link aus Claras Mail einfügen, **Verbinden**. Danach holt **Jetzt abholen** Claras Vorschläge in den Eingang, und ihr gebt jeden einzeln frei.
 
 ## 6. 👤 Testweise befüllen
 
