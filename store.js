@@ -50,12 +50,15 @@
     kind: { sheet: 'Eigene Kontakte', table: 'tblEigeneKontakte', cols: [
       ['id', 'ID'], ['vorname', 'Vorname'], ['nachname', 'Nachname'], ['mobil', 'Mobil'], ['email', 'E-Mail'], ['geburtstag', 'Geburtstag', 'd'], ['notiz', 'Notiz']] },
     log: { sheet: 'Protokoll', table: 'tblProtokoll', append: true, cols: [['ts', 'Zeitpunkt'], ['wer', 'bearbeitet von'], ['text', 'Änderung']] },
+    // Miniaturbilder (Profilbild, Firmenlogo, Haushaltsbild) als data:-URL, je Bild wenige KB
+    bild: { sheet: 'Bilder', table: 'tblBilder', cols: [['id', 'Kontakt-ID'], ['bild', 'Bild (Miniatur)'],
+      ['_name', '(App) Name', 'x', (b, S) => { const p = S.per.find(x => x.id === b.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === b.id); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === b.id); return o ? o.name : ''; }]] },
     set: { sheet: 'Einstellungen', table: 'tblEinstellungen', cols: [['id', 'Schlüssel'], ['wert', 'Wert', 'j']] }
   };
   const TEIL_COLS = [['id', 'ID'], ['typ', 'Ebene'], ['_name', '(App) Name', 'x', (t, S) => { const p = S.per.find(x => x.id === t.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === t.id); return f ? 'Familie ' + f.name : ''; }],
     ['kanal', 'Kanal'], ['datum', 'Versendet am', 'd'], ['rueck', 'Rückmeldung'], ['notiz', 'Notiz']];
   const REST = 'Weitere Daten';
-  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log'];
+  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild'];
   const SKIP_SET = new Set(['teil', ...LIST_KEYS]);
   const teilTable = a => 'tblA_' + String(a.id).replace(/[^A-Za-z0-9]/g, '_');
   const teilSheet = (a, used) => { let n = (a.id + ' ' + (a.name || '')).replace(/[\\/?*[\]:']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let k = 2; const base = n; while (used && used.has(n)) n = base.slice(0, 28) + ' ' + k++; return n; };
@@ -441,7 +444,7 @@
   function emptyDefaults(S) {
     const T = new Date().toISOString().slice(0, 10);
     const d = {
-      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [],
+      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [], bild: [],
       kats: ['Familie', 'Freunde'], dupIgn: [], filter: [], lastReview: T,
       sync: { every: { apple: 30, linkedin: 90, stoffels: 7, backup: 7 }, outlook: false, backupLast: '' },
       rechte: { kats: [], elternSehen: false },
