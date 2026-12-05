@@ -38,39 +38,49 @@ CHG.ehrN=el=>{U.ehrN=+el.value;render()};
 
 /* Auswertungen */
 const awAge=p=>{const y=ehrYear(p.geburtstag);if(!y||p.gebOJ)return null;const b=new Date(y,+p.geburtstag.slice(5,7)-1,+p.geburtstag.slice(8,10));let a=TODAY.getFullYear()-y;if(new Date(TODAY.getFullYear(),b.getMonth(),b.getDate())>TODAY)a--;return a};
-function awBars(title,rows,note){const max=Math.max(1,...rows.map(r=>r[1]));const tot=rows.reduce((s,r)=>s+r[1],0);
+// Jede Zeile merkt sich, welche Kontakte dahinterstehen. Antippen öffnet sie als Auswahl unter Gruppen.
+let AW_SETS={};
+function awBars(title,rows,note){const max=Math.max(1,...rows.map(r=>r[1]));const tot=rows.reduce((s,r)=>s+r[1],0);const sets=AW_SETS[title];
   return `<div class="panel"><div class="panel-h"><h3>${esc(title)}</h3><span class="muted" style="font-size:.8rem">${tot} gesamt</span></div>
-   <div class="aw-bars" role="table" aria-label="${esc(title)}">${rows.map(([l,n])=>`<div class="aw-r" role="row" title="${esc(l)}: ${n}"><span class="aw-l" role="cell">${esc(l)}</span><span class="aw-t" role="cell"><i style="width:${n?Math.max(1.5,n/max*100):0}%"></i></span><span class="aw-v num" role="cell">${n}</span></div>`).join('')}</div>${note?`<div class="s muted">${note}</div>`:''}</div>`}
-const awCount=(list,keyFn,order)=>{const m=new Map();(order||[]).forEach(k=>m.set(k,0));list.forEach(x=>{const k=keyFn(x);if(k===null||k===undefined||k==='')return;m.set(k,(m.get(k)||0)+1)});return [...m.entries()]};
-const awTop=(rows,n)=>{const s=rows.sort((a,b)=>b[1]-a[1]);if(s.length<=n)return s;const rest=s.slice(n-1).reduce((t,r)=>t+r[1],0);return [...s.slice(0,n-1),['Übrige',rest]]};
+   <div class="aw-bars" role="table" aria-label="${esc(title)}">${rows.map(([l,n])=>{const go=sets&&n&&sets[l];return `<div class="aw-r${go?' aw-go':''}" role="row" title="${esc(l)}: ${n}${go?' · antippen für die Auswahl unter Gruppen':''}"${go?` data-act="awPick" data-s="${esc(title)}" data-l="${esc(l)}" tabindex="0"`:''}><span class="aw-l" role="cell">${esc(l)}</span><span class="aw-t" role="cell"><i style="width:${n?Math.max(1.5,n/max*100):0}%"></i></span><span class="aw-v num" role="cell">${n}</span></div>`}).join('')}</div>${note?`<div class="s muted">${note}</div>`:''}</div>`}
+// zählt je Schlüssel; mit set (Titel des Diagramms) werden die IDs je Zeile gemerkt. keyFn darf auch eine Liste liefern (z. B. mehrere Gruppen).
+const awCount=(list,keyFn,order,set)=>{const m=new Map();const ids=new Map();(order||[]).forEach(k=>m.set(k,0));list.forEach(x=>{[].concat(keyFn(x)).forEach(k=>{if(k===null||k===undefined||k==='')return;m.set(k,(m.get(k)||0)+1);if(set&&x&&x.id){if(!ids.has(k))ids.set(k,[]);ids.get(k).push(x.id)}})});
+  if(set){AW_SETS[set]=AW_SETS[set]||{};ids.forEach((v,k)=>{AW_SETS[set][k]=v})}const r=[...m.entries()];r.set=set;return r};
+const awTop=(rows,n)=>{const set=rows.set;const s=rows.sort((a,b)=>b[1]-a[1]);if(s.length<=n)return s;const rest=s.slice(n-1).reduce((t,r)=>t+r[1],0);
+  if(set&&AW_SETS[set])AW_SETS[set]['Übrige']=[...new Set(s.slice(n-1).flatMap(([k])=>AW_SETS[set][k]||[]))];return [...s.slice(0,n-1),['Übrige',rest]]};
 // Ort für die Karte: PLZ und Land aus der bevorzugten Adresse
 function awLoc(x){let a='';const t=x.id[0];
   if(t==='F'){if(x.plz)return {plz:x.plz,ort:capW(x.ort||''),iso:landIso(x.land)||'DE'};a=tAdr(x.id)}else if(t==='P')a=pAdr(x);else a=tAdr(x.id);
   const n=a&&normAdrStr(a);return n?{plz:n.plz,ort:n.ort,iso:landIso(n.land)||'DE'}:null}
 function awList(){const t=U.awT||'P';return t==='P'?S.per.filter(p=>!p.status||p.status==='aktiv'):t==='F'?S.fam.filter(f=>members(f).length):S.org}
-function vAuswertung(){const t=U.awT||'P';const l=awList();const locs=l.map(awLoc);const ohne=locs.filter(x=>!x).length;
+function vAuswertung(){AW_SETS={};const t=U.awT||'P';const l=awList();const locs=l.map(awLoc);const ohne=locs.filter(x=>!x).length;
   const seg=`<span class="seg" role="group" aria-label="Auswertung für">${[['P','Personen'],['F','Haushalte'],['O','Firmen']].map(([k,lb])=>`<button data-act="awT" data-k="${k}" aria-pressed="${t===k}">${lb}</button>`).join('')}</span>`;
-  const orte=awTop(awCount(locs.filter(Boolean),x=>x.ort||x.plz),10);
+  const orte=awTop(awCount(l,x=>{const c=awLoc(x);return c?c.ort||c.plz:null},null,'Orte'),10);
   let charts='';
-  if(t==='P'){const ages=l.map(awAge);const unk=ages.filter(a=>a===null).length;
+  if(t==='P'){const ages=l.map(awAge);const unk=ages.filter(a=>a===null).length;const byAge=new Map(l.map(p=>[p.id,awAge(p)]));
     const grp=a=>a===null?null:a<10?'0–9':a<18?'10–17':a<30?'18–29':a<40?'30–39':a<50?'40–49':a<60?'50–59':a<70?'60–69':a<80?'70–79':'80+';
-    charts=awBars('Alter',awCount(ages,grp,['0–9','10–17','18–29','30–39','40–49','50–59','60–69','70–79','80+']),unk?unk+' ohne Geburtsjahr nicht gezählt.':'')+
-      awBars('Geburtstage je Monat',awCount(l.filter(p=>p.geburtstag),p=>MON_K[+p.geburtstag.slice(5,7)-1],MON_K))+
-      awBars('Gruppen',awTop(awCount(l.flatMap(p=>grpOf(p).map(g=>({g}))),x=>x.g),10))}
+    charts=awBars('Alter',awCount(l,p=>grp(byAge.get(p.id)),['0–9','10–17','18–29','30–39','40–49','50–59','60–69','70–79','80+'],'Alter'),unk?unk+' ohne Geburtsjahr nicht gezählt.':'')+
+      awBars('Geburtstage je Monat',awCount(l.filter(p=>p.geburtstag),p=>MON_K[+p.geburtstag.slice(5,7)-1],MON_K,'Geburtstage je Monat'))+
+      awBars('Gruppen',awTop(awCount(l,p=>grpOf(p),null,'Gruppen'),10))}
   else if(t==='F'){const y0=TODAY.getFullYear();const hz=l.filter(f=>ehrYear(f.hochzeitstag));
-    charts=awBars('Größe der Haushalte',awCount(l,f=>{const n=members(f).length;return n>=5?'5 und mehr':n===1?'1 Person':n+' Personen'},['1 Person','2 Personen','3 Personen','4 Personen','5 und mehr']))+
-      awBars('Ehejahre',awCount(hz,f=>{const n=y0-ehrYear(f.hochzeitstag);return n<5?'0–4':n<10?'5–9':n<20?'10–19':n<30?'20–29':n<40?'30–39':n<50?'40–49':'50+'},['0–4','5–9','10–19','20–29','30–39','40–49','50+']),(l.length-hz.length)+' Haushalte ohne Hochzeitstag.')+
-      awBars('Hochzeitstage je Monat',awCount(hz,f=>MON_K[+f.hochzeitstag.slice(5,7)-1],MON_K))+
+    charts=awBars('Größe der Haushalte',awCount(l,f=>{const n=members(f).length;return n>=5?'5 und mehr':n===1?'1 Person':n+' Personen'},['1 Person','2 Personen','3 Personen','4 Personen','5 und mehr'],'Größe der Haushalte'))+
+      awBars('Ehejahre',awCount(hz,f=>{const n=y0-ehrYear(f.hochzeitstag);return n<5?'0–4':n<10?'5–9':n<20?'10–19':n<30?'20–29':n<40?'30–39':n<50?'40–49':'50+'},['0–4','5–9','10–19','20–29','30–39','40–49','50+'],'Ehejahre'),(l.length-hz.length)+' Haushalte ohne Hochzeitstag.')+
+      awBars('Hochzeitstage je Monat',awCount(hz,f=>MON_K[+f.hochzeitstag.slice(5,7)-1],MON_K,'Hochzeitstage je Monat'))+
       (()=>{const r=hz.map(f=>({f,n:y0-ehrYear(f.hochzeitstag)})).filter(x=>[10,20,25,30,40,50,60,65,70].includes(x.n)).sort((a,b)=>a.f.hochzeitstag.slice(5).localeCompare(b.f.hochzeitstag.slice(5)));
         return `<div class="panel"><div class="panel-h"><h3>Runde Hochzeitstage ${y0}</h3></div><div class="rows">${r.map(x=>`<div class="row clickable" data-act="openRef" data-id="${x.f.id}"><div class="grow"><div class="t">${esc(fname(x.f))}</div><div class="s">${fmt(y0+x.f.hochzeitstag.slice(4))} · ${x.n}. Hochzeitstag</div></div></div>`).join('')||'<div class="empty">Keine in diesem Jahr.</div>'}</div></div>`})()}
-  else{charts=awBars('Branchen',awTop(awCount(l,o=>o.branche||'ohne Angabe'),10))+awBars('Ansprechpartner je Firma',awCount(l,o=>{const n=S.per.filter(p=>p.orgId===o.id).length;return n>=3?'3 und mehr':String(n)},['0','1','2','3 und mehr']))}
+  else{charts=awBars('Branchen',awTop(awCount(l,o=>o.branche||'ohne Angabe',null,'Branchen'),10))+awBars('Ansprechpartner je Firma',awCount(l,o=>{const n=S.per.filter(p=>p.orgId===o.id).length;return n>=3?'3 und mehr':String(n)},['0','1','2','3 und mehr'],'Ansprechpartner je Firma'),'Bei Firmen zeigt die Auswahl unter Gruppen deren Ansprechpartner.')}
   return `<section class="view"><div class="view-head"><div><h1>Auswertungen</h1><div class="sub">${l.length} ${t==='P'?'Personen':t==='F'?'Haushalte':'Firmen'}</div></div></div>
    <div class="toolbar">${seg}</div>
    <div class="panel"><div class="panel-h"><h3>Wo sie wohnen</h3><span class="muted" style="font-size:.8rem" id="awGeo"></span></div>
     <div id="awMap" class="aw-map" role="img" aria-label="Karte mit der Verteilung nach Postleitzahl"></div>
     <div class="s muted">Ein Kreis je Postleitzahl, größer bei mehr Kontakten. Klick auf einen Kreis öffnet den Ort auch in Google Maps. Die App fragt nur Postleitzahl und Land bei OpenStreetMap ab, keine Namen.${ohne?' '+ohne+' ohne lesbare Adresse.':''}</div></div>
+   <div class="s muted">Tippe auf eine Zeile, um die Kontakte dahinter unter Gruppen als Auswahl zu öffnen. Dort kannst du sie exportieren, anschreiben oder einer Gruppe zuordnen.</div>
    <div class="aw-grid">${awBars('Orte',orte)}${charts}</div></section>`}
-Object.assign(ACT,{awT:d=>{U.awT=d.k;render()}});
+Object.assign(ACT,{awT:d=>{U.awT=d.k;render()},
+  awPick:d=>{const ids=(AW_SETS[d.s]||{})[d.l]||[];if(!ids.length)return;const k=U.awT||'P';const a=auDef();
+    Object.assign(a,{kats:[],ring:'',dist:'',reach:'',ex:[],rules:[],unit:k==='F'?'fam':'per',pick:{label:d.s+': '+d.l,kind:k,ids:ids.slice()}});
+    U.gtab='auswahl';go('gruppen');toast(ids.length+(k==='F'?' Haushalte':k==='O'?' Firmen':' Personen')+' als Auswahl unter Gruppen')},
+  auPickOff:()=>{const a=auDef();delete a.pick;a.ex=[];render()}});
 let AW_MAP=null,AW_RUN=0;
 function awLeaflet(){if(window.L)return Promise.resolve();return new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='vendor/leaflet/leaflet.js';s.onload=res;s.onerror=()=>rej(new Error('Karte nicht geladen'));document.head.appendChild(s)})}
 const AW_GKEY='kb-geo-plz';
@@ -101,7 +111,7 @@ CHG.avOn=el=>{U.av=U.av||{};U.av.on=el.checked;const f=$('#av-f');if(f)f.hidden=
 CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};U.av.d=el.value};
 // legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
 function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
-  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);
+  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);if(S.anl.some(a=>a.name===name&&a.datum===datum))return null;
   let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.PLZ);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
   const kanal=U.auFmt==='mail'?'E-Mail':'Post';const ids=[...new Set(rows.map(r=>r.ID))];if(!ids.length)return null;
   const nF=ids.filter(x=>x[0]==='F').length;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
@@ -169,7 +179,14 @@ function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/
 function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
   bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
 // Firmenlogo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
-function vorgLogo(v,src){bildKlein(src,'O',48).then(url=>{v.foto=url;save();if(U.view==='pruefen')render()},()=>{v.items=(v.items||[]).filter(i=>i.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}save();if(typeof renderShell==='function')renderShell();if(U.view==='pruefen')render()})}
+// Mehrere Quellen der Reihe nach; das erste Bild, das sich laden lässt und groß genug ist, wird vorgeschlagen
+function vorgLogo(v,srcs,o,quiet){srcs=[].concat(srcs).filter(Boolean);let klein=0,fehl=0;const host=u=>/^data:/.test(u)?'Wikidata':/wikimedia/.test(u)?'Wikidata':/apple-touch-icon/.test(u)?'Symbol der Webseite':/duckduckgo/.test(u)?'Symbol der Webseite (über DuckDuckGo)':'Symbol der Webseite';
+  const done=()=>{if(typeof renderShell==='function')renderShell();if(U.view==='pruefen'||U.view==='kontakte')render()};
+  const next=i=>{if(i>=srcs.length){const why=klein&&!fehl?'nur zu kleine Symbole gefunden':klein?'Symbole zu klein oder nicht ladbar':'Logo nicht ladbar';
+      if(o)firmInfo(o,{logo:'kein Logo ('+why+')'});v.items=(v.items||[]).filter(x=>x.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}
+      if(o)log('Firmenrecherche „'+o.name+'“: kein Logo ('+why+')');save();done();if(o&&!quiet)toast('Kein passendes Logo für '+o.name+' gefunden: '+why+'. Bitte von Hand ergänzen.');return}
+    bildKlein(srcs[i],'O',32).then(url=>{v.foto=url;const it=(v.items||[]).find(x=>x.kind==='foto');if(it)it.neu='Logo aus '+host(srcs[i]);if(o)firmInfo(o,{logo:'Logo aus '+host(srcs[i])+' vorgeschlagen'});save();done()},e=>{if(/klein/.test(e&&e.message))klein++;else fehl++;next(i+1)})};
+  next(0)}
 const demoLogo=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="14" fill="${c}"/><text x="120" y="74" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
 if(typeof FIRMEN_NETZ!=='undefined')[['audi','Audi','#3d4650'],['siemens','Siemens','#0f7c80'],['bosch','Bosch','#9b1c1c'],['sap','SAP','#1f5fae'],['deutsche bahn','DB','#b3262a']].forEach(([k,n,c])=>{if(FIRMEN_NETZ[k])FIRMEN_NETZ[k].logo=demoLogo(n,c)});
 // Viele Bilder auf einmal (z. B. Export aus Lightroom oder Fotos): Zuordnung über den Dateinamen, jedes Bild zur Freigabe

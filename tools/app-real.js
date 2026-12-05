@@ -56,7 +56,8 @@ let firmCheckWD;{const _fc=firmCheck;firmCheckWD=(o,quiet)=>{const k=firmKey(o.n
   if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
 ACT.firmCheck=d=>{const v=firmCheck(O(d.id));if(v)render()};
 // Logo: Wikidata, sonst das Symbol der Firmen-Webseite. Nach außen geht nur die Firmen-Domain.
-logoSrc=(d,web)=>d&&d.logo||(webHost(web)?'https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(webHost(web)):'');
+// Ohne Google: Wikidata/Commons, dann das große Symbol direkt von der Firmen-Webseite, dann DuckDuckGo
+logoSrc=(d,web)=>{const h=webHost(web);return [d&&d.logo,h&&'https://'+(h.split('.').length===2?'www.':'')+h+'/apple-touch-icon.png',h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
 // Datenpflege für Firmen ohne Webseite oder Logo: der Reihe nach nachschlagen, Treffer als Vorschlag in den Eingang
 firmPflege=async function(quiet,max){const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
   if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
@@ -157,8 +158,8 @@ async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'|
     const v=mkVorg(rec,'Vorschlag von '+KID(),(x['Kontakt']||'')+': '+t,KID(),String(x['Datum']||'').slice(0,10)||T);v.sugId=id;if(p&&v.ziel!==p.id){v.ziel=p.id;v.grund='Vorschlag zu diesem Kontakt';buildItems(v)}n++});
   r.vorschlagStand=new Date().toISOString().slice(0,16);if(n)log(n+' Vorschläge von '+KID()+' in den Eingang übernommen');save();if(!quiet||n){render();toast(n?n+' neue Vorschläge im Eingang':'Keine neuen Vorschläge')}return n}
 ACT.vsSave=()=>{const v=($('#vs-link')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link einfügen');return}S.rechte.vorschlagLink=v.trim();save();vorschlagFetch(false).catch(e=>toast('Abholen fehlgeschlagen: '+e.message))};
-// Regelmäßige Datenpflege: einmal pro Woche bis zu 10 Firmen ohne Webseite oder Logo nachschlagen (nur Firmendaten gehen nach außen)
-if(REAL&&ROLE==='eltern')setTimeout(()=>{if(S.firmAuto&&(!S.firmPflegeAm||days(parse(S.firmPflegeAm),TODAY)>=7)){S.firmPflegeAm=T;save();firmPflege(true,10).catch(()=>{})}},6000);
+// Regelmäßige Datenpflege: einmal pro Woche bis zu 30 Firmen ohne Webseite oder Logo nachschlagen (nur Firmendaten gehen nach außen)
+if(REAL&&ROLE==='eltern')setTimeout(()=>{if(S.firmAuto&&(!S.firmPflegeAm||days(parse(S.firmPflegeAm),TODAY)>=7)){S.firmPflegeAm=T;save();firmPflege(true,30).catch(()=>{})}},6000);
 if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
 /* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
 let AZ_ROWS=null,AZ_ERR='';
