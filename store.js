@@ -128,7 +128,13 @@
       return this.account;
     },
     login() { return this.app.loginRedirect({ scopes: CFG.scopes, prompt: 'select_account' }); },
-    logout() { localStorage.removeItem(CONN_KEY); return this.app.logoutRedirect({ account: this.account }); },
+    logout() {
+      // Abmelden löscht alles, was die App in diesem Browser abgelegt hat (außer der Tag/Nacht-Einstellung)
+      try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      return this.app.logoutRedirect({ account: this.account });
+    },
+    // Erneut mit Passwort anmelden (Entsperren nach Inaktivität)
+    relogin() { return this.app.loginRedirect({ scopes: CFG.scopes, prompt: 'login', loginHint: this.account && this.account.username }); },
     async token() {
       if (window.KB_TEST_TOKEN) return window.KB_TEST_TOKEN;
       try { return (await this.app.acquireTokenSilent({ scopes: CFG.scopes, account: this.account })).accessToken; }
@@ -136,6 +142,13 @@
     }
   };
 
+  // Dateien hoch- und herunterladen (Auszug für das Kind, Vorschläge)
+  async function callRaw(method, url, bytes, type) {
+    const token = await Auth.token();
+    const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, type ? { 'Content-Type': type } : {}), body: bytes || undefined });
+    if (!res.ok) { const err = new Error(res.status + ' ' + res.statusText); err.status = res.status; throw err; }
+    return method === 'GET' ? res.arrayBuffer() : res.json();
+  }
   async function call(method, url, body, attempt = 0) {
     const token = await Auth.token();
     const res = await fetch(url, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
@@ -201,6 +214,9 @@
       this.user = (account && (account.name || account.username)) || (window.KB_TEST_TOKEN ? 'Test' : '');
       if (conn && (account || window.KB_TEST_TOKEN)) {
         this.file = conn; this.wb = new Workbook(conn); this.mode = 'graph';
+        // Gehört die Mappe dem angemeldeten Konto? Nur dann darf die App schreiben.
+        try { const me = await call('GET', GRAPH + '/me/drive?$select=id'); this.owner = me.id === conn.driveId; } catch (e) { this.owner = false; }
+        this.readOnly = !this.owner;
         try { window.KB_BOOT_STATE = await this.load(); }
         catch (e) { this.error = 'Mappe konnte nicht geladen werden: ' + e.message; this.mode = 'demo'; window.KB_BOOT_STATE = null; }
       }
@@ -213,10 +229,12 @@
     },
 
     async load() {
-      await this.ensureTables();
+      if (!this.readOnly) await this.ensureTables();
       const S = {}; this.snap = {}; this.tables = {};
       for (const [k, spec] of Object.entries(SCHEMA)) {
-        const t = await this.wb.readTable(spec.table); this.tables[k] = t;
+        let t;
+        try { t = await this.wb.readTable(spec.table); } catch (e) { if (!this.readOnly || e.status !== 404) throw e; t = { hidx: {}, rows: [], headers: [] }; }
+        this.tables[k] = t;
         const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
         if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
         else S[k] = list;
@@ -236,12 +254,16 @@
         this.snap.teil[a.id] = new Map(list.map(o => [o.id, JSON.stringify(toRow(teilObj(o), TEIL_COLS.filter(c => c[2] !== 'x'), {}))]));
       }
       Object.assign(S, emptyDefaults(S));
+      // Art der Mappe: Familienmappe (Eltern) oder eigene Mappe eines Kindes; neue Mappen übernehmen die Wahl beim Verbinden
+      if (!S.mappenTyp && this.file.typ && !this.readOnly) S.mappenTyp = this.file.typ;
+      this.role = this.readOnly ? 'lesen' : (S.mappenTyp === 'kind' ? 'kind' : 'eltern');
       const m = await this.wb.meta(); this.eTag = m.eTag; this.lastSaved = new Date();
       return S;
     },
 
     schedule(S) {
       if (this.mode !== 'graph') return;
+      if (this.readOnly) { this.setStatus('nur lesen, nichts wird gespeichert'); return; }
       this.S = S; this.pending = true; this.setStatus('Änderungen werden gespeichert …');
       clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1200);
     },
@@ -252,7 +274,7 @@
       this.pending = false;
       this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; this.setStatus(); },
         e => { this.error = e.message; this.pending = true; this.setStatus('Speichern fehlgeschlagen: ' + e.message); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 15000); })
-        .finally(() => { this.busy = null; });
+        .finally(() => { this.busy = null; if (!this.error && this.afterWrite) { try { this.afterWrite(); } catch (e) {} } });
       return this.busy;
     },
 
@@ -345,8 +367,29 @@
       return name;
     },
 
-    async connect(link) {
-      const file = await Workbook.fromShareLink(link);
+    /* Freigaben der Mappe (nur für das Konto, dem sie gehört) */
+    async permissions() { const r = await call('GET', this.wb.item + '/permissions'); return r.value || []; },
+    async removePermission(id) { return call('DELETE', this.wb.item + '/permissions/' + encodeURIComponent(id)); },
+    /* Weitere Dateien neben der Mappe (Auszug, Vorschläge): schreiben, lesen freigeben, über Link lesen */
+    async putBeside(name, bytes) {
+      const m = await this.wb.meta(); const p = m.parentReference;
+      const url = GRAPH + '/drives/' + encodeURIComponent(p.driveId) + '/items/' + encodeURIComponent(p.id) + ':/' + encodeURIComponent(name) + ':/content';
+      const r = await callRaw('PUT', url, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      return { driveId: p.driveId, id: r.id, name: r.name, webUrl: r.webUrl };
+    },
+    async inviteRead(f, email, send) {
+      const r = await call('POST', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.id) + '/invite', { recipients: [{ email }], roles: ['read'], requireSignIn: true, sendInvitation: !!send, message: 'ABC Kontakte: nur lesen' });
+      return r && r.value ? r.value : [];
+    },
+    async filePermissions(f) { const r = await call('GET', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.id) + '/permissions'); return r.value || []; },
+    async readShared(link) {
+      const f = await Workbook.fromShareLink(link);
+      const buf = await callRaw('GET', GRAPH + '/drives/' + encodeURIComponent(f.driveId) + '/items/' + encodeURIComponent(f.itemId) + '/content');
+      return { file: f, buf };
+    },
+
+    async connect(link, typ) {
+      const file = await Workbook.fromShareLink(link); if (typ) file.typ = typ;
       localStorage.setItem(CONN_KEY, JSON.stringify(file));
       location.reload();
     },
@@ -357,12 +400,13 @@
     /* Oberfläche in den Einstellungen */
     panelHtml(esc) {
       const acc = Auth.account; const f = this.file;
-      if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ok">verbunden</span></div><div class="rows">
-        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
+      const ROLE = { eltern: 'Eltern: du darfst alles ändern', kind: 'Eigene Mappe eines Kindes', lesen: 'Nur lesen: die Mappe gehört einem anderen Konto' };
+      if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ${this.readOnly ? 'gold' : 'ok'}">${this.readOnly ? 'nur lesen' : 'verbunden'}</span></div><div class="rows">
+        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · ${esc(ROLE[this.role] || '')} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
         <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
       if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
-      if (this.mode !== 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div><div class="s">Angemeldet als ${esc(this.user)}. In OneDrive bei der Mappe „Teilen › Link kopieren“ und hier einfügen.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="addrow"><input type="url" id="kbLink" placeholder="https://1drv.ms/x/… oder https://onedrive.live.com/…" aria-label="Link zur Mappe"><button class="btn primary" data-act="kbConnect">Verbinden</button></div><div class="toolbar end"><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
+      if (this.mode !== 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div><div class="s">Angemeldet als ${esc(this.user)}. In OneDrive bei der Mappe „Teilen › Link kopieren“ und hier einfügen.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="addrow"><input type="url" id="kbLink" placeholder="https://1drv.ms/x/… oder https://onedrive.live.com/…" aria-label="Link zur Mappe"><button class="btn primary" data-act="kbConnect">Verbinden</button></div><div class="s" style="margin-top:8px"><label><input type="radio" name="kbTyp" value="familie" checked> Familienmappe der Eltern</label> &nbsp; <label><input type="radio" name="kbTyp" value="kind"> Meine eigene Mappe (Kind)</label></div><div class="s muted">Die Wahl gilt nur für eine neue, leere Mappe. Die App schreibt nur in Mappen, die dem angemeldeten Konto gehören.</div><div class="toolbar end"><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
       return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ok">verbunden</span></div><div class="rows">
         <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
         <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
@@ -373,7 +417,8 @@
       Object.assign(h.ACT, {
         kbLogin: () => Auth.login(),
         kbLogout: () => Auth.logout(),
-        kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); try { await this.connect(v); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
+        kbRelogin: () => Auth.relogin(),
+        kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); const ty = (document.querySelector('input[name="kbTyp"]:checked') || {}).value; try { await this.connect(v, ty); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
         kbDisconnect: () => this.disconnect(),
         kbReload: async () => { await this.flush(); const S = await this.load(); h.replace(S); h.toast('Daten neu geladen'); }
       });

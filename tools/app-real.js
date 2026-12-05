@@ -78,3 +78,105 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   try{if(!q&&REAL){const w=localStorage.getItem(HK);if(w)q=JSON.parse(w)}}catch(e){}
   if(q)setTimeout(()=>{if(!REAL&&window.KB_CONFIG&&window.KB_CONFIG.clientId){try{localStorage.setItem(HK,JSON.stringify(q))}catch(e){}setTimeout(()=>toast('Hinweis wartet: bitte zuerst anmelden und die Mappe verbinden'),600)}
   else{const t=q.t.trim();const rec=/^BEGIN:VCARD/i.test(t)?(parseVcard(t)[0]||parseText(t)):parseText(t);mkVorg(rec,q.k,t,U.user);log('Hinweis aus '+q.k+' im Eingang');save();try{localStorage.removeItem(HK)}catch(e){}go('eingang');toast('Im Eingang: bitte freigeben')}},0)}
+/* ---------- Nutzermanagement: Rolle aus Anmeldung und Dateibesitz, Freigaben, Auszug für das Kind, Sperre ---------- */
+const ROLE=REAL?KBS.role:'demo';
+const KID=()=>USERS[2]||'Kind';
+const AUSZUG_NAME=()=>'ABC Kontakte Familie für '+KID()+' (nur lesen).xlsx';
+const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
+const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
+// Wer bearbeitet: nur noch zwischen den Eltern wählbar. Kind und Nur-lesen sehen ihren Namen fest.
+{const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
+  const opts=(ROLE==='eltern'?USERS.slice(0,2):[ROLE==='kind'?KID():(KBS.user||'Gast')]).map(u=>`<option ${u===U.user?'selected':''}>${esc(u)}</option>`).join('');
+  ['userSel','userSel2'].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML=opts;el.disabled=ROLE!=='eltern'}});
+  const lb=document.querySelector('label[for="userSel"]');if(lb)lb.textContent=ROLE==='eltern'?'Ich bearbeite als':'Angemeldet als';
+  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
+if(REAL){
+  if(ROLE==='eltern'&&!USERS.slice(0,2).includes(U.user))U.user=USERS[0];
+  if(ROLE==='kind')U.user=KID();
+  if(ROLE==='lesen')U.user=KBS.user||'Gast';
+  ACT.asParent=()=>toast('Nicht möglich: Die Rolle kommt aus der Microsoft-Anmeldung');
+  CHG.user=el=>{if(ROLE!=='eltern'||!USERS.slice(0,2).includes(el.value))return;U.user=el.value;try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}render()};
+}
+/* Excel-Datei im Browser schreiben und lesen (SheetJS) */
+function xlsxBytes(sheets){const wb=XLSX.utils.book_new();sheets.forEach(([n,aoa])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n.slice(0,31)));return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+function xlsxRows(buf,sheet){const wb=XLSX.read(buf,{type:'array'});const ws=wb.Sheets[sheet]||wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{raw:false,defval:''})}
+/* Eltern: Auszug für das Kind */
+const AZ_COLS=['ID','Vorname','Nachname','Mobil','E-Mail','Geburtstag','Geburtsjahr unbekannt','Adresse','Haushalt'];
+function auszugAoa(){const fam=S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
+  const adr=p=>{const k=prefKw(p.famId,'Adresse')||prefKw(p.id,'Adresse');return k?k.wert:''};
+  return [['Familie',[AZ_COLS,...fam.map(p=>[p.id,p.vorname,p.nachname,p.mobil||'',p.email||'',p.geburtstag||'',p.gebOJ?'ja':'',adr(p),p.famId&&F(p.famId)?fname(F(p.famId)):''])]],
+    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.']]]]}
+let AZ_T=null,AZ_SIG='';
+async function auszugWrite(force){const r=S.rechte;if(ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
+  const a=auszugAoa();const sig=JSON.stringify(a[0][1]);if(!force&&sig===AZ_SIG)return;
+  const f=await KBS.putBeside(AUSZUG_NAME(),xlsxBytes(a));AZ_SIG=sig;r.auszug=Object.assign({},r.auszug||{},{driveId:f.driveId,id:f.id,name:f.name,stand:new Date().toISOString().slice(0,16)});return f}
+if(REAL&&ROLE==='eltern')KBS.afterWrite=()=>{if(!S.rechte.auszug)return;clearTimeout(AZ_T);AZ_T=setTimeout(()=>auszugWrite(false).then(f=>{if(f)save()}).catch(()=>{}),4000)};
+ACT.azWrite=()=>{toast('Auszug wird geschrieben …');auszugWrite(true).then(()=>{log('Auszug für '+KID()+' geschrieben ('+S.rechte.kats.join(', ')+')');save();render();toast('Auszug geschrieben')},e=>toast('Fehlgeschlagen: '+e.message))};
+ACT.azShare=()=>{const r=S.rechte;const em=($('#az-mail')||{}).value||r.kindKonto||'';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())){toast('Bitte die E-Mail-Adresse von '+KID()+'s Microsoft-Konto eintragen');return}
+  modal('Auszug mit '+KID()+' teilen',`<div class="s">Microsoft schickt an <b>${esc(em.trim())}</b> eine E-Mail mit dem Link zur Datei <b>${esc(AUSZUG_NAME())}</b>. ${esc(KID())} kann die Datei nur <b>lesen</b>, nur nach Anmeldung mit diesem Konto. Eure Mappe bleibt unberührt.</div><div class="s muted" style="margin-top:8px">${esc(KID())} fügt den Link danach in ihrer App unter Einstellungen ein.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="azShareDo" data-m="${esc(em.trim())}">Jetzt teilen</button>`)};
+ACT.azShareDo=d=>{const r=S.rechte;r.kindKonto=d.m;closeModal();toast('Wird geteilt …');(r.auszug&&r.auszug.id?Promise.resolve(r.auszug):auszugWrite(true)).then(f=>KBS.inviteRead(f,d.m,true)).then(()=>{r.auszug.geteilt=d.m;log('Auszug nur lesend mit '+d.m+' geteilt');save();render();toast('Geteilt, Microsoft schickt den Link')},e=>toast('Teilen fehlgeschlagen: '+e.message))};
+/* Eltern: Freigaben der Mappe prüfen */
+let PERM=null;
+const permWho=p=>{const g=p.grantedToV2||p.grantedTo||{};const u=g.user||g.siteUser||{};return u.email||u.displayName||(p.invitation&&p.invitation.email)||(p.link?'Link':'unbekannt')};
+const permRisk=p=>{if(p.roles&&p.roles.includes('owner'))return '';if(p.link&&p.link.scope==='anonymous')return 'Jeder mit dem Link kommt hinein';if(p.link&&p.link.scope==='organization')return 'Link für eine ganze Organisation';if(p.roles&&p.roles.includes('write')){const w=permWho(p).toLowerCase();const k=(S.rechte.kindKonto||'').toLowerCase();return k&&w===k?'Kinder-Konto mit Schreibrecht':'Schreibrecht für ein weiteres Konto'}return ''};
+function permLoad(){if(!REAL||ROLE!=='eltern')return;KBS.permissions().then(v=>{PERM=v;render()},e=>{PERM={err:e.message};render()})}
+ACT.permRefresh=()=>{PERM=null;render();permLoad()};
+ACT.permDel=d=>{const p=(PERM||[]).find(x=>x.id===d.id);if(!p)return;modal('Freigabe entfernen',`<div class="s">Danach kann <b>${esc(permWho(p))}</b> die Mappe nicht mehr öffnen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="permDelDo" data-id="${esc(p.id)}">Entfernen</button>`)};
+ACT.permDelDo=d=>{closeModal();KBS.removePermission(d.id).then(()=>{log('Freigabe der Mappe entfernt: '+permWho((PERM||[]).find(x=>x.id===d.id)||{}));save();toast('Freigabe entfernt');ACT.permRefresh()},e=>toast('Fehlgeschlagen: '+e.message))};
+function accessPanel(){if(!REAL)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3><span class="chip">Demo</span></div><div class="s">Mit verbundener Mappe zeigt die App hier, welche Microsoft-Konten die Mappe öffnen dürfen, und warnt bei riskanten Freigaben.</div></div>`;
+  if(ROLE!=='eltern')return '';if(PERM===null){setTimeout(permLoad,0);return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s muted">Wird bei Microsoft abgefragt …</div></div>`}
+  if(PERM.err)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s">Konnte nicht abgefragt werden: ${esc(PERM.err)}</div><div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`;
+  const risky=PERM.filter(permRisk);
+  return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3>${risky.length?`<span class="chip bad">${risky.length} Warnung${risky.length>1?'en':''}</span>`:'<span class="chip ok">in Ordnung</span>'}</div>
+   <div class="s muted" style="margin-bottom:6px">So steht es in OneDrive. Nur das Eltern-Konto soll die Mappe bearbeiten können.</div><div class="rows">${PERM.map(p=>{const rk=permRisk(p);const own=p.roles&&p.roles.includes('owner');
+   return `<div class="row"><div class="grow"><div class="t">${esc(own?'Eltern-Konto (Besitzer)':permWho(p))}</div><div class="s">${esc((p.roles||[]).map(x=>({owner:'Besitzer',write:'bearbeiten',read:'lesen'}[x]||x)).join(', '))}${p.link?' · Link':''}${rk?` · <b style="color:var(--bad)">${esc(rk)}</b>`:''}</div></div>${own?'':`<button class="btn sm" data-act="permDel" data-id="${esc(p.id)}">Entfernen</button>`}</div>`}).join('')}</div>
+   <div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`}
+function auszugPanel(){const r=S.rechte;const a=r.auszug;
+  return `<div class="panel"><div class="panel-h"><h3>Auszug für ${esc(KID())}</h3>${a&&a.geteilt?'<span class="chip ok">geteilt, nur lesen</span>':a?'<span class="chip">geschrieben</span>':'<span class="chip">noch nicht angelegt</span>'}</div>
+   <div class="s">${esc(KID())} bekommt nie Zugriff auf eure Mappe. Die App schreibt die Kontakte der oben gewählten Gruppen in eine eigene Datei neben der Mappe und hält sie bei jedem Speichern aktuell. ${esc(KID())} darf diese Datei nur lesen.</div>
+   <div class="form au-form" style="margin-top:8px"><label for="az-mail">Microsoft-Konto von ${esc(KID())}</label><input type="email" id="az-mail" value="${esc(r.kindKonto||'')}" placeholder="E-Mail-Adresse des Kontos" data-chg="azMail"></div>
+   <div class="s muted">${a?`Datei: ${esc(a.name)} · Stand ${esc((a.stand||'').replace('T',', '))}`:''}${a&&a.geteilt?` · geteilt mit ${esc(a.geteilt)}`:''}</div>
+   <div class="toolbar end">${REAL&&ROLE==='eltern'?`<button class="btn" data-act="azWrite">${a?'Jetzt aktualisieren':'Auszug anlegen'}</button><button class="btn primary" data-act="azShare">${a&&a.geteilt?'Erneut teilen':'Mit '+esc(KID())+' teilen'}</button>`:'<span class="s muted">Nur mit verbundener Familienmappe.</span>'}</div></div>`}
+CHG.azMail=el=>{S.rechte.kindKonto=el.value.trim();save()};
+/* Eltern: Vorschläge des Kindes übernehmen */
+function vorschlagPanel(){const r=S.rechte;return `<div class="panel"><div class="panel-h"><h3>Vorschläge von ${esc(KID())}</h3>${r.vorschlagLink?'<span class="chip ok">verbunden</span>':''}</div>
+   <div class="s">${esc(KID())} schreibt Änderungswünsche in eine eigene Datei und teilt sie lesend mit euch. Den Link aus der E-Mail von Microsoft hier einmal einfügen. Neue Vorschläge landen im Eingang zur Freigabe.</div>
+   <div class="addrow" style="margin-top:8px"><input type="url" id="vs-link" value="${esc(r.vorschlagLink||'')}" placeholder="Link zur Datei ${esc(VORSCHLAG_NAME())}" aria-label="Link zur Vorschlagsdatei"><button class="btn" data-act="vsSave">${r.vorschlagLink?'Jetzt abholen':'Verbinden'}</button></div>${r.vorschlagStand?`<div class="s muted">Zuletzt abgeholt ${esc(r.vorschlagStand.replace('T',', '))}</div>`:''}</div>`}
+async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'||!r.vorschlagLink||!window.XLSX)return 0;
+  const {buf}=await KBS.readShared(r.vorschlagLink);const rows=xlsxRows(buf,'Vorschläge');const seen=new Set(S.vorg.map(v=>v.sugId).filter(Boolean));let n=0;
+  rows.forEach(x=>{const id=String(x['ID']||'');if(!id||seen.has(id))return;const p=x['Kontakt-ID']&&P(x['Kontakt-ID']);const t=String(x['Text']||'');const rec=parseText(t);if(p){rec.vorname=p.vorname;rec.nachname=p.nachname}
+    const v=mkVorg(rec,'Vorschlag von '+KID(),(x['Kontakt']||'')+': '+t,KID(),String(x['Datum']||'').slice(0,10)||T);v.sugId=id;if(p&&v.ziel!==p.id){v.ziel=p.id;v.grund='Vorschlag zu diesem Kontakt';buildItems(v)}n++});
+  r.vorschlagStand=new Date().toISOString().slice(0,16);if(n)log(n+' Vorschläge von '+KID()+' in den Eingang übernommen');save();if(!quiet||n){render();toast(n?n+' neue Vorschläge im Eingang':'Keine neuen Vorschläge')}return n}
+ACT.vsSave=()=>{const v=($('#vs-link')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link einfügen');return}S.rechte.vorschlagLink=v.trim();save();vorschlagFetch(false).catch(e=>toast('Abholen fehlgeschlagen: '+e.message))};
+if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
+/* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
+let AZ_ROWS=null,AZ_ERR='';
+function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const g=(XLSX.read(buf,{type:'array'}).Sheets.Info||{}).B2;if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
+if(REAL&&ROLE==='kind'){
+  if(!S.kidCfg)S.kidCfg={};if(!S.kidSug)S.kidSug=[];
+  kidFam=()=>AZ_ROWS||[];
+  setTimeout(kidAuszugLoad,0);
+  ACT.kidFam=d=>{const p=(AZ_ROWS||[]).find(x=>x.id===d.id);if(!p)return;modal(pname(p),`<div class="rows">${[['Mobil',p.mobil],['E-Mail',p.email],['Geburtstag',p.geburtstag&&(p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag))],['Adresse',p.adresse],['Haushalt',p.haushalt]].map(([l,v])=>`<div class="row"><div class="grow"><div class="s">${l}</div><div>${esc(v||'–')}</div></div></div>`).join('')}</div>
+    <label for="kf-t" class="s" style="display:block;margin-top:10px">Änderung vorschlagen (geht an die Eltern)</label><textarea id="kf-t" rows="3" placeholder="z. B. neue Handynummer 0176 …"></textarea>`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="kidSugg" data-id="${esc(p.id)}">Vorschlagen</button>`)};
+  ACT.kidSugg=d=>{const t=($('#kf-t')||{}).value||'';if(!t.trim()){toast('Bitte etwas eintragen');return}const p=(AZ_ROWS||[]).find(x=>x.id===d.id)||{};
+    S.kidSug.push({id:'S-'+Date.now().toString(36),datum:new Date().toISOString().slice(0,16),kontaktId:p.id||'',kontakt:pname(p),text:t.trim()});save();closeModal();vorschlagWrite().then(()=>toast('Vorschlag gespeichert. Die Eltern sehen ihn im Eingang.'),e=>toast('Gespeichert, Datei noch nicht geschrieben: '+e.message))};
+  async function vorschlagWrite(){const c=S.kidCfg;const f=await KBS.putBeside(VORSCHLAG_NAME(),xlsxBytes([['Vorschläge',[['ID','Datum','Kontakt-ID','Kontakt','Text','Von'],...S.kidSug.map(s=>[s.id,s.datum,s.kontaktId,s.kontakt,s.text,KID()])]]]));c.vorschlag={driveId:f.driveId,id:f.id};save();return f}
+  ACT.kidLink=()=>{const v=($('#kc-az')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link aus der E-Mail einfügen');return}S.kidCfg.auszugLink=v.trim();save();AZ_ROWS=null;kidAuszugLoad();toast('Familienkontakte werden geladen …')};
+  ACT.kidShare=()=>{const em=(($('#kc-el')||{}).value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Bitte die E-Mail-Adresse des Eltern-Kontos eintragen');return}
+    S.kidCfg.eltern=em;save();(S.kidCfg.vorschlag?Promise.resolve(S.kidCfg.vorschlag):vorschlagWrite()).then(f=>KBS.inviteRead(f,em,true)).then(()=>{S.kidCfg.geteilt=em;save();render();toast('Geteilt. Die Eltern bekommen eine E-Mail mit dem Link.')},e=>toast('Teilen fehlgeschlagen: '+e.message))};
+  vKindSettings=function(){const c=S.kidCfg;return `<section class="view"><div class="view-head"><div><h1>Einstellungen</h1><div class="sub">Deine Rolle: Kind. Das steht fest, weil diese Mappe als deine eigene Mappe angelegt ist.</div></div></div>
+   ${KBS.panelHtml(esc)}
+   <div class="panel"><div class="panel-h"><h3>Familienkontakte</h3>${AZ_ROWS?`<span class="chip ok">${AZ_ROWS.length} Kontakte</span>`:''}</div><div class="s">Die Eltern teilen eine Datei nur zum Lesen mit dir. Den Link aus der E-Mail von Microsoft hier einmal einfügen.</div>${AZ_ERR?`<div class="s" style="color:var(--bad)">${esc(AZ_ERR)}</div>`:''}
+    <div class="addrow" style="margin-top:8px"><input type="url" id="kc-az" value="${esc(c.auszugLink||'')}" placeholder="Link zur Datei ${esc(AUSZUG_NAME())}" aria-label="Link zu den Familienkontakten"><button class="btn" data-act="kidLink">Laden</button></div></div>
+   <div class="panel"><div class="panel-h"><h3>Vorschläge an die Eltern</h3>${c.geteilt?'<span class="chip ok">geteilt</span>':''}</div><div class="s">Deine Vorschläge stehen in einer eigenen Datei. Teile sie einmal lesend mit dem Konto der Eltern.</div>
+    <div class="addrow" style="margin-top:8px"><input type="email" id="kc-el" value="${esc(c.eltern||'')}" placeholder="E-Mail des Eltern-Kontos" aria-label="E-Mail des Eltern-Kontos"><button class="btn" data-act="kidShare">${c.geteilt?'Erneut teilen':'Teilen'}</button></div></div>
+   <div class="panel"><div class="rows"><div class="row"><div class="grow"><div class="t">Apple Kontakte</div><div class="s">Austausch mit deiner eigenen Apple ID, nur deine Mappe.</div></div><button class="btn sm" data-act="kidVcf">vCard holen</button></div></div></div></section>`};
+}
+// Einstellungen › Personen: Zugriff, Auszug und Vorschläge unter den Namen
+{const _up=usersPanel;usersPanel=function(){if(REAL&&ROLE!=='eltern')return _up();return _up()+accessPanel()+auszugPanel()+vorschlagPanel()}}
+/* Sperre nach 15 Minuten ohne Eingabe (echte App) */
+if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{last=Date.now()},{passive:true}));
+  ACT.kbUnlock=()=>{if(window.KB_TEST_TOKEN){document.getElementById('kbLock').remove();last=Date.now();return}KBS.flush().finally(()=>KBS.hooks.ACT.kbRelogin())};
+  setInterval(()=>{if(Date.now()-last<15*60*1000||document.getElementById('kbLock'))return;KBS.flush();const d=document.createElement('div');d.id='kbLock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+    d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
+    d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}

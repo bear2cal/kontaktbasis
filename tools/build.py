@@ -9,7 +9,9 @@ import sys, re, json, datetime, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 src = open(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'tools' / 'prototyp.html', encoding='utf-8').read()
 real = open(ROOT / 'tools' / 'app-real.js', encoding='utf-8').read()
-build = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+from zoneinfo import ZoneInfo
+# Versionsstempel in deutscher Zeit, so wie ihn die Familie liest
+build = datetime.datetime.now(ZoneInfo('Europe/Berlin')).strftime('%Y-%m-%d %H:%M')
 
 def rep(s, a, b, n=1):
     c = s.count(a)

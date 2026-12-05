@@ -19,7 +19,7 @@
 :root{
   /* Farbschema Lagune (2026-12-04 gewählt), Tag und Nacht */
   --bg:#FBFAF7; --side:#F1F5F4; --surface:#FFFFFF; --surface-2:#EDF2F1; --ink:#1B2A2E; --muted:#5A6A6E; --line:#DCE5E3;
-  --accent:#1D7482; --accent-ink:#FFFFFF; --accent-soft:#DDF0F2;
+  --accent:#1D7482; --accent-ink:#FFFFFF; --accent-soft:#DDF0F2; --acc-text:#145763; --link:#1A6C79; --hi:#E8735A; --hi-ink:#2A1008;
   --gold:#A4442D; --gold-soft:#FCE6DF; --ok:#276B43; --ok-soft:#DFF1E5; --bad:#B3261E; --bad-soft:#FBE0DE;
   --shadow:0 1px 2px rgba(27,42,46,.05),0 6px 24px rgba(27,42,46,.06);
   --f-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
@@ -28,12 +28,12 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#12191B; --side:#172124; --surface:#1B2629; --surface-2:#233034; --ink:#E6EEEC; --muted:#9DB0B3; --line:#2C3B3F;
-  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40;
+  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40; --acc-text:#9EE0E9; --link:#7FD0DC; --hi:#F08F78; --hi-ink:#1A0E0A;
   --gold:#F7B3A2; --gold-soft:#3D231C; --ok:#7CCB98; --ok-soft:#1B3324; --bad:#E8806A; --bad-soft:#3D1F18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#12191B; --side:#172124; --surface:#1B2629; --surface-2:#233034; --ink:#E6EEEC; --muted:#9DB0B3; --line:#2C3B3F;
-  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40;
+  --accent:#5DC0CE; --accent-ink:#0F1A1C; --accent-soft:#1D3A40; --acc-text:#9EE0E9; --link:#7FD0DC; --hi:#F08F78; --hi-ink:#1A0E0A;
   --gold:#F7B3A2; --gold-soft:#3D231C; --ok:#7CCB98; --ok-soft:#1B3324; --bad:#E8806A; --bad-soft:#3D1F18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
@@ -59,9 +59,9 @@ h1{font-size:1.75rem} h2{font-size:1.2rem} h3{font-size:1rem}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink)}
 .nav button:hover{background:var(--surface-2)}
-.nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav button[aria-current="page"]{background:var(--accent-soft);color:var(--acc-text);font-weight:600}
 .nav svg{width:18px;height:18px;flex:none}
-.nav .count{margin-left:auto;background:var(--gold);color:var(--surface);border-radius:99px;font-size:.72rem;padding:1px 7px;font-weight:600}
+.nav .count{margin-left:auto;background:var(--hi);color:var(--hi-ink);border-radius:99px;font-size:.72rem;padding:1px 7px;font-weight:600}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;font-size:.82rem}
 .side-foot label{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
 .proto-note{background:var(--surface-2);border-radius:8px;padding:10px;color:var(--muted);font-size:.78rem}
@@ -91,7 +91,8 @@ textarea{width:100%;resize:vertical}
 .seg button{all:unset;cursor:pointer;padding:5px 12px;border-radius:7px;font-weight:500;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:.74rem;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
-.chip.acc{background:var(--accent-soft);color:var(--accent)}
+.chip.acc{background:var(--accent-soft);color:var(--acc-text)}
+.kv a{color:var(--link);text-decoration:none}.kv a:hover{text-decoration:underline}.kv dd.hh,.kv dd.hh a{color:var(--muted)}
 .chip.gold{background:var(--gold-soft);color:var(--gold)}
 .vi.guess,.row.guess{background:var(--gold-soft);border-radius:8px}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
@@ -140,8 +141,8 @@ textarea{width:100%;resize:vertical}
 .item .grow{flex:1;min-width:0}
 .item .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .s{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.avatar{width:36px;height:36px;border-radius:50%;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;font-weight:600;font-size:.8rem;flex:none}
-.avatar.fam{border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--acc-text);display:grid;place-items:center;font-weight:600;font-size:.8rem;flex:none}
+.avatar.fam{border-radius:10px;background:var(--gold-soft);color:var(--gold)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
 .detail{display:flex;flex-direction:column;gap:14px;min-width:0}
 .detail-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -244,7 +245,7 @@ textarea{width:100%;resize:vertical}
 .tabbar button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:.68rem;color:var(--muted);position:relative}
 .tabbar button[aria-current="page"]{color:var(--accent);font-weight:600}
 .tabbar svg{width:22px;height:22px}
-.tabbar .dot{position:absolute;top:4px;left:calc(50% + 6px);background:var(--gold);color:var(--surface);border-radius:99px;font-size:.62rem;padding:0 5px;font-weight:700}
+.tabbar .dot{position:absolute;top:4px;left:calc(50% + 6px);background:var(--hi);color:var(--hi-ink);border-radius:99px;font-size:.62rem;padding:0 5px;font-weight:700}
 #app.mobile .view{padding-block:16px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:14px}
 #app.mobile h1{font-size:1.45rem}
 #app.mobile .split{grid-template-columns:minmax(0,1fr)}
@@ -412,7 +413,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-04 23:56";</script>
+<script>window.KB_BUILD="2026-12-05 01:21";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -640,7 +641,7 @@ function personDetail(p){
   ${relPanel(p)}
   ${f?`<div class="panel"><div class="panel-h"><h3>${esc(fname(f))}</h3><button class="btn sm" data-act="openRef" data-id="${f.id}">Familie öffnen</button></div>
    ${f.strasse?`<address class="addr">${esc(f.briefanrede)}<br>${esc(f.strasse)}<br>${esc(f.plz)} ${esc(f.ort)}${f.land&&f.land!=='Deutschland'?'<br>'+esc(f.land):''}</address>`:'<div class="muted">Noch keine Postadresse für den Haushalt.</div>'}
-   <div class="s muted">Private Postadresse, Festnetz und Hochzeitstag stehen beim Haushalt und gelten für alle ${members(f).length} Mitglieder. Geschäftliche und dienstliche Adressen stehen oben bei der Person.</div></div>`:''}
+   <div class="s muted">Private Postadresse, Festnetz und Hochzeitstag stehen beim Haushalt und gelten für alle ${members(f).length} Mitglieder. Geschäftliche Adressen stehen oben bei der Person.</div></div>`:''}
   ${histPanel(historyFor('P',p.id))}`;
 }
 function famDetail(f){
@@ -924,11 +925,15 @@ const NETZ_ACT={
 
 /* ---------- Kontaktwege, Firmen, Archiv ---------- */
 const KW_ART=['E-Mail','Mobil','Telefon','Fax','Adresse','Web','Social Media','Messenger'];
-const KW_TYP=['privat','geschäftlich','dienstlich','Zentrale','Schule','sonstige'];
+// Bezeichnungen wie in Apple Kontakte: Privat (HOME), Arbeit (WORK), Schule, Haupt (MAIN, bei uns „Zentrale“), Andere (OTHER).
+// Eigene Bezeichnungen aus Apple (z. B. „dienstlich“) werden unverändert übernommen und zurückgegeben.
+const KW_TYP=['privat','geschäftlich','Schule','Zentrale','sonstige'];
 const O=id=>(S.org||[]).find(o=>o.id===id);
 const ownerName=id=>!id?'':id[0]==='P'?pname(P(id)):id[0]==='F'?fname(F(id)):id[0]==='O'?(O(id)||{}).name||id:id;
 const normPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+49'+d.slice(1);return d.replace(/\D/g,'').slice(-9)};
-const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+// gleiche Postadresse erkennen, auch wenn sie anders geschrieben ist (Str./Straße, Land, Ortsteil)
+function adrKey(v){const s=String(v||'').replace(/\n/g,', ');let n=null;try{n=normAdrStr(s)}catch(e){}const f=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse\b/g,'str').replace(/[^a-z0-9äöü]/g,'');return n?f(n.strasse)+'|'+n.plz:f(s)}
 const sameArt=(a,b)=>a===b||((a==='Mobil'||a==='Telefon')&&(b==='Mobil'||b==='Telefon'));
 let kwN=0;const kwId=()=>'K-'+String(Math.max(kwN,...(S.kw||[]).map(k=>+k.id.slice(2)))+1).padStart(3,'0');
 function addKw(owner,art,typ,wert,extra){const k=Object.assign({id:kwId(),owner,art,typ,wert,bev:false,status:'aktiv',ab:T,bis:'',quelle:'App',von:U.user},extra||{});if(/^(Mobil|Telefon|Fax)$/.test(k.art))k.wert=fmtTel(k.wert);kwN=+k.id.slice(2);S.kw.push(k);return k}
@@ -1026,11 +1031,13 @@ function parseVcard(txt){
   const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
   return cards.map(c=>{const r={vorname:'',nachname:'',titel:'',suffix:'',org:'',abteilung:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:'',social:[],im:[],tage:[],rel:[],felder:{},uid:''};
     const lines=c.split(/\r?\n/);const labels={};lines.forEach(l=>{const m=l.match(/^(item\d+)\.X-ABLabel:(.*)$/i);if(m)labels[m[1].toLowerCase()]=APPLE_LBL[m[2].replace(/^_\$!<|>!\$_$/g,'')]||m[2].replace(/^_\$!<|>!\$_$/g,'')});
-    const typOf=(key,grp)=>{const lb=(labels[grp]||'').toLowerCase();if(/dienst/.test(lb))return 'dienstlich';if(/zentrale/.test(lb))return 'Zentrale';if(/schul|school/.test(lb))return 'Schule';return /WORK/.test(key)?'geschäftlich':/HOME/.test(key)?'privat':/OTHER/.test(key)?'sonstige':''};
+    const typOf=(key,grp)=>{const raw=(labels[grp]||'').trim();const lb=raw.toLowerCase();if(lb){if(/^(home|privat|zuhause)$/.test(lb))return 'privat';if(/^(work|arbeit|geschäftlich)$/.test(lb))return 'geschäftlich';if(/^(school|schule)$/.test(lb))return 'Schule';if(/^(main|haupt|zentrale)$/.test(lb))return 'Zentrale';if(/^(other|andere|sonstige)$/.test(lb))return 'sonstige';if(!/^(mobile|iphone|cell|pager|homefax|workfax|otherfax)$/.test(lb))return raw}
+      return /MAIN/.test(key)?'Zentrale':/WORK/.test(key)?'geschäftlich':/HOME/.test(key)?'privat':/OTHER/.test(key)?'sonstige':''};
     lines.forEach(line=>{const i=line.indexOf(':');if(i<0)return;const raw=line.slice(0,i);const key=raw.toUpperCase();const val=line.slice(i+1).trim();const grp=(key.match(/^(ITEM\d+)\./)||[])[1];const g=grp?grp.toLowerCase():'';const prop=key.split(';')[0].replace(/^ITEM\d+\./,'');
       const typ=typOf(key,g);
-      if(prop==='N'){const [n,v,,pre,suf]=val.split(';');r.nachname=un(n||'');r.vorname=un(v||'');r.titel=un(pre||'');r.suffix=un(suf||'')}
-      else if(prop==='FN'&&!r.nachname){const p=un(val).split(' ');r.nachname=p.pop();r.vorname=p.join(' ')}
+      if(prop==='N'){const [n,v,,pre,suf]=val.split(';');r._n=!!((n||'').trim()||(v||'').trim());r.nachname=un(n||'');r.vorname=un(v||'');r.titel=un(pre||'');r.suffix=un(suf||'')}
+      else if(prop==='FN'&&!r.nachname){r._fn=un(val);const p=un(val).split(' ');r.nachname=p.pop();r.vorname=p.join(' ')}
+      else if(prop==='X-ABSHOWAS'&&/COMPANY/i.test(val))r.firma=true;
       else if(prop==='UID'||prop==='X-ABUID')r.uid=r.uid||val;
       else if(prop==='ORG'){const o=val.split(';');r.org=un(o[0]);r.abteilung=un(o[1]||'')}
       else if(prop==='TITLE')r.funktion=un(val);
@@ -1049,10 +1056,12 @@ function parseVcard(txt){
       else if(prop==='X-ABRELATEDNAMES')r.rel.push({label:labels[g]||'Sonstige',name:un(val)})
       else if(prop==='URL')r.web=val
       else if(prop==='REV'||prop==='X-ABMODIFIED')r.geaendert=revDate(val)});
-    return r});
+    // Firmenkarte: kein Personenname, nur die Firma (FN ist dann der Firmenname)
+    if(r.org&&(r.firma||r._n===false||(r._fn!==undefined&&r._fn.trim().toLowerCase()===r.org.trim().toLowerCase()))){r.vorname='';r.nachname='';r.titel='';r.suffix='';r.firma=true}
+    delete r._fn;delete r._n;return r});
 }
 function matchRec(r){
-  if(r.uid){const p=S.per.find(p=>p.appleUid===r.uid);if(p)return{id:p.id,grund:'gleiche Apple-ID'}}
+  if(r.uid){const p=S.per.find(p=>p.appleUid===r.uid)||S.org.find(o=>o.appleUid===r.uid);if(p)return{id:p.id,grund:'gleiche Apple-ID'}}
   const nameKey=(r.vorname+' '+r.nachname).toLowerCase().trim();
   for(const e of r.emails){const k=S.kw.find(k=>k.art==='E-Mail'&&normVal('E-Mail',k.wert)===normVal('E-Mail',e.wert)&&k.owner[0]==='P');if(k)return{id:k.owner,grund:k.status==='archiviert'?'gleiche frühere E-Mail':'gleiche E-Mail'}}
   for(const ph of r.phones){const k=S.kw.find(k=>(k.art==='Mobil'||k.art==='Telefon')&&k.owner[0]==='P'&&normPhone(k.wert)===normPhone(ph.wert));if(k)return{id:k.owner,grund:'gleiche Telefonnummer'}}
@@ -1073,7 +1082,7 @@ function buildItems(v){
     const cur=p&&p.orgId?(O(p.orgId)||{}).name+(p.funktion?' · '+p.funktion:''):'';const neu=r.org+(r.funktion?' · '+r.funktion:'');
     if(cur.toLowerCase()!==neu.toLowerCase())it({kind:'orglink',label:'Firma und Funktion',alt:cur,neu})}
   const kws=[...r.emails.map(e=>({art:'E-Mail',typ:e.typ,wert:e.wert})),...r.phones.map(e=>({art:e.art,typ:e.typ,wert:e.wert})),...r.adressen.map(e=>({art:'Adresse',typ:e.typ,wert:e.wert})),...(r.web?[{art:'Web',typ:r.org?'Zentrale':'geschäftlich',wert:r.web}]:[]),...(r.social||[]).map(x=>({art:'Social Media',typ:x.dienst==='LinkedIn'||x.dienst==='Xing'?'geschäftlich':'privat',wert:x.wert,dienst:x.dienst})),...(r.im||[]).map(x=>({art:'Messenger',typ:'privat',wert:x.wert,dienst:x.dienst}))];
-  kws.forEach(k=>{if(isO||zid==='neu-org')k.typ='Zentrale';
+  kws.forEach(k=>{if((isO||zid==='neu-org')&&(!k.typ||k.typ==='privat'||k.typ==='geschäftlich'))k.typ='Zentrale';
     const owner=ownerFor(zid,k);const famO=isP&&p&&p.famId;const same=owner&&S.kw.find(x=>(x.owner===owner||x.owner===famO)&&x.status==='aktiv'&&sameArt(x.art,k.art)&&normVal(k.art,x.wert)===normVal(k.art,k.wert));
     if(same){it({kind:'kw',art:k.art,typ:k.typ,neu:k.wert,status:'gleich',label:k.art})}
     else{const cand=owner?activeKw(owner,k.art).filter(x=>x.typ===k.typ&&(!k.dienst||!x.dienst||x.dienst===k.dienst)):[];const alt=cand.find(x=>x.bev)||cand[0];
@@ -1084,7 +1093,7 @@ function buildItems(v){
   if(r.titel&&!(p&&p.titel===r.titel)&&(zid!=='neu'))it({kind:'feld',feld:'titel',label:'Titel / Präfix',alt:p&&p.titel||'',neu:r.titel});
   (r.tage||[]).forEach(t=>{const own=t.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):p;const have=own&&(t.art==='Hochzeitstag'&&own.hochzeitstag===t.datum||(own.tage||[]).some(x=>x.art===t.art&&x.datum.slice(5)===t.datum.slice(5)));if(!have)it({kind:'tag',label:tagTxt(t),tag:t,neu:t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)})});
   (r.rel||[]).forEach(x=>{if(!(p&&(p.rel||[]).some(y=>y.label===x.label&&(y.name===x.name||ownerName(y.ref)===x.name))))it({kind:'rel',label:'Beziehung: '+x.label,rel:x,neu:x.name})});
-  if(r.uid&&!(p&&p.appleUid===r.uid))it({kind:'uid',label:'Mit Apple Kontakte verknüpfen',neu:r.uid});
+  if(r.uid&&!(p&&p.appleUid===r.uid)&&!(isO&&(O(zid)||{}).appleUid===r.uid))it({kind:'uid',label:'Mit Apple Kontakte verknüpfen',neu:r.uid});
   const gTxt=(d,oj)=>oj?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
   if(r.geburtstag&&!(p&&(p.geburtstag===r.geburtstag||r.gebOJ&&p.geburtstag&&p.geburtstag.slice(5)===r.geburtstag.slice(5))))it({kind:'feld',feld:'geburtstag',label:'Geburtstag',alt:p&&p.geburtstag?gTxt(p.geburtstag,p.gebOJ):'',neu:gTxt(r.geburtstag,r.gebOJ)});
   v.items=items;
@@ -1100,6 +1109,7 @@ const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
 
 /* Freigabe */
 function itemBlocked(v,i){
+  if(i.kind==='kwdup')return '';
   if(i.kind==='famfeld')return i.sub==='haushalt'||(v.ziel&&v.ziel[0]==='P')?'':'erst Person anlegen';
   if(i.kind==='person'||i.kind==='org'&&v.ziel==='neu-org')return '';
   if(v.ziel==='neu')return 'erst Person anlegen';
@@ -1114,6 +1124,7 @@ function takeItem(v,i,quiet){
   const mode=(document.getElementById('vm-'+v.id+'-'+i.id)||{}).value||i.mode;
   const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;
   if(i.kind==='bounce'){takeBounce(v,i)}
+  else if(i.kind==='kwdup'){const d=S.kw.find(k=>k.id===i.dropId&&k.status==='aktiv');const k=S.kw.find(k=>k.id===i.keepId&&k.status==='aktiv');if(d){if(k&&d.bev){k.bev=true}d.bev=false;d.status='archiviert';d.bis=T;log(ownerName(d.owner)+': '+d.art+' '+d.wert+' war doppelt, zweiter Eintrag ins Archiv ('+src+')')}syncLegacy()}
   else if(i.kind==='person'){const r=v.rec;const nn=neu.replace(/^((?:(?:Dr|Prof)\.\s*)+)/,'').split(/\s+/);const nach=nn.pop()||'';
     const f={id:nextId(S.fam,'F-',3),name:nach,eltern:nn.join(' '),briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);
     const p={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:nn.join(' '),nachname:nach,geburtstag:'',email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T};S.per.push(p);
@@ -1123,7 +1134,7 @@ function takeItem(v,i,quiet){
   else if(i.kind==='feld'&&i.feld!=='geburtstag'){const p=P(v.ziel);const old=p[i.feld]||'';p[i.feld]=neu;log(pname(p)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
   else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}
-  else if(i.kind==='uid'){const p=P(v.ziel);p.appleUid=neu;log(pname(p)+': mit Apple Kontakte verknüpft ('+src+')')}
+  else if(i.kind==='uid'){const p=anyObj(v.ziel);if(!p)return false;p.appleUid=neu;log(ownerName(v.ziel)+': mit Apple Kontakte verknüpft ('+src+')')}
   else if(i.kind==='feld'){const p=P(v.ziel);const m=neu.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/);if(!m){toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}const old=p.geburtstag;p.geburtstag=(m[3]||'1900')+'-'+z(m[2])+'-'+z(m[1]);p.gebOJ=!m[3];log(pname(p)+': Geburtstag '+(old?fmt(old):'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='adr'){const alt=S.kw.find(k=>k.id===i.altId&&k.status==='aktiv');if(alt){alt.status='archiviert';alt.bis=T;const nk=addKw(alt.owner,'Adresse',alt.typ,neu,{bev:alt.bev,quelle:v.quelle,dienst:alt.dienst||''});alt.bev=false;log(ownerName(alt.owner)+': Adresse '+alt.wert+' → '+neu+' (alter Wert archiviert, '+src+')')}syncLegacy()}
   else if(i.kind==='anyfeld'){const o=anyObj(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(ownerName(v.ziel)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
@@ -1157,7 +1168,7 @@ function kwForm(k,owner){
   const isO=owner&&owner[0]==='O';
   modal(k?'Kontaktweg ändern':'Kontaktweg hinzufügen',`<div class="form">
     <label for="kw-art">Art</label><select id="kw-art" ${k?'disabled':''}>${KW_ART.map(a=>`<option ${k&&k.art===a?'selected':''}>${a}</option>`).join('')}</select>
-    <label for="kw-typ">Typ</label><select id="kw-typ">${KW_TYP.map(t=>`<option ${(k?k.typ===t:(isO?t==='Zentrale':t==='privat'))?'selected':''}>${t}</option>`).join('')}</select>
+    <label for="kw-typ">Typ</label><select id="kw-typ">${(k&&k.typ&&!KW_TYP.includes(k.typ)?[...KW_TYP,k.typ]:KW_TYP).map(t=>`<option ${(k?k.typ===t:(isO?t==='Zentrale':t==='privat'))?'selected':''}>${t}</option>`).join('')}</select>
     <label for="kw-dienst">Dienst</label><select id="kw-dienst"><option value="">– nur bei Social Media und Messenger –</option>${[...DIENSTE['Social Media'],...DIENSTE.Messenger].map(x=>`<option ${k&&k.dienst===x?'selected':''}>${x}</option>`).join('')}</select>
     <label for="kw-wert">Wert</label><input type="text" id="kw-wert" value="${esc(k?k.wert:'')}" placeholder="Adresse als „Straße Nr., PLZ Ort“, Profil als @name oder Link">
     ${k?'':'<label>Bevorzugt</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kw-bev"> als bevorzugten Wert verwenden</label>'}</div>
@@ -1182,15 +1193,16 @@ function vorgCard(v){if(v.fam)return famCard(v);
   const open=v.items.filter(i=>i.status==='offen').length;
   return `<div class="panel vorg"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span>${v.bounce?'<span class="chip bad">Rückläufer</span>':''}${safeVorg(v)?'<span class="chip ok">eindeutig</span>':''}<span class="mono">${v.id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}</span>${open?`<button class="btn sm" data-act="vDropAll" data-v="${v.id}">Alles verwerfen</button><button class="btn sm primary" data-act="vTakeAll" data-v="${v.id}">Alle ${open} übernehmen</button>`:''}</div>
    <details ${v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}</div></details>
-   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select><span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&(v.ziel==='neu'||/^P-/.test(v.ziel||''))?`<span class="s muted" style="align-self:center">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id])}`:''}</div>
+   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(fname(F(v.ziel)))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&(v.ziel==='neu'||/^P-/.test(v.ziel||''))?`<span class="s muted" style="align-self:center">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id])}`:''}</div>
    <div class="vitems">${v.items.map(i=>vItem(v,i)).join('')||'<div class="empty">Nichts erkannt.</div>'}</div></div>`;
 }
 function vItem(v,i){
   const st=i.status;const blk=st==='offen'?itemBlocked(v,i):'';
-  const head=`<div class="vi-l"><b>${esc(i.label)}</b>${i.apple?'<span class="chip ok" title="Apple Kontakte ist führend für Telefonnummern und E-Mails">Apple führend</span>':''}${i.nurV?'<span class="chip gold" title="Apple ist führend für E-Mails und Nummern. Bitte im Zweifel dort ändern.">nur Vorschlag</span>':''}${i.kind==='kw'?(st==='offen'?` <select id="vt-${v.id}-${i.id}" class="sm-sel" aria-label="Typ">${KW_TYP.map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>`:' '+typChip(i.typ)):''}</div>`;
+  const head=`<div class="vi-l"><b>${esc(i.label)}</b>${i.apple?'<span class="chip ok" title="Apple Kontakte ist führend für Telefonnummern und E-Mails">Apple führend</span>':''}${i.nurV?'<span class="chip gold" title="Apple ist führend für E-Mails und Nummern. Bitte im Zweifel dort ändern.">nur Vorschlag</span>':''}${i.kind==='kw'?(st==='offen'?` <select id="vt-${v.id}-${i.id}" class="sm-sel" aria-label="Typ">${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>`:' '+typChip(i.typ)):''}</div>`;
   if(st==='gleich')return `<div class="vi same">${head}<div class="vi-v"><span class="muted">${esc(i.neu)}</span></div><div class="vi-a"><span class="chip">schon vorhanden</span></div></div>`;
   const altTxt=i.alt?`<div class="vi-alt"><span class="muted">bisher</span> <s>${esc(i.alt)}</s></div>`:i.kind==='kw'?'<div class="vi-alt"><span class="chip ok">neu</span></div>':'';
   const valEl=st==='offen'?`<input type="text" id="vi-${v.id}-${i.id}" value="${esc(i.neu)}" aria-label="Neuer Wert">`:`<span>${esc(i.neu)}</span>`;
+  if(i.kind==='kwdup')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div><div class="s muted">kommt beim selben Kontakt zweimal vor. Übernehmen legt den doppelten Eintrag ins Archiv, einer bleibt.</div></div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" aria-label="Verwerfen">✕</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
   if(i.kind==='bounce')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div>${st==='offen'?`<select id="vm-${v.id}-${i.id}" class="sm-sel" aria-label="Was tun"><option value="markieren">als unzustellbar markieren, zur Klärung in die Pflegeliste</option><option value="archivieren">gleich ins Archiv verschieben</option></select>`:''}</div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" aria-label="Verwerfen">✕</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
   const modeEl=st==='offen'&&i.kind==='kw'&&i.alt?`<select id="vm-${v.id}-${i.id}" class="sm-sel" aria-label="Wie übernehmen"><option value="ersetzen" ${i.mode==='ersetzen'?'selected':''}>ersetzt bisherigen (Archiv)</option><option value="zusätzlich" ${i.mode==='zusätzlich'?'selected':''}>zusätzlich speichern</option></select>`:'';
   const actions=st==='offen'?(blk?`<span class="chip">${blk}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" aria-label="Verwerfen">✕</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`;
@@ -1346,7 +1358,13 @@ function gapList(){
   S.kw.filter(k=>k.status==='aktiv'&&k.art==='Adresse'&&!/,\s*\d{4,5}\s+\S/.test(k.wert)).forEach(k=>out.push({id:k.owner,txt:ownerName(k.owner)+': Adresse ohne PLZ'}));
   return out;
 }
-const pflegeCount=()=>dupPairs().length+bounceList().length+loeschList().length+(telOff().length?1:0)+(adrIssues().length?1:0);
+// gleiche Angabe zweimal beim selben Kontakt (z. B. Adresse nach erneutem Import)
+function kwDups(){const seen={},out=[];S.kw.filter(k=>k.status==='aktiv').forEach(k=>{const key=k.owner+'|'+(k.art==='Telefon'?'Mobil':k.art)+'|'+normVal(k.art,k.wert);const a=seen[key];if(!a){seen[key]=k;return}const keep=a.bev||!k.bev?a:k;const drop=keep===a?k:a;seen[key]=keep;out.push({keep,drop})});return out}
+function kwDupCheck(){const list=kwDups().filter(x=>!S.vorg.some(v=>v.status==='offen'&&(v.items||[]).some(i=>i.kind==='kwdup'&&i.status==='offen'&&i.dropId===x.drop.id)));if(!list.length){toast('Keine doppelten Angaben gefunden');return 0}
+  const by={};list.forEach(x=>{(by[x.keep.owner]=by[x.keep.owner]||[]).push(x)});
+  Object.entries(by).forEach(([owner,l])=>S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Bestandsprüfung',von:U.user,text:'Diese Angaben sind beim selben Kontakt doppelt gespeichert. Übernehmen legt den zweiten Eintrag ins Archiv, der erste bleibt.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'doppelt gespeichert',status:'offen',items:l.map(x=>({id:'i'+(++itN),status:'offen',kind:'kwdup',label:x.drop.art+' '+x.drop.typ+' doppelt',alt:x.drop.wert,neu:x.keep.wert,dropId:x.drop.id,keepId:x.keep.id}))}));
+  log('Bestandsprüfung: '+list.length+' doppelte Angaben als Vorschläge im Eingang');save();toast(list.length+' Vorschläge im Eingang (Neu)');return list.length}
+const pflegeCount=()=>dupPairs().length+bounceList().length+loeschList().length+(telOff().length?1:0)+(adrIssues().length?1:0)+(kwDups().length?1:0);
 function pflegePanel(full){
   const d=dupPairs(),b=bounceList(),g=gapList();
   const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
@@ -1358,6 +1376,7 @@ function pflegePanel(full){
    ${row(`${old.length} Kontakte länger als 12 Monate nicht geprüft`,old.map(p=>esc(pname(p))).join(', ')||'Alles aktuell',old.length?`<button class="btn sm" data-act="openRef" data-id="${old[0].id}">Ansehen</button>`:'')}
    ${!full&&g.length?row(`${g.length} Kontakte mit Lücken`,g.slice(0,4).map(x=>esc(x.txt)).join(' · '),`<button class="btn sm ghost" data-act="go" data-v="pflege">Alle</button>`):''}
    ${adrIssues().length?row(`<span class="chip gold">Adressen</span> ${adrIssues().length} Postadressen unvollständig oder uneinheitlich`,'Ort laut PLZ, Straßenschreibweise, fehlendes Land. Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="adrCheck">Vorschläge erstellen</button>`):''}
+   ${kwDups().length?row(`<span class="chip gold">Doppelt</span> ${kwDups().length===1?'1 Angabe':kwDups().length+' Angaben'} beim selben Kontakt doppelt gespeichert`,kwDups().slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',`<button class="btn sm primary" data-act="kwDupCheck">Vorschläge erstellen</button>`):''}
    ${telOff().length?row(`<span class="chip gold">Format</span> ${telOff().length} Telefonnummern nicht im einheitlichen Format`,telOff().slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',`<button class="btn sm primary" data-act="telAll">Vereinheitlichen …</button>`):''}
    ${loeschList().map(p=>row(`<span class="chip">Löschfrist</span> ${esc(pname(p))}`,esc(p.status)+' seit '+fmt(p.geprueft)+', seit drei Jahren bei keinem Anlass',`<button class="btn sm" data-act="loeschDlg" data-id="${p.id}">Löschen …</button>`)).join('')}
    ${!d.length&&!b.length?row('<span class="chip ok">keine Dubletten, keine Rückläufer</span>','',''):''}
@@ -1470,7 +1489,7 @@ document.addEventListener('keydown',ev=>{const tag=(ev.target.tagName||'').toLow
 
 /* ---------- Apple-Kontakte-Felder: Ehrentage, Beziehungen, vCard ---------- */
 const DIENSTE={'Social Media':['Instagram','Facebook','LinkedIn','Xing','X','Bluesky','Mastodon','Threads','TikTok','YouTube','Flickr'],'Messenger':['WhatsApp','Signal','Telegram','Threema','iMessage','FaceTime','Skype','Teams','Zoom']};
-const APPLE_LBL={Spouse:'Ehepartner/in',Partner:'Partner/in',Mother:'Mutter',Father:'Vater',Parent:'Eltern',Child:'Kind',Daughter:'Tochter',Son:'Sohn',Sister:'Schwester',Brother:'Bruder',Friend:'Freund/in',Assistant:'Assistent/in',Manager:'Vorgesetzte/r',Anniversary:'Hochzeitstag',Other:'Sonstige',Home:'privat',Work:'geschäftlich',School:'Schule'};
+const APPLE_LBL={Spouse:'Ehepartner/in',Partner:'Partner/in',Mother:'Mutter',Father:'Vater',Parent:'Eltern',Child:'Kind',Daughter:'Tochter',Son:'Sohn',Sister:'Schwester',Brother:'Bruder',Friend:'Freund/in',Assistant:'Assistent/in',Manager:'Vorgesetzte/r',Anniversary:'Hochzeitstag',Other:'sonstige',Home:'privat',Work:'geschäftlich',School:'Schule',Main:'Zentrale',HomePage:'Homepage'};
 const TAG_ART=['Namenstag','Hochzeitstag','Jahrestag','Taufe','Erstkommunion / Konfirmation','Todestag','Sonstiges'];
 const REL_ART=['Ehepartner/in','Partner/in','Mutter','Vater','Eltern','Kind','Tochter','Sohn','Schwester','Bruder','Großmutter','Großvater','Enkel/in','Tante','Onkel','Cousin/e','Patenkind','Pate/Patin','Freund/in','Assistent/in','Vorgesetzte/r','Sonstige'];
 const NAMENSTAG={paul:'06-29',jonas:'09-21',leo:'11-10',ursula:'10-21',simon:'10-28',birgit:'07-23',frank:'08-20',henrike:'07-13',katrin:'11-25',katharina:'11-25',miriam:'08-15',maria:'09-12',anna:'07-26',peter:'06-29',johannes:'06-24',michael:'09-29',thomas:'07-03',elisabeth:'11-19',martin:'11-11',nikolaus:'12-06',barbara:'12-04',stefan:'12-26',christian:'11-12',andreas:'11-30',josef:'03-19',georg:'04-23',sophie:'05-15',klara:'08-11',clara:'08-11',lukas:'10-18',markus:'04-25',tobias:'09-13',ben:'03-31',emma:'04-19',lea:'03-22',lena:'08-18',franz:'10-04'};
@@ -1505,10 +1524,10 @@ const APPLE_F=[['titel','Titel / Präfix'],['spitzname','Spitzname'],['geburtsna
 function appleDl(p){return APPLE_F.filter(([k])=>p[k]).map(([k,l])=>`<dt>${l}</dt><dd style="white-space:pre-wrap">${esc(p[k])}</dd>`).join('')}
 /* vCard-Export */
 const vEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
-const VTYPE={privat:'HOME','geschäftlich':'WORK',dienstlich:'WORK',Zentrale:'WORK',Schule:'OTHER',sonstige:'OTHER'};
+const VTYPE={privat:'HOME','geschäftlich':'WORK',Zentrale:'WORK',Schule:'OTHER',sonstige:'OTHER'};
 function toVcard(id){
   const p=P(id);if(!p)return '';const f=F(p.famId);const o=p.orgId&&O(p.orgId);const L=['BEGIN:VCARD','VERSION:3.0'];let item=0;
-  const lab=(prop,typ)=>{if(typ==='dienstlich'||typ==='Schule'||typ==='Zentrale'){item++;return{pre:'item'+item+'.',post:'item'+item+'.X-ABLabel:'+typ}}return{pre:'',post:''}};
+  const lab=(prop,typ)=>{if(VTYPE[typ]&&typ!=='Schule'&&!(typ==='Zentrale'&&prop!=='Mobil'&&prop!=='Telefon'))return{pre:'',post:''};item++;const l=typ==='Schule'?'_$!<School>!$_':typ==='Zentrale'?'_$!<Main>!$_':vEsc(typ);return{pre:'item'+item+'.',post:'item'+item+'.X-ABLabel:'+l}};
   L.push('N:'+[p.nachname,p.vorname,'',p.titel,p.suffix].map(vEsc).join(';'));L.push('FN:'+vEsc([p.titel,p.vorname,p.nachname,p.suffix].filter(Boolean).join(' ')));
   if(p.spitzname)L.push('NICKNAME:'+vEsc(p.spitzname));if(p.phonVor)L.push('X-PHONETIC-FIRST-NAME:'+vEsc(p.phonVor));if(p.phonNach)L.push('X-PHONETIC-LAST-NAME:'+vEsc(p.phonNach));if(p.geburtsname)L.push('X-MAIDENNAME:'+vEsc(p.geburtsname));
   if(p.appleUid)L.push('UID:'+p.appleUid);
@@ -1530,7 +1549,7 @@ function toVcard(id){
   (p.rel||[]).forEach(r=>{item++;L.push('item'+item+'.X-ABRELATEDNAMES:'+vEsc(r.ref?ownerName(r.ref):r.name));L.push('item'+item+'.X-ABLabel:'+r.label)});
   if(p.notiz)L.push('NOTE:'+vEsc(p.notiz));L.push('X-KONTAKTBASIS-ID:'+p.id);L.push('END:VCARD');return L.join('\n');
 }
-function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private, geschäftliche und dienstliche Adressen, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>','<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
+function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private und geschäftliche Adressen mit den Bezeichnungen von Apple, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>','<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
 function migrate4(){
   if(S.appleSeed)return;S.appleSeed=true;
   const A_=(o,a,t,w,x)=>addKw(o,a,t,w,Object.assign({ab:'',quelle:'Apple Kontakte',von:'',bev:!prefKw(o,a)},x||{}));
@@ -1781,7 +1800,7 @@ const MENU_CHG={
 };
 
 /* ---------- V7: Menü nach Häufigkeit, Prüfen, Verteiler & Anlässe, Abgleich, Einstellungen, Rollen, Stoffels.name ---------- */
-const isKind=()=>U.user===USERS[2];
+const isKind=()=>(window.KB_STORE&&window.KB_STORE.mode==='graph')?window.KB_STORE.role!=='eltern':U.user===USERS[2];
 const ALIAS={eingang:['pruefen'],pflege:['pruefen','bestand','ptab'],netz:['gruppen'],verteiler:['gruppen'],anlaesse:['anlaesse2','anlaesse','atab'],austausch:['pruefen'],abgleich:['pruefen']};
 const VIEWS_K=[['start','Start'],['kontakte','Kontakte'],['einstellungen','Einstellungen']];
 const VIEW_GROUP={start:1,kontakte:1,pruefen:1,gruppen:1,anlaesse2:1,protokoll:3,einstellungen:3};ICON.gruppen=ICON.netz;ICON.anlaesse2=ICON.anlaesse;
@@ -1998,7 +2017,7 @@ ${U.stab==='personen'?usersPanel()+`   <div class="panel"><div class="panel-h"><
   </section>`}
 
 /* Clara */
-const kidFam=()=>S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
+let kidFam=()=>S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
 function vKindStart(){const own=S.kind.filter(c=>c.geburtstag).map(c=>({...nextOcc(c.geburtstag),name:c.vorname+' '+c.nachname,eigen:true}));
   const fam=kidFam().filter(p=>p.geburtstag).map(p=>({...nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag),name:pname(p)}));
   const all=[...own,...fam].filter(e=>e.days<=30).sort((a,b)=>a.days-b.days);
@@ -2410,7 +2429,8 @@ const setGrp=(p,g)=>{p.kreise=[...new Set(g.filter(Boolean))];p.kategorie=p.krei
 const hhOthers=p=>{const f=p&&F(p.famId);return f?members(f).filter(x=>x.id!==p.id):[]};
 const isHH=f=>!!f&&members(f).length>1;
 const grpChips=p=>grpOf(p).map(g=>`<span class="chip acc">${esc(g)}</span>`).join('');
-const optList=(arr,cur)=>arr.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
+// eine vorhandene eigene Bezeichnung (z. B. aus Apple) bleibt wählbar und geht beim Speichern nicht verloren
+const optList=(arr,cur)=>(cur&&!arr.includes(cur)?[...arr,cur]:arr).map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
 const EDK={
   tel:{t:'Telefon',add:'Telefonnummer',arts:['Mobil','Telefon','Fax'],ph:'+49 …'},
   mail:{t:'E-Mail',add:'E-Mail-Adresse',arts:['E-Mail'],ph:'name@beispiel.de'},
@@ -2549,7 +2569,7 @@ function edHHSave(id){
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
-function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere">${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${k.art==='E-Mail'?`<a href="mailto:${esc(k.wert)}">${esc(k.wert)}</a>`:/^(Mobil|Telefon)$/.test(k.art)?`<a href="tel:${esc(k.wert.replace(/\s/g,''))}">${esc(k.wert)}</a>`:esc(k.wert)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
+function kvRows(list,hh){return list.map(k=>`<dt>${esc(k.art==='E-Mail'?'E-Mail':k.art)} <span class="muted">${esc(k.typ)}${hh?' · vom Haushalt':''}</span></dt><dd style="overflow-wrap:anywhere"${hh?' class="hh" title="Gehört zum Haushalt und wird dort gepflegt"':''}>${k.dienst?'<b>'+esc(k.dienst)+'</b> · ':''}${k.art==='E-Mail'?`<a href="mailto:${esc(k.wert)}">${esc(k.wert)}</a>`:/^(Mobil|Telefon)$/.test(k.art)?`<a href="tel:${esc(k.wert.replace(/\s/g,''))}">${esc(k.wert)}</a>`:esc(k.wert)}${k.art==='E-Mail'&&k.bev&&list.filter(x=>x.art==='E-Mail').length>1?' <span class="chip ok">primär</span>':''}${k.flag?' <span class="chip bad">unzustellbar</span>':''}</dd>`).join('')}
 function archToggle(ids){const arch=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert').sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!arch.length)return '';const key=ids[0];U.arch=U.arch||{};
   return `<button class="btn ghost sm" data-act="kwShowArch" data-o="${key}" style="align-self:flex-start">${U.arch[key]?'Frühere Werte ausblenden':'Frühere Werte ('+arch.length+')'}</button>${U.arch[key]?`<div class="rows archlist">${arch.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ)} · bis ${fmt(k.bis)}${k.quelle?' · '+esc(k.quelle):''}</div></div><button class="btn ghost sm" data-act="kwRestore" data-id="${k.id}">Zurückholen</button></div>`).join('')}</div>`:''}`}
 personDetail=function(p){
@@ -2710,7 +2730,7 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   if(r.org)it({kind:'org',wert:r.org+(r.funktion?' · '+r.funktion:''),to:adults[0]??0,guess:multi});
   if(r._hochzeit&&!(r.tage||[]).some(t=>/hochzeit/i.test(t.art)))it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz',datum:r._hochzeit},wert:r._hochzeit,to:'F',guess:true});
   if((r.felder||{}).notiz)it({kind:'notiz',wert:r.felder.notiz,to:'F'});
-  return items}
+  const seen=new Set();return items.filter(i=>{if(i.kind!=='kw')return true;const k=(i.art==='Telefon'?'Mobil':i.art)+'|'+normVal(i.art,i.wert);if(seen.has(k))return false;seen.add(k);return true})}
 const famLbl=i=>i.kind==='notiz'?'Notiz':i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
 const famVal=i=>i.kind==='notiz'?i.wert:i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
 function famPrep(v){const r=v.rec;const sp=famSplit(r);if(!sp)return false;
@@ -2773,7 +2793,7 @@ Object.assign(V15_CHG,{vGrp:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);if(
 /*V15-END*/
 ACT.themeSet=d=>{try{localStorage.setItem('kb-modus',d.m)}catch(e){}themeApply();render()};
 ACT.famVoll=d=>{U.famVoll=d.v==='1';try{localStorage.setItem(KEY+'-famvoll',U.famVoll?'1':'0')}catch(e){}render()};
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
@@ -2862,6 +2882,108 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   try{if(!q&&REAL){const w=localStorage.getItem(HK);if(w)q=JSON.parse(w)}}catch(e){}
   if(q)setTimeout(()=>{if(!REAL&&window.KB_CONFIG&&window.KB_CONFIG.clientId){try{localStorage.setItem(HK,JSON.stringify(q))}catch(e){}setTimeout(()=>toast('Hinweis wartet: bitte zuerst anmelden und die Mappe verbinden'),600)}
   else{const t=q.t.trim();const rec=/^BEGIN:VCARD/i.test(t)?(parseVcard(t)[0]||parseText(t)):parseText(t);mkVorg(rec,q.k,t,U.user);log('Hinweis aus '+q.k+' im Eingang');save();try{localStorage.removeItem(HK)}catch(e){}go('eingang');toast('Im Eingang: bitte freigeben')}},0)}
+/* ---------- Nutzermanagement: Rolle aus Anmeldung und Dateibesitz, Freigaben, Auszug für das Kind, Sperre ---------- */
+const ROLE=REAL?KBS.role:'demo';
+const KID=()=>USERS[2]||'Kind';
+const AUSZUG_NAME=()=>'ABC Kontakte Familie für '+KID()+' (nur lesen).xlsx';
+const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
+const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
+// Wer bearbeitet: nur noch zwischen den Eltern wählbar. Kind und Nur-lesen sehen ihren Namen fest.
+{const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
+  const opts=(ROLE==='eltern'?USERS.slice(0,2):[ROLE==='kind'?KID():(KBS.user||'Gast')]).map(u=>`<option ${u===U.user?'selected':''}>${esc(u)}</option>`).join('');
+  ['userSel','userSel2'].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML=opts;el.disabled=ROLE!=='eltern'}});
+  const lb=document.querySelector('label[for="userSel"]');if(lb)lb.textContent=ROLE==='eltern'?'Ich bearbeite als':'Angemeldet als';
+  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
+if(REAL){
+  if(ROLE==='eltern'&&!USERS.slice(0,2).includes(U.user))U.user=USERS[0];
+  if(ROLE==='kind')U.user=KID();
+  if(ROLE==='lesen')U.user=KBS.user||'Gast';
+  ACT.asParent=()=>toast('Nicht möglich: Die Rolle kommt aus der Microsoft-Anmeldung');
+  CHG.user=el=>{if(ROLE!=='eltern'||!USERS.slice(0,2).includes(el.value))return;U.user=el.value;try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}render()};
+}
+/* Excel-Datei im Browser schreiben und lesen (SheetJS) */
+function xlsxBytes(sheets){const wb=XLSX.utils.book_new();sheets.forEach(([n,aoa])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n.slice(0,31)));return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+function xlsxRows(buf,sheet){const wb=XLSX.read(buf,{type:'array'});const ws=wb.Sheets[sheet]||wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{raw:false,defval:''})}
+/* Eltern: Auszug für das Kind */
+const AZ_COLS=['ID','Vorname','Nachname','Mobil','E-Mail','Geburtstag','Geburtsjahr unbekannt','Adresse','Haushalt'];
+function auszugAoa(){const fam=S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
+  const adr=p=>{const k=prefKw(p.famId,'Adresse')||prefKw(p.id,'Adresse');return k?k.wert:''};
+  return [['Familie',[AZ_COLS,...fam.map(p=>[p.id,p.vorname,p.nachname,p.mobil||'',p.email||'',p.geburtstag||'',p.gebOJ?'ja':'',adr(p),p.famId&&F(p.famId)?fname(F(p.famId)):''])]],
+    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.']]]]}
+let AZ_T=null,AZ_SIG='';
+async function auszugWrite(force){const r=S.rechte;if(ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
+  const a=auszugAoa();const sig=JSON.stringify(a[0][1]);if(!force&&sig===AZ_SIG)return;
+  const f=await KBS.putBeside(AUSZUG_NAME(),xlsxBytes(a));AZ_SIG=sig;r.auszug=Object.assign({},r.auszug||{},{driveId:f.driveId,id:f.id,name:f.name,stand:new Date().toISOString().slice(0,16)});return f}
+if(REAL&&ROLE==='eltern')KBS.afterWrite=()=>{if(!S.rechte.auszug)return;clearTimeout(AZ_T);AZ_T=setTimeout(()=>auszugWrite(false).then(f=>{if(f)save()}).catch(()=>{}),4000)};
+ACT.azWrite=()=>{toast('Auszug wird geschrieben …');auszugWrite(true).then(()=>{log('Auszug für '+KID()+' geschrieben ('+S.rechte.kats.join(', ')+')');save();render();toast('Auszug geschrieben')},e=>toast('Fehlgeschlagen: '+e.message))};
+ACT.azShare=()=>{const r=S.rechte;const em=($('#az-mail')||{}).value||r.kindKonto||'';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())){toast('Bitte die E-Mail-Adresse von '+KID()+'s Microsoft-Konto eintragen');return}
+  modal('Auszug mit '+KID()+' teilen',`<div class="s">Microsoft schickt an <b>${esc(em.trim())}</b> eine E-Mail mit dem Link zur Datei <b>${esc(AUSZUG_NAME())}</b>. ${esc(KID())} kann die Datei nur <b>lesen</b>, nur nach Anmeldung mit diesem Konto. Eure Mappe bleibt unberührt.</div><div class="s muted" style="margin-top:8px">${esc(KID())} fügt den Link danach in ihrer App unter Einstellungen ein.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="azShareDo" data-m="${esc(em.trim())}">Jetzt teilen</button>`)};
+ACT.azShareDo=d=>{const r=S.rechte;r.kindKonto=d.m;closeModal();toast('Wird geteilt …');(r.auszug&&r.auszug.id?Promise.resolve(r.auszug):auszugWrite(true)).then(f=>KBS.inviteRead(f,d.m,true)).then(()=>{r.auszug.geteilt=d.m;log('Auszug nur lesend mit '+d.m+' geteilt');save();render();toast('Geteilt, Microsoft schickt den Link')},e=>toast('Teilen fehlgeschlagen: '+e.message))};
+/* Eltern: Freigaben der Mappe prüfen */
+let PERM=null;
+const permWho=p=>{const g=p.grantedToV2||p.grantedTo||{};const u=g.user||g.siteUser||{};return u.email||u.displayName||(p.invitation&&p.invitation.email)||(p.link?'Link':'unbekannt')};
+const permRisk=p=>{if(p.roles&&p.roles.includes('owner'))return '';if(p.link&&p.link.scope==='anonymous')return 'Jeder mit dem Link kommt hinein';if(p.link&&p.link.scope==='organization')return 'Link für eine ganze Organisation';if(p.roles&&p.roles.includes('write')){const w=permWho(p).toLowerCase();const k=(S.rechte.kindKonto||'').toLowerCase();return k&&w===k?'Kinder-Konto mit Schreibrecht':'Schreibrecht für ein weiteres Konto'}return ''};
+function permLoad(){if(!REAL||ROLE!=='eltern')return;KBS.permissions().then(v=>{PERM=v;render()},e=>{PERM={err:e.message};render()})}
+ACT.permRefresh=()=>{PERM=null;render();permLoad()};
+ACT.permDel=d=>{const p=(PERM||[]).find(x=>x.id===d.id);if(!p)return;modal('Freigabe entfernen',`<div class="s">Danach kann <b>${esc(permWho(p))}</b> die Mappe nicht mehr öffnen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="permDelDo" data-id="${esc(p.id)}">Entfernen</button>`)};
+ACT.permDelDo=d=>{closeModal();KBS.removePermission(d.id).then(()=>{log('Freigabe der Mappe entfernt: '+permWho((PERM||[]).find(x=>x.id===d.id)||{}));save();toast('Freigabe entfernt');ACT.permRefresh()},e=>toast('Fehlgeschlagen: '+e.message))};
+function accessPanel(){if(!REAL)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3><span class="chip">Demo</span></div><div class="s">Mit verbundener Mappe zeigt die App hier, welche Microsoft-Konten die Mappe öffnen dürfen, und warnt bei riskanten Freigaben.</div></div>`;
+  if(ROLE!=='eltern')return '';if(PERM===null){setTimeout(permLoad,0);return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s muted">Wird bei Microsoft abgefragt …</div></div>`}
+  if(PERM.err)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s">Konnte nicht abgefragt werden: ${esc(PERM.err)}</div><div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`;
+  const risky=PERM.filter(permRisk);
+  return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3>${risky.length?`<span class="chip bad">${risky.length} Warnung${risky.length>1?'en':''}</span>`:'<span class="chip ok">in Ordnung</span>'}</div>
+   <div class="s muted" style="margin-bottom:6px">So steht es in OneDrive. Nur das Eltern-Konto soll die Mappe bearbeiten können.</div><div class="rows">${PERM.map(p=>{const rk=permRisk(p);const own=p.roles&&p.roles.includes('owner');
+   return `<div class="row"><div class="grow"><div class="t">${esc(own?'Eltern-Konto (Besitzer)':permWho(p))}</div><div class="s">${esc((p.roles||[]).map(x=>({owner:'Besitzer',write:'bearbeiten',read:'lesen'}[x]||x)).join(', '))}${p.link?' · Link':''}${rk?` · <b style="color:var(--bad)">${esc(rk)}</b>`:''}</div></div>${own?'':`<button class="btn sm" data-act="permDel" data-id="${esc(p.id)}">Entfernen</button>`}</div>`}).join('')}</div>
+   <div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`}
+function auszugPanel(){const r=S.rechte;const a=r.auszug;
+  return `<div class="panel"><div class="panel-h"><h3>Auszug für ${esc(KID())}</h3>${a&&a.geteilt?'<span class="chip ok">geteilt, nur lesen</span>':a?'<span class="chip">geschrieben</span>':'<span class="chip">noch nicht angelegt</span>'}</div>
+   <div class="s">${esc(KID())} bekommt nie Zugriff auf eure Mappe. Die App schreibt die Kontakte der oben gewählten Gruppen in eine eigene Datei neben der Mappe und hält sie bei jedem Speichern aktuell. ${esc(KID())} darf diese Datei nur lesen.</div>
+   <div class="form au-form" style="margin-top:8px"><label for="az-mail">Microsoft-Konto von ${esc(KID())}</label><input type="email" id="az-mail" value="${esc(r.kindKonto||'')}" placeholder="E-Mail-Adresse des Kontos" data-chg="azMail"></div>
+   <div class="s muted">${a?`Datei: ${esc(a.name)} · Stand ${esc((a.stand||'').replace('T',', '))}`:''}${a&&a.geteilt?` · geteilt mit ${esc(a.geteilt)}`:''}</div>
+   <div class="toolbar end">${REAL&&ROLE==='eltern'?`<button class="btn" data-act="azWrite">${a?'Jetzt aktualisieren':'Auszug anlegen'}</button><button class="btn primary" data-act="azShare">${a&&a.geteilt?'Erneut teilen':'Mit '+esc(KID())+' teilen'}</button>`:'<span class="s muted">Nur mit verbundener Familienmappe.</span>'}</div></div>`}
+CHG.azMail=el=>{S.rechte.kindKonto=el.value.trim();save()};
+/* Eltern: Vorschläge des Kindes übernehmen */
+function vorschlagPanel(){const r=S.rechte;return `<div class="panel"><div class="panel-h"><h3>Vorschläge von ${esc(KID())}</h3>${r.vorschlagLink?'<span class="chip ok">verbunden</span>':''}</div>
+   <div class="s">${esc(KID())} schreibt Änderungswünsche in eine eigene Datei und teilt sie lesend mit euch. Den Link aus der E-Mail von Microsoft hier einmal einfügen. Neue Vorschläge landen im Eingang zur Freigabe.</div>
+   <div class="addrow" style="margin-top:8px"><input type="url" id="vs-link" value="${esc(r.vorschlagLink||'')}" placeholder="Link zur Datei ${esc(VORSCHLAG_NAME())}" aria-label="Link zur Vorschlagsdatei"><button class="btn" data-act="vsSave">${r.vorschlagLink?'Jetzt abholen':'Verbinden'}</button></div>${r.vorschlagStand?`<div class="s muted">Zuletzt abgeholt ${esc(r.vorschlagStand.replace('T',', '))}</div>`:''}</div>`}
+async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'||!r.vorschlagLink||!window.XLSX)return 0;
+  const {buf}=await KBS.readShared(r.vorschlagLink);const rows=xlsxRows(buf,'Vorschläge');const seen=new Set(S.vorg.map(v=>v.sugId).filter(Boolean));let n=0;
+  rows.forEach(x=>{const id=String(x['ID']||'');if(!id||seen.has(id))return;const p=x['Kontakt-ID']&&P(x['Kontakt-ID']);const t=String(x['Text']||'');const rec=parseText(t);if(p){rec.vorname=p.vorname;rec.nachname=p.nachname}
+    const v=mkVorg(rec,'Vorschlag von '+KID(),(x['Kontakt']||'')+': '+t,KID(),String(x['Datum']||'').slice(0,10)||T);v.sugId=id;if(p&&v.ziel!==p.id){v.ziel=p.id;v.grund='Vorschlag zu diesem Kontakt';buildItems(v)}n++});
+  r.vorschlagStand=new Date().toISOString().slice(0,16);if(n)log(n+' Vorschläge von '+KID()+' in den Eingang übernommen');save();if(!quiet||n){render();toast(n?n+' neue Vorschläge im Eingang':'Keine neuen Vorschläge')}return n}
+ACT.vsSave=()=>{const v=($('#vs-link')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link einfügen');return}S.rechte.vorschlagLink=v.trim();save();vorschlagFetch(false).catch(e=>toast('Abholen fehlgeschlagen: '+e.message))};
+if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
+/* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
+let AZ_ROWS=null,AZ_ERR='';
+function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const g=(XLSX.read(buf,{type:'array'}).Sheets.Info||{}).B2;if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
+if(REAL&&ROLE==='kind'){
+  if(!S.kidCfg)S.kidCfg={};if(!S.kidSug)S.kidSug=[];
+  kidFam=()=>AZ_ROWS||[];
+  setTimeout(kidAuszugLoad,0);
+  ACT.kidFam=d=>{const p=(AZ_ROWS||[]).find(x=>x.id===d.id);if(!p)return;modal(pname(p),`<div class="rows">${[['Mobil',p.mobil],['E-Mail',p.email],['Geburtstag',p.geburtstag&&(p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag))],['Adresse',p.adresse],['Haushalt',p.haushalt]].map(([l,v])=>`<div class="row"><div class="grow"><div class="s">${l}</div><div>${esc(v||'–')}</div></div></div>`).join('')}</div>
+    <label for="kf-t" class="s" style="display:block;margin-top:10px">Änderung vorschlagen (geht an die Eltern)</label><textarea id="kf-t" rows="3" placeholder="z. B. neue Handynummer 0176 …"></textarea>`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="kidSugg" data-id="${esc(p.id)}">Vorschlagen</button>`)};
+  ACT.kidSugg=d=>{const t=($('#kf-t')||{}).value||'';if(!t.trim()){toast('Bitte etwas eintragen');return}const p=(AZ_ROWS||[]).find(x=>x.id===d.id)||{};
+    S.kidSug.push({id:'S-'+Date.now().toString(36),datum:new Date().toISOString().slice(0,16),kontaktId:p.id||'',kontakt:pname(p),text:t.trim()});save();closeModal();vorschlagWrite().then(()=>toast('Vorschlag gespeichert. Die Eltern sehen ihn im Eingang.'),e=>toast('Gespeichert, Datei noch nicht geschrieben: '+e.message))};
+  async function vorschlagWrite(){const c=S.kidCfg;const f=await KBS.putBeside(VORSCHLAG_NAME(),xlsxBytes([['Vorschläge',[['ID','Datum','Kontakt-ID','Kontakt','Text','Von'],...S.kidSug.map(s=>[s.id,s.datum,s.kontaktId,s.kontakt,s.text,KID()])]]]));c.vorschlag={driveId:f.driveId,id:f.id};save();return f}
+  ACT.kidLink=()=>{const v=($('#kc-az')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link aus der E-Mail einfügen');return}S.kidCfg.auszugLink=v.trim();save();AZ_ROWS=null;kidAuszugLoad();toast('Familienkontakte werden geladen …')};
+  ACT.kidShare=()=>{const em=(($('#kc-el')||{}).value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Bitte die E-Mail-Adresse des Eltern-Kontos eintragen');return}
+    S.kidCfg.eltern=em;save();(S.kidCfg.vorschlag?Promise.resolve(S.kidCfg.vorschlag):vorschlagWrite()).then(f=>KBS.inviteRead(f,em,true)).then(()=>{S.kidCfg.geteilt=em;save();render();toast('Geteilt. Die Eltern bekommen eine E-Mail mit dem Link.')},e=>toast('Teilen fehlgeschlagen: '+e.message))};
+  vKindSettings=function(){const c=S.kidCfg;return `<section class="view"><div class="view-head"><div><h1>Einstellungen</h1><div class="sub">Deine Rolle: Kind. Das steht fest, weil diese Mappe als deine eigene Mappe angelegt ist.</div></div></div>
+   ${KBS.panelHtml(esc)}
+   <div class="panel"><div class="panel-h"><h3>Familienkontakte</h3>${AZ_ROWS?`<span class="chip ok">${AZ_ROWS.length} Kontakte</span>`:''}</div><div class="s">Die Eltern teilen eine Datei nur zum Lesen mit dir. Den Link aus der E-Mail von Microsoft hier einmal einfügen.</div>${AZ_ERR?`<div class="s" style="color:var(--bad)">${esc(AZ_ERR)}</div>`:''}
+    <div class="addrow" style="margin-top:8px"><input type="url" id="kc-az" value="${esc(c.auszugLink||'')}" placeholder="Link zur Datei ${esc(AUSZUG_NAME())}" aria-label="Link zu den Familienkontakten"><button class="btn" data-act="kidLink">Laden</button></div></div>
+   <div class="panel"><div class="panel-h"><h3>Vorschläge an die Eltern</h3>${c.geteilt?'<span class="chip ok">geteilt</span>':''}</div><div class="s">Deine Vorschläge stehen in einer eigenen Datei. Teile sie einmal lesend mit dem Konto der Eltern.</div>
+    <div class="addrow" style="margin-top:8px"><input type="email" id="kc-el" value="${esc(c.eltern||'')}" placeholder="E-Mail des Eltern-Kontos" aria-label="E-Mail des Eltern-Kontos"><button class="btn" data-act="kidShare">${c.geteilt?'Erneut teilen':'Teilen'}</button></div></div>
+   <div class="panel"><div class="rows"><div class="row"><div class="grow"><div class="t">Apple Kontakte</div><div class="s">Austausch mit deiner eigenen Apple ID, nur deine Mappe.</div></div><button class="btn sm" data-act="kidVcf">vCard holen</button></div></div></div></section>`};
+}
+// Einstellungen › Personen: Zugriff, Auszug und Vorschläge unter den Namen
+{const _up=usersPanel;usersPanel=function(){if(REAL&&ROLE!=='eltern')return _up();return _up()+accessPanel()+auszugPanel()+vorschlagPanel()}}
+/* Sperre nach 15 Minuten ohne Eingabe (echte App) */
+if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{last=Date.now()},{passive:true}));
+  ACT.kbUnlock=()=>{if(window.KB_TEST_TOKEN){document.getElementById('kbLock').remove();last=Date.now();return}KBS.flush().finally(()=>KBS.hooks.ACT.kbRelogin())};
+  setInterval(()=>{if(Date.now()-last<15*60*1000||document.getElementById('kbLock'))return;KBS.flush();const d=document.createElement('div');d.id='kbLock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+    d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
+    d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 
 migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}
 layout();render();
