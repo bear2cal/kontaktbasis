@@ -42,7 +42,7 @@ function edPerson(id,famPre){
     ${inp('vorname','Vorname')}${inp('nachname','Nachname')}${inp('suffix','Namenszusatz','jun.')}${inp('spitzname','Spitzname')}
     ${inp('geburtsname','Geburtsname')}${inp('phonVor','Vorname (Aussprache)')}${inp('phonNach','Nachname (Aussprache)')}</div></fieldset>
    <fieldset class="ed-sec"><legend>Firma</legend><div class="ed-grid">
-    <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:'')}" placeholder="leer lassen, wenn privat"></label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
+    <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:(p.firma||''))}" placeholder="leer lassen, wenn privat"></label><label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="e-orgneu"> auch als Firmenkontakt anlegen, falls es die Firma noch nicht gibt</label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
    ${edSec('tel',by(own,'tel').map(k=>edRow('tel',k)).concat(by(fk,'tel').map(k=>edRow('tel',k,true))))}
    ${edSec('mail',by(own,'mail').map(k=>edRow('mail',k)).concat(by(fk,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.')}
    ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')}
@@ -91,7 +91,7 @@ function edSave(id){
   const v={anrede:g('anrede'),titel:g('titel'),vorname:g('vorname'),nachname:g('nachname'),suffix:g('suffix'),spitzname:g('spitzname'),geburtsname:g('geburtsname'),phonVor:g('phonVor'),phonNach:g('phonNach'),abteilung:g('abteilung'),funktion:g('funktion'),status:g('status'),beziehung:g('beziehung'),notiz:($('#e-notiz')||{}).value||''};
   if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
   const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);
-  const firma=g('firma');let orgId='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}orgId=o.id}v.orgId=orgId;
+  const firma=g('firma');let orgId='';v.firma='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o&&!($('#e-orgneu')||{}).checked){v.firma=firma}else if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}if(o)orgId=o.id}v.orgId=orgId;
   const grp=[...document.querySelectorAll('.ed-g:checked')].map(x=>x.value);const gneu=g('gneu');if(gneu){if(!S.kats.includes(gneu))S.kats.push(gneu);grp.push(gneu)}
   const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
@@ -106,7 +106,7 @@ function edSave(id){
     p={id:nextId(S.per,'P-',3),famId:'',email:'',mobil:'',geprueft:T,letzter:'',angelegt:T,kreise:[],tage:[],rel:[]};Object.assign(p,v);setGrp(p,grp);p.tage=tage;p.rel=rel;
     if(hh&&F(hh))p.famId=hh;else p.famId=newHousehold(p).id;S.per.push(p);log(pname(p)+' als neue Person angelegt');
   }else{
-    p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firma']];
+    p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firmenkontakt'],['firma','Firma']];
     const old=pname(p);diffLog(old,defs,p,v);Object.assign(p,v);
     const og=grpOf(p).join(', ');setGrp(p,grp);if(og!==grpOf(p).join(', '))log(pname(p)+': Gruppen '+(og||'keine')+' → '+(grpOf(p).join(', ')||'keine'));
     if(JSON.stringify(p.tage||[])!==JSON.stringify(tage)){p.tage=tage;log(pname(p)+': Ehrentage geändert')}
@@ -175,7 +175,7 @@ personDetail=function(p){
   const tage=(p.tage||[]);
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Personen</button>
   <div class="panel"><div class="detail-head"><div class="avatar">${initials(pname(p))}</div><div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Person</div><h2>${esc([p.anrede,p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2>
-    ${o||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:''}</div>`:''}
+    ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(own.filter(k=>kindOf(k.art)!=='adr'))}${kvRows(fk.filter(k=>kindOf(k.art)!=='adr'),true)}${kvRows(fk.filter(k=>k.art==='Adresse'),true)}${kvRows(own.filter(k=>k.art==='Adresse'))}
@@ -213,7 +213,7 @@ function kFlOk(p){const f=kFl();
     if(f.fehlt==='mail'&&has(['E-Mail']))return false;if(f.fehlt==='tel'&&has(['Mobil','Telefon']))return false;if(f.fehlt==='adr'&&has(['Adresse']))return false;
     if(f.fehlt==='geb'&&p.geburtstag)return false;if(f.fehlt==='grp'&&grpOf(p).length)return false;if(f.fehlt==='hh'&&hhOthers(p).length)return false;if(f.fehlt==='hhm'&&!hhOthers(p).length)return false}
   if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
-  if(f.firma==='mit'&&!p.orgId)return false;if(f.firma==='ohne'&&p.orgId)return false;
+  if(f.firma==='mit'&&!firmOf(p))return false;if(f.firma==='ohne'&&firmOf(p))return false;
   return true}
 function kFilterBar(){const f=kFl();const n=U.kmode==='P'?S.per.filter(p=>kGrpOk(p)&&kFlOk(p)).length:0;
   return `<div class="kfilter">

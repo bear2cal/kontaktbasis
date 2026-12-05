@@ -35,7 +35,7 @@
       ['kreise', 'Gruppen', 'l'], ['beziehung', 'Beziehung'], ['status', 'Status'], ['orgId', 'Firmen-ID'], ['funktion', 'Funktion'],
       ['abteilung', 'Abteilung'], ['letzter', 'Letzter Kontakt', 'd'], ['geprueft', 'Zuletzt geprüft', 'd'], ['appleUid', 'Apple-ID'], ['notiz', 'Notiz'],
       ['_email', '(App) E-Mail', 'x', p => p.email || ''], ['_mobil', '(App) Mobil', 'x', p => p.mobil || ''],
-      ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || '']] },
+      ['_firma', '(App) Firma', 'x', (p, S) => ((S.org || []).find(o => o.id === p.orgId) || {}).name || p.firma || '']] },
     org: { sheet: 'Firmen', table: 'tblFirmen', cols: [
       ['id', 'Firmen-ID'], ['name', 'Name'], ['rechtsform', 'Rechtsform'], ['branche', 'Branche'], ['kategorie', 'Gruppe'], ['status', 'Status'],
       ['register', 'Handelsregister'], ['notiz', 'Notiz']] },

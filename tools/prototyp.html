@@ -492,6 +492,8 @@ const A=id=>S.anl.find(a=>a.id===id);
 const pname=p=>p?((p.vorname||'')+' '+(p.nachname||'')).trim():'?';
 const fname=f=>f?'Familie '+f.name:'?';
 const members=f=>S.per.filter(p=>p.famId===f.id);
+// Firma einer Person: verknüpfter Firmenkontakt oder nur als Text (nicht jede Firma muss ein Kontakt sein)
+const firmOf=p=>(p&&p.orgId&&O(p.orgId)?O(p.orgId).name:'')||(p&&p.firma)||'';
 // Wer beim Haushalt genannt wird: Erwachsene; Kinder erst ab 18 (Alter aus dem Geburtstag). Kind ohne Geburtsjahr gilt als minderjährig.
 const minor=p=>{if(p.geburtstag&&!p.gebOJ&&!p.geburtstag.startsWith('1900'))return days(parse(p.geburtstag),TODAY)<18*365.25;return p.beziehung==='Kind'};
 const hhNamed=f=>{const m=members(f);const a=m.filter(p=>!minor(p));return a.length?a:m};
@@ -586,10 +588,10 @@ function fillKList(){
   const bk=(id,n)=>U.bulkOn?`<label class="bkrow"><input type="checkbox" class="bk" value="${id}" data-chg="bulkPick" ${(U.bulk||[]).includes(id)?'checked':''} aria-label="${esc(n)} auswählen"></label>`:'';
   const typ=t=>U.kmode==='A'?`<span class="chip">${t}</span>`:'';
   const oItem=o=>{const a=prefKw(o.id,'Adresse');return `<div class="item" role="option" data-act="sel" data-id="${o.id}" aria-selected="${U.sel===o.id}">${bk(o.id,o.name)}<div class="avatar fam" style="border-radius:6px">${initials(o.name)}</div><div class="grow"><div class="t">${esc(o.name)}</div><div class="s">${esc(o.branche||'')}${a?' · '+esc(a.wert.split(' ').pop()):''}</div></div>${archChip(o.id)}${typ('Firma')}<span class="chip">${S.per.filter(p=>p.orgId===o.id).length}</span></div>`};
-  const pItem=p=>{const f=F(p.famId);const o=p.geburtstag?nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag):null;return `<div class="item" role="option" data-act="sel" data-id="${p.id}" aria-selected="${U.sel===p.id}">${bk(p.id,pname(p))}<div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[f?f.ort:'',grpOf(p).join(', '),p.orgId&&O(p.orgId)?O(p.orgId).name:'',hhOthers(p).length?'wohnt mit '+hhOthers(p).map(x=>x.vorname||pname(x)).join(', '):''].filter(Boolean).map(esc).join(' · ')}${kHint(p)}</div></div>${archChip(p.id)||archChip(p.famId)}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${o&&o.days<=14?`<span class="chip gold">Geb. ${o.days?'in '+o.days+' T.':'heute'}</span>`:''}</div>`};
+  const pItem=p=>{const f=F(p.famId);const o=p.geburtstag?nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag):null;return `<div class="item" role="option" data-act="sel" data-id="${p.id}" aria-selected="${U.sel===p.id}">${bk(p.id,pname(p))}<div class="avatar">${initials(pname(p))}</div><div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[f?f.ort:'',grpOf(p).join(', '),firmOf(p),hhOthers(p).length?'wohnt mit '+hhOthers(p).map(x=>x.vorname||pname(x)).join(', '):''].filter(Boolean).map(esc).join(' · ')}${kHint(p)}</div></div>${archChip(p.id)||archChip(p.famId)}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${o&&o.days<=14?`<span class="chip gold">Geb. ${o.days?'in '+o.days+' T.':'heute'}</span>`:''}</div>`};
   const fItem=f=>`<div class="item" role="option" data-act="sel" data-id="${f.id}" aria-selected="${U.sel===f.id}">${bk(f.id,fname(f))}<div class="avatar fam">${initials(f.name)}</div><div class="grow"><div class="t">${esc(fname(f))}</div><div class="s">${esc(hhVornamen(f))}${f.ort?' · '+esc(f.ort):''}</div></div>${archChip(f.id)}${typ('Haushalt')}<span class="chip">${members(f).length}</span></div>`;
   const oOk=o=>(!U.kat||o.kategorie===U.kat)&&(!q||o.name.toLowerCase().includes(q)||kwHit(o.id)||S.per.some(p=>p.orgId===o.id&&pname(p).toLowerCase().includes(q)));
-  const pOk=p=>kGrpOk(p)&&kFlOk(p)&&(!q||[pname(p),F(p.famId)?.ort,(O(p.orgId)||{}).name].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId));
+  const pOk=p=>kGrpOk(p)&&kFlOk(p)&&(!q||[pname(p),F(p.famId)?.ort,firmOf(p)].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId));
   const fOk=f=>isHH(f)&&(!U.kat||members(f).some(kGrpOk))&&(!q||[fname(f),f.eltern,f.ort,members(f).map(pname).join(' ')].join(' ').toLowerCase().includes(q)||kwHit(f.id));
   let items;
   const voll=kFamVoll();const tbl=(l,fn)=>{el.innerHTML=l.length?fn(l,bk):'<div class="empty">Keine Treffer.</div>'};
@@ -618,7 +620,7 @@ const pMail=p=>tKw(p.id,['E-Mail'])||(p.famId?tKw(p.famId,['E-Mail']):'');
 function famTable(l,bk){const grp=f=>[...new Set(members(f).flatMap(grpOf))].join(', ');const adr=f=>[f.strasse,[f.plz,f.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   return kTable(l,bk,[['Haushalt','12%','32%',f=>f.name||fname(f),fname],['Personen','16%','38%',hhVornamen,f=>members(f).map(pname).join(', ')],['Adresse','22%',0,adr],['Ort',0,'30%',f=>f.ort||''],['Festnetz','13%',0,f=>f.festnetz||''],['E-Mail','17%',0,f=>f.email||''],['Hochzeit','10%',0,f=>f.hochzeitstag?fmt(f.hochzeitstag):''],['Gruppen','10%',0,grp]])}
 function perTable(l,bk){const geb=p=>p.geburtstag?(p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)):'';
-  return kTable(l,bk,[['Name','15%','40%',p=>pname(p)],['Geburtstag','9%',0,geb],['Telefon','13%','30%',pTel],['E-Mail','17%',0,pMail],['Adresse','20%',0,pAdr],['Ort',0,'30%',pOrt],['Firma','12%',0,p=>p.orgId&&O(p.orgId)?O(p.orgId).name:''],['Gruppen','14%',0,p=>grpOf(p).join(', ')]])}
+  return kTable(l,bk,[['Name','15%','40%',p=>pname(p)],['Geburtstag','9%',0,geb],['Telefon','13%','30%',pTel],['E-Mail','17%',0,pMail],['Adresse','20%',0,pAdr],['Ort',0,'30%',pOrt],['Firma','12%',0,p=>firmOf(p)],['Gruppen','14%',0,p=>grpOf(p).join(', ')]])}
 function orgTable(l,bk){
   return kTable(l,bk,[['Firma','18%','40%',o=>o.name],['Branche','11%',0,o=>o.branche||''],['Adresse','24%',0,o=>tAdr(o.id)],['Ort',0,'30%',o=>tOrt(o.id)],['Telefon','14%','30%',o=>tKw(o.id,['Telefon','Mobil'])],['E-Mail','18%',0,o=>tKw(o.id,['E-Mail'])],['Personen','15%',0,o=>S.per.filter(p=>p.orgId===o.id).map(pname).join(', ')]])}
 function allTable(l,bk){const art=x=>x.id[0]==='P'?'Person':x.id[0]==='O'?'Firma':'Haushalt';
@@ -654,7 +656,7 @@ function personDetail(p){
   ${tagePanel(p.id)}
   ${relPanel(p)}
   ${f?`<div class="panel"><div class="panel-h"><h3>${esc(fname(f))}</h3><button class="btn sm" data-act="openRef" data-id="${f.id}">Familie öffnen</button></div>
-   ${f.strasse?`<address class="addr">${esc(f.briefanrede)}<br>${esc(f.strasse)}<br>${esc(f.plz)} ${esc(f.ort)}${f.land&&f.land!=='Deutschland'?'<br>'+esc(f.land):''}</address>`:'<div class="muted">Noch keine Postadresse für den Haushalt.</div>'}
+   ${f.strasse?`<address class="addr">${esc(f.briefanrede)}<br>${esc(f.strasse)}<br>${esc(f.plz)} ${esc(f.ort)}${landPost(f.land)?'<br>'+esc(landPost(f.land)):''}</address>`:'<div class="muted">Noch keine Postadresse für den Haushalt.</div>'}
    <div class="s muted">Private Postadresse, Festnetz und Hochzeitstag stehen beim Haushalt und gelten für alle ${members(f).length} Mitglieder. Geschäftliche Adressen stehen oben bei der Person.</div></div>`:''}
   ${histPanel(historyFor('P',p.id))}`;
 }
@@ -821,7 +823,7 @@ function expUpdate(){
   if(f==='post'){
     const lines=[['Briefanrede','Name','Straße und Nr.','PLZ','Ort','Land']];
     rows.forEach(t=>{let fam,nm,anr;if(t.typ==='F'){fam=F(t.id);nm=fname(fam);anr=fam.briefanrede||hhAnrede(fam)}else{const p=P(t.id);fam=F(p.famId);nm=(p.anrede?p.anrede+' ':'')+pname(p);anr='Hallo '+p.vorname}
-      if(fam&&fam.strasse){lines.push([anr,nm,fam.strasse,fam.plz,fam.ort,fam.land]);n++}});
+      if(fam&&fam.strasse){lines.push([anr,nm,fam.strasse,fam.plz,fam.ort,landPost(fam.land)]);n++}});
     U.xRows=lines;out=lines.map(r=>r.map(c=>/[;"\n]/.test(c||'')?'"'+String(c).replace(/"/g,'""')+'"':(c||'')).join(';')).join('\n');
   }else{
     const ems=[];const xr=[['Name','E-Mail']];rows.forEach(t=>{const g=target(t);if(g.email){ems.push(g.email);xr.push([label(t.typ,t.id),g.email]);n++}});U.xRows=xr;
@@ -1092,8 +1094,8 @@ function buildItems(v){
   if(zid==='neu')it({kind:'person',label:'Neue Person anlegen',neu:[r.titel,r.vorname,r.nachname].filter(Boolean).join(' ')});
   if(zid==='neu-org')it({kind:'org',label:'Neue Firma anlegen',neu:r.org});
   if((zid==='neu'||isP)&&r.org){const o=S.org.find(o=>o.name.toLowerCase()===r.org.toLowerCase());
-    if(!o)it({kind:'org',label:'Neue Firma anlegen',neu:r.org});
-    const cur=p&&p.orgId?(O(p.orgId)||{}).name+(p.funktion?' · '+p.funktion:''):'';const neu=r.org+(r.funktion?' · '+r.funktion:'');
+    if(!o)it({kind:'org',label:'Auch als Firmenkontakt anlegen (optional)',neu:r.org});
+    const cur=p&&firmOf(p)?firmOf(p)+(p.funktion?' · '+p.funktion:''):'';const neu=r.org+(r.funktion?' · '+r.funktion:'');
     if(cur.toLowerCase()!==neu.toLowerCase())it({kind:'orglink',label:'Firma und Funktion',alt:cur,neu})}
   const kws=[...r.emails.map(e=>({art:'E-Mail',typ:e.typ,wert:e.wert})),...r.phones.map(e=>({art:e.art,typ:e.typ,wert:e.wert})),...r.adressen.map(e=>({art:'Adresse',typ:e.typ,wert:e.wert})),...(r.web?[{art:'Web',typ:r.org?'Zentrale':'geschäftlich',wert:r.web}]:[]),...(r.social||[]).map(x=>({art:'Social Media',typ:x.dienst==='LinkedIn'||x.dienst==='Xing'?'geschäftlich':'privat',wert:x.wert,dienst:x.dienst})),...(r.im||[]).map(x=>({art:'Messenger',typ:'privat',wert:x.wert,dienst:x.dienst}))];
   kws.forEach(k=>{if((isO||zid==='neu-org')&&(!k.typ||k.typ==='privat'||k.typ==='geschäftlich'))k.typ='Zentrale';
@@ -1128,7 +1130,6 @@ function itemBlocked(v,i){
   if(i.kind==='person'||i.kind==='org'&&v.ziel==='neu-org')return '';
   if(v.ziel==='neu')return 'erst Person anlegen';
   if(v.ziel==='neu-org')return 'erst Firma anlegen';
-  if(i.kind==='orglink'){const o=S.org.find(o=>o.name.toLowerCase()===i.neu.split(' · ')[0].toLowerCase());if(!o&&v.items.some(x=>x.kind==='org'&&x.status==='offen'))return 'erst Firma anlegen'}
   return '';
 }
 function takeItem(v,i,quiet){
@@ -1143,8 +1144,8 @@ function takeItem(v,i,quiet){
     const f={id:nextId(S.fam,'F-',3),name:nach,eltern:nn.join(' '),briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);
     const p={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:nn.join(' '),nachname:nach,geburtstag:'',email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T};S.per.push(p);
     v.ziel=p.id;log(pname(p)+' als neue Person angelegt ('+src+')')}
-  else if(i.kind==='org'){const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(v.ziel==='neu-org')v.ziel=o.id;log('Firma „'+o.name+'“ angelegt ('+src+')')}
-  else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){toast('Firma „'+on+'“ gibt es noch nicht');return false}p.orgId=o.id;p.funktion=fu||'';log(pname(p)+': Firma '+(i.alt||'–')+' → '+neu+' ('+src+')')}
+  else if(i.kind==='org'){const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(/^P-/.test(v.ziel||'')){const p=P(v.ziel);if(p&&(!p.orgId)&&(!p.firma||p.firma.toLowerCase()===o.name.toLowerCase())){p.orgId=o.id;p.firma=''}}if(v.ziel==='neu-org')v.ziel=o.id;log('Firma „'+o.name+'“ angelegt ('+src+')')}
+  else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(o){p.orgId=o.id;p.firma=''}else{p.orgId='';p.firma=on}p.funktion=fu||'';log(pname(p)+': Firma '+(i.alt||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='feld'&&i.feld!=='geburtstag'){const p=P(v.ziel);const old=p[i.feld]||'';p[i.feld]=neu;log(pname(p)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
   else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}
@@ -1546,7 +1547,7 @@ function toVcard(id){
   L.push('N:'+[p.nachname,p.vorname,'',p.titel,p.suffix].map(vEsc).join(';'));L.push('FN:'+vEsc([p.titel,p.vorname,p.nachname,p.suffix].filter(Boolean).join(' ')));
   if(p.spitzname)L.push('NICKNAME:'+vEsc(p.spitzname));if(p.phonVor)L.push('X-PHONETIC-FIRST-NAME:'+vEsc(p.phonVor));if(p.phonNach)L.push('X-PHONETIC-LAST-NAME:'+vEsc(p.phonNach));if(p.geburtsname)L.push('X-MAIDENNAME:'+vEsc(p.geburtsname));
   if(p.appleUid)L.push('UID:'+p.appleUid);
-  if(o||p.abteilung)L.push('ORG:'+vEsc(o?o.name:'')+(p.abteilung?';'+vEsc(p.abteilung):''));if(p.funktion)L.push('TITLE:'+vEsc(p.funktion));
+  if(o||p.firma||p.abteilung)L.push('ORG:'+vEsc(o?o.name:(p.firma||''))+(p.abteilung?';'+vEsc(p.abteilung):''));if(p.funktion)L.push('TITLE:'+vEsc(p.funktion));
   const own=[...activeKw(p.id),...(f?activeKw(f.id):[])];
   own.forEach(k=>{const t=VTYPE[k.typ]||'OTHER';const l=lab(k.art,k.typ);const pref=k.bev?',PREF':'';
     if(k.art==='E-Mail')L.push(l.pre+'EMAIL;TYPE=INTERNET,'+t+pref+':'+k.wert);
@@ -1620,7 +1621,7 @@ function appleExportDlg(){
    `<button class="btn" data-act="close">Schließen</button>${ch.length?'<button class="btn primary" data-act="appleExpDo">Kopieren und als exportiert merken</button>':''}`);
 }
 /* Gespeicherte Filter */
-function filterHits(fl){const q=(fl.q||'').toLowerCase();return S.per.filter(p=>p.status==='aktiv'&&(!fl.kat||p.kategorie===fl.kat||(p.kreise||[]).includes(fl.kat))&&(!q||[pname(p),(F(p.famId)||{}).ort,(O(p.orgId)||{}).name,...S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.wert)].join(' ').toLowerCase().includes(q)))}
+function filterHits(fl){const q=(fl.q||'').toLowerCase();return S.per.filter(p=>p.status==='aktiv'&&(!fl.kat||p.kategorie===fl.kat||(p.kreise||[]).includes(fl.kat))&&(!q||[pname(p),(F(p.famId)||{}).ort,firmOf(p),...S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.wert)].join(' ').toLowerCase().includes(q)))}
 /* Sammeländerung */
 const BULK_F=[['kategorie','Gruppe',KAT],['status','Status',STATUS],['geprueft','Als geprüft markieren',['heute']]];
 function bulkDlg(){const ids=U.bulk||[];const f=U.bulkF||'kategorie';const def=BULK_F.find(x=>x[0]===f);
@@ -1646,7 +1647,7 @@ function parseCsv(t){const rows=[];let row=[],cur='',q=false;for(let i=0;i<t.len
 function liRecs(text){const rows=parseCsv(text);const h=rows.findIndex(r=>r.includes('First Name')&&r.includes('Last Name'));if(h<0)return null;const H=rows[h];const g=(r,k)=>(r[H.indexOf(k)]||'').trim();
   return rows.slice(h+1).filter(r=>g(r,'Last Name')||g(r,'First Name')).map(r=>({vorname:g(r,'First Name'),nachname:g(r,'Last Name'),org:g(r,'Company'),funktion:g(r,'Position'),emails:g(r,'Email Address')?[{wert:g(r,'Email Address'),typ:'privat'}]:[],phones:[],adressen:[],web:'',geburtstag:'',social:g(r,'URL')?[{dienst:'LinkedIn',wert:normLi(g(r,'URL'))}]:[],im:[],tage:[],rel:[],felder:{},nurVorschlag:true,seit:g(r,'Connected On')}))}
 function liMatch(r){const u=r.social[0]&&r.social[0].wert;if(u){const k=S.kw.find(k=>k.art==='Social Media'&&normLi(k.wert)===u);if(k&&k.owner[0]==='P')return{id:k.owner,grund:'gleiches LinkedIn-Profil'}}
-  const m=matchRec(Object.assign({},r,{emails:[]}));if(m&&m.id[0]==='P'){const p=P(m.id);const same=!r.org||!p.orgId||nameKey((O(p.orgId)||{}).name)===nameKey(r.org);return{id:m.id,grund:m.grund+(same?'':', andere Firma: bitte prüfen')}}return null}
+  const m=matchRec(Object.assign({},r,{emails:[]}));if(m&&m.id[0]==='P'){const p=P(m.id);const same=!r.org||!p.orgId||nameKey(firmOf(p))===nameKey(r.org);return{id:m.id,grund:m.grund+(same?'':', andere Firma: bitte prüfen')}}return null}
 /* Löschfrist */
 function loeschList(){const lim=rel(-3*365);return S.per.filter(p=>p.status!=='aktiv'&&(p.geprueft||'')<lim&&!S.teil.some(t=>(t.id===p.id||t.id===p.famId)&&(A(t.a)||{}).datum>=lim))}
 function migrate6(){if(S.waSeed)return;S.waSeed=true;[['P-001','+49 151 0000101'],['P-010','+49 152 0000110'],['P-012','+49 157 0000112'],['P-005','+49 160 0000202']].forEach(([o,w])=>{if(P(o))addKw(o,'Messenger','privat',w,{dienst:'WhatsApp',bev:!prefKw(o,'Messenger'),ab:'',quelle:'Apple Kontakte',von:''})})}
@@ -1782,7 +1783,7 @@ function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.include
 const EXF=[['excel','Excel-Liste (alle Spalten)'],['stoffels','Stoffels.name Einladungsliste'],['post','Serienbrief / Etiketten (CSV)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)']];
 function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)).map(h=>{const isF=h.id[0]==='F';const f=isF?F(h.id):F(P(h.id).famId);const p=isF?null:P(h.id);const ms=isF?members(f):[p];
   const adr=(reachOf(h.id,'post')||'').match(/^(.*?),\s*(\d{4,5})\s+(.+)$/)||['','','',''];
-  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':adr[1],PLZ:adr[2],Ort:adr[3],Land:(f&&f.land)||'Deutschland','E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set(ms.flatMap(m=>m.kreise||[]))].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
+  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':adr[1],PLZ:adr[2],Ort:adr[3],Land:landPost(f&&f.land),'Land-Code':landIso(f&&f.land),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set(ms.flatMap(m=>m.kreise||[]))].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
 function csvOf(rows,cols){const q=c=>{c=String(c??'');return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};return [cols.join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\n')}
 function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels'){stExportDlg();return}const rows=auRows();let out='',info='';
   if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
@@ -2088,13 +2089,13 @@ function xlsxSave(name,sheet,aoa){const file=name+'_'+T;
   fileSave(file+'.csv',csv);return 'csv'}
 function kListRows(){const q=(U.q||'').toLowerCase();const m=U.kmode;
   if(m==='A'){const ids=[...document.querySelectorAll('#klist [data-id]')].map(e=>e.dataset.id);return [['Typ','Name','Personen','Straße','PLZ','Ort','Land','E-Mail','Telefon','Gruppen'],...ids.map(id=>{const t=id[0];const x=t==='P'?P(id):t==='O'?O(id):F(id);const f=t==='P'?F(x.famId)||{}:t==='F'?x:{};const a=t==='O'?adrOf(id):{strasse:f.strasse||'',plz:f.plz||'',ort:f.ort||'',land:f.land||''};
-    return [t==='P'?'Person':t==='O'?'Firma':'Haushalt',ownerName(id),t==='F'?hhVornamen(x):t==='O'?S.per.filter(p=>p.orgId===id).map(pname).join(', '):'',a.strasse,a.plz,a.ort,a.land,t==='P'?(x.email||''):(prefKw(id,'E-Mail')||{}).wert||'',t==='P'?(x.mobil||f.festnetz||''):(prefKw(id,'Telefon')||{}).wert||'',t==='P'?grpOf(x).join(', '):t==='F'?[...new Set(members(x).flatMap(grpOf))].join(', '):x.kategorie||'']})]}
+    return [t==='P'?'Person':t==='O'?'Firma':'Haushalt',ownerName(id),t==='F'?hhVornamen(x):t==='O'?S.per.filter(p=>p.orgId===id).map(pname).join(', '):'',a.strasse,a.plz,a.ort,landPost(a.land),t==='P'?(x.email||''):(prefKw(id,'E-Mail')||{}).wert||'',t==='P'?(x.mobil||f.festnetz||''):(prefKw(id,'Telefon')||{}).wert||'',t==='P'?grpOf(x).join(', '):t==='F'?[...new Set(members(x).flatMap(grpOf))].join(', '):x.kategorie||'']})]}
   if(m==='O'){const l=S.org.filter(o=>(!U.kat||o.kategorie===U.kat)&&(!q||o.name.toLowerCase().includes(q))).sort(kSorter('O'));
     return [['Firma','Rechtsform','Branche','Adresse','Telefon','E-Mail','Web','Ansprechpartner'],...l.map(o=>[o.name,o.rechtsform||'',o.branche||'',(prefKw(o.id,'Adresse')||{}).wert||'',(prefKw(o.id,'Telefon')||{}).wert||'',(prefKw(o.id,'E-Mail')||{}).wert||'',(prefKw(o.id,'Web')||{}).wert||'',S.per.filter(p=>p.orgId===o.id).map(pname).join(', ')])]}
   if(m==='F'){const l=S.fam.filter(f=>(!U.kat||members(f).some(p=>p.kategorie===U.kat))&&(!q||[fname(f),f.eltern,f.ort].join(' ').toLowerCase().includes(q))).sort(kSorter('F'));
-    return [['Familie','Briefanrede','Personen','Straße','PLZ','Ort','Land','E-Mail','Festnetz','Hochzeitstag'],...l.map(f=>[f.name,f.briefanrede||hhAnrede(f),hhVornamen(f),f.strasse||'',f.plz||'',f.ort||'',f.land||'',f.email||'',f.festnetz||'',f.hochzeitstag?fmt(f.hochzeitstag):''])]}
-  const l=S.per.filter(p=>(!U.kat||p.kategorie===U.kat)&&(!q||[pname(p),(F(p.famId)||{}).ort,(O(p.orgId)||{}).name].join(' ').toLowerCase().includes(q))).sort(kSorter('P'));
-  return [['Anrede','Vorname','Nachname','Familie','Straße','PLZ','Ort','E-Mail','Mobil','Geburtstag','Gruppen','Firma','Status','Letzter Kontakt'],...l.map(p=>{const f=F(p.famId)||{};return [p.anrede||'',p.vorname,p.nachname,f.name||'',f.strasse||'',f.plz||'',f.ort||'',p.email||'',p.mobil||'',gebTxt(p),(p.kreise||[p.kategorie]).join(', '),(O(p.orgId)||{}).name||'',p.status,lastOf(p)?fmt(lastOf(p)):'']})]}
+    return [['Familie','Briefanrede','Personen','Straße','PLZ','Ort','Land','E-Mail','Festnetz','Hochzeitstag'],...l.map(f=>[f.name,f.briefanrede||hhAnrede(f),hhVornamen(f),f.strasse||'',f.plz||'',f.ort||'',landPost(f.land),f.email||'',f.festnetz||'',f.hochzeitstag?fmt(f.hochzeitstag):''])]}
+  const l=S.per.filter(p=>(!U.kat||p.kategorie===U.kat)&&(!q||[pname(p),(F(p.famId)||{}).ort,firmOf(p)].join(' ').toLowerCase().includes(q))).sort(kSorter('P'));
+  return [['Anrede','Vorname','Nachname','Familie','Straße','PLZ','Ort','E-Mail','Mobil','Geburtstag','Gruppen','Firma','Status','Letzter Kontakt'],...l.map(p=>{const f=F(p.famId)||{};return [p.anrede||'',p.vorname,p.nachname,f.name||'',f.strasse||'',f.plz||'',f.ort||'',p.email||'',p.mobil||'',gebTxt(p),(p.kreise||[p.kategorie]).join(', '),firmOf(p)||'',p.status,lastOf(p)?fmt(lastOf(p)):'']})]}
 Object.assign(V7_ACT,{
   kExcel:()=>{const rows=kListRows();const nm={A:'Kontakte',P:'Personen',F:'Familien',O:'Firmen'}[U.kmode];const t=xlsxSave('ABC_Kontakte_'+nm,nm,rows);log('Export: '+nm+'-Liste als '+(t==='xlsx'?'Excel':'CSV')+', '+(rows.length-1)+' Zeilen'+(U.q||U.kat?' (gefiltert)':''));save();toast((rows.length-1)+' '+nm+' exportiert'+(t==='csv'?' (CSV, Excel-Modul nicht geladen)':''))},
   auXlsx:()=>{const rows=auRows();const t=xlsxSave('ABC_Kontakte_Auswahl','Auswahl',[AU_COLS,...rows.map(r=>AU_COLS.map(c=>r[c]??''))]);log('Export-Protokoll: Auswahl als Excel-Liste, '+rows.length+' Einträge');save();toast(rows.length+' Zeilen exportiert'+(t==='csv'?' (CSV)':''))},
@@ -2243,7 +2244,7 @@ const V10_ACT={
     if(fv==='neu'){const f={id:nextId(S.fam,'F-',3),name:p.nachname,eltern:p.vorname,briefanrede:'Hallo '+p.vorname,strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);ch.push('neuer Haushalt '+fname(f));p.famId=f.id}
     else if(fv!==p.famId){ch.push('Familie '+(fname(F(p.famId))||'–')+' → '+fname(F(fv)));p.famId=fv}
     if(ov==='neu'){closeModal();U.assignFor=p.id;editOrg();return}
-    if((ov||'')!==(p.orgId||'')){ch.push('Firma '+((O(p.orgId)||{}).name||'–')+' → '+((O(ov)||{}).name||'keine'));p.orgId=ov||''}
+    if((ov||'')!==(p.orgId||'')){ch.push('Firma '+(firmOf(p)||'–')+' → '+((O(ov)||{}).name||'keine'));p.orgId=ov||''}
     if(fu!==(p.funktion||'')){ch.push('Funktion '+(p.funktion||'–')+' → '+(fu||'–'));p.funktion=fu}
     if(!ch.length){toast('Nichts geändert');return}log(pname(p)+': '+ch.join(', '));syncLegacy();save();render();toast('Zuordnung gespeichert')},
   famAdd:d=>{const id=$('#fa-p').value;if(!id)return;const p=P(id);const f=F(d.f);const old=F(p.famId);p.famId=f.id;log(pname(p)+': Familie '+(old?fname(old):'–')+' → '+fname(f));syncLegacy();save();render();toast(pname(p)+' ist jetzt in '+fname(f))},
@@ -2279,7 +2280,7 @@ const RF={
  ort:{l:'Ort',t:'text',g:p=>locOf(p).ort},
  gruppe:{l:'Gruppe',t:'list',opts:()=>S.kats.map(k=>[k,k]),g:p=>p.kreise||[]},
  familie:{l:'Haushalt',t:'enum',opts:()=>[['familie','Familie (2+ Personen)'],['einzeln','Einzelperson']],g:p=>members(F(p.famId)).length>1?'familie':'einzeln'},
- firma:{l:'Firma',t:'text',g:p=>(O(p.orgId)||{}).name||''},
+ firma:{l:'Firma',t:'text',g:p=>firmOf(p)||''},
  beziehung:{l:'Beziehung',t:'text',g:p=>p.beziehung||''},
  alter:{l:'Alter (Jahre)',t:'num',g:ageOf},
  gebmonat:{l:'Geburtsmonat',t:'enum',opts:()=>MON_L.map((m,i)=>[String(i+1),m]),g:p=>p.geburtstag?String(+p.geburtstag.slice(5,7)):''},
@@ -2310,6 +2311,12 @@ const V11_CHG={};V11_CHG.ruleSet=el=>{const a=auDef();const r=a.rules[+el.datase
 // Prototyp: kleine hinterlegte PLZ-Tabelle. Echte App: OpenPLZ API (Deutschland, Österreich, Schweiz, Liechtenstein), öffentlich und kostenlos.
 const PLZ_ORT={'01067':'Dresden','01099':'Dresden','01109':'Dresden','04109':'Leipzig','10117':'Berlin','20359':'Hamburg','20457':'Hamburg','28195':'Bremen','34117':'Kassel','69120':'Heidelberg','79098':'Freiburg im Breisgau','80333':'München','85045':'Ingolstadt','85049':'Ingolstadt','85057':'Ingolstadt','70173':'Stuttgart','81739':'München','69190':'Walldorf','10785':'Berlin'};
 const LAND_ALIAS={de:'Deutschland',d:'Deutschland',ger:'Deutschland',germany:'Deutschland',brd:'Deutschland',deutschland:'Deutschland',at:'Österreich',a:'Österreich',austria:'Österreich',österreich:'Österreich',oesterreich:'Österreich',ch:'Schweiz',switzerland:'Schweiz',schweiz:'Schweiz',suisse:'Schweiz',nl:'Niederlande',netherlands:'Niederlande',holland:'Niederlande',niederlande:'Niederlande',fr:'Frankreich',france:'Frankreich',frankreich:'Frankreich',it:'Italien',italy:'Italien',italien:'Italien',es:'Spanien',spain:'Spanien',spanien:'Spanien',uk:'Vereinigtes Königreich',gb:'Vereinigtes Königreich','united kingdom':'Vereinigtes Königreich',england:'Vereinigtes Königreich',us:'USA',usa:'USA','united states':'USA'};
+Object.assign(LAND_ALIAS,{be:'Belgien',belgium:'Belgien',belgien:'Belgien',lu:'Luxemburg',luxembourg:'Luxemburg',luxemburg:'Luxemburg',dk:'Dänemark',denmark:'Dänemark',dänemark:'Dänemark',pl:'Polen',poland:'Polen',polen:'Polen',cz:'Tschechien','czech republic':'Tschechien',czechia:'Tschechien',tschechien:'Tschechien',se:'Schweden',sweden:'Schweden',schweden:'Schweden',no:'Norwegen',norway:'Norwegen',norwegen:'Norwegen',fi:'Finnland',finland:'Finnland',finnland:'Finnland',pt:'Portugal',portugal:'Portugal',ie:'Irland',ireland:'Irland',irland:'Irland',gr:'Griechenland',greece:'Griechenland',griechenland:'Griechenland',hu:'Ungarn',hungary:'Ungarn',ungarn:'Ungarn',li:'Liechtenstein',liechtenstein:'Liechtenstein',ca:'Kanada',canada:'Kanada',kanada:'Kanada',au:'Australien',australia:'Australien',australien:'Australien','vereinigte staaten':'USA','vereinigtes königreich':'Vereinigtes Königreich',großbritannien:'Vereinigtes Königreich'});
+// Land einheitlich: intern der deutsche Name und der ISO-Code; für den Postversand (Deutsche Post) in Großbuchstaben auf Deutsch, bei Inlandsadressen leer
+const LAND_ISO={Deutschland:'DE','Österreich':'AT',Schweiz:'CH',Niederlande:'NL',Frankreich:'FR',Italien:'IT',Spanien:'ES','Vereinigtes Königreich':'GB',USA:'US',Belgien:'BE',Luxemburg:'LU','Dänemark':'DK',Polen:'PL',Tschechien:'CZ',Schweden:'SE',Norwegen:'NO',Finnland:'FI',Portugal:'PT',Irland:'IE',Griechenland:'GR',Ungarn:'HU',Liechtenstein:'LI',Kanada:'CA',Australien:'AU'};
+const landNorm=x=>{x=String(x||'').trim();if(!x)return 'Deutschland';return LAND_ALIAS[x.toLowerCase()]||(Object.keys(LAND_ISO).find(k=>k.toLowerCase()===x.toLowerCase()))||x};
+const landIso=x=>LAND_ISO[landNorm(x)]||'';
+const landPost=x=>{const n=landNorm(x);return n==='Deutschland'?'':n.toUpperCase()};
 const capW=s=>s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Im|Am|An|Der|Die|Bei|In|Ob)\b/g,w=>w.toLowerCase()).replace(/^(\p{L})/u,c=>c.toUpperCase());
 function normStreet(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s)return s;
   s=s.replace(/([a-zäöüß])str\.?(?=\s*\d|\s*$)/gi,'$1straße').replace(/\bStr\.?(?=\s*\d|\s*$)/g,'Straße').replace(/\bstr\.?(?=\s*\d|\s*$)/g,'straße');
@@ -2324,6 +2331,7 @@ function adrIssues(){const out=[];
   S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').forEach(k=>{const n=normAdrStr(k.wert);if(!n){out.push({k,owner:k.owner,neu:'',why:'nicht lesbar (Format: Straße Nr, PLZ Ort)'});return}
     if(n.txt!==k.wert){const why=[];const m=k.wert.match(/^(.*?),\s*(?:[A-Z]{1,2}-)?(\d{4,5})\s+([^,]+)/);if(m){if(normStreet(m[1])!==m[1].trim()||m[1]!==n.strasse)why.push('Straße');if(m[3].trim()!==n.ort)why.push(n.known?'Ort laut PLZ':'Schreibweise Ort')}if(/,\s*[^,]+$/.test(k.wert.replace(/^.*?,/,'')))why.push('Land');out.push({k,owner:k.owner,neu:n.txt,why:why.join(', ')||'Format'})}});
   S.fam.forEach(f=>{const a=prefKw(f.id,'Adresse');if(!a)return;const n=normAdrStr(a.wert);if(n&&n.land&&!f.land)out.push({owner:f.id,feld:'land',neu:n.land,why:'Land fehlt'})});
+  S.fam.forEach(f=>{if(f.land&&landNorm(f.land)!==f.land&&!out.some(x=>x.owner===f.id&&x.feld==='land'))out.push({owner:f.id,feld:'land',neu:landNorm(f.land),why:'Land einheitlich schreiben'})});
   return out}
 function adrCheck(quiet){const iss=adrIssues();if(!iss.length){if(!quiet)toast('Alle Adressen sind vollständig und einheitlich');return 0}
   const by={};iss.forEach(x=>{(by[x.owner]=by[x.owner]||[]).push(x)});let n=0;
@@ -2481,7 +2489,7 @@ function edPerson(id,famPre){
     ${inp('vorname','Vorname')}${inp('nachname','Nachname')}${inp('suffix','Namenszusatz','jun.')}${inp('spitzname','Spitzname')}
     ${inp('geburtsname','Geburtsname')}${inp('phonVor','Vorname (Aussprache)')}${inp('phonNach','Nachname (Aussprache)')}</div></fieldset>
    <fieldset class="ed-sec"><legend>Firma</legend><div class="ed-grid">
-    <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:'')}" placeholder="leer lassen, wenn privat"></label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
+    <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:(p.firma||''))}" placeholder="leer lassen, wenn privat"></label><label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="e-orgneu"> auch als Firmenkontakt anlegen, falls es die Firma noch nicht gibt</label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
    ${edSec('tel',by(own,'tel').map(k=>edRow('tel',k)).concat(by(fk,'tel').map(k=>edRow('tel',k,true))))}
    ${edSec('mail',by(own,'mail').map(k=>edRow('mail',k)).concat(by(fk,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.')}
    ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')}
@@ -2530,7 +2538,7 @@ function edSave(id){
   const v={anrede:g('anrede'),titel:g('titel'),vorname:g('vorname'),nachname:g('nachname'),suffix:g('suffix'),spitzname:g('spitzname'),geburtsname:g('geburtsname'),phonVor:g('phonVor'),phonNach:g('phonNach'),abteilung:g('abteilung'),funktion:g('funktion'),status:g('status'),beziehung:g('beziehung'),notiz:($('#e-notiz')||{}).value||''};
   if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
   const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);
-  const firma=g('firma');let orgId='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}orgId=o.id}v.orgId=orgId;
+  const firma=g('firma');let orgId='';v.firma='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o&&!($('#e-orgneu')||{}).checked){v.firma=firma}else if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}if(o)orgId=o.id}v.orgId=orgId;
   const grp=[...document.querySelectorAll('.ed-g:checked')].map(x=>x.value);const gneu=g('gneu');if(gneu){if(!S.kats.includes(gneu))S.kats.push(gneu);grp.push(gneu)}
   const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
@@ -2545,7 +2553,7 @@ function edSave(id){
     p={id:nextId(S.per,'P-',3),famId:'',email:'',mobil:'',geprueft:T,letzter:'',angelegt:T,kreise:[],tage:[],rel:[]};Object.assign(p,v);setGrp(p,grp);p.tage=tage;p.rel=rel;
     if(hh&&F(hh))p.famId=hh;else p.famId=newHousehold(p).id;S.per.push(p);log(pname(p)+' als neue Person angelegt');
   }else{
-    p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firma']];
+    p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firmenkontakt'],['firma','Firma']];
     const old=pname(p);diffLog(old,defs,p,v);Object.assign(p,v);
     const og=grpOf(p).join(', ');setGrp(p,grp);if(og!==grpOf(p).join(', '))log(pname(p)+': Gruppen '+(og||'keine')+' → '+(grpOf(p).join(', ')||'keine'));
     if(JSON.stringify(p.tage||[])!==JSON.stringify(tage)){p.tage=tage;log(pname(p)+': Ehrentage geändert')}
@@ -2614,7 +2622,7 @@ personDetail=function(p){
   const tage=(p.tage||[]);
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Personen</button>
   <div class="panel"><div class="detail-head"><div class="avatar">${initials(pname(p))}</div><div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Person</div><h2>${esc([p.anrede,p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2>
-    ${o||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:''}</div>`:''}
+    ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(own.filter(k=>kindOf(k.art)!=='adr'))}${kvRows(fk.filter(k=>kindOf(k.art)!=='adr'),true)}${kvRows(fk.filter(k=>k.art==='Adresse'),true)}${kvRows(own.filter(k=>k.art==='Adresse'))}
@@ -2652,7 +2660,7 @@ function kFlOk(p){const f=kFl();
     if(f.fehlt==='mail'&&has(['E-Mail']))return false;if(f.fehlt==='tel'&&has(['Mobil','Telefon']))return false;if(f.fehlt==='adr'&&has(['Adresse']))return false;
     if(f.fehlt==='geb'&&p.geburtstag)return false;if(f.fehlt==='grp'&&grpOf(p).length)return false;if(f.fehlt==='hh'&&hhOthers(p).length)return false;if(f.fehlt==='hhm'&&!hhOthers(p).length)return false}
   if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
-  if(f.firma==='mit'&&!p.orgId)return false;if(f.firma==='ohne'&&p.orgId)return false;
+  if(f.firma==='mit'&&!firmOf(p))return false;if(f.firma==='ohne'&&firmOf(p))return false;
   return true}
 function kFilterBar(){const f=kFl();const n=U.kmode==='P'?S.per.filter(p=>kGrpOk(p)&&kFlOk(p)).length:0;
   return `<div class="kfilter">
