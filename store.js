@@ -53,13 +53,20 @@
     // Miniaturbilder (Profilbild, Firmenlogo, Haushaltsbild) als data:-URL, je Bild wenige KB
     bild: { sheet: 'Bilder', table: 'tblBilder', cols: [['id', 'Kontakt-ID'], ['bild', 'Bild (Miniatur)'],
       ['_name', '(App) Name', 'x', (b, S) => { const p = S.per.find(x => x.id === b.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === b.id); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === b.id); return o ? o.name : ''; }]] },
+    // Papierkorb: gelöschte Kontakte mit allem, was an ihnen hing (Kontaktwege, Teilnahmen, Bild …), wiederherstellbar
+    korb: { sheet: 'Papierkorb', table: 'tblPapierkorb', cols: [['id', 'Eintrag'], ['datum', 'Gelöscht am', 'd'], ['von', 'Gelöscht von'], ['art', 'Art'], ['name', 'Name'], ['daten', 'Gespeicherte Daten', 'j']] },
     set: { sheet: 'Einstellungen', table: 'tblEinstellungen', cols: [['id', 'Schlüssel'], ['wert', 'Wert', 'j']] }
   };
   const TEIL_COLS = [['id', 'ID'], ['typ', 'Ebene'], ['_name', '(App) Name', 'x', (t, S) => { const p = S.per.find(x => x.id === t.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === t.id); return f ? 'Familie ' + f.name : ''; }],
     ['kanal', 'Kanal'], ['datum', 'Versendet am', 'd'], ['rueck', 'Rückmeldung'], ['notiz', 'Notiz']];
   const REST = 'Weitere Daten';
-  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild'];
-  const SKIP_SET = new Set(['teil', ...LIST_KEYS]);
+  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild', 'korb'];
+  // Archivierte Kontakte hält die App getrennt (archP, archF, archO, archKw); in der Mappe stehen sie in ihren Blättern,
+  // erkennbar am Vermerk „archiv“ in „Weitere Daten“.
+  const ARCH = { per: 'archP', fam: 'archF', org: 'archO', kw: 'archKw' };
+  const SKIP_SET = new Set(['teil', ...LIST_KEYS, ...Object.values(ARCH)]);
+  const withArch = (S, k) => ARCH[k] && Array.isArray(S[ARCH[k]]) && S[ARCH[k]].length ? (S[k] || []).concat(S[ARCH[k]]) : (S[k] || []);
+  const archView = S => { const v = Object.assign({}, S); Object.keys(ARCH).forEach(k => { v[k] = withArch(S, k); }); return v; };
   const teilTable = a => 'tblA_' + String(a.id).replace(/[^A-Za-z0-9]/g, '_');
   const teilSheet = (a, used) => { let n = (a.id + ' ' + (a.name || '')).replace(/[\\/?*[\]:']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let k = 2; const base = n; while (used && used.has(n)) n = base.slice(0, 28) + ' ' + k++; return n; };
 
@@ -283,9 +290,10 @@
 
     async _write(S) {
       const setObjs = Object.keys(S).filter(k => !SKIP_SET.has(k) && S[k] !== undefined && typeof S[k] !== 'function').map(k => ({ id: k, wert: S[k] }));
+      const SV = archView(S);
       for (const [k, spec] of Object.entries(SCHEMA)) {
-        const objs = k === 'set' ? setObjs : (S[k] || []);
-        await this._writeTable(spec.table, spec, objs, this.snap[k], S, spec.cols);
+        const objs = k === 'set' ? setObjs : (SV[k] || []);
+        await this._writeTable(spec.table, spec, objs, this.snap[k], SV, spec.cols);
       }
       // Teilnahmen je Anlass
       let sheets = null, tables = null;
@@ -302,14 +310,14 @@
           a.tab = name; this.snap.anl.delete(a.id); // Blattname im Anlass nachtragen
           await this._writeTable(SCHEMA.anl.table, SCHEMA.anl, S.anl, this.snap.anl, S, SCHEMA.anl.cols);
         }
-        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, S, TEIL_COLS);
+        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, SV, TEIL_COLS);
       }
       // Gelöschte Anlass-Vermerke: ihre Teilnahme-Zeilen leeren (das Blatt bleibt, falls jemand es noch braucht)
       for (const [aid, snap] of Object.entries(this.snap.teil)) {
         if (!snap.size || S.anl.some(a => a.id === aid)) continue;
         tables = tables || await this.wb.tableNames();
         const tn = teilTable({ id: aid });
-        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, S, TEIL_COLS);
+        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, SV, TEIL_COLS);
         delete this.snap.teil[aid];
       }
       const m = await this.wb.meta(); this.eTag = m.eTag;
@@ -444,7 +452,7 @@
   function emptyDefaults(S) {
     const T = new Date().toISOString().slice(0, 10);
     const d = {
-      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [], bild: [],
+      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [], bild: [], korb: [],
       kats: ['Familie', 'Freunde'], dupIgn: [], filter: [], lastReview: T,
       sync: { every: { apple: 30, linkedin: 90, stoffels: 7, backup: 7 }, outlook: false, backupLast: '' },
       rechte: { kats: [], elternSehen: false },
@@ -459,5 +467,5 @@
 
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
-  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet };
+  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
 })();
