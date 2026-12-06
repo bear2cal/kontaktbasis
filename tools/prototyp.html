@@ -534,7 +534,7 @@ const F=id=>S.fam.find(f=>f.id===id);
 const A=id=>S.anl.find(a=>a.id===id);
 const pname=p=>p?((p.vorname||'')+' '+(p.nachname||'')).trim():'?';
 const fname=f=>f?'Familie '+f.name:'?';
-const members=f=>S.per.filter(p=>p.famId===f.id);
+const members=f=>f?S.per.filter(p=>p.famId===f.id):[];
 // Firma einer Person: verknüpfter Firmenkontakt oder nur als Text (nicht jede Firma muss ein Kontakt sein)
 const firmOf=p=>(p&&p.orgId&&O(p.orgId)?O(p.orgId).name:'')||(p&&p.firma)||'';
 // Wer beim Haushalt genannt wird: Erwachsene; Kinder erst ab 18 (Alter aus dem Geburtstag). Kind ohne Geburtsjahr gilt als minderjährig.
