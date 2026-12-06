@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-blS0lp/dakU8Y70B2c4uvYpZ0+QYBHAITi8tV2S2fq0=' 'sha256-jPF0aGGzgrlQY3fGTELgryN2ppiQisjdVdAN49sDMCk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Unk2mMg5LjZFkxCfQGNrGFLQjvPvGcQ7XjrBgV0EM6M=' 'sha256-sVTI1/ujQ6wEyDKAmOw78ehk0ZIY93w6q/WNifzqfag='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -459,7 +459,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-06 14:21";</script>
+<script>window.KB_BUILD="2026-12-06 20:47";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2345,6 +2345,7 @@ function updPanel(){const b=S.backupPlan;const bk=bakGet();
      <label for="bk-r">Automatisch</label><select id="bk-r" data-chg="bkSet" data-k="rhythm">${[['woche','beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist'],['hand','aus, nur von Hand']].map(([k,l])=>`<option value="${k}" ${b.rhythm===k?'selected':''}>${l}</option>`).join('')}</select>
      <label for="bk-b">Aufbewahren</label><select id="bk-b" data-chg="bkSet" data-k="behalten">${[5,10,30].map(n=>`<option value="${n}" ${b.behalten==n?'selected':''}>die letzten ${n}</option>`).join('')}</select></div>
     <div class="s muted">Zuletzt: ${fmt(b.last)} · nächste: ${esc(bakNext())}. Ablage: OneDrive › Kontaktbasis › Sicherungen. Jede Sicherung enthält alle Daten, auch das Archiv und den Papierkorb. Zusätzlich hält OneDrive selbst einen Versionsverlauf.</div>
+    <label class="row"><div class="grow"><div class="t">Zusätzlich außerhalb von OneDrive gesichert</div><div class="s">Zum Beispiel: OneDrive wird mit dem Mac abgeglichen und der Mac mit Time Machine gesichert. Dann entfällt die monatliche Erinnerung „Kopie außerhalb von OneDrive“. Wichtig: Die Mappe im Finder per Rechtsklick auf „Immer auf diesem Gerät behalten“ stellen, sonst liegt sie nur in der Cloud und Time Machine sichert sie nicht mit.</div></div><input type="checkbox" data-chg="bakMac" ${S.bakMac?'checked':''} aria-label="Zusätzlich außerhalb von OneDrive gesichert"></label>
     <div class="toolbar end"><button class="btn sm" data-act="bakList">Wiederherstellen …</button><button class="btn sm primary" data-act="bakNow">Jetzt sichern</button></div></div>`}
 
 const V10_ACT={
@@ -2378,7 +2379,8 @@ const V10_ACT={
 const V10_CHG={
   updAuto:el=>{S.upd.auto=el.checked;save()},
   bkSet:el=>{const k=el.dataset.k;S.backupPlan[k]=k==='behalten'?+el.value:el.value;log('Sicherung: '+k+' = '+el.value);save();render()},
-  firmAuto:el=>{S.firmAuto=el.checked;save()}
+  firmAuto:el=>{S.firmAuto=el.checked;save()},
+  bakMac:el=>{S.bakMac=el.checked?T:'';log(el.checked?'Sicherung außerhalb von OneDrive über Mac und Time Machine bestätigt':'Sicherung außerhalb von OneDrive über den Mac aufgehoben');save();render()}
 };
 
 const HOWTO={icloud:['Apple Kontakte und iCloud',`<div class="howto">
@@ -3243,12 +3245,13 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.matches||!
 /* ---------- Sicherung: Alter auf der Startseite, Kopie außerhalb von OneDrive ---------- */
 function bakAlter(){const l=S.backupPlan&&S.backupPlan.last;return l?days(parse(l),TODAY):null}
 function bakExternAlter(){return S.bakExtern?days(parse(S.bakExtern),TODAY):null}
-function bakExternFaellig(){const a=bakExternAlter();return a===null||a>=30}
+function bakExternFaellig(){if(S.bakMac)return false;const a=bakExternAlter();return a===null||a>=30}
 function bakTage(n){return n===null?'noch nie':n===0?'heute':n===1?'gestern':'vor '+n+' Tagen'}
 function bakPanel(){const a=bakAlter(),x=bakExternAlter();const warn=a===null||a>=14;
   return `<div class="panel"><div class="panel-h"><h3>Sicherung</h3>${warn?'<span class="chip bad">überfällig</span>':'<span class="chip ok">aktuell</span>'}</div><div class="rows">
    <div class="row"><div class="grow"><div class="t" style="white-space:normal">Letzte Sicherung ${bakTage(a)}</div><div class="s">${a===null?'Noch keine Sicherungskopie.':'Am '+fmt(S.backupPlan.last)+'.'} ${warn?'Bitte jetzt sichern.':'Automatisch beim Öffnen, wenn älter als 7 Tage.'}</div></div><button class="btn sm ${warn?'primary':''}" data-act="bakNow">Jetzt sichern</button></div>
-   <div class="row"><div class="grow"><div class="t" style="white-space:normal">Kopie außerhalb von OneDrive: ${bakTage(x)}</div><div class="s">Einmal im Monat die Mappe auf den Mac laden, Time Machine sichert sie dann mit.</div></div>${bakExternFaellig()?'<span class="chip gold">fällig</span>':''}<button class="btn sm" data-act="bakExtern">Herunterladen</button></div>
+   ${S.bakMac?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">Kopie außerhalb von OneDrive: über den Mac</div><div class="s">OneDrive wird mit dem Mac abgeglichen und mit Time Machine gesichert (bestätigt am ${fmt(S.bakMac)}). Ändern unter Einstellungen › App &amp; Sicherung.</div></div><span class="chip ok">gesichert</span></div>`
+   :`<div class="row"><div class="grow"><div class="t" style="white-space:normal">Kopie außerhalb von OneDrive: ${bakTage(x)}</div><div class="s">Einmal im Monat die Mappe auf den Mac laden, Time Machine sichert sie dann mit. Wird OneDrive schon über den Mac gesichert? <button class="btn ghost sm" data-act="go" data-v="einstellungen" data-stab="app" style="padding:0">In den Einstellungen bestätigen</button></div></div>${bakExternFaellig()?'<span class="chip gold">fällig</span>':''}<button class="btn sm" data-act="bakExtern">Herunterladen</button></div>`}
   </div></div>`}
 let bakExternDl=()=>fileSave('ABC Kontakte Demo Kopie '+T+'.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
 ACT.bakExtern=()=>{toast('Kopie wird geladen …');Promise.resolve(bakExternDl()).then(ok=>{if(ok===false)return;S.bakExtern=T;log('Kopie außerhalb von OneDrive heruntergeladen');save();render();toast('Kopie gespeichert. Bitte auf dem Mac aufbewahren.')},e=>toast('Herunterladen fehlgeschlagen: '+e.message))};
@@ -3262,7 +3265,7 @@ function wrStep(i){const k=WR[i][0];const row=(t,s,btn)=>`<div class="row"><div 
   if(k==='rueck'){const b=bounceList();return b.length?b.slice(0,6).map(x=>row(`<span class="chip bad">Unzustellbar</span> ${esc(ownerName(x.id))}`,esc(x.txt),`<button class="btn sm" data-act="wrRef" data-id="${x.id}">Prüfen</button>`)).join('')+(b.length>6?row('und '+(b.length-6)+' weitere','',`<button class="btn sm" data-act="wrGo" data-v="pruefen" data-t="bestand">Alle</button>`):''):row('<span class="chip ok">keine Rückläufer</span>','Unzustellbare Mails landen hier, sobald du sie in den Eingang teilst.')}
   if(k==='dup'){const d=dupPairs();return d.length?row(d.length+(d.length===1?' mögliche Dublette':' mögliche Dubletten'),d.slice(0,3).map(x=>esc(ownerName(x.a.id)+' und '+ownerName(x.b.id))).join(' · '),`<button class="btn sm primary" data-act="wrGo" data-v="pruefen" data-t="bestand">Vergleichen</button>`):row('<span class="chip ok">keine Dubletten</span>','')}
   if(k==='ehren'){const e=ehrentage(14);return e.length?e.map(x=>row(`${esc(x.name)}`,`${x.typ} · ${esc(x.txt)} · ${x.days===0?'heute':x.days===1?'morgen':'in '+x.days+' Tagen'}`,`<button class="btn sm ghost" data-act="wrRef" data-id="${x.ref}">Öffnen</button>`)).join(''):row('<span class="chip ok">keine Ehrentage in den nächsten 14 Tagen</span>','')}
-  const a=bakAlter();return row('Letzte Sicherung '+bakTage(a),a===null||a>=14?'Überfällig: bitte jetzt sichern.':'In Ordnung.',`<button class="btn sm ${a===null||a>=14?'primary':''}" data-act="bakNow">Jetzt sichern</button>`)+row('Kopie außerhalb von OneDrive '+bakTage(bakExternAlter()),bakExternFaellig()?'Fällig: einmal im Monat auf den Mac laden.':'In Ordnung.',`<button class="btn sm" data-act="bakExtern">Herunterladen</button>`)}
+  const a=bakAlter();return row('Letzte Sicherung '+bakTage(a),a===null||a>=14?'Überfällig: bitte jetzt sichern.':'In Ordnung.',`<button class="btn sm ${a===null||a>=14?'primary':''}" data-act="bakNow">Jetzt sichern</button>`)+(S.bakMac?row('Kopie außerhalb von OneDrive über den Mac','In Ordnung: OneDrive wird mit Time Machine gesichert.',''):row('Kopie außerhalb von OneDrive '+bakTage(bakExternAlter()),bakExternFaellig()?'Fällig: einmal im Monat auf den Mac laden.':'In Ordnung.',`<button class="btn sm" data-act="bakExtern">Herunterladen</button>`))}
 function wrDlg(){const i=Math.max(0,Math.min(WR.length-1,U.wr||0));U.wr=i;
   const dots=WR.map(([k,l],j)=>`<button class="wr-dot ${j===i?'on':j<i?'done':''}" data-act="wrTo" data-i="${j}" aria-current="${j===i}">${j<i?'✓ ':''}${l}</button>`).join('');
   modal('Wochenrunde',`<div class="wr-steps" role="group" aria-label="Schritte">${dots}</div><div class="s muted" style="margin:8px 0">Schritt ${i+1} von ${WR.length}: ${WR[i][1]}${S.wrLast?' · letzte Runde am '+fmt(S.wrLast):''}</div><div class="rows">${wrStep(i)}</div>`,
