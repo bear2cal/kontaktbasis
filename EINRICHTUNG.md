@@ -39,7 +39,7 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 4. Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
 5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://kontakte.stoffels.name/` (mit Schrägstrich am Ende).
 6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren und an Claude schicken. Sie ist kein Geheimnis.
-7. Unter **API-Berechtigungen › Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** `Files.ReadWrite.All` hinzufügen (`User.Read` ist schon da).
+7. Unter **API-Berechtigungen › Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** `Files.ReadWrite` und `Files.ReadWrite.All` hinzufügen (`User.Read` ist schon da). Die App fragt beim Anmelden nur `Files.ReadWrite` an, also die eigenen Dateien. `Files.ReadWrite.All` (auch Dateien, die andere Konten freigegeben haben) fordert sie erst an, wenn jemand den Auszug für Clara einrichtet, Vorschläge von Clara liest oder eine fremde Mappe öffnet. Microsoft fragt dann einmal zusätzlich um Zustimmung.
 
 ## 3. Client-ID eintragen (Claude)
 

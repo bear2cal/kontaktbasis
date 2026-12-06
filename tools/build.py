@@ -62,8 +62,22 @@ s = s.replace('Familie · Prototyp', 'Familie')
 s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD||'');", s)
 # Anbindung vor dem Start einfügen
 boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();'
-s = rep(s, boot, real + '\n' + boot)
+nutzung = open(ROOT / 'tools' / 'nutzung.js', encoding='utf-8').read()
+s = rep(s, boot, real + '\n' + nutzung + '\n' + boot)
+# Einstellungen › App & Sicherung: Nutzung der Abläufe (Monatsbericht für die Workflow-Prüfung)
+s = rep(s, "${U.stab==='app'?updPanel():''}", "${U.stab==='app'?updPanel()+(window.KB_NUTZUNG?window.KB_NUTZUNG.panelHtml():''):''}")
 # nach dem ersten Laden nicht sofort zurückschreiben, außer die Migration hat etwas ergänzt
+# Inhaltsschutz (CSP): Skripte nur von hier oder mit bekanntem Hash, Verbindungen nur zu den bewusst genutzten Diensten.
+# Bilder dürfen von https-Adressen kommen (Firmensymbol von der Firmen-Webseite), Daten senden darf die App nur an connect-src.
+import hashlib, base64
+hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() + "'" for m in re.finditer(r'<script>(.*?)</script>', s, flags=re.S | re.I)})
+CSP = ("default-src 'self'; script-src 'self' " + ' '.join(hashes) + "; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+       "img-src 'self' data: blob: https:; "
+       "connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com "
+       "https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms "
+       "https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; "
+       "frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
+s = rep(s, '<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n')
 open(ROOT / 'index.html', 'w', encoding='utf-8').write(s)
 open(ROOT / 'version.json', 'w').write(json.dumps({'build': build}) + '\n')
 print('index.html gebaut,', len(s) // 1024, 'KB, Build', build)

@@ -88,14 +88,14 @@ function awGeoCache(){try{return JSON.parse(localStorage.getItem(AW_GKEY)||'{}')
 function awAfter(){const el=document.getElementById('awMap');if(!el)return;const run=++AW_RUN;
   awLeaflet().then(()=>{if(run!==AW_RUN||!document.getElementById('awMap'))return;
     if(AW_MAP){try{AW_MAP.remove()}catch(e){}}AW_MAP=L.map('awMap',{scrollWheelZoom:false}).setView([51.2,10.4],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(AW_MAP);
+    if(dienst('karte'))L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(AW_MAP);else AW_MAP.attributionControl.addAttribution('Kartenbilder ausgeschaltet (Einstellungen › Online-Dienste)');
     const by=new Map();awList().map(awLoc).filter(Boolean).forEach(x=>{const k=x.iso+':'+x.plz;const o=by.get(k)||{k,plz:x.plz,ort:x.ort,iso:x.iso,n:0};o.n++;by.set(k,o)});
     const cache=awGeoCache();const layer=L.layerGroup().addTo(AW_MAP);const pts=[];
     const cs=getComputedStyle(document.documentElement);const col=cs.getPropertyValue('--accent').trim()||'#1D7482';const ring=cs.getPropertyValue('--surface').trim()||'#fff';
     const draw=o=>{const c=cache[o.k];if(!c)return;pts.push(c);const g='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.plz+' '+o.ort+(o.iso!=='DE'?' '+o.iso:''));
       L.circleMarker(c,{radius:5+Math.sqrt(o.n)*4,color:ring,weight:2,fillColor:col,fillOpacity:.75}).bindTooltip(esc(o.plz+' '+o.ort)+': '+o.n).bindPopup(`<b>${esc(o.plz+' '+o.ort)}</b><br>${o.n} ${o.n===1?'Kontakt':'Kontakte'}<br><a href="${g}" target="_blank" rel="noopener">In Google Maps öffnen</a>`).addTo(layer)};
     const fit=()=>{if(pts.length)AW_MAP.fitBounds(pts,{padding:[30,30],maxZoom:10})};
-    const todo=[...by.values()].filter(o=>!(o.k in cache));[...by.values()].forEach(draw);fit();
+    const todo=dienst('geo')?[...by.values()].filter(o=>!(o.k in cache)):[];[...by.values()].forEach(draw);fit();
     const info=document.getElementById('awGeo');const say=()=>{if(info)info.textContent=todo.length?'Orte werden gesucht: noch '+todo.length:''};say();
     (async()=>{for(const o of todo.slice()){if(run!==AW_RUN)return;
       try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&postalcode='+encodeURIComponent(o.plz)+'&countrycodes='+o.iso.toLowerCase());const j=await r.json();cache[o.k]=j&&j[0]?[+j[0].lat,+j[0].lon]:0}catch(e){cache[o.k]=0}
@@ -207,4 +207,62 @@ function bilderDo(){const files=[...((($('#bi-files')||{}).files)||[])];if(!file
   if(ok.length)log(ok.length+' Bilder in den Eingang gelegt'+(nein.length?', '+nein.length+' ohne Zuordnung':''));
   Promise.all(jobs).then(()=>{save();if(!nein.length){closeModal();U.ptab='neu';go('pruefen');toast(ok.length+' Bilder zur Freigabe im Eingang');return}
     const r=$('#bi-res');if(r)r.innerHTML=`<div class="checkbox-line ${ok.length?'okline':'warnline'}" style="margin-top:8px">${ok.length} Bilder zugeordnet und im Eingang. ${nein.length} ohne passenden Kontakt: ${esc(nein.slice(0,12).join(', '))}${nein.length>12?' …':''}. Bitte diese Dateien umbenennen oder einzeln beim Kontakt hinzufügen.</div>`;render()})}
+/* ---------- Online-Dienste: eine Liste mit Zweck und Schalter je Dienst (Einstellungen › App & Sicherung) ---------- */
+const NETZDIENSTE=[
+ ['plz','OpenPLZ','Ort zur Postleitzahl prüfen (Datenpflege › Adressen)','nur Postleitzahlen'],
+ ['geo','Nominatim (OpenStreetMap)','Orte für die Karte unter Auswertungen finden','Postleitzahl und Land'],
+ ['karte','OpenStreetMap-Karten','Kartenbilder unter Auswertungen','welcher Kartenausschnitt angesehen wird'],
+ ['wd','Wikidata und Wikimedia Commons','Firmendaten und Firmenlogo','nur der Firmenname'],
+ ['logo','Firmen-Webseite und DuckDuckGo','Firmensymbol, wenn Wikidata keins hat','nur die Firmen-Domain']];
+function dienst(k){return !(S.dienste&&S.dienste[k]===false)}
+function dienstePanel(){return `<div class="panel" id="dienste"><div class="panel-h"><h3>Online-Dienste</h3><span class="chip">${NETZDIENSTE.filter(d=>dienst(d[0])).length} von ${NETZDIENSTE.length} an</span></div>
+  <div class="s muted">Diese Dienste fragt die App bei Bedarf. Daten über Privatpersonen gehen nie hinaus. Ausgeschaltet gilt für alle, die eure Mappe nutzen.</div>
+  <div class="rows">${NETZDIENSTE.map(([k,n,z,w])=>`<label class="row"><div class="grow"><div class="t">${esc(n)}</div><div class="s">${esc(z)} · übermittelt ${esc(w)}</div></div><input type="checkbox" data-chg="dienstSet" data-k="${k}" ${dienst(k)?'checked':''} aria-label="${esc(n)} verwenden"></label>`).join('')}
+   <div class="row"><div class="grow"><div class="t">Microsoft</div><div class="s">Anmeldung und eure Mappe in OneDrive · immer an</div></div><span class="chip ok">nötig</span></div></div>
+  <div class="s muted" style="margin-top:6px">Schriften und Programmteile liefert die App selbst aus. Links zu Google Maps öffnen sich nur, wenn du sie antippst.</div></div>`}
+CHG.dienstSet=el=>{const k=el.dataset.k;S.dienste=Object.assign({},S.dienste||{});if(el.checked)delete S.dienste[k];else S.dienste[k]=false;const d=NETZDIENSTE.find(x=>x[0]===k);log('Online-Dienst „'+d[1]+'“ '+(el.checked?'eingeschaltet':'ausgeschaltet'));save();render()};
+{const _up=updPanel;updPanel=function(){return _up.apply(this,arguments)+dienstePanel()}}
+
+/* ---------- Gruppennamen ohne Komma und Semikolon (beides trennt in Excel die Gruppen) ---------- */
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.matches||!el.matches('#newKat,#bq-n,#e-gneu,#g-n,.grp-pick input[type=text]'))return;
+  if(/[,;]/.test(el.value)){const p=el.selectionStart;el.value=el.value.replace(/[,;]/g,' ');try{el.setSelectionRange(p,p)}catch(e){}toast('Gruppennamen ohne Komma oder Semikolon: beides trennt in Excel die Gruppen')}});
+
+/* ---------- Sicherung: Alter auf der Startseite, Kopie außerhalb von OneDrive ---------- */
+function bakAlter(){const l=S.backupPlan&&S.backupPlan.last;return l?days(parse(l),TODAY):null}
+function bakExternAlter(){return S.bakExtern?days(parse(S.bakExtern),TODAY):null}
+function bakExternFaellig(){const a=bakExternAlter();return a===null||a>=30}
+function bakTage(n){return n===null?'noch nie':n===0?'heute':n===1?'gestern':'vor '+n+' Tagen'}
+function bakPanel(){const a=bakAlter(),x=bakExternAlter();const warn=a===null||a>=14;
+  return `<div class="panel"><div class="panel-h"><h3>Sicherung</h3>${warn?'<span class="chip bad">überfällig</span>':'<span class="chip ok">aktuell</span>'}</div><div class="rows">
+   <div class="row"><div class="grow"><div class="t" style="white-space:normal">Letzte Sicherung ${bakTage(a)}</div><div class="s">${a===null?'Noch keine Sicherungskopie.':'Am '+fmt(S.backupPlan.last)+'.'} ${warn?'Bitte jetzt sichern.':'Automatisch beim Öffnen, wenn älter als 7 Tage.'}</div></div><button class="btn sm ${warn?'primary':''}" data-act="bakNow">Jetzt sichern</button></div>
+   <div class="row"><div class="grow"><div class="t" style="white-space:normal">Kopie außerhalb von OneDrive: ${bakTage(x)}</div><div class="s">Einmal im Monat die Mappe auf den Mac laden, Time Machine sichert sie dann mit.</div></div>${bakExternFaellig()?'<span class="chip gold">fällig</span>':''}<button class="btn sm" data-act="bakExtern">Herunterladen</button></div>
+  </div></div>`}
+let bakExternDl=()=>fileSave('ABC Kontakte Demo Kopie '+T+'.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
+ACT.bakExtern=()=>{toast('Kopie wird geladen …');Promise.resolve(bakExternDl()).then(ok=>{if(ok===false)return;S.bakExtern=T;log('Kopie außerhalb von OneDrive heruntergeladen');save();render();toast('Kopie gespeichert. Bitte auf dem Mac aufbewahren.')},e=>toast('Herunterladen fehlgeschlagen: '+e.message))};
+// einmal im Monat erinnern
+function bakExternErinnern(){const m=T.slice(0,7);if(!bakExternFaellig()||S.bakExternHinweis===m||isKind())return;S.bakExternHinweis=m;save();setTimeout(()=>toast('Monatliche Kopie fällig: Start › Sicherung'),1500)}
+
+/* ---------- Wochenrunde: Eingang, Rückläufer, Dubletten, Ehrentage, Sicherung nacheinander ---------- */
+const WR=[['eingang','Eingang'],['rueck','Rückläufer'],['dup','Dubletten'],['ehren','Ehrentage'],['sich','Sicherung']];
+function wrStep(i){const k=WR[i][0];const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${btn||''}</div>`;
+  if(k==='eingang'){const n=openCount();return row(n?n+(n===1?' neuer Vorgang':' neue Vorgänge')+' im Eingang':'<span class="chip ok">Eingang leer</span>','Jede Änderung gibst du einzeln frei.',n?`<button class="btn sm primary" data-act="wrGo" data-v="pruefen" data-t="neu">Eingang öffnen</button>`:'')}
+  if(k==='rueck'){const b=bounceList();return b.length?b.slice(0,6).map(x=>row(`<span class="chip bad">Unzustellbar</span> ${esc(ownerName(x.id))}`,esc(x.txt),`<button class="btn sm" data-act="wrRef" data-id="${x.id}">Prüfen</button>`)).join('')+(b.length>6?row('und '+(b.length-6)+' weitere','',`<button class="btn sm" data-act="wrGo" data-v="pruefen" data-t="bestand">Alle</button>`):''):row('<span class="chip ok">keine Rückläufer</span>','Unzustellbare Mails landen hier, sobald du sie in den Eingang teilst.')}
+  if(k==='dup'){const d=dupPairs();return d.length?row(d.length+(d.length===1?' mögliche Dublette':' mögliche Dubletten'),d.slice(0,3).map(x=>esc(ownerName(x.a.id)+' und '+ownerName(x.b.id))).join(' · '),`<button class="btn sm primary" data-act="wrGo" data-v="pruefen" data-t="bestand">Vergleichen</button>`):row('<span class="chip ok">keine Dubletten</span>','')}
+  if(k==='ehren'){const e=ehrentage(14);return e.length?e.map(x=>row(`${esc(x.name)}`,`${x.typ} · ${esc(x.txt)} · ${x.days===0?'heute':x.days===1?'morgen':'in '+x.days+' Tagen'}`,`<button class="btn sm ghost" data-act="wrRef" data-id="${x.ref}">Öffnen</button>`)).join(''):row('<span class="chip ok">keine Ehrentage in den nächsten 14 Tagen</span>','')}
+  const a=bakAlter();return row('Letzte Sicherung '+bakTage(a),a===null||a>=14?'Überfällig: bitte jetzt sichern.':'In Ordnung.',`<button class="btn sm ${a===null||a>=14?'primary':''}" data-act="bakNow">Jetzt sichern</button>`)+row('Kopie außerhalb von OneDrive '+bakTage(bakExternAlter()),bakExternFaellig()?'Fällig: einmal im Monat auf den Mac laden.':'In Ordnung.',`<button class="btn sm" data-act="bakExtern">Herunterladen</button>`)}
+function wrDlg(){const i=Math.max(0,Math.min(WR.length-1,U.wr||0));U.wr=i;
+  const dots=WR.map(([k,l],j)=>`<button class="wr-dot ${j===i?'on':j<i?'done':''}" data-act="wrTo" data-i="${j}" aria-current="${j===i}">${j<i?'✓ ':''}${l}</button>`).join('');
+  modal('Wochenrunde',`<div class="wr-steps" role="group" aria-label="Schritte">${dots}</div><div class="s muted" style="margin:8px 0">Schritt ${i+1} von ${WR.length}: ${WR[i][1]}${S.wrLast?' · letzte Runde am '+fmt(S.wrLast):''}</div><div class="rows">${wrStep(i)}</div>`,
+   `<button class="btn" data-act="${i?'wrTo':'close'}" data-i="${i-1}">${i?'Zurück':'Später'}</button>${i<WR.length-1?`<button class="btn primary" data-act="wrTo" data-i="${i+1}">Weiter</button>`:`<button class="btn primary" data-act="wrDone">Runde erledigt</button>`}`)}
+ACT.wrStart=()=>{if(U.wr==null)U.wr=0;wrDlg()};
+ACT.wrTo=d=>{U.wr=+d.i;wrDlg()};
+ACT.wrGo=d=>{closeModal();if(d.t)U.ptab=d.t;go(d.v);toast('Danach weiter mit „Wochenrunde fortsetzen“ auf Start')};
+ACT.wrRef=d=>{closeModal();ACT.openRef({id:d.id})};
+ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Wochenrunde erledigt'+(n?', '+n+' Vorgänge bleiben offen':''));save();closeModal();render();toast('Wochenrunde erledigt')};
+{const _vs=vStart;vStart=function(){let h=_vs.apply(this,arguments);
+  const lbl=U.wr!=null?'Wochenrunde fortsetzen ('+(U.wr+1)+'/'+WR.length+')':'Wochenrunde';
+  h=h.replace('<div class="quick">','<div class="quick"><button class="btn primary" data-act="wrStart">'+lbl+'</button>');
+  // Sicherung: überfällig ganz oben, sonst am Ende
+  const a=bakAlter();if(a===null||a>=14)return h.replace('<div class="grid-start">','<div class="grid-start">'+bakPanel());
+  const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
 /*V20-END*/

@@ -1,0 +1,7 @@
+{
+  "name": "abc-kontakte-tests",
+  "private": true,
+  "description": "Automatische Prüfung von ABC Kontakte mit erfundenen Demodaten",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": { "playwright": "1.49.1" }
+}

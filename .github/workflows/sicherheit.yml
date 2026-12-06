@@ -1,0 +1,48 @@
+# Sicherheitsprüfung: mitgelieferte Bibliotheken gegen bekannte Lücken (OSV.dev), Inhaltsschutz (CSP),
+# Microsoft-Berechtigungen und versehentlich eingecheckte Schlüssel. Bei jedem Pull Request und jeden Montag früh.
+# Bei einem ernsten Fund im Wochenlauf öffnet sie ein Issue „Sicherheitswarnung“, das der Sicherheits-Agent aufgreift.
+name: Sicherheit
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '43 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prüfen
+        id: pruefen
+        env:
+          SICHERHEIT_BERICHT: /tmp/bericht.md
+          SICHERHEIT_DEBUG: "1"
+        run: node tools/sicherheit.js
+      - name: Issue bei ernstem Fund (nur Wochenlauf)
+        if: failure() && steps.pruefen.outcome == 'failure' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITEL="Sicherheitswarnung: Wochenprüfung $(date +%Y-%m-%d)"
+          OFFEN=$(gh api "repos/${{ github.repository }}/issues?state=open&labels=sicherheit" --jq '[.[] | select(.title | startswith("Sicherheitswarnung"))] | length')
+          if [ "$OFFEN" = "0" ]; then
+            gh api "repos/${{ github.repository }}/issues" -f title="$TITEL" -f body="$(cat /tmp/bericht.md)
+
+          Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" -f 'labels[]=sicherheit'
+          else
+            N=$(gh api "repos/${{ github.repository }}/issues?state=open&labels=sicherheit" --jq '[.[] | select(.title | startswith("Sicherheitswarnung"))][0].number')
+            gh api "repos/${{ github.repository }}/issues/$N/comments" -f body="$(cat /tmp/bericht.md)
+
+          Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
