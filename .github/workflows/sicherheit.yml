@@ -27,6 +27,7 @@ jobs:
         id: pruefen
         env:
           SICHERHEIT_BERICHT: /tmp/bericht.md
+          SICHERHEIT_DEBUG: "1"
         run: node tools/sicherheit.js
       - name: Issue bei ernstem Fund (nur Wochenlauf)
         if: failure() && steps.pruefen.outcome == 'failure' && github.event_name != 'pull_request'

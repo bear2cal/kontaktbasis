@@ -37,6 +37,10 @@ const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map
 function betroffen(v, name, ver) {
   const aff = (v.affected || []).filter(a => !a.package || a.package.name === name);
   const ranges = aff.flatMap(a => (a.ranges || []).filter(r => r.type === 'SEMVER' || r.type === 'ECOSYSTEM'));
+  // GitHub-Meldungen ohne Fix auf npm tragen die Obergrenze nur als Text, z.B. „<= 0.19.2“ oder „< 0.20.2“
+  const grenzen = aff.map(a => ((a.database_specific || {}).last_known_affected_version_range || '').trim()).filter(Boolean);
+  for (const g of grenzen) { const m = g.match(/^(<=?)\s*(\d+\.\d+\.\d+)$/); if (m && (m[1] === '<=' ? cmp(ver, m[2]) > 0 : cmp(ver, m[2]) >= 0)) return false; }
+  if (process.env.SICHERHEIT_DEBUG) console.log('    Bereiche', v.id, JSON.stringify(aff.map(a => ({ r: a.ranges, d: a.database_specific }))));
   if (!ranges.length) return true;
   const ok = x => /^\d+\.\d+\.\d+/.test(x);
   return ranges.some(r => { let drin = false;
