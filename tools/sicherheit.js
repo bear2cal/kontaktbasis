@@ -82,6 +82,8 @@ function pruefeCsp() {
   if (script.includes("'unsafe-inline'") || script.includes("'unsafe-eval'") || script.some(s => /^https?:|^\*/.test(s))) fund('hoch', 'CSP script-src erlaubt Inline-, eval- oder fremde Skripte: ' + script.filter(s => !s.startsWith("'sha256")).join(' '));
   for (const k of ['object-src', 'base-uri']) if (!d[k] || d[k][0] !== "'none'") fund('mittel', `CSP ${k} ist nicht 'none'`);
   if (!d['default-src'] || d['default-src'].join(' ') !== "'self'") fund('mittel', "CSP default-src ist nicht 'self'");
+  // Die Microsoft-Anmeldung erneuert sich still in einem unsichtbaren Fenster, das am Ende wieder diese Seite lädt
+  if (!(d['frame-src'] || []).includes("'self'")) fund('hoch', "CSP frame-src ohne 'self': stilles Erneuern der Microsoft-Anmeldung scheitert (monitor_window_timeout)");
   const neu = (d['connect-src'] || []).filter(h => !CONNECT_OK.includes(h));
   if (neu.length) fund('hoch', 'CSP connect-src enthält nicht freigegebene Gegenstellen: ' + neu.join(' ') + ' (bewusst in tools/sicherheit.js eintragen)');
   if (!funde.some(f => f.text.startsWith('CSP'))) console.log('  ✓ Inhaltsschutz (CSP) streng, nur freigegebene Gegenstellen');
