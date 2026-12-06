@@ -63,7 +63,7 @@ async function pruefeBibliotheken() {
       if (!(j.vulns || []).length) console.log(`  ✓ ${b.name} ${b.v}: keine bekannte Lücke (OSV)`);
     } catch (e) { fund('mittel', `${b.name}: OSV-Abfrage fehlgeschlagen (${e.message})`); }
     try {
-      const neu = b.neuest ? await b.neuest() : (await (await fetch('https://registry.npmjs.org/' + b.npm.replace('/', '%2F') + '/latest')).json()).version;
+      const neu = b.neuest ? await b.neuest() : (await (await fetch('https://registry.npmjs.org/' + encodeURIComponent(b.npm) + '/latest')).json()).version;
       if (neu && cmp(neu, b.v) > 0) fund(neu.split('.')[0] !== b.v.split('.')[0] ? 'hinweis' : 'mittel', `${b.name}: neuere Version ${neu} verfügbar (eingesetzt ${b.v})`);
     } catch (e) { fund('hinweis', `${b.name}: neueste Version nicht ermittelbar (${e.message})`); }
   }
