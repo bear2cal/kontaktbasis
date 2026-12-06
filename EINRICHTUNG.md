@@ -117,7 +117,7 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 
 ## Sicherung
 
-**Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem von selbst beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist, und behält die letzten Kopien. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
+**Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem von selbst beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist, und behält die letzten Kopien. Jede Kopie enthält die ganze Mappe, also auch archivierte Kontakte und den Papierkorb. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
 
 ## Noch nicht getestet
 
@@ -125,7 +125,9 @@ Die Firmendaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnt
 
 ## Wie die Mappe aufgebaut ist
 
-- Ein Blatt mit Tabelle je Bereich: Familien, Personen, Firmen, Kontaktwege, Anlässe, Eingang, Eigene Kontakte, Protokoll, Einstellungen.
+- Ein Blatt mit Tabelle je Bereich: Familien, Personen, Firmen, Kontaktwege, Anlässe, Eingang, Eigene Kontakte, Protokoll, Bilder, Papierkorb, Einstellungen.
+- Archivierte Kontakte bleiben in ihren Blättern (Familien, Personen, Firmen, Kontaktwege) und tragen in „Weitere Daten“ den Vermerk `archiv` mit Datum, Bearbeiter und Grund. Die App zeigt sie nur unter **Einstellungen › Archiv**.
+- Gelöschte Kontakte stehen mit allen Angaben im Blatt **Papierkorb** (Tabelle `tblPapierkorb`), bis sie dort endgültig gelöscht werden. Die App legt das Blatt beim ersten Öffnen selbst an.
 - Je Anlass ein eigenes Blatt (Tabelle `tblA_…`) mit Ebene, Versanddatum, Rückmeldung und Notiz.
 - Spalten mit „(App)“ zeigt die App nur an und überschreibt sie. Die Spalte „Weitere Daten“ enthält übrige Angaben und sollte nicht von Hand geändert werden.
 - Die App schreibt nur geänderte Zeilen, erkennt sie an der ID und liest die Tabelle vorher neu. Das Protokoll wird nur ergänzt.
