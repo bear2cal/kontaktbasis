@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-aUCBZtZwEUKh7+lE2Aap2C4uKqiZnrTr7cOXWMhr7Zw=' 'sha256-oGaWY9O2tDloiNKf87tdckqC6rFlAE2krs9dGpms0TM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-jPF0aGGzgrlQY3fGTELgryN2ppiQisjdVdAN49sDMCk=' 'sha256-oLaF1gJBodNGllebgZrTzh++CqTEwJAJXhimzt+25rI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -459,7 +459,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-06 14:10";</script>
+<script>window.KB_BUILD="2026-12-06 14:12";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -562,7 +562,7 @@ const isArch=id=>!!id&&(id[0]==='P'?(S.archP||[]):id[0]==='F'?(S.archF||[]):id[0
 const A=id=>S.anl.find(a=>a.id===id);
 const pname=p=>p?((p.vorname||'')+' '+(p.nachname||'')).trim():'?';
 const fname=f=>f?'Familie '+f.name:'?';
-const members=f=>S.per.filter(p=>p.famId===f.id);
+const members=f=>f?S.per.filter(p=>p.famId===f.id):[];
 // Firma einer Person: verknüpfter Firmenkontakt oder nur als Text (nicht jede Firma muss ein Kontakt sein)
 const firmOf=p=>(p&&p.orgId&&O(p.orgId)?O(p.orgId).name:'')||(p&&p.firma)||'';
 // Wer beim Haushalt genannt wird: Erwachsene; Kinder erst ab 18 (Alter aus dem Geburtstag). Kind ohne Geburtsjahr gilt als minderjährig.
