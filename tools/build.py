@@ -70,7 +70,7 @@ s = rep(s, "${U.stab==='app'?updPanel():''}", "${U.stab==='app'?updPanel()+(wind
 # Inhaltsschutz (CSP): Skripte nur von hier oder mit bekanntem Hash, Verbindungen nur zu den bewusst genutzten Diensten.
 # Bilder dürfen von https-Adressen kommen (Firmensymbol von der Firmen-Webseite), Daten senden darf die App nur an connect-src.
 import hashlib, base64
-hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() + "'" for m in re.finditer(r'<script>(.*?)</script>', s, flags=re.S)})
+hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() + "'" for m in re.finditer(r'<script>(.*?)</script>', s, flags=re.S | re.I)})
 CSP = ("default-src 'self'; script-src 'self' " + ' '.join(hashes) + "; style-src 'self' 'unsafe-inline'; font-src 'self'; "
        "img-src 'self' data: blob: https:; "
        "connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com "
