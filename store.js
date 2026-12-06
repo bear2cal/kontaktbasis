@@ -171,7 +171,19 @@
     async token() {
       if (window.KB_TEST_TOKEN) return window.KB_TEST_TOKEN;
       try { return (await this.app.acquireTokenSilent({ scopes: this.scopes(), account: this.account })).accessToken; }
-      catch (e) { if (typeof msal !== 'undefined' && e instanceof msal.InteractionRequiredAuthError) await this.app.acquireTokenRedirect({ scopes: this.scopes() }); throw e; }
+      catch (e) {
+        // Stilles Erneuern klappt nicht (abgelaufen, neue Berechtigung, oder Safari blockiert das unsichtbare Fenster):
+        // dann über die Microsoft-Seite neu holen. Höchstens einmal pro Minute, damit keine Schleife entsteht.
+        const code = String(e && (e.errorCode || e.code) || '');
+        const interaktiv = (typeof msal !== 'undefined' && e instanceof msal.InteractionRequiredAuthError) ||
+          /monitor_window_timeout|block_iframe_reload|login_required|interaction_required|consent_required|no_tokens_found|token_renewal_error/.test(code);
+        let zuletzt = 0; try { zuletzt = +sessionStorage.getItem('kb-auth-umleitung') || 0; } catch (x) {}
+        if (interaktiv && Date.now() - zuletzt > 60e3) {
+          try { sessionStorage.setItem('kb-auth-umleitung', String(Date.now())); } catch (x) {}
+          await this.app.acquireTokenRedirect({ scopes: this.scopes(), account: this.account, loginHint: this.account && this.account.username });
+        }
+        throw e;
+      }
     }
   };
 

@@ -76,7 +76,7 @@ CSP = ("default-src 'self'; script-src 'self' " + ' '.join(hashes) + "; style-sr
        "connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com "
        "https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms "
        "https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; "
-       "frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
+       "frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
 s = rep(s, '<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n')
 open(ROOT / 'index.html', 'w', encoding='utf-8').write(s)
 open(ROOT / 'version.json', 'w').write(json.dumps({'build': build}) + '\n')
