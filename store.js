@@ -64,13 +64,20 @@
     // Miniaturbilder (Profilbild, Firmenlogo, Haushaltsbild) als data:-URL, je Bild wenige KB
     bild: { sheet: 'Bilder', table: 'tblBilder', cols: [['id', 'Kontakt-ID'], ['bild', 'Bild (Miniatur)'],
       ['_name', '(App) Name', 'x', (b, S) => { const p = S.per.find(x => x.id === b.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === b.id); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === b.id); return o ? o.name : ''; }]] },
+    // Papierkorb: gelöschte Kontakte mit allem, was an ihnen hing (Kontaktwege, Teilnahmen, Bild …), wiederherstellbar
+    korb: { sheet: 'Papierkorb', table: 'tblPapierkorb', cols: [['id', 'Eintrag'], ['datum', 'Gelöscht am', 'd'], ['von', 'Gelöscht von'], ['art', 'Art'], ['name', 'Name'], ['daten', 'Gespeicherte Daten', 'j']] },
     set: { sheet: 'Einstellungen', table: 'tblEinstellungen', cols: [['id', 'Schlüssel'], ['wert', 'Wert', 'j']] }
   };
   const TEIL_COLS = [['id', 'ID'], ['typ', 'Ebene'], ['_name', '(App) Name', 'x', (t, S) => { const p = S.per.find(x => x.id === t.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === t.id); return f ? 'Familie ' + f.name : ''; }],
     ['kanal', 'Kanal'], ['datum', 'Versendet am', 'd'], ['rueck', 'Rückmeldung'], ['notiz', 'Notiz']];
   const REST = 'Weitere Daten';
-  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild'];
-  const SKIP_SET = new Set(['teil', ...LIST_KEYS]);
+  const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild', 'korb'];
+  // Archivierte Kontakte hält die App getrennt (archP, archF, archO, archKw); in der Mappe stehen sie in ihren Blättern,
+  // erkennbar am Vermerk „archiv“ in „Weitere Daten“.
+  const ARCH = { per: 'archP', fam: 'archF', org: 'archO', kw: 'archKw' };
+  const SKIP_SET = new Set(['teil', ...LIST_KEYS, ...Object.values(ARCH)]);
+  const withArch = (S, k) => ARCH[k] && Array.isArray(S[ARCH[k]]) && S[ARCH[k]].length ? (S[k] || []).concat(S[ARCH[k]]) : (S[k] || []);
+  const archView = S => { const v = Object.assign({}, S); Object.keys(ARCH).forEach(k => { v[k] = withArch(S, k); }); return v; };
   const teilTable = a => 'tblA_' + String(a.id).replace(/[^A-Za-z0-9]/g, '_');
   const teilSheet = (a, used) => { let n = (a.id + ' ' + (a.name || '')).replace(/[\\/?*[\]:']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let k = 2; const base = n; while (used && used.has(n)) n = base.slice(0, 28) + ' ' + k++; return n; };
 
@@ -350,7 +357,8 @@
         if (!spec.append) snap.forEach((v, k) => { if (!seen.has(k)) del.push(k); });
         if (put.length || del.length) { out[key] = { put, del }; n += put.length + del.length; }
       };
-      for (const [k, spec] of Object.entries(SCHEMA)) one(k, spec, k === 'set' ? this.setObjsOf(S) : (S[k] || []), this.snap[k], spec.cols);
+      const SV = archView(S);
+      for (const [k, spec] of Object.entries(SCHEMA)) one(k, spec, k === 'set' ? this.setObjsOf(S) : (SV[k] || []), this.snap[k], spec.cols);
       (S.anl || []).forEach(a => one('teil:' + a.id, { cols: TEIL_COLS }, (S.teil || []).filter(x => x.a === a.id).map(teilObj), this.snap.teil && this.snap.teil[a.id] || new Map(), TEIL_COLS));
       return { tables: out, n };
     },
@@ -402,9 +410,11 @@
     async _write(S) {
       const setObjs = this.setObjsOf(S);
       this.conf = [];
+      // Archivierte Kontakte stehen in denselben Blättern wie die aktiven
+      const SV = archView(S);
       for (const [k, spec] of Object.entries(SCHEMA)) {
-        const objs = k === 'set' ? setObjs : (S[k] || []);
-        await this._writeTable(spec.table, spec, objs, this.snap[k], S, spec.cols, k);
+        const objs = k === 'set' ? setObjs : (SV[k] || []);
+        await this._writeTable(spec.table, spec, objs, this.snap[k], SV, spec.cols, k);
       }
       // Teilnahmen je Anlass
       let sheets = null, tables = null;
@@ -421,14 +431,14 @@
           a.tab = name; this.snap.anl.delete(a.id); // Blattname im Anlass nachtragen
           await this._writeTable(SCHEMA.anl.table, SCHEMA.anl, S.anl, this.snap.anl, S, SCHEMA.anl.cols);
         }
-        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, S, TEIL_COLS);
+        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, SV, TEIL_COLS);
       }
       // Gelöschte Anlass-Vermerke: ihre Teilnahme-Zeilen leeren (das Blatt bleibt, falls jemand es noch braucht)
       for (const [aid, snap] of Object.entries(this.snap.teil)) {
         if (!snap.size || S.anl.some(a => a.id === aid)) continue;
         tables = tables || await this.wb.tableNames();
         const tn = teilTable({ id: aid });
-        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, S, TEIL_COLS);
+        if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, SV, TEIL_COLS);
         delete this.snap.teil[aid];
       }
       const m = await this.wb.meta(); this.eTag = m.eTag;
@@ -439,7 +449,9 @@
     resolve(c, wahl) {
       const S = this.S || (this.hooks && this.hooks.state && this.hooks.state()); const spec = SCHEMA[c.k]; const snap = this.snap[c.k];
       if (!S || !spec || !snap) return;
-      const list = S[c.k]; const i = list.findIndex(o => keyOf(spec, o) === c.id);
+      // archivierte Kontakte liegen in eigener Liste (archP …)
+      let list = S[c.k]; let i = list.findIndex(o => keyOf(spec, o) === c.id);
+      if (i < 0 && ARCH[c.k] && Array.isArray(S[ARCH[c.k]])) { const j = S[ARCH[c.k]].findIndex(o => keyOf(spec, o) === c.id); if (j >= 0) { list = S[ARCH[c.k]]; i = j; } }
       if (wahl === 'mappe') {
         if (c.theirs) { if (i >= 0) list[i] = c.theirs; else list.push(c.theirs); snap.set(c.id, this.sigOf(c.theirs, spec.cols)); }
         else { if (i >= 0) list.splice(i, 1); snap.delete(c.id); }
@@ -621,7 +633,7 @@
   function emptyDefaults(S) {
     const T = new Date().toISOString().slice(0, 10);
     const d = {
-      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [], bild: [],
+      fam: [], per: [], org: [], kw: [], anl: [], teil: [], vorg: [], kind: [], log: [], ein: [], bild: [], korb: [],
       kats: ['Familie', 'Freunde'], dupIgn: [], filter: [], lastReview: T,
       sync: { every: { apple: 30, linkedin: 90, stoffels: 7, backup: 7 }, outlook: false, backupLast: '' },
       rechte: { kats: [], elternSehen: false },
@@ -637,5 +649,5 @@
   Store.auth = Auth;
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
-  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet };
+  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
 })();
