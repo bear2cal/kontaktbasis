@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-KaS0Y/Vnyyc7DzvwNHoV/3p273CxXj7jVUPuFDnL7Co=' 'sha256-hSsM6/gKdvdXYmPMTsNrCA6PYU1jmJzW/Z1HBf9aMw0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-aUCBZtZwEUKh7+lE2Aap2C4uKqiZnrTr7cOXWMhr7Zw=' 'sha256-oGaWY9O2tDloiNKf87tdckqC6rFlAE2krs9dGpms0TM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -459,7 +459,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-06 13:22";</script>
+<script>window.KB_BUILD="2026-12-06 14:10";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -541,14 +541,24 @@ function migrate(){
   const LZ={'P-001':-10,'P-003':-25,'P-005':-40,'P-006':-420,'P-007':-120,'P-010':-3,'P-012':-200,'P-002':-60};
   S.per.forEach(p=>{if(!p.kreise)p.kreise=KR[p.id]||[p.kategorie];if(p.letzter===undefined)p.letzter=LZ[p.id]!==undefined?rel(LZ[p.id]):''});
   if(!S.kats)S.kats=KAT.slice();
+  archSplit();
 }
+// Archiv und Papierkorb: Listen anlegen; Einträge mit Vermerk „archiv“ (z. B. frisch aus der Mappe) ins Archiv einsortieren
+function archSplit(){['archP','archF','archO','archKw','korb'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+  [['per','archP'],['fam','archF'],['org','archO']].forEach(([a,b])=>{if(!Array.isArray(S[a]))return;const m=S[a].filter(x=>x.archiv);if(m.length){S[a]=S[a].filter(x=>!x.archiv);S[b].push(...m)}
+    const back=S[b].filter(x=>!x.archiv);if(back.length){S[b]=S[b].filter(x=>x.archiv);S[a].push(...back)}});
+  const ids=new Set([...S.archP,...S.archF,...S.archO].map(x=>x.id));if(Array.isArray(S.kw)){const m=S.kw.filter(k=>ids.has(k.owner));if(m.length){S.kw=S.kw.filter(k=>!ids.has(k.owner));S.archKw.push(...m)}}
+  const back=S.archKw.filter(k=>!ids.has(k.owner));if(back.length){S.archKw=S.archKw.filter(k=>ids.has(k.owner));(S.kw=S.kw||[]).push(...back)}}
 migrate();
 let BULK=0;const save=()=>{if(BULK)return;if(window.KB_STORE&&window.KB_STORE.mode==='graph'){window.KB_STORE.schedule(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let U={view:'start',kmode:'P',sel:null,q:'',kat:'',aSel:null,user:USERS[0],phone:false};
 try{const u=localStorage.getItem(KEY+'-user');if(u&&USERS.includes(u))U.user=u}catch(e){}
 
-const P=id=>S.per.find(p=>p.id===id);
-const F=id=>S.fam.find(f=>f.id===id);
+// Archivierte Kontakte liegen getrennt in S.archP/S.archF/S.archO (ihre Kontaktwege in S.archKw).
+// Listen, Gruppen, Exporte und Auswertungen sehen sie dadurch nicht; Namen bleiben über P/F/O auffindbar.
+const P=id=>S.per.find(p=>p.id===id)||(S.archP||[]).find(p=>p.id===id);
+const F=id=>S.fam.find(f=>f.id===id)||(S.archF||[]).find(f=>f.id===id);
+const isArch=id=>!!id&&(id[0]==='P'?(S.archP||[]):id[0]==='F'?(S.archF||[]):id[0]==='O'?(S.archO||[]):[]).some(x=>x.id===id);
 const A=id=>S.anl.find(a=>a.id===id);
 const pname=p=>p?((p.vorname||'')+' '+(p.nachname||'')).trim():'?';
 const fname=f=>f?'Familie '+f.name:'?';
@@ -625,7 +635,7 @@ function vStart(){
 
 /* ---------- Kontakte ---------- */
 function vKontakte(){
-  const sel=U.sel&&(U.sel[0]==='P'?P(U.sel):U.sel[0]==='O'?O(U.sel):F(U.sel));const wide=kFamVoll();
+  const sel=U.sel&&!isArch(U.sel)&&(U.sel[0]==='P'?P(U.sel):U.sel[0]==='O'?O(U.sel):F(U.sel));const wide=kFamVoll();
   return `<section class="view">
    <div class="view-head"><div><h1>Kontakte</h1><div class="sub">${S.per.length} Personen · ${S.fam.filter(isHH).length} Haushalte mit mehreren Personen · ${S.org.length} Firmen</div></div><div class="spacer"></div>
      <button class="btn primary" data-act="newAny">Neu …</button></div>
@@ -637,8 +647,8 @@ function vKontakte(){
        ${U.kmode!=='O'&&(U.flOpen||kFlActive())?kFilterBar():''}
        <input type="search" id="kSearch" placeholder="Name, Ort, E-Mail, Nummer, auch alte Daten" value="${esc(U.q)}" data-inp="q">
        ${U.kmode==='P'?`<div class="fchips">${(S.filter||[]).map(f=>`<span class="fchip"><button class="btn ghost sm" data-act="fUse" data-id="${f.id}">★ ${esc(f.name)}</button><button class="btn ghost sm" data-act="fDel" data-id="${f.id}" aria-label="Filter löschen">✕</button></span>`).join('')}${U.q||U.kat?'<button class="btn ghost sm" data-act="fSave">Filter speichern</button>':''}</div>`:''}
-       <div class="toolbar end" style="margin:0">${U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:U.undoBulk?`<span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button>`:''}<button class="btn ghost sm" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button></div>
-       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode!=='O'?`<span class="bq"><select id="bq-g" aria-label="Gruppe" data-chg="bqG"><option value="">Gruppe …</option>${S.kats.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}<option value="__neu">Neue Gruppe …</option></select><input type="text" id="bq-n" placeholder="Name der neuen Gruppe" aria-label="Name der neuen Gruppe" hidden><button class="btn sm" data-act="bqAdd">Hinzufügen</button><button class="btn sm ghost" data-act="bqDel">Entfernen</button></span><button class="btn sm" data-act="bulkOpen">Weitere Änderungen …</button>`:''}<button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
+       <div class="toolbar end" style="margin:0">${U.undoArch?`<span class="s" style="flex:1">${esc(U.undoArch.label)}</span><button class="btn sm" data-act="archUndo">Rückgängig</button>`:U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:U.undoBulk?`<span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button>`:''}<button class="btn ghost sm" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button></div>
+       ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkAll">Alle</button>${U.kmode!=='O'?`<span class="bq"><select id="bq-g" aria-label="Gruppe" data-chg="bqG"><option value="">Gruppe …</option>${S.kats.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}<option value="__neu">Neue Gruppe …</option></select><input type="text" id="bq-n" placeholder="Name der neuen Gruppe" aria-label="Name der neuen Gruppe" hidden><button class="btn sm" data-act="bqAdd">Hinzufügen</button><button class="btn sm ghost" data-act="bqDel">Entfernen</button></span><button class="btn sm" data-act="bulkOpen">Weitere Änderungen …</button>`:''}<button class="btn sm" data-act="archOpen">Archivieren …</button><button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
        <div class="list" id="klist" role="listbox" aria-label="Kontakte"></div>
      </div>
      <div class="detail">${sel?(sel.id[0]==='P'?personDetail(sel):sel.id[0]==='O'?orgDetail(sel):famDetail(sel)):'<div class="panel empty">Wähle links einen Kontakt aus.</div>'}</div>
@@ -665,6 +675,7 @@ function fillKList(){
     if(voll)return tbl(l,famTable);
     items=l.map(fItem)}
   el.innerHTML=items.join('')||(U.kmode==='F'?'<div class="empty">Noch keine Haushalte mit mehreren Personen. Leg einen an oder fasse Personen über „Mehrere auswählen“ zu einem Haushalt zusammen.</div>':'<div class="empty">Keine Treffer.</div>');
+  if(q){const n=archQuickIds(q).length;if(n)el.insertAdjacentHTML('beforeend',`<div class="item" data-act="arSearch" role="option"><div class="grow"><div class="s">${n===1?'1 Treffer':n+' Treffer'} im Archiv anzeigen ›</div></div><span class="chip gold">Archiv</span></div>`)}
 }
 // Kontakte: kurz (Liste) oder ausführlich (Tabelle mit festen Spalten), eine Einstellung für alle Ansichten
 function kFamVoll(){if(U.famVoll===undefined){try{U.famVoll=localStorage.getItem(KEY+'-famvoll')==='1'}catch(e){U.famVoll=false}}return !!U.famVoll}
@@ -710,7 +721,7 @@ function personDetail(p){
   const old=!p.geprueft||days(parse(p.geprueft),TODAY)>365;
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Kontakte</button>
   <div class="panel"><div class="detail-head">${avBtn(p.id,initials(pname(p)))}<div style="flex:1;min-width:0"><h2>${esc([p.anrede,p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip acc">${esc(p.kategorie)}</span>${p.beziehung?`<span class="chip">${esc(p.beziehung)}</span>`:''}<span class="chip ${p.status==='aktiv'?'ok':'bad'}">${esc(p.status)}</span><span class="mono">${p.id}</span></div></div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn" data-act="archOne" data-id="${p.id}">Archivieren</button><button class="btn" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
    <dl class="kv">${p.orgId&&O(p.orgId)?`<dt>Firma</dt><dd><button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${p.orgId}">${esc(O(p.orgId).name)}</button>${p.funktion?' · '+esc(p.funktion):''}</dd>`:''}<dt>Zuletzt in Kontakt</dt><dd>${lastOf(p)?fmt(lastOf(p)):'–'} <button class="btn ghost sm" data-act="letzterHeute" data-id="${p.id}">heute</button></dd>
    ${appleDl(p)}
    <dt>Zuletzt geprüft</dt><dd>${fmt(p.geprueft)} ${old?'<span class="chip gold">über 12 Monate</span>':''} <button class="btn ghost sm" data-act="checked" data-id="${p.id}">Heute geprüft</button></dd></dl></div>
@@ -726,7 +737,7 @@ function personDetail(p){
 function famDetail(f){
   const m=members(f);const o=f.hochzeitstag?nextOcc(f.hochzeitstag):null;
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Familien</button>
-  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><h2>${esc(fname(f))}</h2><div class="muted">${esc(f.eltern)} <span class="mono">${f.id}</span></div></div><button class="btn" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div>
+  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><h2>${esc(fname(f))}</h2><div class="muted">${esc(f.eltern)} <span class="mono">${f.id}</span></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${f.id}">Archivieren</button><button class="btn" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div></div>
    <dl class="kv"><dt>Briefanrede</dt><dd>${esc(f.briefanrede)}</dd>
    </dl></div>
   ${kwPanel(f.id,'Adresse und gemeinsame Kontaktwege')}
@@ -753,7 +764,9 @@ function formHtml(defs,obj){
     return `<label for="f-${k}">${l}</label>${inp}`}).join('')}</div>`;
 }
 const readForm=defs=>Object.fromEntries(defs.map(([k])=>[k,($('#f-'+k)||{}).value?.trim()??'']));
-const nextId=(arr,pre,w)=>pre+String(Math.max(0,...arr.map(x=>+x.id.split('-').pop()))+1).padStart(w,'0');
+// Neue IDs zählen Archiv und Papierkorb mit, damit eine wiederhergestellte ID nie doppelt vergeben ist
+const nextId=(arr,pre,w)=>{const ex=pre==='P-'?S.archP:pre==='F-'?S.archF:pre==='O-'?S.archO:[];const kb=(S.korb||[]).map(e=>e.daten&&e.daten.obj).filter(o=>o&&o.id&&String(o.id).startsWith(pre));
+  return pre+String(Math.max(0,...arr.concat(ex||[],kb).map(x=>+String(x.id).split('-').pop()||0))+1).padStart(w,'0')};
 function diffLog(name,defs,old,neu){const ch=defs.filter(([k])=>(old[k]??'')!==(neu[k]??'')).map(([,l])=>l);if(ch.length)log(name+': '+ch.join(', ')+' geändert');return ch.length}
 function editPerson(id,famPre){
   const p=id?P(id):{anrede:'',vorname:'',nachname:'',geburtstag:'',orgId:'',funktion:'',kategorie:'Freunde',beziehung:'',status:'aktiv',famId:famPre||'__neu'};
@@ -792,9 +805,9 @@ function vAnlaesse(){
 }
 function target(t){
   if(t.typ==='F'){const f=F(t.id);return{name:fname(f),addr:f?[f.strasse,[f.plz,f.ort].join(' ').trim()].filter(Boolean).join(', '):'',email:f?(f.email||members(f).map(p=>p.email).find(Boolean)||''):'',ok:f&&members(f).some(p=>p.status==='aktiv')}}
-  const p=P(t.id);const f=p&&F(p.famId);return{name:pname(p),addr:f?[f.strasse,[f.plz,f.ort].join(' ').trim()].filter(Boolean).join(', '):'',email:p?(p.email||(f&&f.email)||''):'',ok:p&&p.status==='aktiv'};
+  const p=P(t.id);const f=p&&F(p.famId);return{name:pname(p),addr:f?[f.strasse,[f.plz,f.ort].join(' ').trim()].filter(Boolean).join(', '):'',email:p?(p.email||(f&&f.email)||''):'',ok:p&&p.status==='aktiv'&&!isArch(p.id)};
 }
-function issues(t){const g=target(t);const w=[];if(t.kanal==='Post'&&!g.addr)w.push('keine Postadresse');if(t.kanal==='E-Mail'&&!g.email)w.push('keine E-Mail');if(!g.ok)w.push('nicht aktiv');const prev=S.teil.find(x=>x!==t&&x.typ===t.typ&&x.id===t.id&&x.rueck==='unzustellbar');if(prev&&t.kanal==='Post')w.push('war zuletzt unzustellbar');
+function issues(t){const g=target(t);const w=[];if(t.kanal==='Post'&&!g.addr)w.push('keine Postadresse');if(t.kanal==='E-Mail'&&!g.email)w.push('keine E-Mail');if(!g.ok)w.push(isArch(t.id)||(t.typ==='P'&&isArch((P(t.id)||{}).famId))?'im Archiv':'nicht aktiv');const prev=S.teil.find(x=>x!==t&&x.typ===t.typ&&x.id===t.id&&x.rueck==='unzustellbar');if(prev&&t.kanal==='Post')w.push('war zuletzt unzustellbar');
   const ids=t.typ==='F'?[t.id,...members(F(t.id)).map(p=>p.id)]:[t.id,(P(t.id)||{}).famId];if(S.vorg.some(v=>v.status==='offen'&&ids.includes(v.ziel)))w.push('Änderung im Eingang offen');
   if(t.kanal==='E-Mail'&&S.kw.some(k=>ids.includes(k.owner)&&k.flag&&k.status==='aktiv'))w.push('eine E-Mail ist unzustellbar');return w}
 function anlassDetail(a){
@@ -879,6 +892,8 @@ function exportDlg(aid){
 function expUpdate(){
   const {aid,fmt:f}=MODAL.ctx;const a=A(aid);
   let rows=S.teil.filter(t=>t.a===aid);
+  // archivierte Empfänger nie mit exportieren
+  const inArch=t=>isArch(t.id)||(t.typ==='P'&&isArch((P(t.id)||{}).famId));const nArch=rows.filter(inArch).length;rows=rows.filter(t=>!inArch(t));
   if($('#x-skip').checked)rows=rows.filter(t=>!['unzustellbar','abgesagt'].includes(t.rueck));
   if($('#x-kanal').checked)rows=rows.filter(t=>f==='post'?t.kanal==='Post':t.kanal==='E-Mail');
   let out,n=0;
@@ -891,7 +906,7 @@ function expUpdate(){
     const ems=[];const xr=[['Name','E-Mail']];rows.forEach(t=>{const g=target(t);if(g.email){ems.push(g.email);xr.push([label(t.typ,t.id),g.email]);n++}});U.xRows=xr;
     out=ems.join(', ');
   }
-  $('#x-out').value=out;$('#x-info').textContent=n+' Einträge aus „'+a.name+'“';
+  $('#x-out').value=out;$('#x-info').textContent=n+' Einträge aus „'+a.name+'“'+(nArch?', '+nArch+' im Archiv ausgelassen':'');
 }
 
 /* ---------- Eingang ---------- */
@@ -925,7 +940,7 @@ function capture(){if(isKind()){kidForm();return}U.impRows=null;U.impMap=null;U.
 /* ---------- Verlauf ---------- */
 function vProtokoll(){
   const f=U.logWer||'';const rows=S.log.filter(l=>!f||l.wer===f);
-  return `<section class="view"><div class="view-head"><div><h1>Verlauf und Archiv</h1><div class="sub">Wer hat wann was geändert. Alte, ersetzte Kontaktdaten bleiben hier durchsuchbar.</div></div></div>
+  return `<section class="view"><div class="view-head"><div><h1>Verlauf und Archiv</h1><div class="sub">Wer hat wann was geändert. Alte, ersetzte Kontaktdaten bleiben hier durchsuchbar. Archivierte Kontakte und den Papierkorb findest du unter Einstellungen › Archiv.</div></div><div class="spacer"></div><button class="btn" data-act="arSearch0">Archivierte Kontakte</button></div>
    <div class="panel"><div class="panel-h"><h3>Archiv durchsuchen</h3><span class="muted" style="font-size:.8rem">${S.kw.filter(k=>k.status==='archiviert').length} archivierte Kontaktwege</span></div>
     <input type="search" id="archQ" placeholder="z. B. Heidelberg, altmail, 0151 …" value="${esc(U.archQ||'')}" data-inp="arch">
     <div id="archRes" style="display:flex;flex-direction:column;gap:6px">${U.archQ?archSearch(U.archQ):''}</div></div>
@@ -1006,14 +1021,14 @@ const KW_ART=['E-Mail','Mobil','Telefon','Fax','Adresse','Web','Social Media','M
 // Bezeichnungen wie in Apple Kontakte: Privat (HOME), Arbeit (WORK), Schule, Haupt (MAIN, bei uns „Zentrale“), Andere (OTHER).
 // Eigene Bezeichnungen aus Apple (z. B. „dienstlich“) werden unverändert übernommen und zurückgegeben.
 const KW_TYP=['privat','geschäftlich','Schule','Zentrale','sonstige'];
-const O=id=>(S.org||[]).find(o=>o.id===id);
+const O=id=>(S.org||[]).find(o=>o.id===id)||(S.archO||[]).find(o=>o.id===id);
 const ownerName=id=>!id?'':id[0]==='P'?pname(P(id)):id[0]==='F'?fname(F(id)):id[0]==='O'?(O(id)||{}).name||id:id;
 const normPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+49'+d.slice(1);return d.replace(/\D/g,'').slice(-9)};
 const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
 // gleiche Postadresse erkennen, auch wenn sie anders geschrieben ist (Str./Straße, Land, Ortsteil)
 function adrKey(v){const s=String(v||'').replace(/\n/g,', ');let n=null;try{n=normAdrStr(s)}catch(e){}const f=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse\b/g,'str').replace(/[^a-z0-9äöü]/g,'');return n?f(n.strasse)+'|'+n.plz:f(s)}
 const sameArt=(a,b)=>a===b||((a==='Mobil'||a==='Telefon')&&(b==='Mobil'||b==='Telefon'));
-let kwN=0;const kwId=()=>'K-'+String(Math.max(kwN,...(S.kw||[]).map(k=>+k.id.slice(2)))+1).padStart(3,'0');
+let kwN=0;const kwId=()=>'K-'+String(Math.max(kwN,...(S.kw||[]).concat(S.archKw||[],...(S.korb||[]).map(e=>(e.daten&&e.daten.kw)||[])).map(k=>+k.id.slice(2)||0))+1).padStart(3,'0');
 function addKw(owner,art,typ,wert,extra){const k=Object.assign({id:kwId(),owner,art,typ,wert,bev:false,status:'aktiv',ab:T,bis:'',quelle:'App',von:U.user},extra||{});if(/^(Mobil|Telefon|Fax)$/.test(k.art))k.wert=fmtTel(k.wert);kwN=+k.id.slice(2);S.kw.push(k);return k}
 const activeKw=(owner,art)=>S.kw.filter(k=>k.owner===owner&&k.status==='aktiv'&&(!art||k.art===art));
 const prefKw=(owner,art)=>{const a=activeKw(owner,art);const ok=a.filter(k=>!k.flag);return ok.find(k=>k.bev)||ok[0]||a.find(k=>k.bev)||a[0]||null};
@@ -1139,7 +1154,8 @@ function parseVcard(txt){
     if(r.org&&(r.firma||r._n===false||(r._fn!==undefined&&r._fn.trim().toLowerCase()===r.org.trim().toLowerCase()))){r.vorname='';r.nachname='';r.titel='';r.suffix='';r.firma=true}
     delete r._fn;delete r._n;return r});
 }
-function matchRec(r){
+function matchRec(r){const m=matchRec0(r);if(m&&m.id!=='neu-org')return m;return matchArch(r)||m}
+function matchRec0(r){
   if(r.uid){const p=S.per.find(p=>p.appleUid===r.uid)||S.org.find(o=>o.appleUid===r.uid);if(p)return{id:p.id,grund:'gleiche Apple-ID'}}
   const nameKey=(r.vorname+' '+r.nachname).toLowerCase().trim();
   for(const e of r.emails){const k=S.kw.find(k=>k.art==='E-Mail'&&normVal('E-Mail',k.wert)===normVal('E-Mail',e.wert)&&k.owner[0]==='P');if(k)return{id:k.owner,grund:k.status==='archiviert'?'gleiche frühere E-Mail':'gleiche E-Mail'}}
@@ -1189,6 +1205,7 @@ const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
 
 /* Freigabe */
 function itemBlocked(v,i){
+  if(isArch(v.ziel))return 'Kontakt im Archiv';
   if(i.kind==='kwdup')return '';
   if(i.kind==='foto'&&!v.foto)return 'Bild wird vorbereitet';
   if(i.kind==='famfeld')return i.sub==='haushalt'||(v.ziel&&v.ziel[0]==='P')?'':'erst Person anlegen';
@@ -1258,7 +1275,7 @@ function kwForm(k,owner){
 function orgDetail(o){
   const m=S.per.filter(p=>p.orgId===o.id);
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Firmen</button>
-  <div class="panel"><div class="detail-head">${avBtn(o.id,initials(o.name))}<div style="flex:1;min-width:0"><h2>${esc(o.name)}</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip acc">juristische Person</span>${o.rechtsform?`<span class="chip">${esc(o.rechtsform)}</span>`:''}${o.branche?`<span class="chip">${esc(o.branche)}</span>`:''}<span class="mono">${o.id}</span></div></div><button class="btn" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div>
+  <div class="panel"><div class="detail-head">${avBtn(o.id,initials(o.name))}<div style="flex:1;min-width:0"><h2>${esc(o.name)}</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip acc">juristische Person</span>${o.rechtsform?`<span class="chip">${esc(o.rechtsform)}</span>`:''}${o.branche?`<span class="chip">${esc(o.branche)}</span>`:''}<span class="mono">${o.id}</span></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${o.id}">Archivieren</button><button class="btn" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div></div>
    ${o.notiz?`<div class="muted">${esc(o.notiz)}</div>`:''}</div>
   <div class="panel"><div class="row"><div class="grow"><div class="t">Firmendaten aus dem Netz</div><div class="s">Offizieller Name, Rechtsform, Zentrale, Register, Webseite und Logo. Jede Änderung fragt der Eingang einzeln ab.</div>${firmInfoTxt(o)?`<div class="s muted">${esc(firmInfoTxt(o))}</div>`:''}</div><button class="btn sm" data-act="firmCheck" data-id="${o.id}">Prüfen</button></div></div>
   ${kwPanel(o.id,'Zentrale und Kontaktwege')}
@@ -1269,11 +1286,12 @@ function editOrg(id){const o=id?O(id):{name:'',rechtsform:'',branche:'',kategori
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="saveOrg" data-id="${id||''}">Speichern</button>`)}
 
 function vorgCard(v){if(v.fam)return famCard(v);
-  const zielOpts=`<option value="neu" ${v.ziel==='neu'?'selected':''}>Neue Person</option><option value="neu-org" ${v.ziel==='neu-org'?'selected':''}>Neue Firma</option><optgroup label="Personen">${S.per.map(p=>`<option value="${p.id}" ${p.id===v.ziel?'selected':''}>${esc(pname(p))}</option>`).join('')}</optgroup><optgroup label="Firmen">${S.org.map(o=>`<option value="${o.id}" ${o.id===v.ziel?'selected':''}>${esc(o.name)}</option>`).join('')}</optgroup>`;
+  const zielOpts=`<option value="neu" ${v.ziel==='neu'?'selected':''}>Neue Person</option><option value="neu-org" ${v.ziel==='neu-org'?'selected':''}>Neue Firma</option><optgroup label="Personen">${S.per.map(p=>`<option value="${p.id}" ${p.id===v.ziel?'selected':''}>${esc(pname(p))}</option>`).join('')}</optgroup><optgroup label="Firmen">${S.org.map(o=>`<option value="${o.id}" ${o.id===v.ziel?'selected':''}>${esc(o.name)}</option>`).join('')}</optgroup>${isArch(v.ziel)?`<optgroup label="Im Archiv"><option value="${v.ziel}" selected>${esc(ownerName(v.ziel))}</option></optgroup>`:''}`;
   const open=v.items.filter(i=>i.status==='offen').length;
-  return `<div class="panel vorg"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span>${v.bounce?'<span class="chip bad">Rückläufer</span>':''}${safeVorg(v)?'<span class="chip ok">eindeutig</span>':''}<span class="mono">${v.id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}</span>${open?`<button class="btn sm" data-act="vDropAll" data-v="${v.id}">Alles verwerfen</button><button class="btn sm primary" data-act="vTakeAll" data-v="${v.id}">Alle ${open} übernehmen</button>`:''}</div>
+  return `<div class="panel vorg"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span>${v.bounce?'<span class="chip bad">Rückläufer</span>':''}${safeVorg(v)?'<span class="chip ok">eindeutig</span>':''}<span class="mono">${v.id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}</span>${open&&!isArch(v.ziel)?`<button class="btn sm" data-act="vDropAll" data-v="${v.id}">Alles verwerfen</button><button class="btn sm primary" data-act="vTakeAll" data-v="${v.id}">Alle ${open} übernehmen</button>`:''}</div>
    <details ${v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}</div></details>
    <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(fname(F(v.ziel)))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${v.id}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${v.id}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Firma</button></span>`:''}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&(v.ziel==='neu'||/^P-/.test(v.ziel||''))?`<span class="s muted" style="align-self:center">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id])}`:''}</div>
+   ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${v.id}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${v.ziel}">Wieder aktivieren</button></div>`:''}
    <div class="vitems">${v.items.map(i=>vItem(v,i)).join('')||'<div class="empty">Nichts erkannt.</div>'}</div></div>`;
 }
 function vItem(v,i){
@@ -1311,6 +1329,7 @@ function importDlg(tab){
   if(t==='bilder')body=bilderBody();
   if(t==='excel'||t==='vcard')body=`<div class="eyebrow">Jeder Eintrag ist</div><div class="seg" role="group" aria-label="Jeder Eintrag ist" style="margin-bottom:4px">${[['auto','automatisch erkennen'],['P','eine Person'],['F','ein Haushalt']].map(([k,l])=>`<button data-act="imArt" data-k="${k}" aria-pressed="${(U.impArt||'auto')===k}">${l}</button>`).join('')}</div><div class="s muted" style="margin-bottom:8px">${U.impArt==='F'?'Jede Zeile wird ein Haushalt, z. B. „Müller“ mit Vornamen „Anna und Bernd“. Die App legt den Haushalt und jede Person einzeln an und erkennt Haushalte, die es schon gibt, an Name und Adresse.':U.impArt==='P'?'Jede Zeile wird eine einzelne Person, auch wenn mehrere Vornamen darin stehen.':'Die App erkennt Haushalte an „Familie …“ oder an mehreren Vornamen wie „Anna und Bernd“.'}</div>`+body;
   if(t!=='linkedin'&&t!=='bilder')body+=`<div class="eyebrow" style="margin-top:10px">Gruppen für alle Kontakte aus diesem Import</div>${grpPick('im-g',U.impGrp)}<div class="s muted">Optional. Du kannst die Gruppen im Eingang je Kontakt noch ändern.</div>`;
+  if(t==='excel'||t==='vcard')body+=`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="im-voll" data-chg="imVoll" ${U.impVoll?'checked':''}> <span>Die Datei enthält alle aktuellen Kontakte. Danach zeigen, wer darin nicht mehr vorkommt, und Nichtbenötigte ins Archiv legen.</span></label>`;
   modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${body}`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="imDo">Vorschläge erstellen</button>`);
 }
@@ -1352,7 +1371,8 @@ const IMP_ACT={
     if(t==='excel'||t==='vcard')recs.forEach(r=>{if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true});
     const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten Liste: '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
     vs.forEach((v,i)=>{const g=[...new Set([...impG,...((recs[i]||{}).grp||[])])];if(g.length)v.grp=g});
-    log(vs.length+' Vorgänge aus '+quelle+' importiert'+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');toast(vs.length+(vs.length===1?' Vorgang':' Vorgänge')+' im Eingang')},
+    log(vs.length+' Vorgänge aus '+quelle+' importiert'+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');toast(vs.length+(vs.length===1?' Vorgang':' Vorgänge')+' im Eingang');
+    if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
   vTake:d=>{const v=S.vorg.find(x=>x.id===d.v);takeItem(v,v.items.find(i=>i.id===d.i))},
   vDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);dropItem(v,v.items.find(i=>i.id===d.i))},
   vTakeAll:d=>{const v=S.vorg.find(x=>x.id===d.v);let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}render();toast(n+' Änderungen übernommen')},
@@ -1556,9 +1576,9 @@ function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
   if(!q)return cmds.join('');
   if(/[\d@]/.test(q)&&q.length>8&&/[a-zäöü]{2}/.test(q))cmds.unshift(`<div class="row clickable qk-hit" data-act="quickNew"><div class="kwart">Neu</div><div class="grow"><div class="t">Als neuen Kontakt erfassen</div><div class="s">Die App zerlegt Name, Nummer, Mail und Adresse. Du gibst im Eingang frei.</div></div></div>`);
   const own=[...S.per.map(p=>p.id),...S.fam.map(f=>f.id),...S.org.map(o=>o.id)].filter(id=>ownerName(id).toLowerCase().includes(q)||S.kw.some(k=>k.owner===id&&(k.wert.toLowerCase().includes(q)||qn.length>4&&(k.art==='Mobil'||k.art==='Telefon')&&normPhone(k.wert).includes(qn.slice(-9))))).slice(0,12);
-  return own.map(id=>{const hit=S.kw.find(k=>k.owner===id&&k.wert.toLowerCase().includes(q));return `<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${id[0]==='P'?'Person':id[0]==='F'?'Familie':'Firma'}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div>${hit?`<div class="s">${esc(hit.wert)}${hit.status==='archiviert'?' · Archiv':''}</div>`:''}</div></div>`}).concat(cmds).join('')||'<div class="empty">Nichts gefunden.</div>'}
+  return own.map(id=>{const hit=S.kw.find(k=>k.owner===id&&k.wert.toLowerCase().includes(q));return `<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${id[0]==='P'?'Person':id[0]==='F'?'Familie':'Firma'}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div>${hit?`<div class="s">${esc(hit.wert)}${hit.status==='archiviert'?' · Archiv':''}</div>`:''}</div></div>`}).concat(archQuickIds(q).slice(0,6).map(id=>`<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${archKind(id)}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s">im Archiv seit ${fmt((anyObj(id)||{}).archiv)}</div></div><span class="chip gold">Archiv</span></div>`),cmds).join('')||'<div class="empty">Nichts gefunden.</div>'}
 function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v);if(v.status!=='offen'||v.ziel!=='neu'||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
-function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche Firma)$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)}
+function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche Firma)$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)&&!isArch(v.ziel)}
 const PFL_ACT={
   dupOpen:d=>dupDlg(d.a,d.b),dupMerge:d=>doMerge(d.a,d.b),
   dupIgnore:d=>{(S.dupIgn=S.dupIgn||[]).push(d.a+'|'+d.b);log(ownerName(d.a)+' und '+ownerName(d.b)+': als keine Dublette markiert');save();closeModal();render()},
@@ -1761,43 +1781,24 @@ const BENCH_ACT={
   bulkOpen:()=>{if(!U.bulk.length){toast('Bitte zuerst Personen auswählen');return}bulkDlg()},
   delOpen:()=>{const ids=(U.bulk||[]).slice();if(!ids.length){toast('Bitte zuerst Kontakte auswählen');return}
     const pI=ids.filter(id=>id[0]==='P'),fI=ids.filter(id=>id[0]==='F'),oI=ids.filter(id=>id[0]==='O');
-    const emptyFam=pI.length?S.fam.filter(f=>{if(fI.includes(f.id))return false;const ms=members(f);return ms.length&&ms.every(p=>pI.includes(p.id))}):[];
+    const emptyFam=pI.length?emptyFamsFor(pI,fI):[];
     const cnt=[[pI,'Person','Personen'],[fI,'Haushalt','Haushalte'],[oI,'Firma','Firmen']].filter(x=>x[0].length).map(([l,a,b])=>l.length+' '+(l.length===1?a:b)).join(', ');
     const what=[pI.length?'Bei Personen: ihre Kontaktwege, Ehrentage und Teilnahmen an Anlässen.':'',fI.length?'Bei Haushalten: Postadresse, gemeinsame Kontaktwege und Teilnahmen. Die Mitglieder bleiben als Personen erhalten.':'',oI.length?'Bei Firmen: ihre Kontaktwege. Personen bleiben erhalten, die Zuordnung zur Firma entfällt.':''].filter(Boolean).join(' ');
     modal(cnt+' löschen',`<div class="rows">${ids.slice(0,300).map(id=>`<div class="row"><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s mono">${id}</div></div></div>`).join('')}${ids.length>300?`<div class="s muted">… und ${ids.length-300} weitere</div>`:''}</div>
       <div class="s" style="margin-top:8px">Gelöscht werden auch: ${what}</div>
       ${emptyFam.length?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="del-fam" checked> Dadurch leere Familien mitlöschen (${emptyFam.length}: ${esc(emptyFam.slice(0,5).map(fname).join(', '))}${emptyFam.length>5?' …':''})</label>`:''}
-      <div class="s muted" style="margin-top:8px">Direkt danach kannst du mit „Rückgängig“ alles zurückholen. Die gelöschten Angaben stehen außerdem vollständig im Protokoll.</div>`,
+      <div class="s muted" style="margin-top:8px">Gelöschte Kontakte kommen in den Papierkorb (Einstellungen › Archiv) und lassen sich dort mit allen Angaben wiederherstellen. Direkt danach geht auch „Rückgängig“. Wer einen Kontakt nur nicht mehr braucht, archiviert ihn besser.</div>`,
       `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="delDo">${ids.length} löschen</button>`);U.delOk=false},
   dMore:()=>{U.dLim=(U.dLim||50)+50;render()},
   lMore:()=>{U.lLim=(U.lLim||200)+200;render()},
   vMore:()=>{U.vLim=(U.vLim||50)+50;render()},
-  delDo:()=>{const ids=(U.bulk||[]).slice();const m=U.kmode;const withFam0=!!($('#del-fam')&&$('#del-fam').checked);
-    if(ids.length>=10&&!U.delOk){U.delOk=true;U.delFam=withFam0;modal('Wirklich '+ids.length+' Kontakte löschen?',`<div class="s warnline"><b>Zweite Rückfrage:</b> Du löschst ${ids.length} Kontakte auf einmal${withFam0?' und dadurch leere Haushalte':''}. Bitte bestätige das noch einmal.</div><div class="s muted" style="margin-top:8px">Direkt danach kannst du mit „Rückgängig“ alles zurückholen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="delDo">Ja, endgültig ${ids.length} löschen</button>`);return}
+  delDo:()=>{const ids=(U.bulk||[]).slice();const withFam0=!!($('#del-fam')&&$('#del-fam').checked);
+    if(ids.length>=10&&!U.delOk){U.delOk=true;U.delFam=withFam0;modal('Wirklich '+ids.length+' Kontakte löschen?',`<div class="s warnline"><b>Zweite Rückfrage:</b> Du löschst ${ids.length} Kontakte auf einmal${withFam0?' und dadurch leere Haushalte':''}. Bitte bestätige das noch einmal.</div><div class="s muted" style="margin-top:8px">Die Kontakte kommen in den Papierkorb. Direkt danach kannst du mit „Rückgängig“ alles zurückholen, später unter Einstellungen › Archiv.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="delDo">Ja, ${ids.length} löschen</button>`);return}
     const withFam=U.delOk?!!U.delFam:withFam0;U.delOk=false;
-    const R={per:[],fam:[],org:[],kw:[],teil:[],rel:[],famRef:[],orgRef:[],vorg:[]};
-    const perIds=ids.filter(id=>id[0]==='P'),orgIds=ids.filter(id=>id[0]==='O');let famIds=ids.filter(id=>id[0]==='F');
-    if(perIds.length&&withFam)famIds=famIds.concat(S.fam.filter(f=>{if(famIds.includes(f.id))return false;const ms=members(f);return ms.length&&ms.every(p=>perIds.includes(p.id))}).map(f=>f.id));
-    const all=new Set([...perIds,...famIds,...orgIds]);
-    R.per=S.per.filter(p=>perIds.includes(p.id));R.fam=S.fam.filter(f=>famIds.includes(f.id));R.org=S.org.filter(o=>orgIds.includes(o.id));
-    R.kw=S.kw.filter(k=>all.has(k.owner));R.teil=S.teil.filter(t=>all.has(t.id));
-    S.per.forEach(p=>{if(all.has(p.id))return;(p.rel||[]).forEach((r,i)=>{if(all.has(r.ref))R.rel.push([p.id,i,r])});if(famIds.includes(p.famId))R.famRef.push([p.id,p.famId]);if(orgIds.includes(p.orgId))R.orgRef.push([p.id,p.orgId])});
-    (S.vorg||[]).forEach(v=>{if(v.status==='offen'&&all.has(v.ziel))R.vorg.push([v.id,v.ziel,v.grund])});
-    S.per=S.per.filter(p=>!all.has(p.id));S.fam=S.fam.filter(f=>!all.has(f.id));S.org=S.org.filter(o=>!all.has(o.id));
-    S.kw=S.kw.filter(k=>!all.has(k.owner));S.teil=S.teil.filter(t=>!all.has(t.id));
-    S.per.forEach(p=>{if(p.rel)p.rel=p.rel.filter(r=>!all.has(r.ref));if(famIds.includes(p.famId))p.famId='';if(orgIds.includes(p.orgId))p.orgId=''});
-    R.vorg.forEach(([vid])=>{const v=S.vorg.find(x=>x.id===vid);v.ziel='neu';v.grund='Kontakt wurde gelöscht';buildItems(v)});
-    const n=R.per.length+R.fam.length+R.org.length;
-    BULK++;try{[...R.per.map(p=>['Person',p.id,pname(p),p]),...R.fam.map(f=>['Familie',f.id,fname(f),f]),...R.org.map(o=>['Firma',o.id,o.name,o])].forEach(([t,id,name,o])=>{
-      log(t+' '+name+' ('+id+') gelöscht. Gespeicherte Angaben: '+JSON.stringify({daten:o,kontaktwege:R.kw.filter(k=>k.owner===id).map(k=>k.art+': '+k.wert)}))});}finally{BULK--}
-    U.undoDel={label:n+' gelöscht',R};U.undoBulk=null;U.bulk=[];U.bulkOn=false;U.sel=null;save();closeModal();render();toast(n+' gelöscht')},
-  delUndo:()=>{const u=U.undoDel;if(!u)return;const R=u.R;const has=(arr,id)=>arr.some(x=>x.id===id);
-    R.per.forEach(p=>{if(!has(S.per,p.id))S.per.push(p)});R.fam.forEach(f=>{if(!has(S.fam,f.id))S.fam.push(f)});R.org.forEach(o=>{if(!has(S.org,o.id))S.org.push(o)});
-    R.kw.forEach(k=>{if(!S.kw.includes(k))S.kw.push(k)});R.teil.forEach(t=>{if(!S.teil.includes(t))S.teil.push(t)});
-    R.rel.forEach(([pid,i,r])=>{const p=P(pid);if(p){p.rel=p.rel||[];p.rel.splice(Math.min(i,p.rel.length),0,r)}});
-    R.famRef.forEach(([pid,fid])=>{const p=P(pid);if(p&&!p.famId)p.famId=fid});R.orgRef.forEach(([pid,oid])=>{const p=P(pid);if(p&&!p.orgId)p.orgId=oid});
-    R.vorg.forEach(([vid,z,g])=>{const v=S.vorg.find(x=>x.id===vid);if(v&&v.status==='offen'){v.ziel=z;v.grund=g;buildItems(v)}});
-    log('Löschen rückgängig gemacht: '+[...R.per.map(pname),...R.fam.map(fname),...R.org.map(o=>o.name)].slice(0,20).join(', '));
+    const r=trashContacts(ids,withFam);
+    U.undoDel={label:r.n+' gelöscht',korbIds:r.korbIds};U.undoBulk=null;U.undoArch=null;U.bulk=[];U.bulkOn=false;U.sel=null;closeModal();render();toast(r.n+' gelöscht, im Papierkorb')},
+  delUndo:()=>{const u=U.undoDel;if(!u)return;const r=korbRestoreMany(u.korbIds||[]);
+    log('Löschen rückgängig gemacht: '+r.slice(0,20).map(ownerName).join(', '));
     U.undoDel=null;save();render();toast('Wiederhergestellt')},
   bulkDo:()=>{const f=$('#bk-f').value,v=$('#bk-v').value;let n=0;U.bulk.map(P).forEach(p=>{const c=bulkCur(p,f);
      if(f==='geprueft'){p.geprueft=T}else{if(c===v)return;p[f]=v;if(f==='kategorie'&&!(p.kreise||[]).includes(v))p.kreise=[v,...(p.kreise||[]).filter(x=>x!==c)]}
@@ -1941,7 +1942,7 @@ function render(){
   const fn=isKind()?{start:vKindStart,kontakte:vKindKontakte,einstellungen:vKindSettings}[U.view]:{start:vStart,kontakte:vKontakte,pruefen:vEingang2,gruppen:vGruppen,ehrentage:vEhrentage,auswertung:vAuswertung,abgleich:vAbgleich,protokoll:vProtokoll,einstellungen:vSettings}[U.view];
   $('#main').innerHTML=(fn||vStart)();if(U.view==='kontakte'&&!isKind())fillKList();if(U.view==='auswertung'&&!isKind())awAfter()}
 function moreDlg(){const items=VIEWS.filter(([k])=>!['start','kontakte','pruefen','gruppen'].includes(k));
-  modal('Mehr',`<div class="rows">${items.map(([k,l])=>`<div class="row clickable" data-act="goMore" data-v="${k}"><span class="micon">${ICON[k]||''}</span><div class="grow"><div class="t">${l}</div><div class="s">${{anlaesse2:'Einladungen, Karten, Teilnahme, Stoffels.name',protokoll:'Wer hat was geändert, Archiv alter Daten',einstellungen:'Personen und Rechte, Konten, Update, Sicherung, Datenschutz'}[k]||''}</div></div></div>`).join('')}</div>`,'<button class="btn" data-act="close">Schließen</button>')}
+  modal('Mehr',`<div class="rows">${items.map(([k,l])=>`<div class="row clickable" data-act="goMore" data-v="${k}"><span class="micon">${ICON[k]||''}</span><div class="grow"><div class="t">${l}</div><div class="s">${{anlaesse2:'Einladungen, Karten, Teilnahme, Stoffels.name',protokoll:'Wer hat was geändert, Archiv alter Daten',einstellungen:'Personen und Rechte, Konten, Sicherung, Datenschutz, Archiv und Papierkorb'}[k]||''}</div></div></div>`).join('')}</div>`,'<button class="btn" data-act="close">Schließen</button>')}
 
 /* Verteiler & Anlässe */
 function vVerteiler(){U.vtab=U.vtab||'netz';
@@ -2098,7 +2099,7 @@ function bakGet(){try{return JSON.parse(localStorage.getItem(BAK))||[]}catch(e){
 /* Einstellungen */
 function vSettings(){U.stab=U.stab||'personen';const r=S.rechte,ev=S.sync.every;const sel=(k,opts)=>`<select data-chg="syncEvery" data-k="${k}" class="sm-sel" aria-label="Rhythmus">${opts.map(n=>`<option value="${n}" ${ev[k]==n?'selected':''}>alle ${n} Tage</option>`).join('')}</select>`;
   return `<section class="view"><div class="view-head"><div><h1>Einstellungen</h1><div class="sub">Alles, was man selten ändert, an einem Ort.</div></div></div>
-   <div class="seg vtabs" role="group" aria-label="Bereich">${[['personen','Personen'],['konten','Konten'],['app','App & Sicherung'],['daten','Daten']].map(([k,l])=>`<button data-act="stab" data-t="${k}" aria-pressed="${U.stab===k}">${l}</button>`).join('')}</div>
+   <div class="seg vtabs" role="group" aria-label="Bereich">${[['personen','Personen'],['konten','Konten'],['app','App & Sicherung'],['daten','Daten'],['archiv','Archiv']].map(([k,l])=>`<button data-act="stab" data-t="${k}" aria-pressed="${U.stab===k}">${l}</button>`).join('')}</div>
 ${U.stab==='personen'?usersPanel()+`   <div class="panel"><div class="panel-h"><h3>Personen und Rechte</h3></div><div class="rows">
     <div class="row"><div class="grow"><div class="t">Elternteil 1 und Elternteil 2</div><div class="s">Verwaltung: alles sehen, ändern, freigeben, exportieren. Gemeinsames Microsoft-Konto, gemeinsame Apple ID.</div></div><span class="chip ok">Verwaltung</span></div>
     <div class="row"><div class="grow"><div class="t">Clara</div><div class="s">Kind: eigene Mappe in ihrem OneDrive, eigenes Microsoft-Konto aus dem Family-Abo, eigene Apple ID. Familienkontakte nur lesen, Änderungen als Vorschlag.</div></div><span class="chip">Kind</span></div></div>
@@ -2118,7 +2119,7 @@ ${U.stab==='personen'?usersPanel()+`   <div class="panel"><div class="panel-h"><
     <div class="row"><div class="grow"><div class="t">Stoffels.name</div><div class="s">in der Einladungsphase</div></div>${sel('stoffels',[3,7,14])}</div>
     <label class="row"><div class="grow"><div class="t">Firmendaten automatisch nachschlagen</div><div class="s">Bei neuen Firmen und einmal pro Woche für Firmen ohne Webseite oder Logo öffentliche Angaben suchen und als Vorschlag in den Eingang legen. Nach außen gehen nur Firmenname und Firmen-Domain.</div></div><input type="checkbox" data-chg="firmAuto" ${S.firmAuto?'checked':''}></label></div></div>
    </div>
-`:''}${U.stab==='app'?updPanel()+(window.KB_NUTZUNG?window.KB_NUTZUNG.panelHtml():''):''}${U.stab==='daten'?`   <div class="grid-2">
+`:''}${U.stab==='archiv'?archPanel():''}${U.stab==='app'?updPanel()+(window.KB_NUTZUNG?window.KB_NUTZUNG.panelHtml():''):''}${U.stab==='daten'?`   <div class="grid-2">
    <div class="panel"><div class="panel-h"><h3>Datenschutz</h3></div><div class="rows">
     <div class="row"><div class="grow"><div class="t">Löschfristen</div><div class="s">Kontakte, die seit drei Jahren inaktiv sind und an keinem Anlass teilnehmen, zeigt der Eingang unter „Im Bestand“ zum Löschen an.</div></div></div>
     <div class="row"><div class="grow"><div class="t">Wer was bekommt</div><div class="s">regelt ihr über die Gruppen. Mails gehen an die primäre E-Mail des Kontakts.</div></div></div></div></div>
@@ -2343,7 +2344,7 @@ function updPanel(){const b=S.backupPlan;const bk=bakGet();
     <div class="form au-form">
      <label for="bk-r">Automatisch</label><select id="bk-r" data-chg="bkSet" data-k="rhythm">${[['woche','beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist'],['hand','aus, nur von Hand']].map(([k,l])=>`<option value="${k}" ${b.rhythm===k?'selected':''}>${l}</option>`).join('')}</select>
      <label for="bk-b">Aufbewahren</label><select id="bk-b" data-chg="bkSet" data-k="behalten">${[5,10,30].map(n=>`<option value="${n}" ${b.behalten==n?'selected':''}>die letzten ${n}</option>`).join('')}</select></div>
-    <div class="s muted">Zuletzt: ${fmt(b.last)} · nächste: ${esc(bakNext())}. Ablage: OneDrive › Kontaktbasis › Sicherungen. Zusätzlich hält OneDrive selbst einen Versionsverlauf.</div>
+    <div class="s muted">Zuletzt: ${fmt(b.last)} · nächste: ${esc(bakNext())}. Ablage: OneDrive › Kontaktbasis › Sicherungen. Jede Sicherung enthält alle Daten, auch das Archiv und den Papierkorb. Zusätzlich hält OneDrive selbst einen Versionsverlauf.</div>
     <div class="toolbar end"><button class="btn sm" data-act="bakList">Wiederherstellen …</button><button class="btn sm primary" data-act="bakNow">Jetzt sichern</button></div></div>`}
 
 const V10_ACT={
@@ -2502,7 +2503,7 @@ const ACT={
   sel:d=>{U.sel=d.id;render()},
   unsel:()=>{U.sel=null;render()},
   unselA:()=>{U.aSel=null;render()},
-  openRef:d=>{closeModal();if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};U.kmode=d.id[0]==='F'?'F':d.id[0]==='O'?'O':'P';U.sel=d.id;U.q='';U.kat='';go('kontakte')},
+  openRef:d=>{closeModal();if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};if(isArch(d.id)){U.stab='archiv';U.arq='';U.arTyp='';go('einstellungen');arView(d.id);return}if(!anyObj(d.id)&&korbOf(d.id)){U.stab='archiv';U.kbq=d.id;go('einstellungen');return}U.kmode=d.id[0]==='F'?'F':d.id[0]==='O'?'O':'P';U.sel=d.id;U.q='';U.kat='';go('kontakte')},
   openAnlass:d=>{U.aSel=d.id;U.atab='anlaesse';go('anlaesse')},
   newPerson:d=>editPerson(null,d.fam),editPerson:d=>editPerson(d.id),savePerson:d=>savePerson(d.id),
   newFam:()=>editFam(null),editFam:d=>editFam(d.id),saveFam:d=>saveFam(d.id),
@@ -2755,7 +2756,7 @@ personDetail=function(p){
   <div class="panel"><div class="detail-head">${avBtn(p.id,initials(pname(p)))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Person</div><h2>${esc([p.anrede,p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2>
     ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||'<span class="chip">keine Gruppe</span>'}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}</div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn" data-act="archOne" data-id="${p.id}">Archivieren</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(own)}${fk.length?kvSub('Vom Haushalt',`<button class="btn ghost sm" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button>`)+kvRows(fk,true):''}${own.length||fk.length?kvSub(''):''}
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
@@ -2773,7 +2774,7 @@ personDetail=function(p){
 famDetail=function(f){
   const m=members(f);const fk=activeKw(f.id).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Haushalte</button>
-  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length} ${m.length===1?'Person':'Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(hhVornamen(f)||f.eltern||'')}</div></div><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div>
+  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length} ${m.length===1?'Person':'Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(hhVornamen(f)||f.eltern||'')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${f.id}">Archivieren</button><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(fk)}${f.briefanrede||hhAnrede(f)?`<dt>Ansprache</dt><dd>${esc(f.briefanrede||hhAnrede(f))}${f.briefanrede?'':' <span class="muted">automatisch</span>'}</dd>`:''}${f.hochzeitstag?`<dt>Hochzeitstag</dt><dd>${fmt(f.hochzeitstag)}</dd>`:''}${f.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(f.notiz)}</dd>`:''}${f.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(f.geaendert)}</dd>`:''}</dl>${archToggle([f.id])}</div>
   <div class="panel"><div class="panel-h"><h3>Wer wohnt hier</h3><button class="btn sm" data-act="newPerson" data-fam="${f.id}">Neue Person</button></div>
    <div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[p.beziehung,p.geburtstag?'Geb. '+fmt(p.geburtstag):''].filter(Boolean).map(esc).join(' · ')}</div></div>${grpChips(p)}</div>`).join('')||'<div class="empty">Noch niemand.</div>'}</div></div>
@@ -3279,6 +3280,217 @@ ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Woc
   const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
 /*V20-END*/
 ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+/* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
+// Archivieren: Kontakt wird nicht mehr gebraucht, bleibt aber vollständig erhalten (S.archP/S.archF/S.archO, Kontaktwege in S.archKw).
+// In der Mappe stehen archivierte Kontakte weiter in ihren Blättern, mit Vermerk „archiv“ in „Weitere Daten“.
+// Löschen: der Kontakt kommt mit allem, was an ihm hängt, in den Papierkorb (S.korb, Blatt „Papierkorb“) und lässt sich wiederherstellen.
+const archKind=id=>id[0]==='P'?'Person':id[0]==='F'?'Haushalt':'Firma';
+const archArr=id=>id[0]==='P'?['per','archP']:id[0]==='F'?['fam','archF']:['org','archO'];
+const archAll=()=>[...(S.archF||[]),...(S.archP||[]),...(S.archO||[])];
+const nowHM=()=>z(new Date().getHours())+':'+z(new Date().getMinutes());
+const allPer=()=>[...S.per,...(S.archP||[])];
+function archCleanSel(){const ok=id=>!isArch(id)&&!!anyObj(id);U.bulk=(U.bulk||[]).filter(ok);if(U.sel&&!ok(U.sel))U.sel=null;if(Array.isArray(U.nSel))U.nSel=U.nSel.filter(ok)}
+// Haushalte, die durch die Auswahl leer würden (Archiv zählt mit)
+function emptyFamsFor(perIds,famIds,onlyActive){return (onlyActive?S.fam:[...S.fam,...S.archF]).filter(f=>{if(famIds.includes(f.id))return false;const ms=(onlyActive?S.per:allPer()).filter(p=>p.famId===f.id);return ms.length&&ms.every(p=>perIds.includes(p.id))})}
+
+function archiveIds(ids,o){o=o||{};const grund=(o.grund||'').trim();const out=[];const seen=new Set();
+  const one=(id,mit)=>{if(seen.has(id)||isArch(id))return;const [a,b]=archArr(id);const x=S[a].find(y=>y.id===id);if(!x)return;seen.add(id);
+    x.archiv=T;x.archivVon=U.user;if(grund)x.archivGrund=grund;else delete x.archivGrund;if(mit)x.archivMit=mit;else delete x.archivMit;
+    S[a]=S[a].filter(y=>y!==x);S[b].push(x);
+    const kw=S.kw.filter(k=>k.owner===id);if(kw.length){S.kw=S.kw.filter(k=>k.owner!==id);S.archKw.push(...kw)}
+    out.push(id);log(archKind(id)+' '+ownerName(id)+' archiviert'+(grund?' ('+grund+')':''))};
+  BULK++;try{
+    ids.forEach(id=>{if(id[0]==='F'){const f=S.fam.find(x=>x.id===id);if(!f)return;const ms=members(f);one(id);ms.forEach(p=>one(p.id,id))}else one(id)});
+    if(o.withFam)[...new Set(out.filter(id=>id[0]==='P').map(id=>(P(id)||{}).famId).filter(Boolean))].forEach(fid=>{const f=S.fam.find(x=>x.id===fid);if(f&&!members(f).length)one(fid)});
+  }finally{BULK--}
+  archCleanSel();syncLegacy();save();return out}
+
+function restoreIds(ids){const out=[];
+  const one=id=>{if(!isArch(id))return;const [a,b]=archArr(id);const x=S[b].find(y=>y.id===id);
+    S[b]=S[b].filter(y=>y!==x);['archiv','archivVon','archivGrund','archivMit'].forEach(k=>delete x[k]);S[a].push(x);
+    const kw=S.archKw.filter(k=>k.owner===id);if(kw.length){S.archKw=S.archKw.filter(k=>k.owner!==id);S.kw.push(...kw)}
+    out.push(id);log(archKind(id)+' '+ownerName(id)+' aus dem Archiv wieder aktiviert');
+    // offene Vorgänge zu diesem Kontakt neu abgleichen, die Kontaktwege sind jetzt wieder da
+    (S.vorg||[]).forEach(v=>{if(v.status==='offen'&&v.ziel===id&&!v.fam&&!(v.items||[]).some(i=>i.status==='übernommen'))buildItems(v)})};
+  BULK++;try{
+    ids.forEach(id=>{
+      if(id[0]==='P'){const p=P(id);if(p&&p.famId&&isArch(p.famId))one(p.famId);one(id)}
+      else if(id[0]==='F'){const f=S.archF.find(x=>x.id===id);const mit=S.archP.filter(p=>p.archivMit===id||(f&&p.famId===id&&p.archiv===f.archiv)).map(p=>p.id);one(id);mit.forEach(one)}
+      else one(id)});
+  }finally{BULK--}
+  syncLegacy();save();return out}
+
+function archDlg(ids){ids=[...new Set(ids)].filter(id=>!isArch(id)&&anyObj(id));if(!ids.length){toast('Bitte zuerst Kontakte auswählen');return}
+  U.archIds=ids;
+  const pI=ids.filter(id=>id[0]==='P'),fI=ids.filter(id=>id[0]==='F'),oI=ids.filter(id=>id[0]==='O');
+  const emptyFam=pI.length?emptyFamsFor(pI,fI,true):[];
+  const memb=fI.flatMap(fid=>members(F(fid))).filter(p=>!pI.includes(p.id));
+  const cnt=[[pI,'Person','Personen'],[fI,'Haushalt','Haushalte'],[oI,'Firma','Firmen']].filter(x=>x[0].length).map(([l,a,b])=>l.length+' '+(l.length===1?a:b)).join(', ');
+  modal(cnt+' archivieren',`<div class="s">Archivierte Kontakte verschwinden aus Kontakten, Gruppen, Exporten, Ehrentagen und Auswertungen. Alle Angaben bleiben vollständig erhalten, sind unter <b>Einstellungen › Archiv</b> durchsuchbar und lassen sich jederzeit wieder aktivieren.</div>
+    <div class="rows">${ids.slice(0,300).map(id=>`<div class="row"><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s">${archKind(id)} · <span class="mono">${id}</span></div></div></div>`).join('')}${ids.length>300?`<div class="s muted">… und ${ids.length-300} weitere</div>`:''}</div>
+    ${memb.length?`<div class="s" style="margin-top:8px">Mit ${fI.length===1?'dem Haushalt':'den Haushalten'} kommen auch ${memb.length===1?'das Mitglied':'die '+memb.length+' Mitglieder'} ins Archiv: ${esc(memb.slice(0,8).map(pname).join(', '))}${memb.length>8?' …':''}.</div>`:''}
+    ${emptyFam.length?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="ar-fam" checked> Dadurch leere Haushalte mit archivieren (${emptyFam.length}: ${esc(emptyFam.slice(0,5).map(fname).join(', '))}${emptyFam.length>5?' …':''})</label>`:''}
+    <div class="form" style="margin-top:8px"><label for="ar-g">Grund</label><input type="text" id="ar-g" placeholder="optional, z. B. kein Kontakt mehr" value="${esc(U.archGrund||'')}"></div>`,
+    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="archDo">${ids.length} archivieren</button>`)}
+
+// Kontakte, die in einem vollständigen Import (Apple Kontakte, Excel-Liste) nicht mehr vorkommen
+function importRest(vs,recs,t){const hit=new Set();
+  vs.forEach(v=>{if(v.ziel)hit.add(v.ziel);if(v.fam){if(v.fam.fid)hit.add(v.fam.fid);(v.fam.persons||[]).forEach(p=>{if(p.pid)hit.add(p.pid)})}});
+  [...hit].filter(id=>/^F-/.test(id)).forEach(fid=>{const f=F(fid);if(f)members(f).forEach(p=>hit.add(p.id))});
+  const uids=new Set(recs.map(r=>r.uid).filter(Boolean));S.per.forEach(p=>{if(p.appleUid&&uids.has(p.appleUid))hit.add(p.id)});
+  return [...S.per.filter(p=>!hit.has(p.id)).sort((a,b)=>(a.nachname||'').localeCompare(b.nachname||'','de')).map(p=>p.id),
+    ...(t==='vcard'?S.org.filter(o=>!hit.has(o.id)&&!(o.appleUid&&uids.has(o.appleUid))&&!S.per.some(p=>p.orgId===o.id&&hit.has(p.id))).map(o=>o.id):[])]}
+function restSub(id){const x=anyObj(id);if(id[0]==='O')return ['Firma',x.branche,tOrt(id)].filter(Boolean).join(' · ');return [grpOf(x).join(', '),pOrt(x),pMail(x)].filter(Boolean).join(' · ')}
+function restDlg(ids,quelle){if(!ids.length){toast('Alle bisherigen Kontakte kommen im Import vor');return}
+  U.restIds=ids;
+  modal('Nicht mehr in '+quelle+': '+ids.length,`<div class="s">Diese Kontakte aus ABC Kontakte kamen in der eingelesenen Datei nicht vor. Wähle aus, welche du nicht mehr brauchst. Sie kommen ins Archiv und lassen sich unter Einstellungen › Archiv jederzeit wieder aktivieren. Nichts wird gelöscht.</div>
+    <div class="toolbar" style="margin:8px 0"><button class="btn sm" data-act="restAll">Alle auswählen</button><span class="s" id="restN">0 ausgewählt</span></div>
+    <div class="rows" id="restList">${ids.map(id=>`<label class="row"><input type="checkbox" class="rest-c" data-chg="restPick" value="${id}" aria-label="${esc(ownerName(id))} auswählen"><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s">${esc(restSub(id))}</div></div></label>`).join('')}</div>
+    <div class="form" style="margin-top:8px"><label for="ar-g">Grund</label><input type="text" id="ar-g" value="nicht mehr in ${esc(quelle)} (Import vom ${fmt(T)})"></div>`,
+    `<button class="btn" data-act="close">Nichts archivieren</button><button class="btn primary" data-act="restDo">Auswahl archivieren</button>`)}
+
+// Abgleich beim Import: erst die aktiven Kontakte, dann das Archiv
+function matchArch(r){if(!archAll().length)return null;const ak=S.archKw||[];
+  if(r.uid){const x=[...S.archP,...S.archO].find(x=>x.appleUid===r.uid);if(x)return{id:x.id,grund:'gleiche Apple-ID, im Archiv'}}
+  for(const e of r.emails||[]){const k=ak.find(k=>k.art==='E-Mail'&&/^[PO]-/.test(k.owner)&&normVal('E-Mail',k.wert)===normVal('E-Mail',e.wert));if(k)return{id:k.owner,grund:'gleiche E-Mail, im Archiv'}}
+  for(const ph of r.phones||[]){const k=ak.find(k=>(k.art==='Mobil'||k.art==='Telefon')&&/^[PO]-/.test(k.owner)&&normPhone(k.wert)===normPhone(ph.wert));if(k)return{id:k.owner,grund:'gleiche Telefonnummer, im Archiv'}}
+  const nk=((r.vorname||'')+' '+(r.nachname||'')).toLowerCase().trim();
+  if(nk){const p=S.archP.find(p=>pname(p).toLowerCase()===nk);if(p)return{id:p.id,grund:'gleicher Name, im Archiv'}}
+  else if(r.org){const o=S.archO.find(o=>(o.name||'').toLowerCase()===r.org.toLowerCase());if(o)return{id:o.id,grund:'gleiche Firma, im Archiv'}}
+  return null}
+
+/* Papierkorb */
+function trashContacts(ids,withFam){
+  const perIds=ids.filter(id=>id[0]==='P'),orgIds=ids.filter(id=>id[0]==='O');let famIds=ids.filter(id=>id[0]==='F');
+  if(perIds.length&&withFam)famIds=famIds.concat(emptyFamsFor(perIds,famIds).map(f=>f.id));
+  const all=new Set([...perIds,...famIds,...orgIds].filter(id=>anyObj(id)));
+  const aktion='L'+Date.now().toString(36);const zeit=nowHM();const kwAll=[...S.kw,...S.archKw];const korbIds=[];
+  BULK++;try{
+    all.forEach(id=>{const o=anyObj(id);const rel=[],famRef=[],orgRef=[];
+      allPer().forEach(p=>{if(all.has(p.id))return;(p.rel||[]).forEach((r,i)=>{if(r.ref===id)rel.push([p.id,i,r])});if(p.famId===id)famRef.push(p.id);if(p.orgId===id)orgRef.push(p.id)});
+      const vorg=(S.vorg||[]).filter(v=>v.status==='offen'&&v.ziel===id).map(v=>[v.id,v.grund||'']);
+      const b=(S.bild||[]).find(x=>x.id===id);
+      const e={id:nextId(S.korb,'X-',4),datum:T,zeit,von:U.user,art:archKind(id),name:ownerName(id),aktion,
+        daten:{obj:o,kw:kwAll.filter(k=>k.owner===id),teil:S.teil.filter(t=>t.id===id),rel,famRef,orgRef,vorg,bild:b?b.bild:''}};
+      if(JSON.stringify(e.daten).length>30000)e.daten.bild='';// eine Excel-Zelle fasst höchstens 32.767 Zeichen
+      S.korb.push(e);korbIds.push(e.id);log(e.art+' '+e.name+' ('+id+') gelöscht, liegt im Papierkorb')});
+    const rm=a=>(a||[]).filter(x=>!all.has(x.id));
+    S.per=rm(S.per);S.archP=rm(S.archP);S.fam=rm(S.fam);S.archF=rm(S.archF);S.org=rm(S.org);S.archO=rm(S.archO);
+    S.kw=S.kw.filter(k=>!all.has(k.owner));S.archKw=S.archKw.filter(k=>!all.has(k.owner));S.teil=S.teil.filter(t=>!all.has(t.id));S.bild=(S.bild||[]).filter(b=>!all.has(b.id));
+    allPer().forEach(p=>{if(p.rel)p.rel=p.rel.filter(r=>!all.has(r.ref));if(all.has(p.famId))p.famId='';if(all.has(p.orgId))p.orgId=''});
+    (S.vorg||[]).forEach(v=>{if(v.status==='offen'&&all.has(v.ziel)){v.ziel='neu';v.grund='Kontakt wurde gelöscht';buildItems(v)}});
+  }finally{BULK--}
+  archCleanSel();syncLegacy();save();return{n:all.size,korbIds}}
+
+const korbOf=id=>(S.korb||[]).find(x=>x.daten&&x.daten.obj&&x.daten.obj.id===id);
+function korbRestore(eid,done){done=done||new Set();const e=(S.korb||[]).find(x=>x.id===eid);if(!e||done.has(eid))return [];done.add(eid);
+  const d=e.daten||{};const o=d.obj;if(!o||!o.id)return [];
+  if(anyObj(o.id)){toast(o.id+' gibt es schon, nicht wiederhergestellt');return []}
+  const out=[];
+  // Haushalt zuerst, damit die Person wieder dazugehört
+  if(o.id[0]==='P'&&o.famId&&!F(o.famId)){const fe=korbOf(o.famId);if(fe)out.push(...korbRestore(fe.id,done));if(!F(o.famId))o.famId=''}
+  if(o.id[0]==='P'&&o.orgId&&!O(o.orgId)&&!korbOf(o.orgId))o.orgId='';
+  const arch=!!o.archiv;const [a,b]=archArr(o.id);S[arch?b:a].push(o);
+  const used=new Set([...S.kw,...S.archKw].map(k=>k.id));
+  (d.kw||[]).forEach(k=>{if(used.has(k.id))k.id=kwId();used.add(k.id);(arch?S.archKw:S.kw).push(k)});
+  (d.teil||[]).forEach(t=>{if(A(t.a)&&!S.teil.some(x=>x.a===t.a&&x.id===t.id))S.teil.push(t)});
+  (d.rel||[]).forEach(([pid,i,r])=>{const p=P(pid);if(p){p.rel=p.rel||[];p.rel.splice(Math.min(i,p.rel.length),0,r)}});
+  (d.famRef||[]).forEach(pid=>{const p=P(pid);if(p&&!p.famId)p.famId=o.id});
+  (d.orgRef||[]).forEach(pid=>{const p=P(pid);if(p&&!p.orgId)p.orgId=o.id});
+  (d.vorg||[]).forEach(([vid,g])=>{const v=(S.vorg||[]).find(x=>x.id===vid);if(v&&v.status==='offen'&&v.ziel==='neu'&&!v.fam&&!(v.items||[]).some(i=>i.status==='übernommen')){v.ziel=o.id;v.grund=g;buildItems(v)}});
+  if(d.bild&&!(S.bild||[]).some(x=>x.id===o.id))(S.bild=S.bild||[]).push({id:o.id,bild:d.bild});
+  S.korb=S.korb.filter(x=>x!==e);out.push(o.id);log(e.art+' '+e.name+' aus dem Papierkorb wiederhergestellt'+(arch?' (ins Archiv)':''));
+  // Haushalt: Mitglieder, die im selben Schritt gelöscht wurden, kommen mit zurück
+  if(o.id[0]==='F'&&e.aktion)S.korb.filter(x=>x.aktion===e.aktion&&x.daten&&x.daten.obj&&x.daten.obj.famId===o.id).map(x=>x.id).forEach(k=>out.push(...korbRestore(k,done)));
+  return out}
+function korbRestoreMany(eids){let out=[];BULK++;try{const done=new Set();eids.forEach(k=>{out=out.concat(korbRestore(k,done))})}finally{BULK--}syncLegacy();save();return out}
+
+/* Einstellungen › Archiv */
+function archQuickIds(q){q=String(q||'').toLowerCase().trim();if(!q||!archAll().length)return [];const qn=q.replace(/\D/g,'');
+  return archAll().filter(x=>archHay(x).includes(q)||(qn.length>4&&S.archKw.some(k=>k.owner===x.id&&/^(Mobil|Telefon|Fax)$/.test(k.art)&&normPhone(k.wert).includes(qn.slice(-9))))).map(x=>x.id)}
+ACT.arSearch0=()=>{U.stab='archiv';go('einstellungen')};
+ACT.arSearch=()=>{U.stab='archiv';U.arq=U.q;U.arTyp='';U.arLim=100;go('einstellungen')};
+function archHay(x){return [ownerName(x.id),x.id,x.archivGrund,x.notiz,x.eltern,x.ort,x.firma,x.funktion,x.beziehung,x.branche,...(x.kreise||[]),...S.archKw.filter(k=>k.owner===x.id).map(k=>k.wert)].filter(Boolean).join(' ').toLowerCase()}
+function archHits(){const q=(U.arq||'').toLowerCase().trim();const qn=q.replace(/\D/g,'');const t=U.arTyp||'';
+  return archAll().filter(x=>(!t||x.id[0]===t)&&(!q||archHay(x).includes(q)||(qn.length>4&&S.archKw.some(k=>k.owner===x.id&&/^(Mobil|Telefon|Fax)$/.test(k.art)&&normPhone(k.wert).includes(qn.slice(-9))))))
+    .sort((a,b)=>(b.archiv||'').localeCompare(a.archiv||'')||ownerName(a.id).localeCompare(ownerName(b.id),'de'))}
+function archSub(x){const kw=S.archKw.filter(k=>k.owner===x.id&&k.status==='aktiv');
+  return [archKind(x.id),'archiviert '+fmt(x.archiv)+(x.archivVon?' von '+x.archivVon:''),x.archivGrund||'',x.archivMit?'mit '+ownerName(x.archivMit):'',kw.slice(0,2).map(k=>k.wert).join(', ')].filter(Boolean).join(' · ')}
+function archRows(){const l=archHits();const lim=U.arLim||100;U.arSel=(U.arSel||[]).filter(isArch);
+  if(!l.length)return `<div class="empty">${archAll().length?'Keine Treffer im Archiv.':'Das Archiv ist leer. Archivieren kannst du in Kontakten (einzeln oder über „Mehrere auswählen“) und nach einem Import.'}</div>`;
+  return l.slice(0,lim).map(x=>`<div class="row clickable" data-act="arView" data-id="${x.id}"><label class="bkrow"><input type="checkbox" data-chg="arPick" value="${x.id}" ${U.arSel.includes(x.id)?'checked':''} aria-label="${esc(ownerName(x.id))} auswählen"></label>${av(x.id,initials(x.id[0]==='F'?x.name||'':ownerName(x.id)))}<div class="grow"><div class="t">${esc(ownerName(x.id))}</div><div class="s">${esc(archSub(x))}</div></div><button class="btn sm" data-act="arRestore" data-id="${x.id}">Aktivieren</button></div>`).join('')
+    +(l.length>lim?`<div class="toolbar end"><button class="btn ghost sm" data-act="arMore">${l.length-lim} weitere zeigen</button></div>`:'')}
+function korbHits(){const q=(U.kbq||'').toLowerCase().trim();
+  return (S.korb||[]).filter(e=>!q||[e.name,e.art,e.von,(e.daten&&e.daten.obj&&e.daten.obj.id)||'',...((e.daten&&e.daten.kw)||[]).map(k=>k.wert)].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>((b.datum||'')+(b.zeit||'')+b.id).localeCompare((a.datum||'')+(a.zeit||'')+a.id))}
+function korbRows(){const l=korbHits();const lim=U.kbLim||100;
+  if(!l.length)return `<div class="empty">${(S.korb||[]).length?'Keine Treffer im Papierkorb.':'Der Papierkorb ist leer.'}</div>`;
+  return l.slice(0,lim).map(e=>{const d=e.daten||{};const o=d.obj||{};const kw=(d.kw||[]).filter(k=>k.status==='aktiv');
+    return `<div class="row"><div class="kwart">${esc(e.art||'')}</div><div class="grow"><div class="t">${esc(e.name||o.id||'')}</div><div class="s">gelöscht ${fmt(e.datum)}${e.zeit?', '+esc(e.zeit):''}${e.von?' von '+esc(e.von):''}${kw.length?' · '+esc(kw.slice(0,2).map(k=>k.wert).join(', ')):''}${o.archiv?' · war im Archiv':''}</div></div><button class="btn sm" data-act="korbRestore" data-id="${e.id}">Wiederherstellen</button><button class="btn sm ghost" data-act="korbDel" data-id="${e.id}" title="Endgültig löschen" aria-label="${esc(e.name||'')} endgültig löschen">✕</button></div>`}).join('')
+    +(l.length>lim?`<div class="toolbar end"><button class="btn ghost sm" data-act="kbMore">${l.length-lim} weitere zeigen</button></div>`:'')}
+function archPanel(){const nA=archAll().length,nK=(S.korb||[]).length;U.arSel=(U.arSel||[]).filter(isArch);
+  return `<div class="panel"><div class="panel-h"><h3>Archivierte Kontakte</h3><span class="chip">${nA}</span></div>
+    <div class="s muted">Archivierte Personen, Haushalte und Firmen erscheinen nicht in Kontakten, Gruppen, Exporten, Ehrentagen und Auswertungen. Alle Angaben bleiben erhalten. „Aktivieren“ holt sie mit Kontaktwegen, Gruppen und Anlässen zurück.</div>
+    <div class="addrow" style="margin-top:8px;flex-wrap:wrap"><input type="search" data-inp="arq" value="${esc(U.arq||'')}" placeholder="Archiv durchsuchen: Name, E-Mail, Nummer, Ort, Grund" aria-label="Archiv durchsuchen" style="flex:1;min-width:200px">
+     <div class="seg" role="group" aria-label="Art">${[['','Alle'],['P','Personen'],['F','Haushalte'],['O','Firmen']].map(([k,l])=>`<button data-act="arTyp" data-k="${k}" aria-pressed="${(U.arTyp||'')===k}">${l}</button>`).join('')}</div></div>
+    ${nA?`<div class="toolbar" style="margin:8px 0"><span class="s" id="arN" style="flex:1">${U.arSel.length} ausgewählt</span><button class="btn sm" data-act="arAll">Alle Treffer auswählen</button><button class="btn sm" data-act="arRestoreSel">Auswahl aktivieren</button><button class="btn sm danger" data-act="arTrashSel">Auswahl löschen</button></div>`:''}
+    <div class="rows" id="arList">${archRows()}</div></div>
+   <div class="panel"><div class="panel-h"><h3>Papierkorb</h3><span class="chip">${nK}</span></div>
+    <div class="s muted">Gelöschte Kontakte bleiben hier mit allen Angaben, bis du sie endgültig löschst. „Wiederherstellen“ holt sie samt Kontaktwegen, Bild, Gruppen und Anlässen zurück, Archiviertes zurück ins Archiv.</div>
+    ${nK?`<input type="search" data-inp="kbq" value="${esc(U.kbq||'')}" placeholder="Papierkorb durchsuchen" aria-label="Papierkorb durchsuchen" style="width:100%;margin-top:8px">`:''}
+    <div class="rows" id="kbList">${korbRows()}</div>
+    ${nK?'<div class="toolbar end"><button class="btn sm danger" data-act="korbEmpty">Papierkorb leeren …</button></div>':''}</div>
+   <div class="panel"><div class="panel-h"><h3>Datensicherung</h3></div><div class="s">Archiv und Papierkorb sind Teil der Mappe: Archivierte stehen weiter in den Blättern Personen, Familien, Firmen und Kontaktwege (mit Vermerk „archiv“ in „Weitere Daten“), Gelöschtes im Blatt „Papierkorb“. Jede Sicherungskopie enthält deshalb beides. Alte, ersetzte Kontaktwege einzelner Kontakte findest du unter Verlauf.</div></div>`}
+function arRefresh(){const l=$('#arList');if(l)l.innerHTML=archRows();const n=$('#arN');if(n)n.textContent=(U.arSel||[]).length+' ausgewählt'}
+function arView(id){const x=anyObj(id);if(!x||!isArch(id))return;
+  const kw=S.archKw.filter(k=>k.owner===id).sort((a,b)=>(a.status==='aktiv'?0:1)-(b.status==='aktiv'?0:1)||KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art));
+  const kv=[];const add=(k,v)=>{if(v)kv.push(`<dt>${k}</dt><dd>${esc(v)}</dd>`)};
+  add('Archiviert',fmt(x.archiv)+(x.archivVon?' von '+x.archivVon:''));add('Grund',x.archivGrund);if(x.archivMit)add('Zusammen mit',ownerName(x.archivMit));
+  if(id[0]==='P'){add('Geburtstag',x.geburtstag?(x.gebOJ?x.geburtstag.slice(8)+'.'+x.geburtstag.slice(5,7)+'.':fmt(x.geburtstag)):'');add('Beziehung',x.beziehung);add('Status',x.status);add('Gruppen',(x.kreise||[]).join(', '));add('Haushalt',x.famId?ownerName(x.famId)+(isArch(x.famId)?' (im Archiv)':''):'');add('Firma',firmOf(x)+(x.funktion?' · '+x.funktion:''));add('Apple-ID',x.appleUid)}
+  if(id[0]==='F'){add('Vornamen',x.eltern);add('Mitglieder',allPer().filter(p=>p.famId===id).map(p=>pname(p)+(isArch(p.id)?'':' (aktiv)')).join(', '));add('Hochzeitstag',x.hochzeitstag?fmt(x.hochzeitstag):'')}
+  if(id[0]==='O'){add('Branche',x.branche);add('Rechtsform',x.rechtsform)}
+  add('Notiz',x.notiz);
+  modal(ownerName(id),`<div style="display:flex;gap:10px;align-items:center">${av(id,initials(id[0]==='F'?x.name||'':ownerName(id)))}<div><span class="chip gold">im Archiv</span> <span class="chip">${archKind(id)}</span> <span class="mono">${id}</span></div></div>
+    <dl class="kv">${kv.join('')}</dl>
+    <div class="eyebrow">Kontaktwege (${kw.length})</div><div class="rows">${kw.map(k=>`<div class="row"><div class="kwart">${esc(k.art)}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ||'')}${k.status==='archiviert'?' · alter Wert bis '+fmt(k.bis):k.bev?' · primär':''}</div></div></div>`).join('')||'<div class="empty">Keine Kontaktwege.</div>'}</div>
+    ${histPanel(historyFor(id[0]==='F'?'F':'P',id))}`,
+    `<button class="btn" data-act="close">Schließen</button><button class="btn danger" data-act="arTrash" data-id="${id}">Löschen</button><button class="btn primary" data-act="arRestore" data-id="${id}">Wieder aktivieren</button>`)}
+
+Object.assign(ACT,{
+  archOne:d=>archDlg([d.id]),
+  archOpen:()=>archDlg((U.bulk||[]).slice()),
+  archDo:()=>{const g=($('#ar-g')||{}).value||'';const wf=!!($('#ar-fam')&&$('#ar-fam').checked);const r=archiveIds(U.archIds||[],{grund:g,withFam:wf});
+    U.undoArch={label:r.length+' archiviert',ids:r};U.undoDel=null;U.undoBulk=null;U.bulk=[];U.bulkOn=false;closeModal();render();toast(r.length===1?ownerName(r[0])+' ist im Archiv':r.length+' Kontakte im Archiv')},
+  archUndo:()=>{const u=U.undoArch;if(!u)return;restoreIds(u.ids);U.undoArch=null;render();toast('Wieder aktiviert')},
+  restAll:()=>{const cs=[...document.querySelectorAll('#restList .rest-c')];const all=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!all);const n=$('#restN');if(n)n.textContent=cs.filter(c=>c.checked).length+' ausgewählt'},
+  restDo:()=>{const ids=[...document.querySelectorAll('#restList .rest-c:checked')].map(c=>c.value);if(!ids.length){toast('Bitte Kontakte auswählen oder „Nichts archivieren“');return}
+    const r=archiveIds(ids,{grund:($('#ar-g')||{}).value||'',withFam:true});U.undoArch={label:r.length+' archiviert',ids:r};closeModal();render();toast(r.length+' Kontakte im Archiv')},
+  vArchBack:d=>{restoreIds([d.id]);render();toast(ownerName(d.id)+' ist wieder aktiv')},
+  arTyp:d=>{U.arTyp=d.k;U.arLim=100;render()},
+  arMore:()=>{U.arLim=(U.arLim||100)+100;arRefresh()},
+  kbMore:()=>{U.kbLim=(U.kbLim||100)+100;const l=$('#kbList');if(l)l.innerHTML=korbRows()},
+  arView:d=>arView(d.id),
+  arRestore:d=>{const r=restoreIds([d.id]);closeModal();render();toast(r.length>1?r.length+' Kontakte wieder aktiv (mit Haushalt)':ownerName(d.id)+' ist wieder aktiv')},
+  arAll:()=>{const ids=archHits().map(x=>x.id);const all=ids.length&&ids.every(id=>U.arSel.includes(id));U.arSel=all?[]:ids;arRefresh()},
+  arRestoreSel:()=>{if(!(U.arSel||[]).length){toast('Bitte zuerst im Archiv auswählen');return}const r=restoreIds(U.arSel);U.arSel=[];render();toast(r.length+' Kontakte wieder aktiv')},
+  arTrash:d=>{const r=trashContacts([d.id],false);closeModal();render();toast(r.n+' in den Papierkorb gelegt')},
+  arTrashSel:()=>{const ids=(U.arSel||[]).slice();if(!ids.length){toast('Bitte zuerst im Archiv auswählen');return}
+    modal(ids.length+' archivierte Kontakte löschen?',`<div class="s">Sie kommen in den Papierkorb und lassen sich dort wiederherstellen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="arTrashSelDo">${ids.length} löschen</button>`)},
+  arTrashSelDo:()=>{const r=trashContacts(U.arSel||[],true);U.arSel=[];closeModal();render();toast(r.n+' in den Papierkorb gelegt')},
+  korbRestore:d=>{const r=korbRestoreMany([d.id]);render();toast(r.length>1?r.length+' Kontakte wiederhergestellt':r.length?ownerName(r[0])+' wiederhergestellt'+(isArch(r[0])?' (im Archiv)':''):'Nicht wiederhergestellt')},
+  korbDel:d=>{const e=(S.korb||[]).find(x=>x.id===d.id);if(!e)return;
+    modal('Endgültig löschen?',`<div>${esc(e.art)} <b>${esc(e.name)}</b> wird mit allen gespeicherten Angaben aus dem Papierkorb entfernt.</div><div class="s muted" style="margin-top:8px">Das lässt sich in der App nicht rückgängig machen. Ältere Sicherungskopien enthalten den Eintrag weiterhin.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="korbDelDo" data-id="${e.id}">Endgültig löschen</button>`)},
+  korbDelDo:d=>{const e=(S.korb||[]).find(x=>x.id===d.id);if(!e)return;S.korb=S.korb.filter(x=>x!==e);log(e.art+' '+((e.daten&&e.daten.obj&&e.daten.obj.id)||'')+' aus dem Papierkorb endgültig gelöscht');closeModal();render();toast('Endgültig gelöscht')},
+  korbEmpty:()=>modal('Papierkorb leeren?',`<div>${S.korb.length} Einträge werden mit allen gespeicherten Angaben endgültig entfernt.</div><div class="s muted" style="margin-top:8px">Das lässt sich in der App nicht rückgängig machen. Ältere Sicherungskopien enthalten die Einträge weiterhin.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="korbEmptyDo">Endgültig löschen</button>`),
+  korbEmptyDo:()=>{const n=S.korb.length;S.korb=[];log('Papierkorb geleert ('+n+' Einträge endgültig gelöscht)');closeModal();render();toast('Papierkorb geleert')}
+});
+Object.assign(CHG,{
+  arPick:el=>{const id=el.value;U.arSel=el.checked?[...new Set([...(U.arSel||[]),id])]:(U.arSel||[]).filter(x=>x!==id);const n=$('#arN');if(n)n.textContent=U.arSel.length+' ausgewählt'},
+  restPick:()=>{const n=$('#restN');if(n)n.textContent=document.querySelectorAll('#restList .rest-c:checked').length+' ausgewählt'},
+  imVoll:el=>{U.impVoll=el.checked}
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset)return;if(el.dataset.inp==='arq'){U.arq=el.value;U.arLim=100;arRefresh()}if(el.dataset.inp==='kbq'){U.kbq=el.value;const l=$('#kbList');if(l)l.innerHTML=korbRows()}});
+
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
