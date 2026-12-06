@@ -1,0 +1,30 @@
+# Code-Scan (CodeQL): sucht bei jeder Änderung und jede Woche nach typischen Sicherheitsfehlern
+# im eigenen Code, z.B. eingeschleustes HTML (XSS) oder unsichere Weiterleitungen. Funde erscheinen unter Security › Code scanning.
+name: Code-Scan
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          language: ${{ matrix.language }}
+          config: |
+            paths-ignore:
+              - vendor
+              - index.html
+      - uses: github/codeql-action/analyze@v3

@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
   const b = await chromium.launch();
   const page = async (ctxOpts = {}) => {
     const ctx = await b.newContext(Object.assign({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' }, ctxOpts)); const pg = await ctx.newPage(); const errs = [], outside = [];
-    pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept().catch(() => {}));
+    pg.on('pageerror', e => errs.push(e.message + (process.env.STACK ? e.stack : ''))); pg.on('dialog', d => d.accept().catch(() => {}));
     pg.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1|graph\.microsoft\.com|api\.onedrive\.com)/, r => { outside.push(r.request().url()); r.abort(); });
     return { ctx, pg, errs, outside };
@@ -55,6 +55,23 @@ const server = http.createServer((req, res) => {
         aoa.slice(1).forEach((v, i) => { const o = T.fromRow(v, hidx, spec.cols); const a = JSON.stringify(T.toRow(o, dc, {})), e = JSON.stringify(T.toRow(S[k][i], dc, {})); n++; if (a !== e) bad.push(k + ' ' + (S[k][i].id || i)); }); }
       return { n, bad: bad.slice(0, 5) }; });
     ok(x.n > 20 && x.bad.length === 0, x.n + ' Zeilen in alle Blätter geschrieben und gleich zurückgelesen ' + x.bad.join(', '));
+
+    console.log('3a. Nutzungsprotokoll zählt Abläufe, aber keine Kontaktdaten');
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(300);
+    const n0 = await pg.evaluate(() => JSON.stringify(window.KB_TEST_NUTZUNG.NZ().m));
+    ok(/Ansicht kontakte/.test(n0), 'Seitenwechsel gezählt');
+    // Dialog öffnen und ohne Speichern schließen = Abbruch
+    const opener = pg.locator('[data-act="newAny"], [data-act="newPerson"]').first();
+    if (await opener.count()) { await opener.click(); await pg.waitForTimeout(300); await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); }
+    const nz = await pg.evaluate(() => { const T = window.KB_TEST_NUTZUNG, A = window.KB_TEST_API, S = A.S(); const m = T.NZ().m[T.monat()]; const b = T.bericht(T.monat());
+      const namen = S.per.map(p => p.nachname).concat(S.per.map(p => p.vorname)).filter(x => x && x.length > 3);
+      return { abbr: Object.values(m).some(z => z[1] > 0), leak: namen.filter(x => new RegExp('\\b' + x + '\\b').test(b)).slice(0, 3), b: b.slice(0, 60) }; });
+    ok(nz.abbr, 'geschlossener Dialog als Abbruch gezählt');
+    ok(nz.leak.length === 0 && /Nutzungsbericht/.test(nz.b), 'Monatsbericht ohne Namen aus den Kontakten ' + nz.leak.join(', '));
+    await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="stab"][data-t="app"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#nzPanel [data-act="nzBericht"]').count() === 1, 'Einstellungen zeigen „Nutzung der Abläufe“ mit Monatsbericht');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
   console.log('4. Laden und Speichern mit nachgebauter Mappe');
@@ -83,6 +100,11 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('#kbOffen:not([hidden])').count() === 1 && await pg.evaluate(() => !!localStorage.getItem('kb-offen-v1')), 'ohne Netz: Hinweis sichtbar, Änderung im Gerät gehalten');
     wb.failAll = false; await pg.reload(); await pg.waitForTimeout(2500); await idle();
     ok(per().includes('Anna:offline'), 'nach Neustart nachgeholt');
+    // Nutzungsprotokoll landet im Blatt „Nutzung“
+    await pg.evaluate(() => { location.hash = 'protokoll'; }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); window.KB_TEST_NUTZUNG.merge(S); KB_STORE.schedule(S); }); await idle();
+    const nr = (wb.tableObjs('tblNutzung') || []).filter(r => r['Schlüssel']);
+    ok(nr.some(r => r.Ablauf === 'Ansicht protokoll' && +r.Anzahl >= 1), 'Zähler im Blatt „Nutzung“ gespeichert');
     // Sicherung
     await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
     await pg.click('.panel:has(h3:text("Sicherung")) [data-act="bakNow"]'); await wait(2500);

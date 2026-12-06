@@ -64,12 +64,15 @@
     // Miniaturbilder (Profilbild, Firmenlogo, Haushaltsbild) als data:-URL, je Bild wenige KB
     bild: { sheet: 'Bilder', table: 'tblBilder', cols: [['id', 'Kontakt-ID'], ['bild', 'Bild (Miniatur)'],
       ['_name', '(App) Name', 'x', (b, S) => { const p = S.per.find(x => x.id === b.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === b.id); if (f) return 'Familie ' + f.name; const o = (S.org || []).find(x => x.id === b.id); return o ? o.name : ''; }]] },
+    // Nutzungsprotokoll (tools/nutzung.js): nur Ablauf-Namen und Zähler je Monat und Gerät, keine Kontaktdaten
+    nutz: { sheet: 'Nutzung', table: 'tblNutzung', cols: [['id', 'Schlüssel'], ['monat', 'Monat', 'd'], ['geraet', 'Gerät'], ['nutzer', 'Nutzer'], ['ablauf', 'Ablauf'], ['anzahl', 'Anzahl', 'n'], ['abbr', 'Abgebrochen', 'n']] },
     set: { sheet: 'Einstellungen', table: 'tblEinstellungen', cols: [['id', 'Schlüssel'], ['wert', 'Wert', 'j']] }
   };
   const TEIL_COLS = [['id', 'ID'], ['typ', 'Ebene'], ['_name', '(App) Name', 'x', (t, S) => { const p = S.per.find(x => x.id === t.id); if (p) return p.vorname + ' ' + p.nachname; const f = S.fam.find(x => x.id === t.id); return f ? 'Familie ' + f.name : ''; }],
     ['kanal', 'Kanal'], ['datum', 'Versendet am', 'd'], ['rueck', 'Rückmeldung'], ['notiz', 'Notiz']];
   const REST = 'Weitere Daten';
   const LIST_KEYS = ['fam', 'per', 'org', 'kw', 'anl', 'vorg', 'kind', 'log', 'bild'];
+  LIST_KEYS.push('nutz');
   const SKIP_SET = new Set(['teil', ...LIST_KEYS]);
   const teilTable = a => 'tblA_' + String(a.id).replace(/[^A-Za-z0-9]/g, '_');
   const teilSheet = (a, used) => { let n = (a.id + ' ' + (a.name || '')).replace(/[\\/?*[\]:']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let k = 2; const base = n; while (used && used.has(n)) n = base.slice(0, 28) + ' ' + k++; return n; };

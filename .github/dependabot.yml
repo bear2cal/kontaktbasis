@@ -1,0 +1,16 @@
+# Dependabot: meldet und aktualisiert verwundbare oder veraltete Abhängigkeiten.
+# Die mitgelieferten Bibliotheken in vendor/ kennt Dependabot nicht; die prüft tools/sicherheit.js jede Woche.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [sicherheit]
+  - package-ecosystem: npm
+    directory: /tests
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [sicherheit]

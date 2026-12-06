@@ -62,7 +62,10 @@ s = s.replace('Familie · Prototyp', 'Familie')
 s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD||'');", s)
 # Anbindung vor dem Start einfügen
 boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();'
-s = rep(s, boot, real + '\n' + boot)
+nutzung = open(ROOT / 'tools' / 'nutzung.js', encoding='utf-8').read()
+s = rep(s, boot, real + '\n' + nutzung + '\n' + boot)
+# Einstellungen › App & Sicherung: Nutzung der Abläufe (Monatsbericht für die Workflow-Prüfung)
+s = rep(s, "${U.stab==='app'?updPanel():''}", "${U.stab==='app'?updPanel()+(window.KB_NUTZUNG?window.KB_NUTZUNG.panelHtml():''):''}")
 # nach dem ersten Laden nicht sofort zurückschreiben, außer die Migration hat etwas ergänzt
 # Inhaltsschutz (CSP): Skripte nur von hier oder mit bekanntem Hash, Verbindungen nur zu den bewusst genutzten Diensten.
 # Bilder dürfen von https-Adressen kommen (Firmensymbol von der Firmen-Webseite), Daten senden darf die App nur an connect-src.
