@@ -33,6 +33,20 @@ function bibliotheken() {
   return out;
 }
 const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+// Liegt die Version in einem der gemeldeten Bereiche? (introduced ≤ v < fixed bzw. ≤ last_affected)
+function betroffen(v, name, ver) {
+  const aff = (v.affected || []).filter(a => !a.package || a.package.name === name);
+  const ranges = aff.flatMap(a => (a.ranges || []).filter(r => r.type === 'SEMVER' || r.type === 'ECOSYSTEM'));
+  if (!ranges.length) return true;
+  const ok = x => /^\d+\.\d+\.\d+/.test(x);
+  return ranges.some(r => { let drin = false;
+    for (const e of r.events || []) {
+      if (e.introduced !== undefined) drin = e.introduced === '0' || (ok(e.introduced) && cmp(ver, e.introduced) >= 0) ? true : drin;
+      if (e.fixed !== undefined && ok(e.fixed) && cmp(ver, e.fixed) >= 0) drin = false;
+      if (e.last_affected !== undefined && ok(e.last_affected) && cmp(ver, e.last_affected) > 0) drin = false;
+    }
+    return drin; });
+}
 const stufeVon = v => { const s = ((v.database_specific || {}).severity || '').toUpperCase(); return s === 'CRITICAL' ? 'kritisch' : s === 'HIGH' ? 'hoch' : s === 'MODERATE' || s === 'MEDIUM' ? 'mittel' : 'hinweis'; };
 
 async function pruefeBibliotheken() {
@@ -42,6 +56,9 @@ async function pruefeBibliotheken() {
     try {
       const r = await fetch('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version: b.v, package: { name: b.npm, ecosystem: 'npm' } }) });
       const j = await r.json();
+      // Bei SheetJS endet npm bei 0.18.5; OSV meldet daher auch spätere Versionen von cdn.sheetjs.com. Deshalb die
+      // Versionsbereiche der Meldung selbst nachrechnen und nur wirklich betroffene Versionen melden.
+      j.vulns = (j.vulns || []).filter(v => betroffen(v, b.npm, b.v));
       (j.vulns || []).forEach(v => fund(stufeVon(v), `${b.name} ${b.v}: bekannte Lücke ${[v.id, ...(v.aliases || [])].join(' / ')} – ${v.summary || 'siehe osv.dev'}`));
       if (!(j.vulns || []).length) console.log(`  ✓ ${b.name} ${b.v}: keine bekannte Lücke (OSV)`);
     } catch (e) { fund('mittel', `${b.name}: OSV-Abfrage fehlgeschlagen (${e.message})`); }
