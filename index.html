@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-rYkSCp3CkIUFuzjCXlCIR0+L0Rn1atYYNvD79ckiB64=' 'sha256-uYcmJxH5LowGRQ6exyuP7/FlrWYaAUizocKEhUe8uIw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-CT8peV0iMDDDefVtjWidLVVegV4/BrUyK1ukRSkjwCg=' 'sha256-HZUYBAp4VQsDtkg+vwfvZO3sCf8x6DAuooeUe0/HFDI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -470,7 +470,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-07 14:43";</script>
+<script>window.KB_BUILD="2026-12-07 14:47";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -741,7 +741,7 @@ function personDetail(p){
   ${tagePanel(p.id)}
   ${relPanel(p)}
   ${f?`<div class="panel"><div class="panel-h"><h3>${esc(fname(f))}</h3><button class="btn sm" data-act="openRef" data-id="${f.id}">Familie öffnen</button></div>
-   ${f.strasse?`<address class="addr">${esc(f.briefanrede)}<br>${esc(f.strasse)}<br>${esc(f.plz)} ${esc(f.ort)}${landPost(f.land)?'<br>'+esc(landPost(f.land)):''}</address>`:'<div class="muted">Noch keine Postadresse für den Haushalt.</div>'}
+   ${f.strasse?`<address class="addr">${esc(f.briefanrede)}<br>${postAnschrift((prefKw(f.id,'Adresse')||{}).wert||'',f.land).zeilen.map(esc).join('<br>')}</address>`:'<div class="muted">Noch keine Postadresse für den Haushalt.</div>'}
    <div class="s muted">Private Postadresse, Festnetz und Hochzeitstag stehen beim Haushalt und gelten für alle ${members(f).length} Mitglieder. Geschäftliche Adressen stehen oben bei der Person.</div></div>`:''}
   ${histPanel(historyFor('P',p.id))}`;
 }
@@ -909,9 +909,9 @@ function expUpdate(){
   if($('#x-kanal').checked)rows=rows.filter(t=>f==='post'?t.kanal==='Post':t.kanal==='E-Mail');
   let out,n=0;
   if(f==='post'){
-    const lines=[['Briefanrede','Name','Straße und Nr.','PLZ','Ort','Land']];
+    const lines=[['Briefanrede','Name','Anschrift','Straße und Nr.','PLZ','Ort','Ortszeile','Land']];
     rows.forEach(t=>{let fam,nm,anr;if(t.typ==='F'){fam=F(t.id);nm=fname(fam);anr=fam.briefanrede||hhAnrede(fam)}else{const p=P(t.id);fam=F(p.famId);nm=(p.anrede?p.anrede+' ':'')+pname(p);anr='Hallo '+p.vorname}
-      if(fam&&fam.strasse){lines.push([anr,nm,fam.strasse,fam.plz,fam.ort,landPost(fam.land)]);n++}});
+      if(fam&&fam.strasse){const pa=postAnschrift((prefKw(fam.id,'Adresse')||{}).wert||'',fam.land);lines.push([anr,nm,pa.zeilen.join('\n'),pa.strasse,pa.plz,pa.ort,pa.ortszeile,pa.land]);n++}});
     U.xRows=lines;out=lines.map(r=>r.map(c=>/[;"\n]/.test(c||'')?'"'+String(c).replace(/"/g,'""')+'"':(c||'')).join(';')).join('\n');
   }else{
     const ems=[];const xr=[['Name','E-Mail']];rows.forEach(t=>{const g=target(t);if(g.email){ems.push(g.email);xr.push([label(t.typ,t.id),g.email]);n++}});U.xRows=xr;
@@ -1891,15 +1891,15 @@ function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.include
   log('Auswahl: Versand vorbereitet für '+hits.length+' Empfänger ('+mails.length+' Mail, '+wa.length+' WhatsApp)');save()}
 const EXF=[['excel','Excel-Liste (alle Spalten)'],['stoffels','Stoffels.name Einladungsliste'],['post','Serienbrief / Etiketten (CSV)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)']];
 function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)).map(h=>{const isF=h.id[0]==='F';const f=isF?F(h.id):F(P(h.id).famId);const p=isF?null:P(h.id);const ms=isF?members(f):[p];
-  const adr=(reachOf(h.id,'post')||'').match(/^(.*?),\s*(\d{4,5})\s+(.+)$/)||['','','',''];
-  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':adr[1],PLZ:adr[2],Ort:adr[3],Land:landPost(f&&f.land),'Land-Code':landIso(f&&f.land),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set([...(isF?hhGrp(f):[]),...ms.flatMap(m=>m.kreise||[])])].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
+  const pa=postAnschrift(reachOf(h.id,'post')||'',f&&f.land);
+  return{ID:h.id,Typ:isF?'Familie':'Person',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':pa.strasse,PLZ:pa.plz,Ort:pa.ort,Land:pa.land,'Land-Code':pa.zeilen.length?landIso(pa.land||'Deutschland'):'',Ortszeile:pa.ortszeile,Anschrift:pa.zeilen.join('\n'),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set([...(isF?hhGrp(f):[]),...ms.flatMap(m=>m.kreise||[])])].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
 function csvOf(rows,cols){const q=c=>{c=String(c??'');return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};return [cols.join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\n')}
 function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels'){stExportDlg();return}const rows=auRows();let out='',info='';
   if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
   if(U.auFmt==='excel'){const C=AU_COLS;modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div><div class="s">${rows.length} Zeilen mit allen Spalten: Anrede, Namen, Adresse, E-Mail, Mobil, WhatsApp, Gruppen. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div>${[['Haushalte',rows.filter(r=>r.ID[0]==='F')],['Personen',rows.filter(r=>r.ID[0]!=='F')]].map(([t,rs])=>`<div class="eyebrow" style="margin-top:8px">${t} (${rs.length})</div>${rs.length?`<div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="s muted">keine</div>'}`).join('')}<div class="s muted">In der Excel-Datei stehen Haushalte und Personen auf eigenen Blättern.</div>${anlBox()}`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
   // Haushalte und Personen getrennt: je ein eigener Block bzw. eine eigene Datei
   U.xbVermerkt=0;let parts=[];const split=r=>[r.filter(x=>x.ID[0]==='F'),r.filter(x=>x.ID[0]!=='F')];const fn=(w,ext)=>'ABC_Kontakte_'+w+'_'+T+'.'+ext;
-  if(U.auFmt==='post'){const C=['Briefanrede','Anzeigename','Straße','PLZ','Ort','Land'];const [h,p]=split(rows.filter(x=>x.PLZ));parts=[['auF','Haushalte',h.length,csvOf(h,C),fn('Haushalte_Post','csv'),'text/csv'],['auP','Personen',p.length,csvOf(p,C),fn('Personen_Post','csv'),'text/csv']];info=(h.length+p.length)+' mit Postadresse.'}
+  if(U.auFmt==='post'){const C=['Briefanrede','Anzeigename','Anschrift','Straße','PLZ','Ort','Ortszeile','Land'];const [h,p]=split(rows.filter(x=>x.Anschrift));parts=[['auF','Haushalte',h.length,csvOf(h,C),fn('Haushalte_Post','csv'),'text/csv'],['auP','Personen',p.length,csvOf(p,C),fn('Personen_Post','csv'),'text/csv']];info=(h.length+p.length)+' mit Postadresse.'}
   if(U.auFmt==='mail'){const [h,p]=split(rows.filter(x=>x['E-Mail']));parts=[['auF','Haushalte',h.length,h.map(x=>x['E-Mail']).join(', '),fn('Haushalte_Mail','txt'),'text/plain'],['auP','Personen',p.length,p.map(x=>x['E-Mail']).join(', '),fn('Personen_Mail','txt'),'text/plain']];info=(h.length+p.length)+' mit E-Mail. „Alles kopieren“ nimmt beide Listen zusammen, etwa für eine Mail an alle.'}
   if(U.auFmt==='vcard'){const [h,p]=split(rows);parts=[['auF','Haushalte',h.length,h.map(x=>toVcard(x.ID)).join('\n'),fn('Haushalte','vcf'),'text/vcard'],['auP','Personen',p.length,p.map(x=>toVcard(x.ID)).join('\n'),fn('Personen','vcf'),'text/vcard']];info='Jeder Haushalt ist eine eigene Karte mit gemeinsamer Adresse, Festnetz, E-Mail und Hochzeitstag, die Mitglieder stehen darin als verwandte Namen. In Apple Kontakte je Datei eine Gruppe anlegen, z. B. „Haushalte“ und „Personen“.'}
   out=parts.map(x=>x[3]).filter(Boolean).join(U.auFmt==='mail'?', ':'\n');
@@ -2191,7 +2191,7 @@ const V7_ACT={
 };
 
 /* V9: Excel-Export überall */
-const AU_COLS=['Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen'];
+const AU_COLS=['Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Anschrift','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen'];
 let DLNS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{DLNS=n},()=>{})}catch(e){}
 function fileSave(filename,data){
   if(DLNS)return DLNS.save({filename,data}).then(()=>true,e=>{toast(e&&e.code==='declined'?'Speichern abgebrochen':'Datei konnte hier nicht gespeichert werden');return false});
@@ -2540,6 +2540,31 @@ function normAdrStr(w){const a=adrParts(w);if(!a)return null;
   // Zusatz hinter dem Ort, der kein Land ist (z. B. Ortsteil), bleibt stehen
   const rest=a.landTxt&&d.grund!=='steht in der Adresse'?', '+a.landTxt:'';
   return {strasse:normStreet(a.strasse),plz,ort:ort2,land,sicher:d.sicher,grund:d.grund,txt:normStreet(a.strasse)+', '+plz+' '+ort2+rest+(de||!land?'':', '+land),known:!!ok}}
+/* Anschrift für Briefe: Format und Ortsname des Empfängerlandes (Deutsche Post: Ort in Großbuchstaben, möglichst in der Sprache des Ziellandes;
+   Land in Großbuchstaben auf Deutsch in der letzten Zeile; keine Länderkürzel vor der PLZ). Inland bleibt wie gewohnt. */
+const ORT_LOKAL={rom:'Roma',mailand:'Milano',neapel:'Napoli',turin:'Torino',florenz:'Firenze',venedig:'Venezia',genua:'Genova',padua:'Padova',triest:'Trieste',trient:'Trento',syrakus:'Siracusa',sorrent:'Sorrento',
+  'brüssel':'Bruxelles','brügge':'Brugge','lüttich':'Liège','löwen':'Leuven',ostende:'Oostende',prag:'Praha','brünn':'Brno',pilsen:'Plzeň',karlsbad:'Karlovy Vary',
+  warschau:'Warszawa',krakau:'Kraków',danzig:'Gdańsk',breslau:'Wrocław',posen:'Poznań',stettin:'Szczecin',lissabon:'Lisboa',athen:'Athina',saloniki:'Thessaloniki',rhodos:'Rodos',
+  kopenhagen:'København',genf:'Genève',nizza:'Nice','straßburg':'Strasbourg',luxemburg:'Luxembourg',edinburg:'Edinburgh',moskau:'Moskva',belgrad:'Beograd',bukarest:'București',sofia:'Sofia'};
+function postAnschrift(w,landAlt){const raw=String(w||'').replace(/\n/g,', ').trim();if(!raw)return {zeilen:[],ort:'',plz:'',strasse:'',land:'',ortszeile:''};
+  const a=adrParts(raw);const d=a?adrLand(a):null;
+  let land=d&&(d.sicher||!landAlt)?d.land:landNorm(landAlt||(d&&d.land)||'');if(!land)land='Deutschland';
+  const post=landPost(land);const inland=!post;
+  if(!a){// Format unbekannt (z. B. GB, USA): Teile wie eingegeben, Land am Ende durch das deutsche ersetzen, nach der Straße alles groß
+    let t=raw.split(/\s*,\s*/).filter(Boolean);let ln=land;
+    if(t.length>1){const x=t[t.length-1];const lt=LAND_ALIAS[x.toLowerCase()]||Object.keys(LAND_ISO).find(k=>k.toLowerCase()===x.toLowerCase());if(lt){t.pop();ln=lt}}
+    const p2=landPost(ln);
+    // GB und Irland: Postcode in eine eigene Zeile nach dem Ort
+    if(['Vereinigtes Königreich','Irland'].includes(ln))t=t.flatMap((x,i)=>{const m=i&&x.match(/^([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]\d{2}\s?[A-Z\d]{4})\s+(.+)$/i);return m?[m[2],m[1].toUpperCase()]:[x]});
+    if(p2)t=t.map((x,i)=>i?x.toUpperCase():x);
+    return {zeilen:p2?[...t,p2]:t,strasse:t[0]||'',plz:'',ort:t.slice(1).join(' '),land:p2,ortszeile:t.slice(1).join(' ')}}
+  const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,'');const nlZus=land==='Niederlande'&&/^[A-Z]{2}\s/.test(a.ort)?a.ort.slice(0,2)+' ':'';
+  const ortL=inland?a.ort:(ORT_LOKAL[ortKey(ort0)]||ort0).toUpperCase();
+  const zusatz=a.landTxt&&!(d&&d.grund==='steht in der Adresse')?a.landTxt:'';
+  // GB und Irland: Ort und Postleitzahl in eigenen Zeilen
+  const ortszeile=['Vereinigtes Königreich','Irland'].includes(land)?ortL:(inland?a.plz+' '+a.ort:a.plz+' '+nlZus+ortL);
+  const z=[a.strasse,...(zusatz?[zusatz]:[]),ortszeile,...(['Vereinigtes Königreich','Irland'].includes(land)?[a.plz]:[]),...(inland?[]:[post])];
+  return {zeilen:z,strasse:a.strasse,plz:a.plz,ort:inland?a.ort:nlZus+ortL,land:post,ortszeile}}
 // Land des Haushalts aus seiner Adresse; nur wenn eindeutig
 function hhLandAusAdresse(f){const a=f&&prefKw(f.id,'Adresse');if(!a)return null;const d=adrLand(a.wert);return d.sicher&&d.land?d:null}
 function adrIssues(){const out=[];
@@ -3352,7 +3377,7 @@ CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};U.av.d=el
 // legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
 function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
   if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);if(S.anl.some(a=>a.name===name&&a.datum===datum))return null;
-  let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.PLZ);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
+  let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.Anschrift);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
   const kanal=U.auFmt==='mail'?'E-Mail':'Post';const ids=[...new Set(rows.map(r=>r.ID))];if(!ids.length)return null;
   const nF=ids.filter(x=>x[0]==='F').length;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
   S.anl.push({id,name,datum,art:U.auFmt==='mail'?'Rundmail':'Einladung',ebene:nF*2>=ids.length?'F':'P',status:'versendet',von:U.user});
@@ -3979,7 +4004,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.

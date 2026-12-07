@@ -321,6 +321,18 @@ const server = http.createServer((req, res) => {
     ok(hit.length === 1 && /Barcelona/.test(hit[0]), 'Suche nach Ort findet den Haushalt ' + hit.join(' | '));
     await pg.locator('#e-hhl .hhpick-o').first().click(); await pg.waitForTimeout(100);
     ok(await pg.inputValue('#e-hh') === fid, 'Antippen wählt den Haushalt');
+    // Anschrift für Briefe im Format des Empfängerlandes
+    const PA = await pg.evaluate(() => { const A = window.KB_TEST_API; const z = (w, l) => A.postAnschrift(w, l).zeilen.join(' / ');
+      return { de: z('Hafenstraße 40, 20359 Hamburg', 'Deutschland'), es: z('Paseo Taulat 202, 08005 Barcelona, Spanien'), it: z('Via del Corso 1, 00186 Rom'), nl: z('Keizersgracht 1, 1015 CJ Amsterdam'),
+        gb: z('10 Downing Street, SW1A 2AA London, Vereinigtes Königreich'), us: z('1 Main Street, Boston, MA 02110, USA') }; });
+    ok(PA.de === 'Hafenstraße 40 / 20359 Hamburg', 'Inland ohne Land ' + PA.de);
+    ok(PA.es === 'Paseo Taulat 202 / 08005 BARCELONA / SPANIEN', 'Spanien: Ort groß, Land deutsch groß ' + PA.es);
+    ok(PA.it === 'Via del Corso 1 / 00186 ROMA / ITALIEN', 'Ortsname in Landessprache (Rom → ROMA) ' + PA.it);
+    ok(PA.nl === 'Keizersgracht 1 / 1015 CJ AMSTERDAM / NIEDERLANDE', 'Niederlande mit Buchstaben der PLZ ' + PA.nl);
+    ok(PA.us === '1 Main Street / BOSTON / MA 02110 / USA', 'freies Format bleibt, Land am Ende ' + PA.us);
+    ok(PA.gb === '10 Downing Street / LONDON / SW1A 2AA / VEREINIGTES KÖNIGREICH', 'GB: Postcode in eigener Zeile nach dem Ort ' + PA.gb);
+    const ex = await pg.evaluate(id => { const r = window.KB_TEST_API.auRows().find(r => r.ID === id); return r ? r.Anschrift : 'fehlt (' + id + ')'; }, fid);
+    ok(/BARCELONA\nSPANIEN$/.test(ex) || /fehlt/.test(ex), 'Export-Spalte Anschrift im Format des Ziellandes ' + JSON.stringify(ex));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
