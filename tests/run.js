@@ -212,6 +212,35 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('7. vCard ohne Neuigkeiten bleibt nicht im Eingang hängen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const card = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(p => !p.famId && p.email) || S.per.find(p => p.email); return { vcf: A.toVcard(p.id), id: p.id, n: S.vorg.filter(v => v.status === 'offen').length }; });
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="imOpenTab"][data-k="vcard"]').first().click(); await pg.waitForTimeout(300);
+    await pg.fill('#im-t', card.vcf); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const v = S.vorg[S.vorg.length - 1]; return { st: v.status, ziel: v.ziel, open: S.vorg.filter(v => v.status === 'offen').length, toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }; }, card.id);
+    ok(r.st === 'erledigt' && r.ziel === card.id, 'Vorgang ohne Neuigkeiten gleich erledigt ' + JSON.stringify(r));
+    ok(r.open === card.n, 'nichts Neues im Eingang offen');
+    ok(/Keine Neuigkeiten/.test(r.toast), 'Hinweis „Keine Neuigkeiten“ ' + r.toast);
+    ok(await pg.locator('.modal').count() === 0, 'Dialog geschlossen');
+    // älterer, schon hängender Vorgang: Knopf zum Abschließen
+    const vid = await pg.evaluate(c => { const A = window.KB_TEST_API; const v = A.mkVorg(A.parseVcard(c)[0], 'Apple Kontakte', 'Test'); return v.id; }, card.vcf);
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(200); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    const btn = pg.locator('[data-act="vClose"][data-v="' + vid + '"]');
+    ok(await btn.count() === 1, 'hängender Vorgang hat den Knopf „Nichts Neues, erledigt“');
+    if (await btn.count()) await btn.click(); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(id => window.KB_TEST_API.S().vorg.find(v => v.id === id).status, vid) === 'erledigt', 'nach dem Knopf erledigt');
+    // „Eindeutige übernehmen“ mit 0 Änderungen: kein toter Knopf, sondern „Alles aktuell“
+    await pg.waitForTimeout(2500);
+    const vid2 = await pg.evaluate(c => { const A = window.KB_TEST_API; A.S().vorg.forEach(v => { if (v.status === 'offen') v.status = 'erledigt'; }); return A.mkVorg(A.parseVcard(c)[0], 'Apple Kontakte', 'Test').id; }, card.vcf);
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(200); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="safeAll"]').first().click(); await pg.waitForTimeout(300);
+    const s2 = await pg.evaluate(id => ({ st: window.KB_TEST_API.S().vorg.find(v => v.id === id).status, modal: !!document.querySelector('.modal'), toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }), vid2);
+    ok(s2.st === 'erledigt' && !s2.modal && /Alles aktuell/.test(s2.toast), '„Eindeutige übernehmen“ ohne Änderungen meldet „Alles aktuell“ ' + JSON.stringify(s2));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
