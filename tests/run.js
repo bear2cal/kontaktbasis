@@ -317,10 +317,10 @@ const server = http.createServer((req, res) => {
     const rows = await pg.locator('#e-hhl .hhpick-o').allTextContents();
     ok(rows.length > 1 && rows.every(t => !/,/.test(t)), 'Haushaltsauswahl ohne Mitgliederlisten ' + rows.slice(0, 3).join(' | '));
     await pg.fill('#e-hhq', 'Barcelona'); await pg.waitForTimeout(100);
-    const hit = await pg.locator('#e-hhl .hhpick-o').allTextContents();
+    const hit = await pg.locator('#e-hhl .hhpick-o:visible').allTextContents();
     ok(hit.length === 1 && /Barcelona/.test(hit[0]), 'Suche nach Ort findet den Haushalt ' + hit.join(' | '));
-    await pg.locator('#e-hhl .hhpick-o').first().click(); await pg.waitForTimeout(100);
-    ok(await pg.inputValue('#e-hh') === fid, 'Antippen wählt den Haushalt');
+    await pg.locator('#e-hhl .hhpick-o:visible').first().click(); await pg.waitForTimeout(100);
+    ok(await pg.inputValue('#e-hh') === fid && await pg.locator('#e-hhl .hhpick-o.sel').count() === 1, 'Antippen wählt den Haushalt');
     // Anschrift für Briefe im Format des Empfängerlandes
     const PA = await pg.evaluate(() => { const A = window.KB_TEST_API; const z = (w, l) => A.postAnschrift(w, l).zeilen.join(' / ');
       return { de: z('Hafenstraße 40, 20359 Hamburg', 'Deutschland'), es: z('Paseo Taulat 202, 08005 Barcelona, Spanien'), it: z('Via del Corso 1, 00186 Rom'), nl: z('Keizersgracht 1, 1015 CJ Amsterdam'),

@@ -407,7 +407,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .hhpick-o{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer;min-width:0}
 .hhpick-o:last-child{border-bottom:0}.hhpick-o b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hhpick-o span{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
-.hhpick-o i{font-style:normal;color:var(--accent,#1D7482);margin-left:auto}
+.hhpick-o i{font-style:normal;color:var(--accent,#1D7482);margin-left:auto;visibility:hidden}.hhpick-o.sel i{visibility:visible}.hhpick-o[hidden]{display:none}
 .hhpick-o:hover{background:var(--surface-2)}.hhpick-o.sel{background:color-mix(in srgb,var(--accent,#1D7482) 12%,transparent)}
 .kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -2825,17 +2825,20 @@ const adrMitLand=rows=>rows.map(r=>{if(!r.wert)return r;const a=adrParts(r.wert)
 function hhPickHtml(p,opts,cur){U.hhPick={pid:p.id||'',opts:opts.map(x=>x.id),cur:cur||''};
   return `<div class="ed-f"><span id="e-hhlab">Wohnt zusammen mit</span><input type="hidden" id="e-hh" value="${esc(cur||'')}">
    <div class="hhpick"><input type="search" id="e-hhq" data-inp="hhq" placeholder="Suchen: Familienname, Ort oder Person" aria-label="Haushalt suchen" autocomplete="off">
-   <div class="hhpick-l" id="e-hhl" role="listbox" aria-labelledby="e-hhlab">${hhPickRows('')}</div></div></div>`}
-function hhPickRows(q){const h=U.hhPick;if(!h)return '';q=String(q||'').toLowerCase().trim();const pid=h.pid;
-  const l=h.opts.map(F).filter(Boolean).filter(x=>!q||[fname(x),x.ort,x.plz,x.eltern,members(x).map(pname).join(' ')].join(' ').toLowerCase().includes(q))
+   <div class="hhpick-l" id="e-hhl" role="listbox" aria-labelledby="e-hhlab">${hhPickRows()}</div></div></div>`}
+// Liste einmal aufbauen; Suche und Auswahl blenden danach nur ein und aus (kein neues HTML aus Eingaben)
+function hhPickRows(){const h=U.hhPick;if(!h)return '';const pid=h.pid;const hay=x=>[fname(x),x.ort,x.plz,x.eltern,members(x).map(pname).join(' ')].join(' ').toLowerCase();
+  const l=h.opts.map(F).filter(Boolean)
     .sort((a,b)=>(b.id===h.cur)-(a.id===h.cur)||a.name.localeCompare(b.name,'de')||String(a.ort||'').localeCompare(String(b.ort||''),'de'));
-  const row=(id,t,sub,title)=>`<button type="button" class="hhpick-o${id===h.cur?' sel':''}" role="option" aria-selected="${id===h.cur}" data-act="hhPick" data-id="${id}" ${title?`title="${esc(title)}"`:''}><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}${id===h.cur?'<i aria-hidden="true">✓</i>':''}</button>`;
-  const own=!q||'eigener haushalt niemand'.includes(q)?row('','Eigener Haushalt','wohnt mit niemandem aus ABC Kontakte zusammen'):'';
+  const row=(id,t,sub,title,q)=>`<button type="button" class="hhpick-o${id===h.cur?' sel':''}" role="option" aria-selected="${id===h.cur}" data-act="hhPick" data-id="${esc(id)}" data-q="${esc(q)}" ${title?`title="${esc(title)}"`:''}><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}<i aria-hidden="true">✓</i></button>`;
+  const own=row('','Eigener Haushalt','wohnt mit niemandem aus ABC Kontakte zusammen','','eigener haushalt niemand');
   // gleicher Name am gleichen Ort: Vornamen zur Unterscheidung dazu
   const dup=x=>l.some(y=>y!==x&&y.name===x.name&&String(y.ort||'')===String(x.ort||''));
-  return own+l.map(x=>{const n=members(x).filter(m=>m.id!==pid).length;return row(x.id,fname(x),[dup(x)?(x.eltern||hhVornamen(x)):'',x.ort,n===1?'1 Person':n+' Personen'].filter(Boolean).join(' · '),members(x).filter(m=>m.id!==pid).map(pname).join(', '))}).join('')+(q&&!l.length?'<div class="s muted" style="padding:6px 8px">Kein Haushalt gefunden</div>':'')}
-ACT.hhPick=d=>{const h=U.hhPick;if(!h)return;h.cur=d.id||'';const e=$('#e-hh');if(e)e.value=h.cur;const l=$('#e-hhl');if(l)l.innerHTML=hhPickRows(($('#e-hhq')||{}).value||'')};
-document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='e-hhq'){const l=$('#e-hhl');if(l)l.innerHTML=hhPickRows(el.value)}});
+  return own+l.map(x=>{const n=members(x).filter(m=>m.id!==pid).length;return row(x.id,fname(x),[dup(x)?(x.eltern||hhVornamen(x)):'',x.ort,n===1?'1 Person':n+' Personen'].filter(Boolean).join(' · '),members(x).filter(m=>m.id!==pid).map(pname).join(', '),hay(x))}).join('')+'<div class="s muted hhpick-leer" style="padding:6px 8px" hidden>Kein Haushalt gefunden</div>'}
+ACT.hhPick=(d,el)=>{const h=U.hhPick;if(!h)return;h.cur=h.opts.includes(d.id)?d.id:'';const e=$('#e-hh');if(e)e.value=h.cur;
+  document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const on=b===el;b.classList.toggle('sel',on);b.setAttribute('aria-selected',String(on))})};
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||el.id!=='e-hhq')return;const q=String(el.value||'').toLowerCase().trim();let n=0;
+  document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const show=!q||b.dataset.q.includes(q);b.hidden=!show;if(show&&b.dataset.id)n++});const e=$('#e-hhl .hhpick-leer');if(e)e.hidden=!(q&&!n)});
 function edHHSave(id){
   const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag'),notiz:g('notiz')};
   if(!v.name){toast('Bitte einen Familiennamen eintragen');return}
