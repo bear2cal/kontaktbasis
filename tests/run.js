@@ -241,6 +241,42 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('8. Eingang: Foto vereint Visitenkarte und Kontaktbilder, Kamera am Handy');
+  { const { ctx, pg, errs } = await page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    const tiles = await pg.locator('.srcbtn').evaluateAll(b => b.map(x => x.dataset.k));
+    ok(tiles.join() === 'text,foto,vcard,excel,linkedin,stoffels', 'sechs Kacheln ohne Bilder und Haushalte ' + tiles.join());
+    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(300);
+    ok(await pg.locator('#fo-cam[capture="environment"]').count() === 1, 'Knopf „Foto aufnehmen“ öffnet am Handy die Kamera');
+    ok(await pg.locator('#fo-files[multiple]').count() === 1, 'zusätzlich Auswahl aus der Mediathek, auch mehrere');
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="bilder"]').count() === 0, 'kein eigener Reiter Bilder mehr');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANBAED0OnRWQAAAABJRU5ErkJggg==', 'base64');
+    // Kamerafoto: Dateiname sagt nichts, Zuordnung von Hand
+    await pg.setInputFiles('#fo-cam', { name: 'IMG_0001.jpg', mimeType: 'image/png', buffer: png }); await pg.waitForTimeout(300);
+    ok(await pg.locator('#im-t').count() === 1, 'einzelnes Foto: zuerst als Visitenkarte (Text)');
+    await pg.click('[data-act="fotoArt"][data-k="bild"]'); await pg.waitForTimeout(200);
+    const who = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per[0]; return { id: p.id, n: p.vorname + ' ' + p.nachname }; });
+    await pg.fill('#fo-z-0', who.n); await pg.locator('#fo-z-0').dispatchEvent('change');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(600);
+    const v1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg[S.vorg.length - 1]; return { q: v.quelle, z: v.ziel, g: v.grund, k: v.items[0].kind, foto: !!v.foto }; });
+    ok(v1.q === 'Foto' && v1.z === who.id && v1.g === 'von Hand zugeordnet' && v1.k === 'foto' && v1.foto, 'Kamerafoto als Profilbild zur Freigabe im Eingang ' + JSON.stringify(v1));
+    ok(await pg.locator('.modal').count() === 0, 'Dialog danach geschlossen');
+    // viele Bilder auf einmal: Zuordnung über den Dateinamen, ohne Treffer bleibt die Datei im Dialog
+    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(300);
+    await pg.setInputFiles('#fo-files', [{ name: who.n + '.jpg', mimeType: 'image/png', buffer: png }, { name: 'Unbekannt Niemand.jpg', mimeType: 'image/png', buffer: png }]); await pg.waitForTimeout(300);
+    ok(await pg.locator('[data-act="fotoArt"][data-k="bild"][aria-pressed="true"]').count() === 1, 'mehrere Bilder: gleich als Kontaktbilder');
+    ok(await pg.inputValue('#fo-z-0') !== '' && await pg.inputValue('#fo-z-1') === '', 'Dateiname ordnet zu, Unbekanntes bleibt offen');
+    const n0 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(600);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().vorg.length) === n0 + 1, 'ein Vorgang für das zugeordnete Bild');
+    ok(await pg.locator('.modal #fo-z-0').count() === 1 && await pg.locator('.modal #fo-z-1').count() === 0, 'nur die offene Datei bleibt im Dialog');
+    // Excel: Haushalte über „Jeder Eintrag ist … ein Haushalt“
+    await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.modal [data-act="imArt"][data-k="F"]').count() === 1, 'Excel/CSV bietet „ein Haushalt“ an');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
