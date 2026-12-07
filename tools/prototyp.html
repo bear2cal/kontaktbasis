@@ -380,6 +380,8 @@ details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::-web
 #app.mobile .filterbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 label.item input[type=checkbox]{flex:none}
 .srcbtn{position:relative}.srcbtn .chip{position:absolute;top:6px;right:6px;font-style:normal;font-size:.68rem}.srcbtn.due{border-color:var(--gold,#c9a227)}
+.foto-pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.foto-pick .btn{display:inline-flex;align-items:center;gap:6px}.fo-list{max-height:320px;overflow:auto}.fo-th{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}.fo-z{width:100%;margin-top:4px}
+#app.mobile .srcbtn .chip{position:static;margin-top:2px}
 select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px;text-overflow:ellipsis}
 .sortgrp{display:inline-flex;gap:4px;align-items:center;min-width:0}.sortgrp select{min-width:0}
 .rules{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
@@ -919,7 +921,7 @@ function vEingang2(){U.ptab=U.ptab||'neu';
   <div class="view-head"><div><h1>Eingang</h1><div class="sub">Alles Neue kommt hier an und wird einzeln freigegeben. <span class="chip ${since>7?'gold':'ok'}">letzte Prüfung ${fmt(S.lastReview)}</span></div></div><div class="spacer"></div><button class="btn primary" data-act="reviewDone">Prüfung abschließen</button></div>
   ${seg}${body}</section>`;
 }
-function capture(){if(isKind()){kidForm();return}U.impRows=null;U.impMap=null;U.impImg=null;importDlg('text')
+function capture(){if(isKind()){kidForm();return}U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg('text')
 }
 
 /* ---------- Verlauf ---------- */
@@ -1296,7 +1298,8 @@ function vItem(v,i){
 
 function importDlg(tab){
   U.impTab=tab||U.impTab||'text';const t=U.impTab;
-  const tabs=[['text','Text'],['vcard','Apple / vCard'],['excel','Excel / CSV'],['linkedin','LinkedIn'],['foto','Foto'],['bilder','Bilder']];
+  if(t==='bilder'){U.impTab='foto';U.fotoArt='bild';return importDlg('foto')}
+  const tabs=[['text','Text'],['foto','Foto'],['vcard','Apple / vCard'],['excel','Excel / CSV'],['linkedin','LinkedIn']];
   let body='';
   if(t==='text')body=`<div class="form"><label for="im-q">Quelle</label><select id="im-q"><option>Mail</option><option>WhatsApp</option><option>Signal</option><option>SMS</option><option>Sonstiges</option></select>
     <label for="im-t">Text</label><textarea id="im-t" rows="7" placeholder="Signatur, Nachricht oder Kontaktdaten einfügen"></textarea></div>
@@ -1308,12 +1311,9 @@ function importDlg(tab){
   if(t==='linkedin')body=`<input type="file" id="im-file" accept=".csv,text/csv" data-chg="imFile"><textarea id="im-t" rows="5" class="mono" placeholder="oder Inhalt von Connections.csv einfügen"></textarea>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="im-alle"> auch Personen vorschlagen, die noch nicht in ABC Kontakte sind</label>
     <div class="s muted">LinkedIn erlaubt Privatleuten keinen automatischen Abgleich. Der Weg ist der Datenexport: LinkedIn › Einstellungen › Datenschutz › Kopie Ihrer Daten › „Kontakte“. Die Datei Connections.csv kommt per Mail und enthält Name, Profil-Link, Firma, Position und E-Mail (nur wenn freigegeben). Die App gleicht über den Profil-Link ab, sonst über Name und Firma. Jede Änderung legt sie dir einzeln zur Freigabe vor. E-Mails von LinkedIn sind nur Vorschläge, weil Apple für E-Mails führend ist.</div><div><button class="btn ghost sm" data-act="imSample" data-k="linkedin">Beispiel laden</button></div>`;
-  if(t==='foto')body=`<input type="file" id="im-file" accept="image/*" data-chg="imFile"><div id="im-img">${U.impImg?`<img src="${U.impImg}" alt="Hochgeladenes Foto" style="max-height:220px;border-radius:8px;border:1px solid var(--line)">`:''}</div>
-    <label for="im-t" class="eyebrow">Text auf dem Foto</label><textarea id="im-t" rows="7" placeholder="Text des Fotos"></textarea>
-    <div class="s muted">Den Text fügst du ein: Am iPhone im Foto lange auf den Text drücken (Live Text), „Kopieren“ und hier einsetzen. Am Mac geht das genauso in Vorschau oder Fotos.</div><div><button class="btn ghost sm" data-act="imSample" data-k="foto">Beispiel-Visitenkarte laden</button></div>`;
-  if(t==='bilder')body=bilderBody();
+  if(t==='foto')body=fotoBody();
   if(t==='excel'||t==='vcard')body=`<div class="eyebrow">Jeder Eintrag ist</div><div class="seg" role="group" aria-label="Jeder Eintrag ist" style="margin-bottom:4px">${[['auto','automatisch erkennen'],['P','eine Person'],['F','ein Haushalt']].map(([k,l])=>`<button data-act="imArt" data-k="${k}" aria-pressed="${(U.impArt||'auto')===k}">${l}</button>`).join('')}</div><div class="s muted" style="margin-bottom:8px">${U.impArt==='F'?'Jede Zeile wird ein Haushalt, z. B. „Müller“ mit Vornamen „Anna und Bernd“. Die App legt den Haushalt und jede Person einzeln an und erkennt Haushalte, die es schon gibt, an Name und Adresse.':U.impArt==='P'?'Jede Zeile wird eine einzelne Person, auch wenn mehrere Vornamen darin stehen.':'Die App erkennt Haushalte an „Familie …“ oder an mehreren Vornamen wie „Anna und Bernd“.'}</div>`+body;
-  if(t!=='linkedin'&&t!=='bilder')body+=`<div class="eyebrow" style="margin-top:10px">Gruppen für alle Kontakte aus diesem Import</div>${grpPick('im-g',U.impGrp)}<div class="s muted">Optional. Du kannst die Gruppen im Eingang je Kontakt noch ändern.</div>`;
+  if(t!=='linkedin'&&!(t==='foto'&&U.fotoArt==='bild'))body+=`<div class="eyebrow" style="margin-top:10px">Gruppen für alle Kontakte aus diesem Import</div>${grpPick('im-g',U.impGrp)}<div class="s muted">Optional. Du kannst die Gruppen im Eingang je Kontakt noch ändern.</div>`;
   if(t==='excel'||t==='vcard')body+=`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="im-voll" data-chg="imVoll" ${U.impVoll?'checked':''}> <span>Die Datei enthält alle aktuellen Kontakte. Danach zeigen, wer darin nicht mehr vorkommt, und Nichtbenötigte ins Archiv legen.</span></label>`;
   modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${body}`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="imDo">Vorschläge erstellen</button>`);
@@ -1340,14 +1340,14 @@ function drawCard(){const c=document.createElement('canvas');c.width=700;c.heigh
   x.fillStyle='#1d6470';x.font='bold 24px Helvetica, Arial';x.fillText('Praxis am Elbufer GmbH',50,180);x.fillStyle='#15242a';x.font='21px Helvetica, Arial';
   ['Terrassenufer 5, 01069 Dresden','Zentrale: +49 351 0000800    Mobil: 0172 0000 801','katrin.vogel@praxis-elbufer.example','www.praxis-elbufer.example'].forEach((l,i)=>x.fillText(l,50,230+i*38));return c.toDataURL('image/png')}
 const IMP_ACT={
-  importOpen:()=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';importDlg('text')},
+  importOpen:()=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';fotoReset();importDlg('text')},
   imTab:d=>{importDlg(d.k)},
   imSample:d=>{if(d.k==='text'){$('#im-t').value='Von: Tobias Krause\nBetreff: Re: Sommerfest\n\nDanke für die Einladung!\n\n--\nTobias Krause\nProjektleiter\nElbe Solar GmbH\nTel. Büro: +49 351 0000550\nMobil: 0151 0000 333\nt.krause@elbe-solar.example';$('#im-q').value='Mail'}
     if(d.k==='vcard')$('#im-t').value=SAMPLE_VCF;
     if(d.k==='linkedin')$('#im-t').value=SAMPLE_LI;
     if(d.k==='excel'){U.impRows=SAMPLE_CSV.split('\n').map(l=>l.split(';'));U.impMap=null;$('#im-map').innerHTML=mapHtml()}
-    if(d.k==='foto'){U.impImg=drawCard();$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Beispiel-Visitenkarte" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`;$('#im-t').value=SAMPLE_CARD}},
-  imDo:()=>{if(U.impTab==='bilder'){bilderDo();return}const t=U.impTab;const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?'Excel':'Foto',text='';
+    if(d.k==='foto'){U.fotoArt='text';U.fotoFiles=[];U.impImg=drawCard();$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Beispiel-Visitenkarte" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`;$('#im-t').value=SAMPLE_CARD}},
+  imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?'Excel':'Foto',text='';
     if(t==='text'||t==='foto'){text=$('#im-t').value.trim();if(!text){toast('Bitte Text einfügen');return}recs=[parseText(text)]}
     if(t==='vcard'){text=$('#im-t').value.trim();recs=parseVcard(text);if(!recs.length){toast('Keine vCard gefunden');return}}
     if(t==='excel'){if(!U.impRows){toast('Bitte zuerst eine Datei wählen');return}(S.mapSaved=S.mapSaved||{})[U.impRows[0].join('|')]=U.impMap.slice();recs=rowsToRecs()}
@@ -1384,8 +1384,7 @@ const IMP_ACT={
 };
 const IMP_CHG={
   imFile:el=>{const f=el.files&&el.files[0];if(!f)return;const t=U.impTab;const rd=new FileReader();
-    if(t==='foto'){rd.onload=()=>{U.impImg=rd.result;$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Hochgeladenes Foto" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`};rd.readAsDataURL(f)}
-    else if(t==='vcard'||t==='linkedin'){rd.onload=()=>{$('#im-t').value=rd.result};rd.readAsText(f)}
+    if(t==='vcard'||t==='linkedin'){rd.onload=()=>{$('#im-t').value=rd.result};rd.readAsText(f)}
     else if(/\.(csv|txt|tsv)$/i.test(f.name)){rd.onload=()=>{const b=new Uint8Array(rd.result);let tx;try{tx=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){tx=new TextDecoder('windows-1252').decode(b)}tx=tx.replace(/^\uFEFF/,'');const l1=tx.split(/\r?\n/)[0];const sep=[';','\t',','].sort((a,c)=>l1.split(c).length-l1.split(a).length)[0];U.impRows=parseCsv(tx,sep).filter(r=>r.some(x=>String(x).trim()));U.impMap=null;$('#im-map').innerHTML=mapHtml()};rd.readAsArrayBuffer(f)}
     else{rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];U.impRows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});U.impMap=null;$('#im-map').innerHTML=mapHtml()}catch(e){toast('Datei konnte nicht gelesen werden')}};rd.readAsArrayBuffer(f)}},
   imMap:el=>{U.impMap[+el.dataset.i]=el.value},
@@ -1891,7 +1890,7 @@ const MENU_ACT={
   auAnlassDo:d=>{const name=$('#aa-n').value.trim();if(!name){toast('Bitte einen Namen eintragen');return}const datum=$('#aa-d').value||T;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
     const ids=d.ids.split(',').filter(Boolean);S.anl.push({id,name,datum,art:'Einladung',ebene:d.e,status:'in Vorbereitung',von:U.user});ids.forEach(x=>S.teil.push({a:id,typ:d.e,id:x,kanal:$('#aa-k').value,datum:'',rueck:'offen'}));
     log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;U.atab='anlaesse';go('anlaesse');toast('Anlass angelegt')},
-  imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';importDlg(d.k==='haushalte'?'excel':d.k)},
+  imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
   imArt:d=>{U.impArt=d.k;const keep=U.impRows;const tx=($('#im-t')||{}).value;importDlg(U.impTab);if(tx&&$('#im-t'))$('#im-t').value=tx;U.impRows=keep;if(keep&&$('#im-map'))$('#im-map').innerHTML=mapHtml()},
   more:()=>moreDlg(),goMore:d=>{closeModal();go(d.v)}
 };
@@ -2270,7 +2269,7 @@ function bakNext(){const b=S.backupPlan;if(b.rhythm==='hand')return 'nur von Han
 function bakMake(auto){const b=bakGet();b.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:auto?'automatisch':U.user,data:JSON.stringify(S)});try{localStorage.setItem(BAK,JSON.stringify(b.slice(0,Math.min(S.backupPlan.behalten,8))))}catch(e){}S.backupPlan.last=T;if(S.sync)S.sync.backupLast=T;log(auto?'Backup: automatische Sicherung':'Backup: Kopie angelegt');save()}
 
 /* Eingang */
-const IMP_SRC=[['text','Text','aus Mail oder Messenger'],['foto','Foto','Visitenkarte'],['bilder','Bilder','Profilbilder, Logos'],['vcard','Apple / vCard','Apple, iCloud, Outlook','apple',/Export für Apple|Apple Kontakte|vCard/],['excel','Excel / CSV','Listen'],['haushalte','Haushalte','Listen je Familie'],['linkedin','LinkedIn','Connections.csv','linkedin',/LinkedIn-Abgleich/],['stoffels','Stoffels.name','Rückmeldungen','stoffels',/^Stoffels\.name/]];
+const IMP_SRC=[['text','Text','aus Mail oder Messenger'],['foto','Foto','Visitenkarte, Profilbild, Logo'],['vcard','Apple / vCard','Apple, iCloud, Outlook','apple',/Export für Apple|Apple Kontakte|vCard/],['excel','Excel / CSV','Listen von Personen oder Haushalten'],['linkedin','LinkedIn','Connections.csv','linkedin',/LinkedIn-Abgleich/],['stoffels','Stoffels.name','Rückmeldungen','stoffels',/^Stoffels\.name/]];
 const srcDue=x=>{if(!x[3])return false;const ev=S.sync.every[x[3]];if(!ev)return false;const l=lastLog(x[4]);return !l||days(parse(l),TODAY)>ev};
 const dueSrc=()=>IMP_SRC.filter(srcDue).map(x=>x[1]);
 function impPanel(){return `<div class="panel"><div class="panel-h"><h3>Einlesen</h3><span class="muted" style="font-size:.8rem">alles, was hereinkommt</span></div><div class="srcgrid">${IMP_SRC.map(x=>{const [k,l,sub]=x;const due=srcDue(x);return `<button class="srcbtn${due?' due':''}" data-act="${k==='stoffels'?'stImp':'imOpenTab'}" data-k="${k}"><b>${l}</b><span>${sub}</span>${due?'<i class="chip gold">fällig</i>':''}</button>`}).join('')}</div><div class="s muted">Alles landet hier als Vorschlag und wird erst nach deiner Freigabe übernommen.</div></div>`}
@@ -3313,24 +3312,49 @@ function vorgLogo(v,srcs,o,quiet){srcs=[].concat(srcs).filter(Boolean);let klein
   next(0)}
 const demoLogo=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="14" fill="${c}"/><text x="120" y="74" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
 if(typeof FIRMEN_NETZ!=='undefined')[['audi','Audi','#3d4650'],['siemens','Siemens','#0f7c80'],['bosch','Bosch','#9b1c1c'],['sap','SAP','#1f5fae'],['deutsche bahn','DB','#b3262a']].forEach(([k,n,c])=>{if(FIRMEN_NETZ[k])FIRMEN_NETZ[k].logo=demoLogo(n,c)});
-// Viele Bilder auf einmal (z. B. Export aus Lightroom oder Fotos): Zuordnung über den Dateinamen, jedes Bild zur Freigabe
-function bilderBody(){return `<input type="file" id="bi-files" accept="image/*" multiple aria-label="Bilder wählen">
-  <div class="s muted">Der Dateiname sagt, zu wem ein Bild gehört: „Miriam Brandt.jpg“, „Brandt, Miriam.jpg“, „Familie Brandt.jpg“ oder der Firmenname. Aus Lightroom: Bilder auswählen, Exportieren, Dateibenennung „Titel“ oder „Personen“, Bildgröße klein. Aus Fotos am Mac: Bilder auswählen, Ablage › Exportieren, Dateiname „Titel“. Jedes Bild wird verkleinert und im Eingang einzeln zur Freigabe vorgelegt.</div>
-  <div id="bi-res"></div>`}
+// Foto: ein Eingang für alles, was ein Bild ist. Visitenkarte oder Adresse → Text übernehmen; Gesicht, Haushalt oder Logo → Kontaktbild
+// (eins von der Kamera oder viele auf einmal, z. B. Export aus Lightroom oder Fotos; Zuordnung über den Dateinamen oder von Hand)
+const CAM_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function fotoReset(){(U.fotoUrls||[]).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});U.fotoFiles=[];U.fotoUrls=[];U.fotoZiel=[];U.fotoArt='text'}
+const fotoKind=id=>id[0]==='P'?'Person':id[0]==='F'?'Haushalt':'Firma';
+const fotoLbl=id=>ownerName(id)+' ('+fotoKind(id)+')';
+function fotoZiele(){return [...S.per.map(x=>x.id),...S.fam.map(x=>x.id),...S.org.map(x=>x.id)].map(id=>[id,fotoLbl(id)])}
+const hatKamera=()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}};
+function fotoBody(){const fs=U.fotoFiles||[];const art=U.fotoArt||'text';
+  const pick=`<div class="foto-pick">${hatKamera()?`<label class="btn primary">${CAM_SVG} Foto aufnehmen<input type="file" id="fo-cam" accept="image/*" capture="environment" data-chg="fotoFiles" hidden></label>`:''}<label class="btn${hatKamera()?'':' primary'}">${fs.length?'Andere Bilder wählen …':hatKamera()?'Aus Fotos wählen …':'Bilder wählen …'}<input type="file" id="fo-files" accept="image/*" multiple data-chg="fotoFiles" hidden></label></div>`;
+  const seg=`<div class="eyebrow">Auf dem Foto ist</div><div class="seg" role="group" aria-label="Auf dem Foto ist" style="flex-wrap:wrap">${[['text','eine Visitenkarte oder Adresse'],['bild','ein Gesicht, ein Haushalt oder ein Logo']].map(([k,l])=>`<button data-act="fotoArt" data-k="${k}" aria-pressed="${art===k}">${l}</button>`).join('')}</div>`;
+  if(art==='text')return pick+seg+`<div id="im-img">${U.impImg?`<img src="${U.impImg}" alt="Foto" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`:''}</div>
+    ${fs.length>1?'<div class="checkbox-line warnline">Für eine Visitenkarte zählt nur das erste Bild. Sind es Bilder von Personen, Haushalten oder Logos, oben die zweite Wahl treffen.</div>':''}
+    <label for="im-t" class="eyebrow">Text auf dem Foto</label><textarea id="im-t" rows="7" placeholder="Text der Karte"></textarea>
+    <div class="s muted">Am iPhone am schnellsten: ins Textfeld tippen, „Text scannen“ wählen und die Kamera auf die Karte halten. Oder im Foto oben lange auf den Text drücken (Live Text), „Kopieren“ und hier einsetzen. Am Mac geht das genauso in Vorschau oder Fotos.</div><div><button class="btn ghost sm" data-act="imSample" data-k="foto">Beispiel-Visitenkarte laden</button></div>`;
+  const rows=fs.map((f,i)=>{const id=U.fotoZiel[i];return `<div class="row"><img class="fo-th" src="${U.fotoUrls[i]}" alt="" loading="lazy"><div class="grow"><div class="t">${esc(f.name)}</div><input class="fo-z" list="fo-ziele" id="fo-z-${i}" data-chg="fotoZiel" data-i="${i}" value="${id?esc(fotoLbl(id)):''}" placeholder="Für wen? Namen eingeben" aria-label="Für wen ist ${esc(f.name)}"></div>${id?'<span class="chip ok">zugeordnet</span>':'<span class="chip gold">offen</span>'}</div>`}).join('');
+  return pick+seg+(fs.length?`<div class="rows fo-list">${rows}</div><datalist id="fo-ziele">${fotoZiele().map(([,l])=>`<option value="${esc(l)}">`).join('')}</datalist>`:'')+
+   `<div class="s muted">Jedes Bild wird klein gerechnet und im Eingang einzeln zur Freigabe vorgelegt. Viele Bilder auf einmal ordnet die App über den Dateinamen zu: „Miriam Brandt.jpg“, „Brandt, Miriam.jpg“, „Familie Brandt.jpg“ oder der Firmenname. Aus Lightroom: Exportieren, Dateibenennung „Titel“ oder „Personen“, Bildgröße klein. Aus Fotos am Mac: Ablage › Exportieren, Dateiname „Titel“.</div><div id="bi-res"></div>`}
+CHG.fotoFiles=el=>{const fs=[...(el.files||[])].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name));if(!fs.length)return;
+  const tx=($('#im-t')||{}).value;const art=U.fotoArt||'text';fotoReset();U.fotoFiles=fs;U.fotoUrls=fs.map(f=>URL.createObjectURL(f));U.fotoZiel=fs.map(f=>bildZiel(f.name));
+  U.fotoArt=fs.length>1||U.fotoZiel.some(Boolean)?'bild':art;U.impImg=U.fotoUrls[0];importDlg('foto');if(tx&&$('#im-t'))$('#im-t').value=tx;
+  if(U.fotoArt==='bild'){const i=U.fotoZiel.findIndex(x=>!x);const inp=i>=0&&$('#fo-z-'+i);if(inp&&fs.length===1)inp.focus()}};
+CHG.fotoZiel=el=>{const v=el.value.trim();const all=fotoZiele();const bare=l=>l.replace(/ \((Person|Haushalt|Firma)\)$/,'').toLowerCase();
+  const hit=v&&(all.find(([,l])=>l===v)||all.find(([,l])=>bare(l)===v.toLowerCase()));U.fotoZiel[+el.dataset.i]=hit?hit[0]:null;
+  const c=el.closest('.row')&&el.closest('.row').querySelector('.chip');if(c){c.className='chip '+(hit?'ok':'gold');c.textContent=hit?'zugeordnet':v?'nicht gefunden':'offen'}};
+ACT.fotoArt=d=>{const tx=($('#im-t')||{}).value;U.fotoArt=d.k;importDlg('foto');if(tx&&$('#im-t'))$('#im-t').value=tx};
 function bildZiel(datei){const n=fold(datei.replace(/\.[a-z0-9]+$/i,'').replace(/[_]+/g,' ').replace(/\s*[-(]\s*\d+\)?$/,'').replace(/\s+\d+$/,'').trim());if(!n)return null;
   const f2=s=>fold(s).replace(/\s+/g,' ').trim();
   const p=S.per.find(p=>[p.vorname+' '+p.nachname,p.nachname+', '+p.vorname,p.nachname+' '+p.vorname,p.nachname+','+p.vorname,p.spitzname?p.spitzname+' '+p.nachname:''].filter(Boolean).some(x=>f2(x)===n));if(p)return p.id;
   const f=S.fam.find(f=>[fname(f),'familie '+f.name,'family '+f.name,'haushalt '+f.name].some(x=>f2(x)===n));if(f)return f.id;
   const rf=s=>s.replace(/\s+(gmbh|ag|kg|ug|se|e\.?\s?v\.?|gmbh & co\.? kg)$/,'').trim();const o=S.org.find(o=>f2(o.name)===n||rf(f2(o.name))===rf(n));if(o)return o.id;return null}
-function bilderDo(){const files=[...((($('#bi-files')||{}).files)||[])];if(!files.length){toast('Bitte Bilder wählen');return}
-  const ok=[],nein=[];files.forEach(f=>{const id=bildZiel(f.name);if(id)ok.push([f,id]);else nein.push(f.name)});
+function bilderDo(){const fs=U.fotoFiles||[];if(!fs.length){toast('Bitte zuerst ein Foto aufnehmen oder Bilder wählen');return}
+  fs.forEach((f,i)=>{const el=document.getElementById('fo-z-'+i);if(el)CHG.fotoZiel(el)});
+  const ok=[],rest=[];fs.forEach((f,i)=>{const id=U.fotoZiel[i];if(id)ok.push([f,id]);else rest.push(i)});
+  if(!ok.length){toast(fs.length>1?'Bitte bei den Bildern eintragen, für wen sie sind':'Bitte eintragen, für wen das Bild ist');return}
   const nid=()=>'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2)||0)):0)+1).padStart(3,'0');
   const jobs=ok.map(([f,id])=>{const lbl=id[0]==='O'?'Firmenlogo':id[0]==='F'?'Bild des Haushalts':'Profilbild';
-    const v={id:nid(),datum:T,quelle:'Bilder',von:U.user,text:'Bild „'+f.name+'“',rec:{vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},ziel:id,grund:'Dateiname passt',status:'offen',items:[{id:'i'+(++itN),status:'offen',kind:'foto',label:lbl,neu:f.name}]};S.vorg.push(v);
+    const v={id:nid(),datum:T,quelle:'Foto',von:U.user,text:'Bild „'+f.name+'“',rec:{vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},ziel:id,grund:bildZiel(f.name)===id?'Dateiname passt':'von Hand zugeordnet',status:'offen',items:[{id:'i'+(++itN),status:'offen',kind:'foto',label:lbl,neu:f.name}]};S.vorg.push(v);
     return bildKlein(f,id[0]).then(url=>{v.foto=url;if(bildOf(id)===url){v.items[0].status='gleich';v.status='erledigt'}},()=>{v.items[0].status='verworfen';v.status='erledigt'})});
-  if(ok.length)log(ok.length+' Bilder in den Eingang gelegt'+(nein.length?', '+nein.length+' ohne Zuordnung':''));
-  Promise.all(jobs).then(()=>{save();if(!nein.length){closeModal();U.ptab='neu';go('pruefen');toast(ok.length+' Bilder zur Freigabe im Eingang');return}
-    const r=$('#bi-res');if(r)r.innerHTML=`<div class="checkbox-line ${ok.length?'okline':'warnline'}" style="margin-top:8px">${ok.length} Bilder zugeordnet und im Eingang. ${nein.length} ohne passenden Kontakt: ${esc(nein.slice(0,12).join(', '))}${nein.length>12?' …':''}. Bitte diese Dateien umbenennen oder einzeln beim Kontakt hinzufügen.</div>`;render()})}
+  log(ok.length+(ok.length===1?' Bild':' Bilder')+' in den Eingang gelegt'+(rest.length?', '+rest.length+' noch ohne Zuordnung':''));
+  Promise.all(jobs).then(()=>{save();if(!rest.length){fotoReset();closeModal();U.ptab='neu';go('pruefen');toast(ok.length===1?'Bild zur Freigabe im Eingang':ok.length+' Bilder zur Freigabe im Eingang');return}
+    const keep=rest.map(i=>fs[i]);(U.fotoUrls||[]).forEach((u,i)=>{if(!rest.includes(i))try{URL.revokeObjectURL(u)}catch(e){}});U.fotoUrls=rest.map(i=>U.fotoUrls[i]);U.fotoFiles=keep;U.fotoZiel=keep.map(()=>null);
+    importDlg('foto');const r=$('#bi-res');if(r)r.innerHTML=`<div class="checkbox-line okline" style="margin-top:8px">${ok.length} ${ok.length===1?'Bild ist':'Bilder sind'} im Eingang. Für die ${rest.length===1?'übrige Datei':rest.length+' übrigen Dateien'} oben eintragen, für wen sie ${rest.length===1?'ist':'sind'}, oder Abbrechen.</div>`;render()})}
 /* ---------- Online-Dienste: eine Liste mit Zweck und Schalter je Dienst (Einstellungen › App & Sicherung) ---------- */
 const NETZDIENSTE=[
  ['plz','OpenPLZ','Ort zur Postleitzahl prüfen (Datenpflege › Adressen)','nur Postleitzahlen'],
@@ -3391,7 +3415,7 @@ ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Woc
   const a=bakAlter();if(a===null||a>=14)return h.replace('<div class="grid-start">','<div class="grid-start">'+bakPanel());
   const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
 /*V20-END*/
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 /* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
 // Archivieren: Kontakt wird nicht mehr gebraucht, bleibt aber vollständig erhalten (S.archP/S.archF/S.archO, Kontaktwege in S.archKw).
 // In der Mappe stehen archivierte Kontakte weiter in ihren Blättern, mit Vermerk „archiv“ in „Weitere Daten“.
