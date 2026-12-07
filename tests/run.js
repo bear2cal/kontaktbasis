@@ -169,6 +169,49 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('6. Gruppen je Haushalt (z. B. Weihnachtskarten)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="kmode"][data-m="F"]'); await pg.click('[data-act="bulkMode"]');
+    const hh = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1).slice(0, 2).map(f => ({ id: f.id, n: S.per.filter(p => p.famId === f.id).map(p => p.id) })); });
+    ok(hh.length === 2, 'Demodaten haben Haushalte mit mehreren Personen');
+    for (const h of hh) await pg.check('input.bk[value="' + h.id + '"]');
+    await pg.selectOption('#bq-g', '__neu'); await pg.fill('#bq-n', 'XMas Post'); await pg.click('[data-act="bqAdd"]'); await pg.waitForTimeout(200);
+    let st = await pg.evaluate(ids => { const S = window.KB_TEST_API.S(); return ids.map(h => ({ f: (S.fam.find(f => f.id === h.id).kreise || []).includes('XMas Post'), p: h.n.filter(id => (S.per.find(p => p.id === id).kreise || []).includes('XMas Post')).length })); }, hh);
+    ok(st.every(x => x.f && x.p === 0), 'Haushalte als Ganzes in der Gruppe, Personen nicht einzeln ' + JSON.stringify(st));
+    const hits = await pg.evaluate(() => { const A = window.KB_TEST_API, U = A.U(); U.au = { kats: ['XMas Post'], ring: '', dist: '', unit: 'fam', reach: '', aktiv: true, ex: [] }; return A.auHits().map(h => h.id); });
+    ok(hits.length === 2 && hh.every(h => hits.includes(h.id)), 'Auswahl „XMas Post“: eine Zeile je Haushalt ' + hits.join(','));
+    const perHits = await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().au.unit = 'per'; return A.auHits().length; });
+    ok(perHits === hh.reduce((n, h) => n + h.n.length, 0), '„Alle Personen einzeln“ nimmt die Personen der Haushalte mit');
+    // Filter „in Gruppe“ zeigt die Haushalte
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200);
+    if (!(await pg.locator('select[data-chg="kat"]').count())) await pg.click('[data-act="flToggle"]');
+    await pg.selectOption('select[data-chg="kat"]', 'XMas Post'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#klist [data-id^="F-"]').count() === 2, 'Filter „in Gruppe“ zeigt genau diese Haushalte');
+    // Entfernen nimmt den Haushalt heraus
+    await pg.click('[data-act="bulkMode"]');
+    await pg.check('input.bk[value="' + hh[0].id + '"]'); await pg.selectOption('#bq-g', 'XMas Post'); await pg.click('[data-act="bqDel"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(id => !((window.KB_TEST_API.S().fam.find(f => f.id === id).kreise || []).includes('XMas Post')), hh[0].id), 'Entfernen nimmt den Haushalt aus der Gruppe');
+    await pg.click('[data-act="bulkUndo"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(id => (window.KB_TEST_API.S().fam.find(f => f.id === id).kreise || []).includes('XMas Post'), hh[0].id), 'Rückgängig stellt den Haushalt wieder her');
+    // Bestehende Gruppe mit Einzelpersonen auf Haushalte umstellen
+    const h3 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); if (!S.kats.includes('Karten')) S.kats.push('Karten'); const f = S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1)[2]; S.per.filter(p => p.famId === f.id).forEach(p => p.kreise = [...(p.kreise || []), 'Karten']); return f.id; });
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200);
+    await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.click('[data-act="gHH"][data-c="Karten"]'); await pg.click('[data-act="gHHDo"]'); await pg.waitForTimeout(200);
+    st = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); return { f: (S.fam.find(f => f.id === id).kreise || []).includes('Karten'), p: S.per.filter(p => p.famId === id && p.kreise.includes('Karten')).length }; }, h3);
+    ok(st.f && st.p === 0, 'Gruppe auf Haushalte umgestellt ' + JSON.stringify(st));
+    ok(await pg.locator('.kbox[data-drop="Karten"] .pchip.hh').count() === 1, 'Haushalt im Gruppen-Board sichtbar');
+    // Gruppe umbenennen trifft auch Haushalte
+    await pg.click('[data-act="gRen"][data-c="XMas Post"]'); await pg.fill('#g-n', 'Weihnachtspost'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(id => (window.KB_TEST_API.S().fam.find(f => f.id === id).kreise || []).includes('Weihnachtspost'), hh[1].id), 'Umbenennen ändert die Gruppe auch am Haushalt');
+    // Speichern: Gruppen des Haushalts überstehen den Excel-Rundlauf
+    const rt = await pg.evaluate(id => { const { SCHEMA, headersOf } = window.KB_SCHEMA, T = window.KB_STORE_TEST, S = window.KB_TEST_API.S(); const f = S.fam.find(x => x.id === id);
+      const row = T.toRow(f, SCHEMA.fam.cols, S); const hd = headersOf(SCHEMA.fam.cols); const hidx = {}; hd.forEach((h, i) => hidx[h] = i); return (T.fromRow(row, hidx, SCHEMA.fam.cols).kreise || []).join(); }, hh[1].id);
+    ok(rt === 'Weihnachtspost', 'Gruppen des Haushalts in der Mappe gespeichert ' + rt);
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
