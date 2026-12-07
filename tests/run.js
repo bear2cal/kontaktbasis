@@ -375,6 +375,34 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('11. Firmen in Gruppen zuordnen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const oid = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.org[0].id; });
+    // Formular: mehrere Gruppen
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.click('[data-act="kmode"][data-m="O"]'); await pg.waitForTimeout(150);
+    await pg.click(`#klist [data-id="${oid}"]`); await pg.waitForTimeout(150); await pg.click(`[data-act="editOrg"][data-id="${oid}"]`); await pg.waitForTimeout(150);
+    await pg.locator('#of-g .of-g-c[value="Verein"]').check(); await pg.fill('#of-g .of-g-n', 'Weihnachtspost Firmen');
+    await pg.click('[data-act="saveOrg"]'); await pg.waitForTimeout(200);
+    const g1 = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); return { k: S.org.find(o => o.id === id).kategorie, neu: S.kats.includes('Weihnachtspost Firmen') }; }, oid);
+    ok(g1.k === 'Beruf; Verein; Weihnachtspost Firmen' && g1.neu, 'Firma in mehreren Gruppen, neue Gruppe angelegt ' + g1.k);
+    // Sammelbearbeitung in der Firmenliste
+    await pg.click('[data-act="bulkMode"]'); await pg.waitForTimeout(100); await pg.click('[data-act="bulkAll"]'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bq-g', 'Freunde'); await pg.click('[data-act="bqAdd"]'); await pg.waitForTimeout(200);
+    const all = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.org.every(o => o.kategorie.split('; ').includes('Freunde')); });
+    ok(all, 'Firmen über die Auswahlleiste einer Gruppe zugeordnet');
+    await pg.click('[data-act="bulkUndo"]'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !window.KB_TEST_API.S().org.some(o => o.kategorie.split('; ').includes('Freunde'))), 'Rückgängig nimmt es zurück');
+    // Gruppen › Bearbeiten zeigt die Firma in jeder ihrer Gruppen; Umbenennen und Löschen
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip.org[data-id="${oid}"]`).count() === 1 && await pg.locator(`.kbox[data-drop="Beruf"] .pchip.org[data-id="${oid}"]`).count() === 1, 'Firma steht in beiden Gruppen');
+    await pg.click('[data-act="gRen"][data-c="Verein"]'); await pg.fill('#g-n', 'Vereine'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(150);
+    await pg.click('[data-act="gDel"][data-c="Weihnachtspost Firmen"]'); await pg.click('[data-act="gDelDo"]'); await pg.waitForTimeout(150);
+    const g2 = await pg.evaluate(id => window.KB_TEST_API.S().org.find(o => o.id === id).kategorie, oid);
+    ok(g2 === 'Beruf; Vereine', 'Umbenennen und Löschen gelten auch für Firmen ' + g2);
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
