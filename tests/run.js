@@ -336,6 +336,45 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('10. Gruppen-Reihenfolge, Haushalte/Personen/Firmen zeigen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
+    const k0 = await pg.evaluate(() => window.KB_TEST_API.S().kats.slice());
+    await pg.click('[data-act="gOrd"]'); await pg.waitForTimeout(150);
+    ok(await pg.locator('#gOrdList .gord-row').count() === k0.length, 'Reihenfolge-Dialog zeigt alle ' + k0.length + ' Gruppen');
+    await pg.click('#gOrdList [data-gi="1"] [data-act="gOrdMv"][data-d="-1"]'); await pg.waitForTimeout(100);
+    // Ziehen am Griff: letzte Gruppe ganz nach oben
+    const last = k0.length - 1; const h = await pg.locator(`#gOrdList [data-gh="${last}"]`).boundingBox(); const top = await pg.locator('#gOrdList [data-gi="0"]').boundingBox();
+    await pg.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await pg.mouse.down(); await pg.mouse.move(h.x + h.width / 2, top.y + 4, { steps: 12 }); await pg.mouse.up(); await pg.waitForTimeout(100);
+    await pg.click('[data-act="gOrdDo"]'); await pg.waitForTimeout(200);
+    const k1 = await pg.evaluate(() => window.KB_TEST_API.S().kats.slice());
+    const exp = [k0[1], k0[0], ...k0.slice(2)]; const exp2 = [exp[last], ...exp.slice(0, last)];
+    ok(JSON.stringify(k1) === JSON.stringify(exp2), 'Pfeil und Ziehen sortieren um ' + k1.join(', '));
+    const boxes = await pg.locator('.kboard .kbox:not(.ohne) .kbox-h b').allTextContents();
+    ok(JSON.stringify(boxes) === JSON.stringify(k1), 'Gruppen › Bearbeiten folgt der Reihenfolge');
+    ok(await pg.evaluate(() => (window.KB_TEST_API.S().log || []).some(l => /Reihenfolge der Gruppen/.test(JSON.stringify(l)))), 'Änderung steht im Protokoll');
+    // Zeigen: Firmen ein, Personen aus
+    const nO = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.org.filter(o => S.kats.includes(o.kategorie)).length; });
+    ok(await pg.locator('.kboard .pchip.org').count() === nO + await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.org.filter(o => !S.kats.includes(o.kategorie)).length; }), 'Firmen stehen in ihren Gruppen (' + nO + ')');
+    await pg.click('[data-act="typTog"][data-k="gTyp"][data-t="P"]'); await pg.waitForTimeout(150);
+    ok(await pg.locator('.kboard .pchip[data-node]').count() === 0 && await pg.locator('.kboard .pchip.org').count() > 0, 'Personen ausgeblendet, Firmen bleiben');
+    await pg.click('[data-act="typTog"][data-k="gTyp"][data-t="P"]'); await pg.waitForTimeout(150);
+    // Kontakte › Alle: Arten getrennt oder gemeinsam
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.click('[data-act="kmode"][data-m="A"]'); await pg.waitForTimeout(200);
+    const typs = async () => [...new Set((await pg.locator('#klist [data-id]').evaluateAll(es => es.map(e => e.dataset.id[0]))))].sort().join('');
+    ok(await typs() === 'FOP', 'Alle: Haushalte, Personen und Firmen gemeinsam');
+    await pg.click('[data-act="typTog"][data-k="kTyp"][data-t="O"]'); await pg.waitForTimeout(150);
+    ok(await typs() === 'FP', 'ohne Firmen: nur Haushalte und Personen');
+    await pg.click('[data-act="typTog"][data-k="kTyp"][data-t="P"]'); await pg.waitForTimeout(150);
+    ok(await typs() === 'F', 'nur Haushalte');
+    await pg.click('[data-act="typTog"][data-k="kTyp"][data-t="F"]'); await pg.waitForTimeout(150);
+    ok(await typs() === 'F', 'letzte Art bleibt sichtbar');
+    await pg.reload(); await pg.waitForTimeout(1500); await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.click('[data-act="kmode"][data-m="A"]'); await pg.waitForTimeout(200);
+    ok(await typs() === 'F', 'Auswahl bleibt auf dem Gerät gemerkt');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
