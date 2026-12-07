@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Ya1OFf4k2iOCE8TMkfZHKZT2UjYfcBTK/tJzwGeALvg=' 'sha256-sXcrOmZz6tbQu8vvsxP/aaxEDEKrbkd97ufIvRnjsto='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-rYkSCp3CkIUFuzjCXlCIR0+L0Rn1atYYNvD79ckiB64=' 'sha256-uYcmJxH5LowGRQ6exyuP7/FlrWYaAUizocKEhUe8uIw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -413,6 +413,14 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .ed-f{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-width:0}
 .ed-f input,.ed-f select,.ed-f textarea{font-size:.95rem;color:var(--ink)}
 .ed-rows{display:flex;flex-direction:column;gap:6px}
+.hhpick{display:flex;flex-direction:column;gap:6px}
+.hhpick-l{max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.hhpick-o{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer;min-width:0}
+.hhpick-o:last-child{border-bottom:0}.hhpick-o b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hhpick-o span{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.hhpick-o i{font-style:normal;color:var(--accent,#1D7482);margin-left:auto}
+.hhpick-o:hover{background:var(--surface-2)}.hhpick-o.sel{background:color-mix(in srgb,var(--accent,#1D7482) 12%,transparent)}
+.kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
 .ed-row select{flex:0 0 auto;max-width:150px}
@@ -462,7 +470,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-07 12:35";</script>
+<script>window.KB_BUILD="2026-12-07 14:43";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -983,9 +991,11 @@ function vNetz(){
        <div class="toolbar"><button class="btn sm" data-act="nContact">Kontakt heute vermerken</button>${sel.length===1?`<button class="btn sm ghost" data-act="openRef" data-id="${sel[0].id}">Profil öffnen</button>`:''}</div></div>`:''}
     </div></div></section>`;
 }
-function setKreise(p,kr,why){const old=p.kreise.join(', ');p.kreise=kr;p.kategorie=kr[0];if(old!==kr.join(', '))log(pname(p)+': Gruppen '+old+' → '+kr.join(', ')+(why?' ('+why+')':''))}
+function setKreise(p,kr,why){const old=p.kreise.join(', ');p.kreise=kr;p.kategorie=kr[0]||'';if(old!==kr.join(', '))log(pname(p)+': Gruppen '+old+' → '+kr.join(', ')+(why?' ('+why+')':''))}
 function applyDrop(ids,cat,srcCat){
   U.undo=ids.map(id=>[id,P(id).kreise.slice(),P(id).kategorie]);
+  // nach „Ohne Gruppe“ gezogen: aus der Gruppe nehmen, aus der gezogen wurde
+  if(cat==='__ohne'){if(!srcCat||srcCat==='__ohne')return;ids.forEach(id=>{const p=P(id);if(p.kreise.includes(srcCat))setKreise(p,p.kreise.filter(k=>k!==srcCat),'aus der Gruppe genommen')});save();render();toast((ids.length===1?pname(P(ids[0])):ids.length+' Kontakte')+' aus „'+srcCat+'“ genommen');return}
   ids.forEach(id=>{const p=P(id);if(U.nDrag==='move'){const src=(srcCat&&p.kreise.includes(srcCat))?srcCat:p.kreise[0];setKreise(p,[cat,...p.kreise.filter(k=>k!==src&&k!==cat)],'im Netz verschoben')}else if(!p.kreise.includes(cat))setKreise(p,[...p.kreise,cat],'im Netz hinzugefügt')});
   save();render();toast((ids.length===1?pname(P(ids[0])):ids.length+' Kontakte')+(U.nDrag==='move'?' nach „':' zusätzlich in „')+cat+'“');
 }
@@ -1042,7 +1052,9 @@ function syncLegacy(){if(BULK)return;
   idx.forEach(a=>{const em=a.filter(k=>k.art==='E-Mail');if(em.length===1&&!em[0].bev)em[0].bev=true});
   S.kw.forEach(k=>{if('rund' in k||'rundAm' in k){delete k.rund;delete k.rundAm}});
   S.per.forEach(p=>{const em=activeKw(p.id,'E-Mail').filter(k=>!k.flag);p.email=(em.find(k=>k.bev)||em[0]||{}).wert||'';delete p.rundmail;p.mobil=(prefKw(p.id,'Mobil')||{}).wert||''});
-  S.fam.forEach(f=>{const a=prefKw(f.id,'Adresse');const m=a&&a.wert.match(/^(.*?),\s*(\d{4,5})\s+(.+)$/);if(m){f.strasse=m[1];f.plz=m[2];f.ort=m[3]}else if(!a){f.strasse='';f.plz='';f.ort=''}
+  S.fam.forEach(f=>{const a=prefKw(f.id,'Adresse');const m=a&&adrParts(a.wert);if(m){f.strasse=m.strasse;f.plz=m.plz;f.ort=m.ort;
+      // steht das Land in der Adresse selbst (…, Spanien oder E-08005), gilt es auch für den Haushalt
+      const d=adrLand(m);if(d.sicher&&(d.grund==='steht in der Adresse'||/^Kürzel/.test(d.grund))&&landNorm(f.land)!==d.land)f.land=d.land}else if(!a){f.strasse='';f.plz='';f.ort=''}
     f.email=(prefKw(f.id,'E-Mail')||{}).wert||'';f.festnetz=(prefKw(f.id,'Telefon')||{}).wert||''});
 }
 function migrate2(){
@@ -1144,7 +1156,7 @@ function parseVcard(txt){
       else if(prop==='NOTE')r.felder.notiz=un(val);
       else if(prop==='EMAIL')r.emails.push({wert:val,typ:typ||(FREEMAIL.test(val)?'privat':r.org?'geschäftlich':'privat')});
       else if(prop==='TEL'){if(/FAX/.test(key))r.phones.push({wert:val,art:'Fax',typ:typ||'geschäftlich'});else r.phones.push({wert:val,art:/CELL|MOBILE|IPHONE/.test(key)?'Mobil':phoneArt(val),typ:typ||'privat'})}
-      else if(prop==='ADR'){const a=val.split(';').map(un);if(a[2])r.adressen.push({wert:a[2].replace(/\n/g,' ')+', '+(a[5]||'')+' '+(a[3]||''),typ:typ||'privat'})}
+      else if(prop==='ADR'){const a=val.split(';').map(un);if(a[2]){const ln=(a[6]||'').trim()?landNorm(a[6]):'';r.adressen.push({wert:a[2].replace(/\n/g,' ')+', '+(a[5]||'')+' '+(a[3]||'')+(ln&&ln!=='Deutschland'?', '+ln:''),typ:typ||'privat'})}}
       else if(prop==='BDAY'){const m=val.replace(/-/g,'').match(/(\d{4})(\d{2})(\d{2})/);if(m){const oj=m[1]==='1604'||/OMIT-YEAR/.test(key);r.geburtstag=(oj?'1900':m[1])+'-'+m[2]+'-'+m[3];r.gebOJ=oj}}
       else if(prop==='ANNIVERSARY'||prop==='X-ABDATE'||prop==='X-ANNIVERSARY'){const m=val.replace(/-/g,'').match(/(\d{4})(\d{2})(\d{2})/);if(m){const lb=prop==='ANNIVERSARY'||prop==='X-ANNIVERSARY'?'Hochzeitstag':labels[g]||'Jahrestag';const ohne=m[1]==='1604';const art=/anniversary|hochzeit/i.test(lb)?'Hochzeitstag':/namenstag/i.test(lb)?'Namenstag':/tauf/i.test(lb)?'Taufe':/tod/i.test(lb)?'Todestag':'Jahrestag';r.tage.push({art,label:art==='Jahrestag'?lb:'',datum:(ohne?'1900':m[1])+'-'+m[2]+'-'+m[3],ohneJahr:ohne})}}
       else if(prop==='X-SOCIALPROFILE'){const t=(raw.match(/TYPE=([^;:]+)/i)||[])[1]||'';const d=[...DIENSTE['Social Media']].find(x=>x.toLowerCase()===t.toLowerCase())||t;r.social.push({dienst:d,wert:val.replace(/^x-apple:/,'')})}
@@ -1489,7 +1501,7 @@ function pflegePanel(full){
    ${full?g.map(x=>row(`<span class="chip">Lücke</span> ${esc(x.txt)}`,'',`<button class="btn sm ghost" data-act="openRef" data-id="${x.id}">Ergänzen</button>`)).join(''):''}
    ${row(`${old.length} Kontakte länger als 12 Monate nicht geprüft`,old.map(p=>esc(pname(p))).join(', ')||'Alles aktuell',old.length?`<button class="btn sm" data-act="openRef" data-id="${old[0].id}">Ansehen</button>`:'')}
    ${!full&&g.length?row(`${g.length} Kontakte mit Lücken`,g.slice(0,4).map(x=>esc(x.txt)).join(' · '),`<button class="btn sm ghost" data-act="go" data-v="pflege">Alle</button>`):''}
-   ${adrIssues().length?row(`<span class="chip gold">Adressen</span> ${adrIssues().length} Postadressen unvollständig oder uneinheitlich`,'Ort laut PLZ, Straßenschreibweise, fehlendes Land. Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="adrCheck">Vorschläge erstellen</button>`):''}
+   ${adrIssues().length?row(`<span class="chip gold">Adressen</span> ${adrIssues().length} Postadressen unvollständig oder uneinheitlich`,'Ort laut PLZ, Straßenschreibweise, Land passend zur Adresse (z. B. Barcelona → Spanien). Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="adrCheck">Vorschläge erstellen</button>`):''}
    ${kwDups().length?row(`<span class="chip gold">Doppelt</span> ${kwDups().length===1?'1 Angabe':kwDups().length+' Angaben'} beim selben Kontakt doppelt gespeichert`,kwDups().slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',`<button class="btn sm primary" data-act="kwDupCheck">Vorschläge erstellen</button>`):''}
    ${(()=>{const l=firmLuecken();return l.length?row(`<span class="chip gold">Firmen</span> ${l.length===1?'1 Firma':l.length+' Firmen'} ohne Webseite oder Logo`,l.slice(0,3).map(o=>esc(o.name)).join(' · ')+'. Gesucht wird nur mit Firmenname und Firmen-Domain. Jeden Treffer gibst du einzeln frei.',`<button class="btn sm primary" data-act="firmPflege">Vorschläge erstellen</button>`):''})()}
    ${telOff().length?row(`<span class="chip gold">Format</span> ${telOff().length} Telefonnummern nicht im einheitlichen Format`,telOff().slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',`<button class="btn sm primary" data-act="telAll">Vereinheitlichen …</button>`):''}
@@ -1659,7 +1671,7 @@ function toVcard(id){
     else if(k.art==='Mobil')L.push(l.pre+'TEL;TYPE=CELL'+(t==='WORK'?',WORK':'')+pref+':'+k.wert);
     else if(k.art==='Telefon')L.push(l.pre+'TEL;TYPE=VOICE,'+t+pref+':'+k.wert);
     else if(k.art==='Fax')L.push(l.pre+'TEL;TYPE=FAX,'+t+':'+k.wert);
-    else if(k.art==='Adresse'){const m=k.wert.match(/^(.*?),\s*(\d{4,5})\s+(.+)$/)||[0,k.wert,'',''];L.push(l.pre+'ADR;TYPE='+t+pref+':;;'+vEsc(m[1])+';'+vEsc(m[3])+';;'+m[2]+';'+vEsc(f&&f.land||'Deutschland'))}
+    else if(k.art==='Adresse'){const a=adrParts(k.wert);const d=a&&adrLand(a);const ln=d&&d.sicher?d.land:(k.owner[0]==='F'&&f&&f.land)||(d&&d.land)||'Deutschland';L.push(l.pre+'ADR;TYPE='+t+pref+':;;'+vEsc(a?a.strasse:k.wert)+';'+vEsc(a?a.ort+(a.landTxt&&d.grund!=='steht in der Adresse'?', '+a.landTxt:''):'')+';;'+(a?a.plz:'')+';'+vEsc(ln))}
     else if(k.art==='Web')L.push(l.pre+'URL;TYPE='+t+':'+k.wert);
     else if(k.art==='Social Media')L.push('X-SOCIALPROFILE;TYPE='+(k.dienst||'other').toLowerCase()+':'+k.wert);
     else if(k.art==='Messenger')L.push('IMPP;X-SERVICE-TYPE='+(k.dienst||'Other')+':'+(k.dienst||'x').toLowerCase()+':'+k.wert);
@@ -2302,13 +2314,16 @@ function vGruppen(){U.gtab=U.gtab||'auswahl';
   else body=gExport();
   return `<section class="view">${head}${seg}${body}</section>`}
 function gBoard(){const hitSet=auPersons();const sel=U.nSel.map(P).filter(Boolean);
+  // Personen ohne jede Gruppe, auch nicht über ihren Haushalt: zum Einordnen in eine Gruppe ziehen
+  const ohneBox=()=>{const m=S.per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de'));
+    return `<div class="kbox ohne" data-drop="__ohne"><div class="kbox-h"><b>Ohne Gruppe</b><span class="chip" title="${m.length} ${m.length===1?'Person':'Personen'} in keiner Gruppe">${m.length}</span><span class="spacer"></span></div><div class="kbox-b">${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}</span>`).join('')||'<span class="muted s">Alle Kontakte sind in mindestens einer Gruppe. Hierher ziehen nimmt jemanden aus der Gruppe heraus.</span>'}</div></div>`};
   const box=c=>{const m=S.per.filter(p=>p.kreise.includes(c)).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de'));
     const hh=S.fam.filter(f=>hhGrp(f).includes(c)).sort((x,y)=>fname(x).localeCompare(fname(y),'de'));const conv=grpHHCands(c).length;
     return `<div class="kbox" data-drop="${esc(c)}"><div class="kbox-h"><b>${esc(c)}</b><span class="chip" title="${esc(grpCountTxt(hh.length,m.length))}">${hh.length+m.length}</span><span class="spacer"></span>${conv?`<button class="btn ghost sm icon" data-act="gHH" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} auf Haushalte umstellen" title="Auf Haushalte umstellen: eine Karte je Haushalt">⌂</button>`:''}<button class="btn ghost sm icon" data-act="gRen" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} umbenennen">✎</button><button class="btn ghost sm icon" data-act="gDel" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} löschen">🗑</button></div><div class="kbox-b">${hh.map(f=>`<button type="button" class="pchip hh" data-act="openRef" data-id="${f.id}" title="Haushalt ${esc(fname(f))}: ${esc(members(f).map(pname).join(', '))}">⌂ ${esc(fname(f))}</button>`).join('')}${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}${p.kreise[0]===c?'':'<i>+</i>'}</span>`).join('')||(hh.length?'':'<span class="muted s">Kontakte hierher ziehen</span>')}</div></div>`};
   return `<div class="panel"><div class="toolbar"><div class="seg" role="group" aria-label="Beim Ziehen"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">Ziehen fügt hinzu</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">Ziehen verschiebt</button></div><button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}</div>
-    <div class="kboard">${S.kats.map(box).join('')}</div>
+    <div class="kboard">${S.kats.map(box).join('')}${ohneBox()}</div>
     <div class="addrow"><input type="text" id="newKat" placeholder="Neue Gruppe, z. B. Schule Clara" aria-label="Neue Gruppe"><button class="btn" data-act="nAddKat">Anlegen</button><button class="btn primary" data-act="gSug">Vorschläge …</button></div>
-    <div class="s muted">Antippen wählt aus, Ziehen ordnet ein. + heißt: weitere Gruppe. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt); Haushalte ordnest du unter Kontakte › Haushalte mit „Mehrere auswählen“ zu. ⌂ oben in einer Gruppe stellt sie auf Haushalte um.</div>${U.undoBulk&&U.undoBulk.gHH?`<div class="toolbar"><span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
+    <div class="s muted">Antippen wählt aus, Ziehen ordnet ein. + heißt: weitere Gruppe. „Ohne Gruppe“ zeigt alle, die in keiner Gruppe sind, auch nicht über ihren Haushalt. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt); Haushalte ordnest du unter Kontakte › Haushalte mit „Mehrere auswählen“ zu. ⌂ oben in einer Gruppe stellt sie auf Haushalte um.</div>${U.undoBulk&&U.undoBulk.gHH?`<div class="toolbar"><span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
    ${sel.length?`<div class="panel"><div class="panel-h"><h3>${sel.length===1?esc(pname(sel[0])):sel.length+' Kontakte ausgewählt'}</h3><button class="btn ghost sm" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
      <div style="display:flex;gap:6px;flex-wrap:wrap">${S.kats.map(c=>{const all=sel.every(p=>p.kreise.includes(c));return `<button class="ktoggle" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}">${esc(c)}</button>`}).join('')}</div>
      <div class="toolbar"><button class="btn sm" data-act="nContact">Kontakt heute vermerken</button>${sel.length===1?`<button class="btn sm" data-act="openRef" data-id="${sel[0].id}">Profil öffnen</button>`:''}</div></div>`:''}`}
@@ -2449,6 +2464,7 @@ const V11_CHG={};V11_CHG.ruleSet=el=>{const a=auDef();const r=a.rules[+el.datase
 /* ---------- V11: Adressen vervollständigen ---------- */
 // Prototyp: kleine hinterlegte PLZ-Tabelle. Echte App: OpenPLZ API (Deutschland, Österreich, Schweiz, Liechtenstein), öffentlich und kostenlos.
 const PLZ_ORT={'01067':'Dresden','01099':'Dresden','01109':'Dresden','04109':'Leipzig','10117':'Berlin','20359':'Hamburg','20457':'Hamburg','28195':'Bremen','34117':'Kassel','69120':'Heidelberg','79098':'Freiburg im Breisgau','80333':'München','85045':'Ingolstadt','85049':'Ingolstadt','85057':'Ingolstadt','70173':'Stuttgart','81739':'München','69190':'Walldorf','10785':'Berlin'};
+const PLZ_ALLE={};// alle Orte je PLZ laut OpenPLZ (eine PLZ kann mehrere Orte haben)
 const LAND_ALIAS={de:'Deutschland',d:'Deutschland',ger:'Deutschland',germany:'Deutschland',brd:'Deutschland',deutschland:'Deutschland',at:'Österreich',a:'Österreich',austria:'Österreich',österreich:'Österreich',oesterreich:'Österreich',ch:'Schweiz',switzerland:'Schweiz',schweiz:'Schweiz',suisse:'Schweiz',nl:'Niederlande',netherlands:'Niederlande',holland:'Niederlande',niederlande:'Niederlande',fr:'Frankreich',france:'Frankreich',frankreich:'Frankreich',it:'Italien',italy:'Italien',italien:'Italien',es:'Spanien',spain:'Spanien',spanien:'Spanien',uk:'Vereinigtes Königreich',gb:'Vereinigtes Königreich','united kingdom':'Vereinigtes Königreich',england:'Vereinigtes Königreich',us:'USA',usa:'USA','united states':'USA'};
 Object.assign(LAND_ALIAS,{be:'Belgien',belgium:'Belgien',belgien:'Belgien',lu:'Luxemburg',luxembourg:'Luxemburg',luxemburg:'Luxemburg',dk:'Dänemark',denmark:'Dänemark',dänemark:'Dänemark',pl:'Polen',poland:'Polen',polen:'Polen',cz:'Tschechien','czech republic':'Tschechien',czechia:'Tschechien',tschechien:'Tschechien',se:'Schweden',sweden:'Schweden',schweden:'Schweden',no:'Norwegen',norway:'Norwegen',norwegen:'Norwegen',fi:'Finnland',finland:'Finnland',finnland:'Finnland',pt:'Portugal',portugal:'Portugal',ie:'Irland',ireland:'Irland',irland:'Irland',gr:'Griechenland',greece:'Griechenland',griechenland:'Griechenland',hu:'Ungarn',hungary:'Ungarn',ungarn:'Ungarn',li:'Liechtenstein',liechtenstein:'Liechtenstein',ca:'Kanada',canada:'Kanada',kanada:'Kanada',au:'Australien',australia:'Australien',australien:'Australien','vereinigte staaten':'USA','vereinigtes königreich':'Vereinigtes Königreich',großbritannien:'Vereinigtes Königreich'});
 // Land einheitlich: intern der deutsche Name und der ISO-Code; für den Postversand (Deutsche Post) in Großbuchstaben auf Deutsch, bei Inlandsadressen leer
@@ -2461,23 +2477,85 @@ function normStreet(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s)return s;
   s=s.replace(/([a-zäöüß])str\.?(?=\s*\d|\s*$)/gi,'$1straße').replace(/\bStr\.?(?=\s*\d|\s*$)/g,'Straße').replace(/\bstr\.?(?=\s*\d|\s*$)/g,'straße');
   s=s.replace(/([^\d\s])(\d+\s*[a-zA-Z]?)$/,'$1 $2').replace(/(\d)\s+([a-zA-Z])$/,'$1$2');
   return s.charAt(0).toUpperCase()+s.slice(1)}
-function normAdrStr(w){const m=(w||'').match(/^(.*?),\s*([A-Z]{1,2}-)?(\d{4,5})\s+([^,]+?)\s*(?:,\s*(.+))?$/);if(!m)return null;
-  let [,str,pre,plz,ort,land]=m;land=(land||'').trim();const lk=land.toLowerCase();if(pre&&!land)land={'D-':'Deutschland','A-':'Österreich','CH-':'Schweiz'}[pre]||'';
-  land=LAND_ALIAS[land.toLowerCase()]||land||(plz.length===5?'Deutschland':'');
-  const de=land==='Deutschland';const ok=de&&PLZ_ORT[plz];const ort2=ok||capW(ort.trim());
-  return {strasse:normStreet(str),plz,ort:ort2,land,txt:normStreet(str)+', '+plz+' '+ort2+(de||!land?'':', '+land),known:!!ok}}
+/* Land zur Adresse: aus der Adresse selbst ablesen, ohne kostenpflichtige Dienste.
+   Reihenfolge: Land am Ende der Adresse, Länderkürzel vor der PLZ (E-08005), Form der PLZ (NL 1234 AB), bekannte Städte im Ausland,
+   PLZ laut OpenPLZ in Deutschland, zuletzt das Ergebnis einer früheren Online-Prüfung (Nominatim, nur PLZ und Ort). */
+Object.assign(LAND_ALIAS,{'españa':'Spanien',espana:'Spanien',espanya:'Spanien',italia:'Italien','république française':'Frankreich',svizzera:'Schweiz',svizra:'Schweiz',helvetia:'Schweiz',nederland:'Niederlande','the netherlands':'Niederlande',belgique:'Belgien','belgië':'Belgien',belgie:'Belgien',danmark:'Dänemark',polska:'Polen',sverige:'Schweden',norge:'Norwegen',suomi:'Finnland','česko':'Tschechien',cesko:'Tschechien','česká republika':'Tschechien','magyarország':'Ungarn','united states of america':'USA','u.s.a.':'USA','u.s.':'USA','great britain':'Vereinigtes Königreich',scotland:'Vereinigtes Königreich',schottland:'Vereinigtes Königreich',wales:'Vereinigtes Königreich','nordirland':'Vereinigtes Königreich',eire:'Irland','éire':'Irland',hellas:'Griechenland',
+  hr:'Kroatien',croatia:'Kroatien',kroatien:'Kroatien',hrvatska:'Kroatien',si:'Slowenien',slovenia:'Slowenien',slowenien:'Slowenien',slovenija:'Slowenien',sk:'Slowakei',slovakia:'Slowakei',slowakei:'Slowakei',ro:'Rumänien',romania:'Rumänien','rumänien':'Rumänien','românia':'Rumänien',bg:'Bulgarien',bulgaria:'Bulgarien',bulgarien:'Bulgarien',tr:'Türkei',turkey:'Türkei','türkei':'Türkei','türkiye':'Türkei',is:'Island',iceland:'Island',island:'Island',ee:'Estland',estonia:'Estland',estland:'Estland',lv:'Lettland',latvia:'Lettland',lettland:'Lettland',lt:'Litauen',lithuania:'Litauen',litauen:'Litauen',mt:'Malta',malta:'Malta',cy:'Zypern',cyprus:'Zypern',zypern:'Zypern',mc:'Monaco',monaco:'Monaco',ad:'Andorra',andorra:'Andorra',nz:'Neuseeland','new zealand':'Neuseeland',neuseeland:'Neuseeland',jp:'Japan',japan:'Japan',cn:'China',china:'China',in:'Indien',india:'Indien',indien:'Indien',br:'Brasilien',brazil:'Brasilien',brasil:'Brasilien',brasilien:'Brasilien',mx:'Mexiko',mexico:'Mexiko','méxico':'Mexiko',mexiko:'Mexiko',ar:'Argentinien',argentina:'Argentinien',argentinien:'Argentinien',za:'Südafrika','south africa':'Südafrika','südafrika':'Südafrika',il:'Israel',israel:'Israel',sg:'Singapur',singapore:'Singapur',singapur:'Singapur'});
+Object.assign(LAND_ISO,{Kroatien:'HR',Slowenien:'SI',Slowakei:'SK','Rumänien':'RO',Bulgarien:'BG','Türkei':'TR',Island:'IS',Estland:'EE',Lettland:'LV',Litauen:'LT',Malta:'MT',Zypern:'CY',Monaco:'MC',Andorra:'AD',Neuseeland:'NZ',Japan:'JP',China:'CN',Indien:'IN',Brasilien:'BR',Mexiko:'MX',Argentinien:'AR','Südafrika':'ZA',Israel:'IL',Singapur:'SG'});
+const ISO_LAND=iso=>Object.keys(LAND_ISO).find(k=>LAND_ISO[k]===String(iso||'').toUpperCase())||String(iso||'').toUpperCase();
+// Kürzel vor der PLZ, wie früher auf Briefen üblich (E-08005 Barcelona)
+const LAND_PRE={D:'Deutschland',A:'Österreich',CH:'Schweiz',E:'Spanien',ES:'Spanien',F:'Frankreich',I:'Italien',NL:'Niederlande',B:'Belgien',L:'Luxemburg',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',H:'Ungarn',P:'Portugal',S:'Schweden',N:'Norwegen',FL:'Liechtenstein',FIN:'Finnland',GR:'Griechenland',HR:'Kroatien',SLO:'Slowenien'};
+// Städte im Ausland, die in Adressen vorkommen (Landessprache und deutsch). Gleichnamige Orte in Deutschland sind bewusst nicht dabei.
+const ORT_LAND=(()=>{const m={};const add=(land,s)=>s.split('|').forEach(o=>{m[o.toLowerCase()]=land});
+  add('Spanien','Barcelona|Madrid|Valencia|València|Sevilla|Málaga|Malaga|Palma|Palma de Mallorca|Bilbao|Zaragoza|Alicante|Alacant|Granada|Marbella|San Sebastián|Donostia|Girona|Tarragona|Sitges|Badalona|Hospitalet de Llobregat|L\'Hospitalet de Llobregat|Sabadell|Terrassa|Castelldefels|Ibiza|Eivissa|Santa Cruz de Tenerife|Las Palmas de Gran Canaria|Las Palmas|Córdoba|Salamanca|Santander|Oviedo|Gijón|Vigo|A Coruña|La Coruña|Santiago de Compostela|Pamplona|Murcia|Cádiz|Jerez de la Frontera|Valladolid|Toledo|Benidorm|Dénia|Denia|Jávea|Xàbia|Altea|Calp|Calpe|Estepona|Nerja|Torremolinos|Fuengirola|Lloret de Mar|Cadaqués|Sóller|Pollença|Alcúdia|Manacor|Santanyí|Andratx|Maó|Mahón|Ciutadella|Puerto de la Cruz|Adeje|Arona|Maspalomas|Lanzarote|Arrecife');
+  add('Frankreich','Paris|Marseille|Lyon|Toulouse|Nice|Nizza|Nantes|Strasbourg|Straßburg|Montpellier|Bordeaux|Lille|Rennes|Reims|Grenoble|Dijon|Avignon|Cannes|Antibes|Annecy|Colmar|Mulhouse|Metz|Nancy|Toulon|Aix-en-Provence|Biarritz|La Rochelle|Tours|Orléans|Rouen|Le Havre|Caen|Angers|Perpignan|Saint-Tropez|Menton|Chamonix|Versailles|Boulogne-Billancourt|Neuilly-sur-Seine|Saint-Germain-en-Laye');
+  add('Italien','Rom|Roma|Mailand|Milano|Neapel|Napoli|Turin|Torino|Florenz|Firenze|Venedig|Venezia|Bologna|Genua|Genova|Verona|Padua|Padova|Pisa|Siena|Palermo|Catania|Bari|Triest|Trieste|Bozen|Bolzano|Meran|Merano|Brixen|Bressanone|Trient|Trento|Como|Bergamo|Brescia|Parma|Modena|Lucca|Perugia|Ravenna|Rimini|Sorrent|Sorrento|Amalfi|Cagliari|Riva del Garda|Sirmione|Lazise|Bardolino|Malcesine|Taormina|Syrakus|Siracusa|Monza|Vicenza|Udine|Lecce');
+  add('Österreich','Wien|Graz|Linz|Salzburg|Innsbruck|Klagenfurt|Klagenfurt am Wörthersee|Villach|Wels|Sankt Pölten|St. Pölten|Dornbirn|Bregenz|Feldkirch|Steyr|Leoben|Krems an der Donau|Baden bei Wien|Kitzbühel|Ischgl|Lech|Zell am See|Bad Gastein|Mödling|Wiener Neustadt|Kufstein|Hallein|Schladming|Bad Ischl|Gmunden');
+  add('Schweiz','Zürich|Zurich|Genf|Genève|Geneva|Basel|Bern|Lausanne|Luzern|Lucerne|St. Gallen|Sankt Gallen|Lugano|Winterthur|Biel|Biel/Bienne|Bienne|Thun|Zug|Chur|Schaffhausen|Fribourg|Neuchâtel|Sion|Montreux|Vevey|Davos|St. Moritz|Locarno|Aarau|Olten|Solothurn|Interlaken|Zermatt|Uster|Rapperswil-Jona|Küsnacht|Kreuzlingen');
+  add('Niederlande','Amsterdam|Rotterdam|Den Haag|\'s-Gravenhage|Utrecht|Eindhoven|Groningen|Maastricht|Nijmegen|Arnhem|Haarlem|Leiden|Delft|Tilburg|Breda|Enschede|Venlo|Zwolle|Amersfoort|Apeldoorn|Den Bosch|\'s-Hertogenbosch|Alkmaar|Hilversum');
+  add('Belgien','Brüssel|Bruxelles|Brussel|Brussels|Antwerpen|Anvers|Gent|Gand|Brügge|Brugge|Lüttich|Liège|Löwen|Leuven|Namur|Mechelen|Eupen|Charleroi|Ostende|Oostende|Sankt Vith|St. Vith');
+  add('Luxemburg','Luxemburg|Luxembourg|Esch-sur-Alzette|Differdange');
+  add('Vereinigtes Königreich','London|Manchester|Birmingham|Liverpool|Leeds|Glasgow|Edinburgh|Edinburg|Bristol|Oxford|Cambridge|Brighton|Cardiff|Belfast|Newcastle upon Tyne|Sheffield|Nottingham|Bath|Aberdeen');
+  add('Irland','Dublin|Cork|Galway|Limerick');
+  add('Dänemark','Kopenhagen|København|Copenhagen|Aarhus|Århus|Odense|Aalborg|Esbjerg');
+  add('Schweden','Stockholm|Göteborg|Gothenburg|Malmö|Uppsala');
+  add('Norwegen','Oslo|Trondheim|Stavanger|Tromsø');
+  add('Finnland','Helsinki|Espoo|Tampere|Turku');
+  add('Polen','Warschau|Warszawa|Krakau|Kraków|Danzig|Gdańsk|Breslau|Wrocław|Posen|Poznań|Stettin|Szczecin|Łódź|Gdynia|Sopot');
+  add('Tschechien','Prag|Praha|Brünn|Brno|Pilsen|Plzeň|Karlsbad|Karlovy Vary');
+  add('Ungarn','Budapest|Debrecen|Szeged|Pécs');
+  add('Portugal','Lissabon|Lisboa|Porto|Faro|Coimbra|Braga|Funchal|Albufeira|Cascais|Sintra');
+  add('Griechenland','Athen|Athens|Thessaloniki|Saloniki|Heraklion|Iraklio|Rhodos|Patras');
+  add('Kroatien','Zagreb|Split|Dubrovnik|Rijeka|Zadar|Pula|Rovinj|Poreč');
+  add('USA','New York|Los Angeles|Chicago|San Francisco|Boston|Seattle|Washington|Miami|Houston|Dallas|Austin|Denver|Atlanta|Philadelphia|San Diego|Las Vegas|Brooklyn');
+  add('Kanada','Toronto|Montreal|Montréal|Vancouver|Ottawa|Calgary|Québec');
+  add('Australien','Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra');
+  return m})();
+// Ergebnisse der Online-Prüfung (nur PLZ und Ort), damit die Prüfung im Bestand ohne Netz auskommt
+const LAND_GEO_KEY='kb-landgeo';let LAND_GEO={};try{LAND_GEO=JSON.parse(localStorage.getItem(LAND_GEO_KEY)||'{}')||{}}catch(e){LAND_GEO={}}
+const ortKey=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const sameOrt=(a,b)=>{a=ortKey(a).replace(/ß/g,'ss');b=ortKey(b).replace(/ß/g,'ss');return !!a&&!!b&&(a===b||a.startsWith(b+' ')||b.startsWith(a+' ')||a.startsWith(b+'-')||b.startsWith(a+'-'))};
+// Adresse zerlegen: Straße, PLZ, Ort und, falls angegeben, Land am Ende
+function adrParts(w){const m=String(w||'').replace(/\n/g,', ').match(/^(.*?),\s*(?:([A-Z]{1,3})-\s?)?(\d{4,5}|\d{2}-\d{3}|\d{4}-\d{3})\s+([^,]+?)\s*(?:,\s*(.+?))?\s*$/);if(!m)return null;
+  return {strasse:m[1].trim(),pre:m[2]||'',plz:m[3],ort:m[4].trim(),landTxt:(m[5]||'').trim()}}
+// Land einer Adresse. sicher: Land steht in der Adresse oder ist eindeutig erkennbar. grund: wie es erkannt wurde.
+function adrLand(w){const a=typeof w==='string'?adrParts(w):w;if(!a)return {land:'',sicher:false,grund:''};
+  if(a.landTxt){const l=a.landTxt;const n=LAND_ALIAS[l.toLowerCase()]||(Object.keys(LAND_ISO).find(k=>k.toLowerCase()===l.toLowerCase()));if(n)return {land:n,sicher:true,grund:'steht in der Adresse'}}
+  if(a.pre&&LAND_PRE[a.pre])return {land:LAND_PRE[a.pre],sicher:true,grund:'Kürzel '+a.pre+'- vor der PLZ'};
+  if(/^\d{4}$/.test(a.plz)&&/^[A-Z]{2}\s/.test(a.ort))return {land:'Niederlande',sicher:true,grund:'Form der PLZ'};
+  if(/^\d{2}-\d{3}$/.test(a.plz))return {land:'Polen',sicher:true,grund:'Form der PLZ'};
+  if(/^\d{4}-\d{3}$/.test(a.plz))return {land:'Portugal',sicher:true,grund:'Form der PLZ'};
+  const ok=a.plz.length===5&&PLZ_ORT[a.plz];if(ok&&[ok,...(PLZ_ALLE[a.plz]||[])].some(o=>sameOrt(o,a.ort)))return {land:'Deutschland',sicher:true,grund:'PLZ und Ort passen zu Deutschland'};
+  const ol=ORT_LAND[ortKey(a.ort)];if(ol)return {land:ol,sicher:true,grund:'Ort '+a.ort};
+  const g=LAND_GEO[a.plz+'|'+ortKey(a.ort)];if(g)return {land:g,sicher:true,grund:'Ort '+a.ort+' laut OpenStreetMap'};
+  return {land:a.plz.length===5?'Deutschland':'',sicher:false,grund:''}}
+// Adresse ohne Land, bei der die PLZ in Deutschland nicht zum Ort passt: Kandidat für die Online-Prüfung
+function adrLandOffen(w){const a=adrParts(w);if(!a||a.landTxt||a.pre||a.plz.length!==5)return null;const d=adrLand(a);if(d.sicher)return null;return {plz:a.plz,ort:a.ort,k:a.plz+'|'+ortKey(a.ort)}}
+function normAdrStr(w){const a=adrParts(w);if(!a)return null;
+  const d=adrLand(a);const land=d.land;
+  const de=land==='Deutschland';const ok=de&&PLZ_ORT[a.plz];const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,m=>land==='Niederlande'?m:'');
+  // Ortsnamen im Ausland nicht umschreiben (Palma de Mallorca), nur reine Groß- oder Kleinschreibung angleichen
+  const ort2=ok||(de||ort0===ort0.toLowerCase()||ort0===ort0.toUpperCase()?capW(ort0):ort0);const plz=a.plz;
+  // Zusatz hinter dem Ort, der kein Land ist (z. B. Ortsteil), bleibt stehen
+  const rest=a.landTxt&&d.grund!=='steht in der Adresse'?', '+a.landTxt:'';
+  return {strasse:normStreet(a.strasse),plz,ort:ort2,land,sicher:d.sicher,grund:d.grund,txt:normStreet(a.strasse)+', '+plz+' '+ort2+rest+(de||!land?'':', '+land),known:!!ok}}
+// Land des Haushalts aus seiner Adresse; nur wenn eindeutig
+function hhLandAusAdresse(f){const a=f&&prefKw(f.id,'Adresse');if(!a)return null;const d=adrLand(a.wert);return d.sicher&&d.land?d:null}
 function adrIssues(){const out=[];
   S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').forEach(k=>{const n=normAdrStr(k.wert);if(!n){out.push({k,owner:k.owner,neu:'',why:'nicht lesbar (Format: Straße Nr, PLZ Ort)'});return}
-    if(n.txt!==k.wert){const why=[];const m=k.wert.match(/^(.*?),\s*(?:[A-Z]{1,2}-)?(\d{4,5})\s+([^,]+)/);if(m){if(normStreet(m[1])!==m[1].trim()||m[1]!==n.strasse)why.push('Straße');if(m[3].trim()!==n.ort)why.push(n.known?'Ort laut PLZ':'Schreibweise Ort')}if(/,\s*[^,]+$/.test(k.wert.replace(/^.*?,/,'')))why.push('Land');out.push({k,owner:k.owner,neu:n.txt,why:why.join(', ')||'Format'})}});
-  S.fam.forEach(f=>{const a=prefKw(f.id,'Adresse');if(!a)return;const n=normAdrStr(a.wert);if(n&&n.land&&!f.land)out.push({owner:f.id,feld:'land',neu:n.land,why:'Land fehlt'})});
-  S.fam.forEach(f=>{if(f.land&&landNorm(f.land)!==f.land&&!out.some(x=>x.owner===f.id&&x.feld==='land'))out.push({owner:f.id,feld:'land',neu:landNorm(f.land),why:'Land einheitlich schreiben'})});
+    if(n.txt!==k.wert){const why=[];const a=adrParts(k.wert);if(a){if(normStreet(a.strasse)!==a.strasse||a.strasse!==n.strasse)why.push('Straße');if(a.ort!==n.ort&&!(n.land!=='Deutschland'&&a.ort.replace(/^[A-Z]{2}\s/,'')===n.ort))why.push(n.known?'Ort laut PLZ':'Schreibweise Ort');const al=adrLand(a);const hatLand=al.grund==='steht in der Adresse';if(hatLand&&al.land==='Deutschland')why.push('Inland ohne Land');else if(hatLand&&al.land!==a.landTxt)why.push('Land einheitlich');else if(!hatLand&&n.land&&n.land!=='Deutschland')why.push('Land '+n.land+' ergänzt, '+al.grund)}out.push({k,owner:k.owner,neu:n.txt,why:why.join(', ')||'Format'})}});
+  S.fam.forEach(f=>{const d=hhLandAusAdresse(f);if(!d){if(f.land&&landNorm(f.land)!==f.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:landNorm(f.land),why:'Land einheitlich schreiben'});return}
+    if(!f.land)out.push({owner:f.id,feld:'land',alt:'',neu:d.land,why:'Land fehlt'});
+    else if(landNorm(f.land)!==d.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:d.land,why:'Land passt nicht zur Adresse ('+d.grund+')'});
+    else if(landNorm(f.land)!==f.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:d.land,why:'Land einheitlich schreiben'})});
   return out}
 function adrCheck(quiet){const iss=adrIssues();if(!iss.length){if(!quiet)toast('Alle Adressen sind vollständig und einheitlich');return 0}
   const by={};iss.forEach(x=>{(by[x.owner]=by[x.owner]||[]).push(x)});let n=0;
   Object.entries(by).forEach(([owner,list])=>{if(S.vorg.some(v=>v.status==='offen'&&v.quelle==='Adressprüfung'&&v.ziel===owner))return;
-    const items=list.filter(x=>x.neu).map(x=>Object.assign({id:'i'+(++itN),status:'offen'},x.feld?{kind:'anyfeld',feld:x.feld,label:'Land',alt:'',neu:x.neu}:{kind:'adr',art:'Adresse',typ:x.k.typ,label:'Adresse '+x.k.typ+' ('+x.why+')',alt:x.k.wert,altId:x.k.id,neu:x.neu,mode:'ersetzen'}));
+    const items=list.filter(x=>x.neu).map(x=>Object.assign({id:'i'+(++itN),status:'offen'},x.feld?{kind:'anyfeld',feld:x.feld,label:'Land ('+x.why+')',alt:x.alt||'',neu:x.neu}:{kind:'adr',art:'Adresse',typ:x.k.typ,label:'Adresse '+x.k.typ+' ('+x.why+')',alt:x.k.wert,altId:x.k.id,neu:x.neu,mode:'ersetzen'}));
     if(!items.length)return;
-    S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Adressprüfung',von:U.user,text:'Automatische Prüfung der Postadresse: Straße, PLZ, Ort laut PLZ-Verzeichnis (OpenPLZ), Land.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'Adresse in ABC Kontakte',status:'offen',items});n+=items.length});
+    S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Adressprüfung',von:U.user,text:'Automatische Prüfung der Postadresse: Straße, PLZ, Ort laut PLZ-Verzeichnis (OpenPLZ), Land passend zur Adresse.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'Adresse in ABC Kontakte',status:'offen',items});n+=items.length});
   log('Adressprüfung: '+n+' Vorschläge im Eingang');save();if(!quiet)toast(n?n+' Vorschläge im Eingang (Neu)':'Liegt schon im Eingang');return n}
 function anyObj(id){return id[0]==='P'?P(id):id[0]==='F'?F(id):O(id)}
 function migrate11(){S.bild=(S.bild||[]).filter(b=>b&&b.bild&&anyObj(b.id));if(!S.firmAuto2){S.firmAuto2=1;S.firmAuto=true}if(S.v11Seed)return;S.v11Seed=true;
@@ -2562,7 +2640,7 @@ const KSORT={P:[['nach','Nachname'],['vor','Vorname'],['plz','PLZ'],['ort','Wohn
 const KDESC={pers:1,neu:1,lz:1};
 function kSortKey(){U.ksort=U.ksort||{};const k=U.ksort[U.kmode]||'nach';return (KSORT[U.kmode]||[]).some(x=>x[0]===k)?k:'nach'}
 function kDir(m){U.kdir=U.kdir||{};return U.kdir[m||U.kmode]?-1:1}
-function adrOf(id){const k=prefKw(id,'Adresse');const m=k&&k.wert.match(/^(.*?),\s*(\d{4,5})\s+([^,]+)(?:,\s*(.+))?$/);return m?{strasse:m[1],plz:m[2],ort:m[3],land:m[4]||''}:{strasse:'',plz:'',ort:'',land:''}}
+function adrOf(id){const k=prefKw(id,'Adresse');const m=k&&adrParts(k.wert);if(!m)return {strasse:'',plz:'',ort:'',land:''};const d=adrLand(m);return {strasse:m.strasse,plz:m.plz,ort:m.ort,land:d.sicher||m.landTxt?d.land||m.landTxt:''}}
 function locOf(x){if(!x)return {plz:'',ort:'',land:''};if(x.id[0]==='P'){const f=F(x.famId);return f?{plz:f.plz||'',ort:f.ort||'',land:f.land||(f.plz?'Deutschland':'')}:{plz:'',ort:'',land:''}}
   if(x.id[0]==='F')return {plz:x.plz||'',ort:x.ort||'',land:x.land||(x.plz?'Deutschland':'')};const a=adrOf(x.id);return {plz:a.plz,ort:a.ort,land:a.land||(a.plz?'Deutschland':'')}}
 function distOfAny(x){const l=locOf(x);const g=GEO[(l.plz||'').slice(0,2)];return g?Math.round(km(HOME.g,g)):null}
@@ -2645,7 +2723,7 @@ function edPerson(id,famPre){
    <fieldset class="ed-sec"><legend>Verwandte und Beziehungen</legend><div class="ed-rows" data-list="rel">${(p.rel||[]).map(relRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="rel">+ Beziehung</button></fieldset>
    <fieldset class="ed-sec"><legend>Gruppen</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-g" value="${esc(g)}" ${grpOf(p).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="e-gneu" placeholder="neue Gruppe"></div></fieldset>
    <fieldset class="ed-sec"><legend>Haushalt</legend>
-    <label class="ed-f"><span>Wohnt zusammen mit</span><select id="e-hh"><option value="">niemandem aus ABC Kontakte (eigener Haushalt)</option>${hhOpts.map(x=>`<option value="${x.id}" ${x.id===curHH?'selected':''}>${esc(fname(x))}: ${esc(members(x).filter(m=>m.id!==p.id).map(pname).join(', '))}</option>`).join('')}</select></label>
+    ${hhPickHtml(p,hhOpts,curHH)}
     <div class="s muted">Ein Haushalt bündelt Personen mit gemeinsamer Postadresse, zum Beispiel für Weihnachtskarten an die ganze Familie.</div></fieldset>
    <fieldset class="ed-sec"><legend>Sonstiges</legend><div class="ed-grid">
     <label class="ed-f"><span>Status</span><select id="e-status">${optList(STATUS,p.status||'aktiv')}</select></label>${inp('beziehung','Wie wir uns kennen','z. B. Studienfreundin')}</div>
@@ -2687,7 +2765,7 @@ function edSave(id){
   const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
   const hh=($('#e-hh')||{}).value||'';
-  const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="web"]')];
+  const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="web"]')];
   let p,isNew=!id;
   if(isNew){
     if(!U.dupOk){const dupV=Object.assign({},v);const snap=document.querySelector('.modal-b').innerHTML;const vals=[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].map(e=>e.type==='checkbox'?e.checked:e.value);
@@ -2713,7 +2791,7 @@ function edHH(id){
   const by=kind=>fk.filter(k=>kindOf(k.art)===kind).sort((a,b)=>(b.bev-a.bev)).map(k=>edRow(kind,k));
   const body=`<div class="ed">
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
-   <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}
+   <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}<div class="s muted ed-landhint" id="h-landhint" style="grid-column:1/-1" hidden></div>
     <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label></div></fieldset>
    ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}</span><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">✕</button></div>`).join('')}</div>
@@ -2724,8 +2802,31 @@ function edHH(id){
    <fieldset class="ed-sec"><legend>Notiz</legend><label class="ed-f"><span class="sr-only">Notiz</span><textarea id="h-notiz" rows="3">${esc(f.notiz||'')}</textarea></label></fieldset></div>`;
   U.edShown=fk.map(k=>k.id);
   modal(id?'Haushalt bearbeiten':'Haushalt anlegen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edHHSave" data-id="${id||''}">Speichern</button>`);
-  const m=document.querySelector('.modal');if(m)m.classList.add('wide');
+  const m=document.querySelector('.modal');if(m)m.classList.add('wide');hhLandSync();
 }
+// Land im Haushaltsdialog folgt der Adresse: steht dort Barcelona, wird aus Deutschland Spanien
+function hhLandSync(){const el=$('#h-land'),hint=$('#h-landhint');if(!el||!hint)return;const rows=edRead('.ed-sec[data-kind="adr"]').filter(r=>r.wert);const r=rows.find(r=>r.prim)||rows[0];
+  const d=r&&adrLand(r.wert);if(!d||!d.sicher||!d.land){hint.hidden=true;return}
+  if(landNorm(el.value)!==d.land||!el.value.trim()){el.value=d.land;hint.textContent='Land aus der Adresse übernommen ('+d.grund+'). Wird beim Speichern übernommen.';hint.hidden=false}
+  else if(!hint.textContent)hint.hidden=true}
+document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.closest&&el.closest('.ed-sec[data-kind="adr"]')&&$('#h-land'))hhLandSync()});
+// beim Speichern: Adresse im Ausland bekommt ihr Land dazugeschrieben, damit Haushalt, Etiketten und vCard stimmen
+const adrMitLand=rows=>rows.map(r=>{if(!r.wert)return r;const a=adrParts(r.wert);if(!a||a.landTxt||a.pre)return r;const d=adrLand(a);return d.sicher&&d.land&&d.land!=='Deutschland'?Object.assign({},r,{wert:r.wert+', '+d.land}):r});
+// Haushalt wählen: eine kurze Zeile je Haushalt (Name, Ort, Personenzahl) und eine Suche nach Name, Ort oder Person
+function hhPickHtml(p,opts,cur){U.hhPick={pid:p.id||'',opts:opts.map(x=>x.id),cur:cur||''};
+  return `<div class="ed-f"><span id="e-hhlab">Wohnt zusammen mit</span><input type="hidden" id="e-hh" value="${esc(cur||'')}">
+   <div class="hhpick"><input type="search" id="e-hhq" data-inp="hhq" placeholder="Suchen: Familienname, Ort oder Person" aria-label="Haushalt suchen" autocomplete="off">
+   <div class="hhpick-l" id="e-hhl" role="listbox" aria-labelledby="e-hhlab">${hhPickRows('')}</div></div></div>`}
+function hhPickRows(q){const h=U.hhPick;if(!h)return '';q=String(q||'').toLowerCase().trim();const pid=h.pid;
+  const l=h.opts.map(F).filter(Boolean).filter(x=>!q||[fname(x),x.ort,x.plz,x.eltern,members(x).map(pname).join(' ')].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(b.id===h.cur)-(a.id===h.cur)||a.name.localeCompare(b.name,'de')||String(a.ort||'').localeCompare(String(b.ort||''),'de'));
+  const row=(id,t,sub,title)=>`<button type="button" class="hhpick-o${id===h.cur?' sel':''}" role="option" aria-selected="${id===h.cur}" data-act="hhPick" data-id="${id}" ${title?`title="${esc(title)}"`:''}><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}${id===h.cur?'<i aria-hidden="true">✓</i>':''}</button>`;
+  const own=!q||'eigener haushalt niemand'.includes(q)?row('','Eigener Haushalt','wohnt mit niemandem aus ABC Kontakte zusammen'):'';
+  // gleicher Name am gleichen Ort: Vornamen zur Unterscheidung dazu
+  const dup=x=>l.some(y=>y!==x&&y.name===x.name&&String(y.ort||'')===String(x.ort||''));
+  return own+l.map(x=>{const n=members(x).filter(m=>m.id!==pid).length;return row(x.id,fname(x),[dup(x)?(x.eltern||hhVornamen(x)):'',x.ort,n===1?'1 Person':n+' Personen'].filter(Boolean).join(' · '),members(x).filter(m=>m.id!==pid).map(pname).join(', '))}).join('')+(q&&!l.length?'<div class="s muted" style="padding:6px 8px">Kein Haushalt gefunden</div>':'')}
+ACT.hhPick=d=>{const h=U.hhPick;if(!h)return;h.cur=d.id||'';const e=$('#e-hh');if(e)e.value=h.cur;const l=$('#e-hhl');if(l)l.innerHTML=hhPickRows(($('#e-hhq')||{}).value||'')};
+document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='e-hhq'){const l=$('#e-hhl');if(l)l.innerHTML=hhPickRows(el.value)}});
 function edHHSave(id){
   const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag'),notiz:g('notiz')};
   if(!v.name){toast('Bitte einen Familiennamen eintragen');return}
@@ -2736,7 +2837,7 @@ function edHHSave(id){
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
   {const gn=g('gneu');const grp=[...document.querySelectorAll('.ed-hg:checked')].map(e=>e.value);if(gn){if(!S.kats.includes(gn)){S.kats.push(gn);log('Gruppe „'+gn+'“ angelegt')}grp.push(gn)}
    const og=hhGrp(f).join(', ');setHHGrp(f,grp);if(og!==hhGrp(f).join(', '))log(fname(f)+': Gruppen des Haushalts '+(og||'keine')+' → '+(hhGrp(f).join(', ')||'keine'))}
-  const rows=[...edRead('.ed-sec[data-kind="adr"]'),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
+  const rows=[...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
   syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
@@ -3374,7 +3475,7 @@ function bilderDo(){const fs=U.fotoFiles||[];if(!fs.length){toast('Bitte zuerst 
 /* ---------- Online-Dienste: eine Liste mit Zweck und Schalter je Dienst (Einstellungen › App & Sicherung) ---------- */
 const NETZDIENSTE=[
  ['plz','OpenPLZ','Ort zur Postleitzahl prüfen (Datenpflege › Adressen)','nur Postleitzahlen'],
- ['geo','Nominatim (OpenStreetMap)','Orte für die Karte unter Auswertungen finden','Postleitzahl und Land'],
+ ['geo','Nominatim (OpenStreetMap)','Orte für die Karte unter Auswertungen finden und das Land zur Adresse prüfen','Postleitzahl, Ort und Land'],
  ['karte','OpenStreetMap-Karten','Kartenbilder unter Auswertungen','welcher Kartenausschnitt angesehen wird'],
  ['wd','Wikidata und Wikimedia Commons','Firmendaten und Firmenlogo','nur der Firmenname'],
  ['logo','Firmen-Webseite und DuckDuckGo','Firmensymbol, wenn Wikidata keins hat','nur die Firmen-Domain']];
@@ -3742,8 +3843,16 @@ firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quie
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
-  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name)PLZ_ORT[p]=r[0].name}catch(e){}}return need.length}
-{const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen …');plzFetch(pl).then(()=>_ac())}}
+  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}return need.length}
+// Land zur Adresse online prüfen, wenn PLZ und Ort nicht zu Deutschland passen und der Ort nicht bekannt ist.
+// Nominatim (OpenStreetMap), kostenlos; übermittelt nur PLZ und Ort, nie Straße oder Namen. Ergebnis bleibt im Browser gespeichert.
+async function landGeoFetch(){if(!dienst('geo'))return 0;const seen=new Set();const need=[];
+  S.kw.forEach(k=>{if(k.art!=='Adresse'||k.status!=='aktiv')return;const o=adrLandOffen(k.wert);if(o&&!(o.k in LAND_GEO)&&!seen.has(o.k)){seen.add(o.k);need.push(o)}});
+  for(const o of need.slice(0,25)){try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&postalcode='+encodeURIComponent(o.plz)+'&city='+encodeURIComponent(o.ort)).then(r=>r.ok?r.json():null);
+      if(Array.isArray(j)){const cc=j[0]&&j[0].address&&j[0].address.country_code;LAND_GEO[o.k]=cc?ISO_LAND(cc):''}}catch(e){}
+    await new Promise(r=>setTimeout(r,1100))}
+  try{localStorage.setItem(LAND_GEO_KEY,JSON.stringify(LAND_GEO))}catch(e){}return need.length}
+{const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen und Länder …');plzFetch(pl).then(()=>landGeoFetch()).then(()=>_ac(),()=>_ac())}}
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
@@ -3870,7 +3979,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.

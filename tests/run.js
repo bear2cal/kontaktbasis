@@ -277,6 +277,53 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('9. Land passt zur Adresse, „Ohne Gruppe“, kurze Haushaltsauswahl');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const L = await pg.evaluate(() => { const A = window.KB_TEST_API; const f = w => { const d = A.adrLand(w); return d.sicher ? d.land : '?' + d.land; };
+      return { bcn: f('Paseo Taulat 202,2- 2, 08005 Barcelona'), hh: f('Hafenstraße 40, 20359 Hamburg'), ams: f('Keizersgracht 1, 1015 CJ Amsterdam'), par: f('Rue de Rivoli 1, F-75001 Paris'), mad: f('Calle Mayor 1, 28013 Madrid, España'), wien: f('Ring 1, 1010 Wien'), unk: f('Dorfstraße 1, 99999 Irgendwo'),
+        ortsteil: A.normAdrStr('Musterweg 1, 12345 Berlin, Kreuzberg').txt, bcnTxt: A.normAdrStr('Paseo Taulat 202, 08005 Barcelona').txt }; });
+    ok(L.bcn === 'Spanien', 'Barcelona ohne Land: Spanien ' + L.bcn);
+    ok(L.hh === 'Deutschland' && L.ams === 'Niederlande' && L.par === 'Frankreich' && L.mad === 'Spanien' && L.wien === 'Österreich', 'Land aus PLZ, Kürzel, Ort und Landesnamen ' + JSON.stringify(L));
+    ok(L.unk === '?Deutschland', 'unbekannter Ort: nur vermutet, kein sicherer Vorschlag ' + L.unk);
+    ok(L.ortsteil === 'Musterweg 1, 12345 Berlin, Kreuzberg', 'Zusatz hinter dem Ort bleibt stehen ' + L.ortsteil);
+    ok(L.bcnTxt === 'Paseo Taulat 202, 08005 Barcelona, Spanien', 'Adresse im Ausland bekommt das Land ' + L.bcnTxt);
+    // Bestand: Haushalt mit Adresse in Barcelona, Land steht auf Deutschland
+    const fid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'));
+      const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = 'Paseo Taulat 202, 08005 Barcelona'; f.land = 'Deutschland'; A.syncLegacy(); return f.id; });
+    const iss = await pg.evaluate(id => window.KB_TEST_API.adrIssues().filter(x => x.owner === id).map(x => x.feld ? 'land:' + x.alt + '>' + x.neu : 'adr:' + x.neu), fid);
+    ok(iss.includes('land:Deutschland>Spanien'), 'Prüfung im Bestand findet falsches Land ' + iss.join(' | '));
+    ok(iss.includes('adr:Paseo Taulat 202, 08005 Barcelona, Spanien'), 'und schlägt die Adresse mit Land vor');
+    const items = await pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); S.vorg = S.vorg.filter(v => v.ziel !== id); A.adrCheck(true); const v = S.vorg.find(v => v.ziel === id && v.quelle === 'Adressprüfung' && v.status === 'offen'); return v ? v.items.map(i => i.kind + ':' + i.neu) : []; }, fid);
+    ok(items.includes('anyfeld:Spanien') && items.length === 2, 'Vorschläge einzeln zur Freigabe im Eingang ' + items.join(' | '));
+    // Dialog: Land folgt der Adresse
+    await pg.evaluate(id => window.KB_TEST_API.edHH(id), fid); await pg.waitForTimeout(200);
+    ok(await pg.inputValue('#h-land') === 'Spanien' && await pg.locator('#h-landhint:not([hidden])').count() === 1, 'Haushalt bearbeiten: Land aus der Adresse übernommen');
+    await pg.fill('.ed-sec[data-kind="adr"] .ed-wert', 'Ring 1, 1010 Wien'); await pg.waitForTimeout(100);
+    ok(await pg.inputValue('#h-land') === 'Österreich', 'Land ändert sich mit der Adresse');
+    await pg.fill('.ed-sec[data-kind="adr"] .ed-wert', 'Paseo Taulat 202, 08005 Barcelona');
+    await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    const sv = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.id === id); return { land: f.land, ort: f.ort, adr: S.kw.filter(k => k.owner === id && k.art === 'Adresse' && k.status === 'aktiv').map(k => k.wert).join() }; }, fid);
+    ok(sv.land === 'Spanien' && sv.ort === 'Barcelona' && sv.adr === 'Paseo Taulat 202, 08005 Barcelona, Spanien', 'nach dem Speichern: Land Spanien, Ort ohne Land ' + JSON.stringify(sv));
+    // vCard aus Apple Kontakte: Land wird mitgenommen
+    const vc = await pg.evaluate(() => window.KB_TEST_API.parseVcard('BEGIN:VCARD\nVERSION:3.0\nN:Test;Tina;;;\nFN:Tina Test\nADR;TYPE=HOME:;;Calle Mayor 1;Madrid;;28013;Spain\nEND:VCARD')[0].adressen[0].wert);
+    ok(vc === 'Calle Mayor 1, 28013 Madrid, Spanien', 'vCard: Land aus der Karte übernommen ' + vc);
+    // Gruppen › Bearbeiten: „Ohne Gruppe“
+    const nOhne = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per[0]; p.kreise = []; const f = S.fam.find(f => f.id === p.famId); if (f) f.kreise = []; return S.per.filter(p => !(p.kreise || []).filter(Boolean).length && !((S.fam.find(f => f.id === p.famId) || {}).kreise || []).filter(Boolean).length).length; });
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
+    ok(nOhne > 0 && await pg.locator('.kbox[data-drop="__ohne"] .pchip').count() === nOhne, 'Gruppen › Bearbeiten zeigt „Ohne Gruppe“ (' + nOhne + ')');
+    // Person einem Haushalt zuordnen: eine kurze Zeile je Haushalt, mit Suche
+    const pp = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per[0]; A.edPerson(p.id); return p.id; }); await pg.waitForTimeout(200);
+    const rows = await pg.locator('#e-hhl .hhpick-o').allTextContents();
+    ok(rows.length > 1 && rows.every(t => !/,/.test(t)), 'Haushaltsauswahl ohne Mitgliederlisten ' + rows.slice(0, 3).join(' | '));
+    await pg.fill('#e-hhq', 'Barcelona'); await pg.waitForTimeout(100);
+    const hit = await pg.locator('#e-hhl .hhpick-o').allTextContents();
+    ok(hit.length === 1 && /Barcelona/.test(hit[0]), 'Suche nach Ort findet den Haushalt ' + hit.join(' | '));
+    await pg.locator('#e-hhl .hhpick-o').first().click(); await pg.waitForTimeout(100);
+    ok(await pg.inputValue('#e-hh') === fid, 'Antippen wählt den Haushalt');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);

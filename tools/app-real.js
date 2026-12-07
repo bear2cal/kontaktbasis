@@ -89,8 +89,16 @@ firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quie
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
-  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name)PLZ_ORT[p]=r[0].name}catch(e){}}return need.length}
-{const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen …');plzFetch(pl).then(()=>_ac())}}
+  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}return need.length}
+// Land zur Adresse online prüfen, wenn PLZ und Ort nicht zu Deutschland passen und der Ort nicht bekannt ist.
+// Nominatim (OpenStreetMap), kostenlos; übermittelt nur PLZ und Ort, nie Straße oder Namen. Ergebnis bleibt im Browser gespeichert.
+async function landGeoFetch(){if(!dienst('geo'))return 0;const seen=new Set();const need=[];
+  S.kw.forEach(k=>{if(k.art!=='Adresse'||k.status!=='aktiv')return;const o=adrLandOffen(k.wert);if(o&&!(o.k in LAND_GEO)&&!seen.has(o.k)){seen.add(o.k);need.push(o)}});
+  for(const o of need.slice(0,25)){try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&postalcode='+encodeURIComponent(o.plz)+'&city='+encodeURIComponent(o.ort)).then(r=>r.ok?r.json():null);
+      if(Array.isArray(j)){const cc=j[0]&&j[0].address&&j[0].address.country_code;LAND_GEO[o.k]=cc?ISO_LAND(cc):''}}catch(e){}
+    await new Promise(r=>setTimeout(r,1100))}
+  try{localStorage.setItem(LAND_GEO_KEY,JSON.stringify(LAND_GEO))}catch(e){}return need.length}
+{const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen und Länder …');plzFetch(pl).then(()=>landGeoFetch()).then(()=>_ac(),()=>_ac())}}
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
@@ -217,4 +225,4 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
