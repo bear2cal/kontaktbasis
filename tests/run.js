@@ -113,6 +113,62 @@ const server = http.createServer((req, res) => {
     ok(outside.length === 0, 'keine Verbindung nach außen ' + outside.slice(0, 3).join(' '));
     await ctx.close(); }
 
+  console.log('5. vCard-Notiz: Kinder, Geburtstage, Hochzeitstag, frühere Adresse');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    // Erfundene Familienkarte im Aufbau, wie Apple sie liefert: Abschnitt „Kinder:“ dreimal (von der Synchronisation verdoppelt),
+    // Leerzeilen dazwischen, Datum mit Bindestrich und mit Punkt, Hochzeit nur mit Monat und Jahr, Abschnitt „Alt:“ mit früherer Adresse.
+    const NOTE = 'Hochzeit Juni 2007\\n\\nKinder:\\n\\nLotte 8-12-2010\\n\\nAnton 22-8-2014\\n\\n\\n\\nAlt:\\n\\nAm Beispielweg 18\\n\\n12345 Musterstadt\\n\\n\\n\\n\\nKinder:\\nLotte 8-12-2010\\nAnton 22-8-2014\\nGreta 27.04.2018\\n\\nAlt:\\nAm Beispielweg 18\\n12345 Musterstadt\\n\\n\\nKinder:\\n\\nLotte 8-12-2010\\n\\nAnton 22-8-2014\\n\\n\\n\\nAlt:\\n\\nAm Beispielweg 18\\n\\n12345 Musterstadt\\n\\n\\n\\n';
+    const CARD = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Probe;Kai & Mira;;;', 'FN:Kai & Mira Probe', 'TEL;type=HOME;type=VOICE;type=pref:+49 30 0000111',
+      'ADR;type=HOME;type=pref:;;Neue Gasse 5;Musterstadt;;12346;Deutschland', 'NOTE:' + NOTE, 'END:VCARD'].join('\r\n');
+    const r = await pg.evaluate(card => { const A = window.KB_TEST_API; const rec = A.parseVcard(card)[0]; const v = A.mkVorg(rec, 'Apple Kontakte', 'Test');
+      const f = v.fam || { persons: [], items: [] };
+      return { id: v.id, persons: f.persons.map(p => [p.vorname, p.kind ? 'K' : 'E', p.geb || p.teil || ''].join(':')),
+        items: f.items.map(i => [i.kind, i.art || (i.tag && i.tag.art) || '', i.wert || i.teil || '', i.to].join('|')), notiz: (f.items.find(i => i.kind === 'notiz') || {}).wert || '' }; }, CARD);
+    ok(r.persons.join() === 'Kai:E:,Mira:E:,Lotte:K:2010-12-08,Anton:K:2014-08-22,Greta:K:2018-04-27', 'alle drei Kinder mit Geburtstag erkannt ' + r.persons.join(', '));
+    ok(r.items.some(i => i === 'tag|Hochzeitstag|Juni 2007|F'), 'Hochzeit „Juni 2007“ als Hochzeitstag zum Ergänzen vorgeschlagen');
+    ok(r.items.filter(i => i.startsWith('alt|')).join() === 'alt|Adresse|Am Beispielweg 18, 12345 Musterstadt|F', 'frühere Adresse einmal fürs Archiv, nicht als aktuelle Adresse ' + r.items.join(' / '));
+    ok(r.items.filter(i => /^kw\|Adresse/.test(i)).length === 1, 'aktuelle Adresse bleibt die aus dem Adressfeld');
+    ok(r.notiz === 'Hochzeit Juni 2007\n\nKinder:\nLotte 8-12-2010\nAnton 22-8-2014\nGreta 27.04.2018\n\nAlt:\nAm Beispielweg 18\n12345 Musterstadt', 'Notiz ohne doppelte Abschnitte und Leerzeilen');
+    // Übernahme per Freigabe im Eingang: Tag der Hochzeit ergänzen, dann übernehmen
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    const tab = pg.locator('[data-act="ptab"][data-t="neu"]'); if (await tab.count()) { await tab.first().click(); await pg.waitForTimeout(300); }
+    const td = pg.locator('[id^="vf-td-' + r.id + '-"]');
+    ok(await td.count() === 1, 'Eingabefeld für den fehlenden Tag der Hochzeit');
+    if (await td.count()) await td.fill('16.06.2007');
+    await pg.click('[data-act="famTake"][data-v="' + r.id + '"]'); await pg.waitForTimeout(300);
+    const t = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Probe'); if (!f) return {};
+      const ms = S.per.filter(p => p.famId === f.id); const kw = S.kw.filter(k => k.owner === f.id);
+      return { hz: f.hochzeitstag, kids: ms.filter(p => p.beziehung === 'Kind').map(p => p.vorname + ':' + p.geburtstag).join(), arch: kw.filter(k => k.status === 'archiviert').map(k => k.wert).join(), akt: kw.filter(k => k.status === 'aktiv' && k.art === 'Adresse').map(k => k.wert).join() }; });
+    ok(t.hz === '2007-06-16', 'Hochzeitstag mit ergänztem Tag am Haushalt gespeichert');
+    ok(t.kids === 'Lotte:2010-12-08,Anton:2014-08-22,Greta:2018-04-27', 'Kinder mit Geburtstagen angelegt ' + t.kids);
+    ok(t.arch === 'Am Beispielweg 18, 12345 Musterstadt' && /Neue Gasse 5/.test(t.akt) && !/Beispielweg/.test(t.akt), 'frühere Adresse im Archiv, aktuelle Adresse unverändert');
+
+    // weitere typische Schreibweisen
+    const cases = [
+      ['Kinder: Lena (12.03.2015), Max', 'Lena:2015-03-12,Max:'],
+      ['Tochter Lena, Sohn Max geb. 2016-04-02', 'Lena:,Max:2016-04-02'],
+      ['28.07.2021 Jonathan Clemens und Benjamin', 'Jonathan Clemens:2021-07-28,Benjamin:2021-07-28'],
+      ['Kinder:\n- Lena 12.3.2015\n- Max (geb. 4.5.17)\n\nHobbys: Tennis 2019', 'Lena:2015-03-12,Max:2017-05-04'],
+      ['Kinder:\r\n\r\nLena 8. Dezember 2010\r\n\r\nMax 3. März 2013', 'Lena:2010-12-08,Max:2013-03-03'],
+      ['Kinder:\nLena 8/12/2010\nMax 03.05.13\nPaul 2019\nIda Mai 2021', 'Lena:2010-12-08,Max:2013-05-03,Paul:2019,Ida:Mai 2021'],
+      ['Kinder:\nLena und Max 12.3.2015\nTante Gerda 3.4.1950', 'Lena:2015-03-12,Max:2015-03-12'],
+      ['kinder\nLena: 12.3.2015\n\n\nMax: 4.5.2017', 'Lena:2015-03-12,Max:2017-05-04'],
+      ['Kinder:\nLena\nMax\n\nWir haben uns 2019 im Urlaub kennengelernt', 'Lena:,Max:'],
+      ['Kinder:\nLena 12.3.2015\nKinder:\nLena\nMax 4.5.2017', 'Lena:2015-03-12,Max:2017-05-04'],
+      ['Nett beim Grillen 2019, Hund Bello 3.4.2018', ''],
+    ];
+    const got = await pg.evaluate(cs => cs.map(([n]) => window.KB_TEST_API.kidsFromNote(n, 'Probe').filter(k => !k.guess).map(k => k.vorname + ':' + (k.geb || k.teil || '')).join()), cases);
+    cases.forEach(([n, want], i) => ok(got[i] === want, 'Notiz „' + n.replace(/\r?\n/g, '⏎') + '“ → ' + (got[i] || 'keine Kinder')));
+    const wed = [['Hochzeitstag: 12.06.2007', '2007-06-12', ''], ['Standesamt 12-6-2007', '2007-06-12', ''], ['verheiratet seit 2007', '', '2007'], ['Hochzeit am 12. Juni 2007', '2007-06-12', ''], ['Hochzeit 06/2007', '', 'Juni 2007']];
+    const gw = await pg.evaluate(ws => ws.map(([n]) => { const k = window.KB_TEST_API.kidsFromNote(n, ''); return k.hochzeit + '|' + k.hochzeitTeil; }), wed);
+    wed.forEach(([n, d, t], i) => ok(gw[i] === d + '|' + t, 'Hochzeit „' + n + '“ → ' + gw[i]));
+    const alt = await pg.evaluate(() => ['Alt: Musterweg 1, 12345 Beispielstadt', 'Frühere Adresse:\nAm Bach 3\n54321 Ort\nTel. 0711 123456\nalt@example.org\n\nSonst nichts'].map(n => window.KB_TEST_API.kidsFromNote(n, '').alt.map(a => a.art + ':' + a.wert).join(' / ')));
+    ok(alt[0] === 'Adresse:Musterweg 1, 12345 Beispielstadt', 'Alt-Adresse in einer Zeile ' + alt[0]);
+    ok(alt[1] === 'Telefon:0711 123456 / E-Mail:alt@example.org / Adresse:Am Bach 3, 54321 Ort', 'Alt-Abschnitt mit Telefon und E-Mail ' + alt[1]);
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);

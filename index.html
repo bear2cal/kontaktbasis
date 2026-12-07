@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Unk2mMg5LjZFkxCfQGNrGFLQjvPvGcQ7XjrBgV0EM6M=' 'sha256-sVTI1/ujQ6wEyDKAmOw78ehk0ZIY93w6q/WNifzqfag='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1yx7ma2RoqckoQYMTdqmMk4x1Rd51rt+bULnTB9rqno=' 'sha256-2UqD/TQrc/0DLZpb6PdCuja5BhS8K8KXGtcYc/5QaPc=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -459,7 +459,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-06 20:47";</script>
+<script>window.KB_BUILD="2026-12-07 06:56";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2873,39 +2873,111 @@ const V15_CHG={
 /* ---------- V16: Familien-Einträge beim Import in Haushalt und Personen aufteilen ---------- */
 const NAME_RE=/^[A-ZÄÖÜ][a-zäöüßéèáàëïç]+(?:[- ][A-ZÄÖÜ][a-zäöüßéèáàëïç]+)?$/;
 const fold=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[éèê]/g,'e');
-function dateIn(s){s=String(s);let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2}(?!\d))?/);if(!m||+m[2]>12||+m[1]>31)return '';let y=m[3]||'1900';if(y.length===2)y=(+y>(TODAY.getFullYear()%100)?'19':'20')+y;return y+'-'+z(m[2])+'-'+z(m[1])}
+// Datumsangaben in Notizen: 08.12.2010, 8.12.10, 8-12-2010, 8/12/2010, 2010-12-08, 8. Dezember 2010, 8 Dez 2010, 8.12. (ohne Jahr).
+// Teildaten ohne Tag (Juni 2007, 06/2007, 2007) werden als Text erkannt, aber nie zu einem erfundenen Tag ergänzt.
+const MON_N={jan:1,januar:1,jänner:1,january:1,feb:2,februar:2,february:2,mär:3,märz:3,maerz:3,mar:3,march:3,apr:4,april:4,mai:5,may:5,jun:6,juni:6,june:6,jul:7,juli:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,okt:10,oktober:10,oct:10,october:10,nov:11,november:11,dez:12,dezember:12,dec:12,december:12};
+const MON_TXT=['','Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MON_RE='(?:Januar|Jänner|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December|Jan|Feb|Mär|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Okt|Oct|Nov|Dez|Dec)(?![a-zäöüß])\\.?';
+const monNum=s=>MON_N[String(s).toLowerCase().replace(/\.$/,'')]||0;
+const yFull=y=>{y=String(y);return y.length===2?(+y>(TODAY.getFullYear()%100)?'19':'20')+y:y};
+const dOk=(y,m,d)=>{if(m<1||m>12||d<1||d>31)return false;const t=new Date(Date.UTC(+y,m-1,d));return t.getUTCMonth()===m-1};
+// vollständige Daten (mit Tag) für reguläre Ausdrücke, ohne Gruppen
+const DT='\\d{4}-\\d{1,2}-\\d{1,2}(?!\\d)|\\d{1,2}\\s?[./-]\\s?\\d{1,2}\\s?[./-]\\s?(?:\\d{4}|\\d{2})(?!\\d)|\\d{1,2}\\.?\\s*'+MON_RE+'(?:\\s*\\d{4})?(?!\\d)|\\d{1,2}\\.\\s?\\d{1,2}\\.(?!\\s?\\d)';
+// dazu Teildaten: Monat und Jahr, nur Jahr
+const DTP=DT+'|'+MON_RE+'\\s*(?:\\d{4})(?!\\d)|\\d{1,2}\\s?[./]\\s?\\d{4}(?!\\d)|(?:19|20)\\d{2}(?!\\d)';
+// erstes Datum im Text: {d:'JJJJ-MM-TT' (ohne Jahr: 1900-MM-TT) oder '', teil:'Juni 2007' oder '', i:Fundstelle}
+function dateFind(s,teile){s=String(s||'');const hits=[];const pat=[
+  [/(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/g,m=>({y:m[1],mo:+m[2],d:+m[3]})],
+  [/(?<![\d.\/-])(\d{1,2})\s?([./-])\s?(\d{1,2})\s?\2\s?(\d{4}|\d{2})(?![\d])/g,m=>{let d=+m[1],mo=+m[3];if(mo>12&&d<=12&&m[2]!=='.'){[d,mo]=[mo,d]}return {y:yFull(m[4]),mo,d}}],
+  [new RegExp('(?<![\\d])(\\d{1,2})\\.?\\s*('+MON_RE+')(?:\\s*,?\\s*(\\d{4}))?(?!\\d)','gi'),m=>({y:m[3]||'1900',mo:monNum(m[2]),d:+m[1]})],
+  [/(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.(?!\s?\d)/g,m=>({y:'1900',mo:+m[2],d:+m[1]})]];
+  if(teile)pat.push(
+  [new RegExp('(?<![\\d.]\\s?)('+MON_RE+')\\s*(\\d{4})(?!\\d)','gi'),m=>({y:m[2],mo:monNum(m[1]),teil:1})],
+  [/(?<![\d.\/-])(\d{1,2})\s?[./]\s?(\d{4})(?!\d)/g,m=>({y:m[2],mo:+m[1],teil:1})],
+  [/(?<![\d.\/-])((?:19|20)\d{2})(?![\d.\/-]?\d)/g,m=>({y:m[1],mo:0,teil:1})]);
+  pat.forEach(([re,fn],prio)=>{let m;re.lastIndex=0;while((m=re.exec(s))){const r=fn(m);if(!r.mo&&!r.teil)continue;if(r.teil?(r.mo>12||+r.y<1900):!dOk(r.y==='1900'?2000:r.y,r.mo,r.d))continue;hits.push(Object.assign(r,{i:m.index,len:m[0].length,prio}))}});
+  // überlappende Treffer: der früheste, bei gleicher Stelle der vollständigere
+  hits.sort((a,b)=>a.i-b.i||a.prio-b.prio);const h=hits[0];if(!h)return {d:'',teil:'',i:-1};
+  if(h.teil)return {d:'',teil:(h.mo?MON_TXT[h.mo]+' ':'')+h.y,i:h.i,len:h.len};
+  return {d:h.y+'-'+z(h.mo)+'-'+z(h.d),teil:'',i:h.i,len:h.len}}
+function dateIn(s){return dateFind(s).d}
 const gebStr=d=>!d?'':d.startsWith('1900-')?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
 const gebParse=t=>{t=String(t||'').trim();return t?dateIn(t):''};
 // Kinder aus der Notiz: "Kinder: Lena (12.03.2015), Max", "Tochter Lena", "Sohn Max geb. 2016-04-02",
-// "28.07.2021 Jonathan Clemens Emmanuel und Benjamin Konstantin Samuel" (Datum vorn, Zwillinge, mehrere Vornamen)
+// "28.07.2021 Jonathan Clemens Emmanuel und Benjamin Konstantin Samuel" (Datum vorn, Zwillinge, mehrere Vornamen),
+// Abschnitte wie "Kinder:" mit einem Kind je Zeile, auch mit Leerzeilen dazwischen und mehrfach (von Apple doppelt synchronisiert).
+// Abschnitt "Alt:" (frühere Adresse, Telefon, E-Mail) wird für das Archiv alter Werte erkannt.
 const EVENT_W='Trauung|Hochzeit|Heirat|Standesamt|Standesamtlich|Kirchlich|Verlobung|Silberhochzeit|Taufe|Kommunion|Erstkommunion|Konfirmation|Firmung|Jugendweihe|Einschulung|Abitur|Abschluss|Umzug|Einzug|Geburt|Tod|Todestag|Beerdigung|Trauerfeier|Jubiläum|Treffen|Besuch|Feier|Fest|Party|Urlaub|Weihnachten|Ostern|Silvester|Termin|Brief|Karte|Anruf|Geschenk';
-const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Kinder|Kind|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Zwillinge|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
+const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez|Kinder|Kind|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Enkelkinder|Zwillinge|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Alt|Alte|Früher|Vorher|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
 const REL_W=/^(Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Hund|Katze|Herr|Frau)$/;
-const WED_RE=/\b(trauung|hochzeit|heirat|standesamt\w*|kirchlich\w*|verheiratet|geheiratet)\b/i;
+const WED_RE=/\b(trauung|hochzeit(?:stag)?|heirat|standesamt\w*|kirchlich\w*|verheiratet|geheiratet)\b/i;
 const NW='[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+(?:-[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+)?';
-const DT='\\d{1,2}\\.\\s?\\d{1,2}\\.(?:\\s?\\d{2,4})?|\\d{4}-\\d{2}-\\d{2}';
-function kidsFromNote(note,nach){const out=[];out.hochzeit='';const nf=fold(nach||'');
-  // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt
-  const add=(n,d,sure)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
-    if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return;n=w.join(' ');
-    const k=out.find(x=>x.vorname===n||x.vorname.split(' ')[0]===w[0]);if(k){if(d&&!k.geb)k.geb=d;if(sure&&k.guess){k.guess=false;k.skip=false}return}
-    out.push({vorname:n,kind:true,geb:d||'',guess:!sure,skip:!sure})};
+const KID_HEAD=/^\s*(?:unsere\s+|ihre\s+|die\s+)?(kinder|kind|söhne|töchter|zwillinge|enkel|enkelkinder)\s*[:\-–]?\s*$/i;
+const ALT_HEAD=/^\s*(alt|alte\s+(?:adresse|anschrift|nummer|daten)|frühere?\s+(?:adresse|anschrift|nummer|daten)|früher|vorher|ehemalige?\s+(?:adresse|anschrift)|bisherige\s+(?:adresse|anschrift))\s*:\s*(.*)$/i;
+// "Hobbys:", "Adresse:" usw. beenden einen Abschnitt; "Lena: 12.3.2015" nicht (Vorname mit Datum)
+const OTHER_HEAD=t=>{const m=t.match(/^\s*([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß .\-\/]{0,30}?)\s*:\s*(.*)$/);if(!m)return false;const w=m[1].trim().split(/\s+/);return !(w.length<=4&&w.every(x=>new RegExp('^'+NW+'$').test(x)&&!NOTE_STOP.test(x))&&m[2].trim())};
+const ADR_LINE=t=>/@/.test(t)||/^\+?[\d\s()\/.-]{6,}$/.test(t)||/\d/.test(t)&&/[A-Za-zÄÖÜäöüß]{2}/.test(t)||/^(deutschland|österreich|schweiz|germany|austria|switzerland)$/i.test(t);
+// Zeilen eines "Alt:"-Abschnitts zu archivierbaren Werten
+function altVals(lines){const out=[];const adr=[];let plz='';
+  lines.forEach(t=>{t=t.replace(/^[-•*·]\s*/,'').trim();if(!t)return;const pre=(t.match(/^(tel(?:efon)?|fon|festnetz|mobil|handy|e-?mail|mail)\.?\s*:?\s*/i)||[])[0];if(pre)t=t.slice(pre.length).trim();
+    if(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t)){out.push({art:'E-Mail',wert:t});return}
+    if(/^\+?[\d\s()\/.-]{6,}$/.test(t)&&(t.match(/\d/g)||[]).length>=6){out.push({art:phoneArt(t),wert:t});return}
+    if(/^(deutschland|germany)$/i.test(t))return;
+    if(/^(?:[A-Z]{1,2}-)?\d{4,5}\s+\S/.test(t)&&!plz){plz=t;return}
+    adr.push(t)});
+  if(adr.length||plz){const w=adr.length===1&&/,\s*\d{4,5}\s/.test(adr[0])&&!plz?adr[0]:[adr.join(' '),plz].filter(Boolean).join(', ');if(/\d/.test(w))out.push({art:'Adresse',wert:w})}
+  return out}
+function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='';out.alt=[];const nf=fold(nach||'');
+  // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt; teil: Teildatum (nur Monat/Jahr)
+  const add=(n,d,sure,teil)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
+    if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return false;n=w.join(' ');
+    const k=out.find(x=>x.vorname===n||x.vorname.split(' ')[0]===w[0]);
+    if(k){if(w.length>k.vorname.split(' ').length)k.vorname=n;if(d&&!k.geb){k.geb=d;k.teil=''}else if(d&&k.geb!==d&&!(k.gebAlt||[]).includes(d))(k.gebAlt=k.gebAlt||[]).push(d);if(!k.geb&&!k.teil&&teil)k.teil=teil;if(sure&&k.guess){k.guess=false;k.skip=false}return true}
+    out.push({vorname:n,kind:true,geb:d||'',teil:d?'':teil||'',guess:!sure,skip:!sure});return true};
   // nur Namen, Datum und Satzzeichen in der Zeile? Dann ist der Treffer sicher.
-  const clean=t=>!String(t).replace(new RegExp(DT,'g'),' ').replace(/\b(und|geb\.?|geboren(\s+am)?|am|kinder|kind|söhne|töchter|tochter|sohn|zwillinge)\b/gi,' ').replace(/[*()\[\]:,;&+\/\-–.\s\d]/g,' ').split(/\s+/).filter(Boolean).some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x));
-  const parts=t=>t.split(/\s*(?:,(?!\s*\d)|;|\bund\b|&|\/|\+)\s*/);
-  String(note||'').replace(/\r/g,'').split(/\n/).forEach(line=>{
-    const ev=line.match(new RegExp('\\b('+EVENT_W+')\\b','i'));
-    if(ev){if(WED_RE.test(line)&&!out.hochzeit){const d=dateIn(line);if(d&&!d.startsWith('1900-'))out.hochzeit=d}
-      if(!/\b(kinder|kind|söhne|töchter|tochter|sohn|zwillinge|geb\.?|geboren)\b/i.test(line))return}
-    const ok=clean(line);let m,x;
-    if((m=line.match(/\b(?:kinder|kind|söhne|töchter|zwillinge)\b\s*[:\-–]?\s*(.+)/i))){const d0=dateIn(m[1].replace(new RegExp('^\\s*('+NW+'\\s+)*'),''));parts(m[1]).forEach(t=>{const nm=(t.match(new RegExp('^\\s*((?:'+NW+')(?:\\s+'+NW+'){0,3})'))||[])[1];add(nm,dateIn(t)||'',true)});return}
-    const re=new RegExp('\\b(?:Tochter|Sohn|Enkel|Enkelin)\\s+((?:'+NW+')(?:\\s+'+NW+'){0,3})([^,;\\n]*)','g');let hit=false;while((x=re.exec(line))){add(x[1],dateIn(x[2]),true);hit=true}if(hit)return;
+  const clean=t=>!String(t).replace(new RegExp(DT,'gi'),' ').replace(/\b(und|geb\.?|geboren(\s+am)?|am|kinder|kind|söhne|töchter|tochter|sohn|zwillinge)\b/gi,' ').replace(/[*()\[\]:,;&+\/\-–.\s\d]/g,' ').split(/\s+/).filter(Boolean).some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x));
+  const parts=t=>t.split(/\s*(?:,(?!\s*\d)|;|\bund\b|&|\/(?!\s*\d)|\+)\s*/);
+  // eine Zeile im Abschnitt "Kinder:": "Lena 12.03.2015", "- Lena (geb. 12.3.15)", "Lena 2015", "Lena Dezember 2015", "12.03.2015 Lena und Max"
+  const nameOk=x=>{const w=x.trim().split(/\s+/).filter(Boolean);return w.length>=1&&w.length<=4&&w.every(y=>new RegExp('^'+NW+'$').test(y)&&!NOTE_STOP.test(y))};
+  const kidLine=t=>{t=t.replace(/^\s*(?:[-•*–·>]+|\d{1,2}[.)](?=\s+[A-ZÄÖÜ]))\s*/,'').replace(/[\s.;,]+$/,'');
+    const f=dateFind(t,true);let names=t;
+    if(f.i>=0){const before=t.slice(0,f.i).replace(/\s*(?:[:(,\-–]\s*)?(?:geb\.?|geboren(?:\s+am)?|\*)?\s*\(?\s*$/i,'');const after=t.slice(f.i+f.len).replace(/^[\s).]*/,'');
+      if(before.trim()&&!after.trim())names=before;else if(!before.trim())names=after.replace(/^[:\-–\s]+/,'');else return false}
+    const ps=parts(names).map(x=>x.trim()).filter(Boolean);if(!ps.length||!ps.every(nameOk))return false;
+    ps.forEach(x=>add(x,f.d,true,f.teil));return true};
+  const norm=line=>{let m,x;const ev=line.match(new RegExp('\\b('+EVENT_W+')\\b','i'));
+    wed(line);
+    if(ev&&!/\b(kinder|kind|söhne|töchter|tochter|sohn|zwillinge|geb\.?|geboren)\b/i.test(line))return;
+    const ok=clean(line);
+    if((m=line.match(/\b(?:kinder|kind|söhne|töchter|zwillinge)\b\s*[:\-–]?\s*(.+)/i))){parts(m[1]).forEach(t=>{const nm=(t.match(new RegExp('^\\s*((?:'+NW+')(?:\\s+'+NW+'){0,3})'))||[])[1];const f=dateFind(t,true);add(nm,f.d,true,f.teil)});blk='kinder';return}
+    const re=new RegExp('\\b(?:Tochter|Sohn|Enkel|Enkelin)\\s+((?:'+NW+')(?:\\s+'+NW+'){0,3})([^,;\\n]*)','g');let hit=false;while((x=re.exec(line))){const f=dateFind(x[2],true);add(x[1],f.d,true,f.teil);hit=true}if(hit)return;
     // „28.07.2021 Jonathan Clemens und Benjamin“: Datum vorn, dann Namen
     if((m=line.match(new RegExp('^\\s*[*]?\\s*('+DT+')\\s*[:\\-–]?\\s*(.+)$')))){const d=dateIn(m[1]);parts(m[2]).forEach(t=>add(t.replace(/[()*.:]+$/,'').trim(),d,ok));return}
-    // „Lena 12.03.2015“, „Lena (geb. 12.03.2015)“, „Lena: *12.3.15“, „Jonathan Clemens 28.07.2021“
+    // „Lena 12.03.2015“, „Lena (geb. 12.03.2015)“, „Lena: *12.3.15“, „Jonathan Clemens 28.07.2021“, „Lena 8. Dezember 2010“
     const pr=new RegExp('((?:'+NW+')(?:\\s+'+NW+'){0,3})\\s*[:(,\\-–]?\\s*(?:geb\\.?|geboren(?:\\s+am)?|\\*)?\\s*('+DT+')','g');
-    while((x=pr.exec(line))){const w=x[1].split(/\s+/);if(REL_W.test(w[0])||REL_W.test((line.slice(0,x.index).trim().split(/\s+/).pop())||''))continue;let k=0;while(k<w.length-1&&NOTE_STOP.test(w[k]))k++;add(w.slice(k).join(' '),dateIn(x[2]),ok)}});
+    while((x=pr.exec(line))){const w=x[1].split(/\s+/);if(REL_W.test(w[0])||REL_W.test((line.slice(0,x.index).trim().split(/\s+/).pop())||''))continue;let k=0;while(k<w.length-1&&NOTE_STOP.test(w[k]))k++;add(w.slice(k).join(' '),dateIn(x[2]),ok)}};
+  const lines=String(note||'').replace(/\r/g,'').split(/\n/);let blk='',alt=null;
+  const altEnd=()=>{if(alt&&alt.length)altVals(alt).forEach(a=>{if(!out.alt.some(b=>b.art===a.art&&normVal(a.art,b.wert)===normVal(a.art,a.wert)))out.alt.push(a)});alt=null};
+  const wed=line=>{if(!WED_RE.test(line))return;const f=dateFind(line,true);if(f.d&&!f.d.startsWith('1900-')){if(!out.hochzeit)out.hochzeit=f.d}else if(!out.hochzeitTeil)out.hochzeitTeil=f.teil||(f.d?gebStr(f.d):'')};
+  lines.forEach(line=>{const t=line.trim();if(!t)return; // Leerzeilen beenden keinen Abschnitt
+    let m;
+    if(KID_HEAD.test(t)){altEnd();blk='kinder';return}
+    if((m=t.match(ALT_HEAD))){altEnd();blk='alt';alt=[];if(m[2].trim())m[2].split(/\s*[,;]\s*(?=\S)/).forEach(x=>alt.push(x));return}
+    const ev=WED_RE.test(t)||new RegExp('\\b('+EVENT_W+')\\b','i').test(t);
+    if(blk==='alt'){if(!ev&&!OTHER_HEAD(t)&&ADR_LINE(t)){alt.push(t);return}altEnd();blk=''}
+    if(blk==='kinder'){if(!ev&&!OTHER_HEAD(t)&&kidLine(t))return;const n0=out.length;blk='';norm(line);if(out.length>n0&&!ev)blk='kinder';return}
+    norm(line)});
+  altEnd();
   return out}
+// Notiz aufräumen: gleiche Abschnitte ("Kinder:", "Alt:") zusammenführen, Leerzeilen in Abschnitten und doppelte Absätze entfernen.
+// Gibt die Notiz unverändert zurück, wenn es nichts aufzuräumen gibt.
+function noteTidy(note){const raw=String(note||'').replace(/\r/g,'');if(!raw.trim())return raw;
+  const secs=[];let cur={h:'',k:'',lines:[]};secs.push(cur);
+  raw.split('\n').forEach(l=>{const t=l.trim();if(/^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß .\-]{0,30}:$/.test(t)){const k=t.toLowerCase().replace(/\s+/g,' ');const ex=secs.find(s=>s.k===k);cur=ex||{h:t,k,lines:[]};if(!ex)secs.push(cur);cur.dup=!!ex;return}
+    if(cur.k&&cur.dup){if(!t||cur.lines.some(x=>x.trim()===t))return}cur.lines.push(l.replace(/\s+$/,''))});
+  const body=s=>{if(s.k)return s.lines.filter(x=>x.trim()).join('\n');const ps=[];s.lines.join('\n').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).forEach(p=>{if(!ps.includes(p))ps.push(p)});return ps.join('\n\n')};
+  const out=secs.map(s=>s.h?[s.h,body(s)].filter(Boolean).join('\n'):body(s)).filter(Boolean).join('\n\n');
+  return out===raw.trim()?raw:out}
 function famSplit(r){
   let vn=(r.vorname||'').trim(),nn=(r.nachname||'').trim();
   if(/^familie\s+/i.test(nn)){nn=nn.replace(/^familie\s+/i,'')}else if(/^familie$/i.test(vn)){vn=''}
@@ -2913,11 +2985,11 @@ function famSplit(r){
   const okAdults=adults.length>=2&&adults.every(a=>NAME_RE.test(a));
   const kn=kidsFromNote((r.felder||{}).notiz,nn);const kids=kn.filter(k=>!adults.includes(k.vorname));
   const famWord=/^familie\b/i.test((r.nachname||'')+' ')||/^familie$/i.test(r.vorname||'');
-  if(r.famForce){const ps=[...adults.map(a=>({vorname:a,kind:false,geb:'',guess:!NAME_RE.test(a)})),...kids];while(ps.length<2)ps.push({vorname:'',kind:false,geb:'',guess:true,leer:true});return {nach:nn||vn,persons:ps,hochzeit:kn.hochzeit,force:true}}
+  if(r.famForce){const ps=[...adults.map(a=>({vorname:a,kind:false,geb:'',guess:!NAME_RE.test(a)})),...kids];while(ps.length<2)ps.push({vorname:'',kind:false,geb:'',guess:true,leer:true});return {nach:nn||vn,persons:ps,hochzeit:kn.hochzeit,hochzeitTeil:kn.hochzeitTeil,alt:kn.alt,force:true}}
   if(!okAdults&&!(famWord)&&!(kids.some(k=>!k.guess)&&adults.length===1))return null;
   const persons=[...(okAdults?adults:adults.length===1&&NAME_RE.test(adults[0])?adults:[]).map(a=>({vorname:a,kind:false,geb:''})),...kids];
   if(!persons.length&&!famWord)return null;
-  return {nach:nn,persons,hochzeit:kn.hochzeit}}
+  return {nach:nn,persons,hochzeit:kn.hochzeit,hochzeitTeil:kn.hochzeitTeil,alt:kn.alt}}
 function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,i)=>[p,i]).filter(([p])=>!p.kind).map(([,i])=>i);const multi=adults.length>1;
   const hit=s=>{const f=fold(s);const i=persons.findIndex(p=>{const v=fold(p.vorname);return v.length>2&&new RegExp('(^|[^a-z])'+v.replace(/[^a-z]/g,'')+'([^a-z]|$)').test(f)});return i};
   const it=x=>items.push(Object.assign({id:'f'+(++n)},x));const mob=[];
@@ -2929,11 +3001,15 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   if(r.geburtstag)it({kind:'geb',label:'Geburtstag',wert:r.geburtstag,oj:!!r.gebOJ,to:adults[0]??0,guess:multi});
   (r.tage||[]).forEach(t=>{const fam=/hochzeit|jahrestag/i.test(t.art);it({kind:'tag',tag:t,wert:t.datum,to:fam?'F':(adults[0]??'F'),guess:!fam&&multi})});
   if(r.org)it({kind:'org',wert:r.org+(r.funktion?' · '+r.funktion:''),to:adults[0]??0,guess:multi});
-  if(r._hochzeit&&!(r.tage||[]).some(t=>/hochzeit/i.test(t.art)))it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz',datum:r._hochzeit},wert:r._hochzeit,to:'F',guess:true});
-  if((r.felder||{}).notiz)it({kind:'notiz',wert:r.felder.notiz,to:'F'});
+  if(!(r.tage||[]).some(t=>/hochzeit/i.test(t.art))){if(r._hochzeit)it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz',datum:r._hochzeit},wert:r._hochzeit,to:'F',guess:true});
+    else if(r._hochzeitTeil)it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz'},wert:'',teil:r._hochzeitTeil,to:'F',guess:true})}
+  // frühere Adresse, Telefon oder E-Mail aus dem Abschnitt „Alt:“: ins Archiv alter Werte, nicht als aktueller Kontaktweg
+  const cur=[...r.adressen.map(a=>['Adresse',a.wert]),...r.phones.map(x=>[x.art,x.wert]),...r.emails.map(x=>['E-Mail',x.wert])];
+  (r._alt||[]).forEach(a=>{if(!cur.some(([art,w])=>sameArt(art,a.art)&&normVal(a.art,w)===normVal(a.art,a.wert)))it({kind:'alt',art:a.art,typ:'privat',wert:a.wert,to:'F'})});
+  if((r.felder||{}).notiz){const nt=noteTidy(r.felder.notiz);it({kind:'notiz',wert:nt,tidy:nt!==r.felder.notiz,to:'F'})}
   const seen=new Set();return items.filter(i=>{if(i.kind!=='kw')return true;const k=(i.art==='Telefon'?'Mobil':i.art)+'|'+normVal(i.art,i.wert);if(seen.has(k))return false;seen.add(k);return true})}
-const famLbl=i=>i.kind==='anrede'?'Ansprache':i.kind==='notiz'?'Notiz':i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
-const famVal=i=>i.kind==='notiz'?i.wert:i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
+const famLbl=i=>i.kind==='anrede'?'Ansprache':i.kind==='notiz'?'Notiz'+(i.tidy?' (doppelte Abschnitte und Leerzeilen entfernt)':''):i.kind==='alt'?'Frühere '+(i.art==='Adresse'?'Adresse':i.art)+' (ins Archiv)':i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
+const famVal=i=>i.kind==='notiz'||i.kind==='alt'?i.wert:i.teil?'Notiz: „'+i.teil+'“, der Tag fehlt':i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
 // Bestehenden Haushalt wiederfinden: Apple-ID, sonst gleicher Familienname und gleiche Adresse oder gleiche Vornamen
 function famFind(r,sp){if(r.uid){const f=S.fam.find(f=>f.appleUid===r.uid);if(f)return {f,grund:'gleiche Apple-ID'}}
   const nk=fold(sp.nach);if(!nk)return null;const cand=S.fam.filter(f=>fold(f.name)===nk);if(!cand.length)return null;
@@ -2944,11 +3020,11 @@ function famFind(r,sp){if(r.uid){const f=S.fam.find(f=>f.appleUid===r.uid);if(f)
 function famPrep(v){const r=v.rec;const sp=famSplit(r);if(!sp)return false;
   const fx=famFind(r,sp);const ex=fx&&fx.f;if(ex)sp.persons=sp.persons.filter(p=>!p.leer);
   if(ex){members(ex).forEach(m=>{const i=sp.persons.findIndex(p=>fold(p.vorname)===fold(m.vorname));if(i>=0)sp.persons[i].pid=m.id;else sp.persons.push({vorname:m.vorname,kind:false,geb:'',pid:m.id})})}
-  r._hochzeit=sp.hochzeit||'';let items=famItems(r,sp.persons);
+  r._hochzeit=sp.hochzeit||'';r._hochzeitTeil=sp.hochzeitTeil||'';r._alt=sp.alt||[];let items=famItems(r,sp.persons);
   if(ex){const have=S.kw.filter(k=>k.status==='aktiv'&&(k.owner===ex.id||members(ex).some(m=>m.id===k.owner)));items=items.filter(i=>!(i.kind==='kw'&&have.some(k=>sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert))));
     // Bei erneutem Import nur Neues vorschlagen
     const ms=members(ex);const pOf=i=>i.to==='F'?null:P(sp.persons[i.to]&&sp.persons[i.to].pid);
-    items=items.filter(i=>{if(i.kind==='geb')return !ms.some(m=>m.geburtstag===i.wert);if(i.kind==='tag')return !(ex.hochzeitstag===i.wert||[ex,...ms].some(o=>(o.tage||[]).some(t=>t.datum===i.wert)));
+    items=items.filter(i=>{if(i.kind==='geb')return !ms.some(m=>m.geburtstag===i.wert);if(i.kind==='alt')return !S.kw.some(k=>(k.owner===ex.id||ms.some(m=>m.id===k.owner))&&sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert));if(i.kind==='tag'&&i.teil)return !ex.hochzeitstag;if(i.kind==='tag')return !(ex.hochzeitstag===i.wert||[ex,...ms].some(o=>(o.tage||[]).some(t=>t.datum===i.wert)));
       if(i.kind==='notiz')return ![ex,...ms].some(o=>(o.notiz||'').includes(i.wert.trim()));if(i.kind==='org'){const p=pOf(i);return !(p&&p.orgId)}return true})}
   if(ex&&r.briefanrede&&r.briefanrede!==(ex.briefanrede||''))items.push({id:'f'+(items.length+90),kind:'anrede',wert:r.briefanrede,to:'F'});
   v.fam={nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items,anrede:ex?'':r.briefanrede||'',land:r.land||'',force:!!sp.force};v.ziel='neu';v.grund=ex?'Haushalt schon vorhanden ('+fx.grund+')':sp.force?'als Haushalt eingelesen':'Familie erkannt';v.items=[];
@@ -2961,8 +3037,8 @@ function famCard(v){const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>
    <div class="s">${fm.persons.some(p=>p.leer)?'<b>Vornamen fehlen in der Liste.</b> Bitte unten eintragen, sonst wird nur der Haushalt angelegt. ':''}Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
    <div class="form" style="grid-template-columns:110px minmax(0,1fr)">${o?`<span class="s muted" style="align-self:center">Gruppen</span><div>${grpPick('vg-'+id,v.grp,['vGrp',id])}<div class="s muted">gilt für alle Personen dieses Haushalts</div></div>`:''}<label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Familienname">`}</div>
-   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(gebStr(p.geb||''))}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
-   <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span></div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
+   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag in der Notiz nur „${esc(p.teil)}“: bitte Tag ergänzen</span>`:''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
+   <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
 function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
   const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
   if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:fm.anrede||'',strasse:'',plz:'',ort:'',land:fm.land||'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
@@ -2973,6 +3049,8 @@ function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vor
   fm.items.forEach(i=>{let to=dv('vf-to-'+id+'-'+i.id,String(i.to));if(to==='x')return;const owner=to==='F'?f.id:pids[+to];if(!owner){if(to!=='F')log('Vorgang '+v.id+': '+famLbl(i)+' '+famVal(i)+' nicht übernommen, Person wurde nicht angelegt');return}
     if(i.kind==='kw'){const bev=!prefKw(owner,i.art);addKw(owner,i.art,owner===f.id&&i.art==='Adresse'?'privat':i.typ,i.wert,{bev,quelle:v.quelle,dienst:i.dienst||''});log(ownerName(owner)+': '+i.art+' '+i.wert+' hinzugefügt ('+src+')')}
     else if(i.kind==='geb'){const p=P(owner);if(p){p.geburtstag=i.wert;p.gebOJ=i.oj;log(pname(p)+': Geburtstag '+famVal(i)+' ('+src+')')}}
+    else if(i.kind==='alt'){addKw(owner,i.art,i.typ||'privat',i.wert,{status:'archiviert',bev:false,ab:'',bis:T,quelle:v.quelle+' (Notiz „Alt“)'});log(ownerName(owner)+': frühere '+i.art+' '+i.wert+' ins Archiv übernommen ('+src+')')}
+    else if(i.kind==='tag'&&i.teil){const d=gebParse(dv('vf-td-'+id+'-'+i.id,''));if(!d||d.startsWith('1900-')){log(ownerName(owner)+': '+famLbl(i)+' nicht übernommen, in der Notiz steht nur „'+i.teil+'“ ('+src+')');return}const o=recOf(owner);const tg=Object.assign({},i.tag,{datum:d});if(owner===f.id&&/hochzeit/i.test(tg.art))f.hochzeitstag=d;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},tg));log(ownerName(owner)+': '+famLbl(i)+' '+fmt(d)+' ('+src+')')}
     else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
     else if(i.kind==='anrede'){if(owner===f.id){f.briefanrede=i.wert;log(fname(f)+': Ansprache „'+i.wert+'“ ('+src+')')}}
     else if(i.kind==='notiz'){const o=recOf(owner);o.notiz=(o.notiz?o.notiz+'\n\n':'')+i.wert;log(ownerName(owner)+': Notiz übernommen ('+src+')')}
@@ -3721,7 +3799,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,toVcard,parseVcard};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
