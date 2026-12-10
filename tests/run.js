@@ -790,6 +790,30 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('24. Löschen steht als Wort auf dem Knopf, nicht als kleines Kreuz');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const pid = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => (p.kw || []).length >= 2) || S.per[0]; return p.id; });
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), pid); await pg.waitForTimeout(300);
+    const vw = await pg.evaluate(() => innerWidth);
+    const dels = await pg.$$eval('.modal [data-act="edDel"]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), r: r.right }; }));
+    ok(dels.length > 0 && dels.every(d => d.t === 'Löschen' || d.t === 'Entfernen'), nm + ': Zeilen im Bearbeiten-Dialog mit „Löschen“ beschriftet (' + dels.length + ')');
+    ok(dels.every(d => d.r <= vw), nm + ': „Löschen“-Knöpfe passen in die Breite');
+    const kreuz = await pg.$$eval('.modal button', bs => bs.filter(b => b.textContent.trim() === '✕' && b.dataset.act !== 'close').length);
+    ok(kreuz === 0, nm + ': im Dialog kein Kreuz mehr außer „Schließen“');
+    const n0 = await pg.locator('.modal .ed-row').count();
+    await pg.locator('.modal [data-act="edDel"]', { hasText: 'Löschen' }).first().click(); await pg.waitForTimeout(100);
+    ok(await pg.locator('.modal .ed-row').count() === n0 - 1, nm + ': „Löschen“ entfernt die Zeile');
+    await pg.click('.modal [data-act="close"]'); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(300);
+    const gd = await pg.$$eval('[data-act="gDel"]', bs => bs.map(b => { const r = b.getBoundingClientRect(), k = b.closest('.kbox').getBoundingClientRect(); return { t: b.textContent.trim(), in: r.right <= k.right + 0.5 && r.width > 0 }; }));
+    ok(gd.length > 0 && gd.every(g => g.t === 'Löschen' && g.in), nm + ': Gruppe löschen mit „Löschen“ beschriftet und im Kasten');
+    const html = await pg.evaluate(() => document.documentElement.innerHTML);
+    ok(!/🗑/.test(html), nm + ': kein Mülleimer-Zeichen mehr');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
