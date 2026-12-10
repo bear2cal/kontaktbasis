@@ -551,6 +551,41 @@ const server = http.createServer((req, res) => {
       ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
       await ctx.close(); } }
 
+  console.log('16. Anrede: Frau/Herr vorschlagen und bestätigen, Kinder unter 16 mit Vornamen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const nm = await pg.evaluate(() => ['Anna', 'Hans-Peter', 'Ayşe', 'Mustafa', 'Gottfried', 'Bernadette', 'Kim', 'Sascha', 'Zxy'].map(n => KB_ANR_TEST.anrAusVorname(n).a).join());
+    ok(nm === 'Frau,Herr,Frau,Herr,Herr,Frau,,,', 'Anrede aus dem Vornamen, uneindeutige Namen ohne Vorschlag ' + nm);
+    const kid = await pg.evaluate(() => { const A = KB_ANR_TEST, S = A.S(); const l = S.per.find(p => p.vorname === 'Leo'); l.anrede = 'Herr'; return [A.kidU16(l), A.anrEff(l), A.anrVorschlag(l)]; });
+    ok(kid[0] === true && kid[1] === '' && kid[2] === null, 'Kind unter 16: keine Anrede, auch wenn eine gespeichert ist ' + JSON.stringify(kid));
+    const ad = await pg.evaluate(() => { const A = KB_ANR_TEST, S = A.S(); const l = S.per.find(p => p.vorname === 'Leo'); const g = l.geburtstag; l.geburtstag = '2008-01-01'; const r = [A.kidU16(l), A.anrEff(l)]; l.geburtstag = g; return r; });
+    ok(ad[0] === false && ad[1] === 'Herr', 'ab 16 gilt die Anrede wieder ' + JSON.stringify(ad));
+    await pg.evaluate(() => { KB_ANR_TEST.S().per.forEach(p => { if (p.vorname === 'Paul' || p.vorname === 'Ursula') p.anrede = ''; }); location.hash = 'pruefen'; });
+    await pg.waitForTimeout(300); await pg.locator('[data-act="ptab"][data-t="bestand"]').click(); await pg.waitForTimeout(200);
+    ok(await pg.locator('[data-act="anrCheck"]').count() === 1 && /2 Personen ohne Anrede/.test(await pg.locator('.panel').filter({ hasText: 'ohne Anrede' }).first().innerText()), 'Im Bestand: 2 Personen ohne Anrede');
+    await pg.locator('[data-act="anrCheck"]').click(); await pg.waitForTimeout(300);
+    const vs = await pg.evaluate(() => KB_ANR_TEST.S().vorg.filter(v => v.quelle === 'Anredeprüfung' && v.status === 'offen').map(v => KB_ANR_TEST.pname(KB_ANR_TEST.P(v.ziel)) + ':' + v.items[0].neu));
+    ok(JSON.stringify(vs) === JSON.stringify(['Paul Weber:Herr', 'Ursula Kern:Frau']), 'Vorschläge im Eingang, je Person einzeln ' + JSON.stringify(vs));
+    ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === '', 'vor der Bestätigung noch nichts geändert');
+    const vid = await pg.evaluate(() => KB_ANR_TEST.S().vorg.find(v => v.quelle === 'Anredeprüfung' && v.status === 'offen').id);
+    const sel = pg.locator(`select[id^="vi-${vid}-"]`); ok(await sel.count() === 1, 'Anrede als Auswahl im Eingang');
+    await pg.locator(`[data-act="vTake"][data-v="${vid}"]`).click(); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === 'Herr', 'nach Bestätigung gespeichert');
+    const nv = await pg.evaluate(() => { const v = KB_ANR_TEST.mkVorg({ vorname: 'Bernadette', nachname: 'Probe', emails: [{ typ: 'privat', wert: 'b@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); const k = KB_ANR_TEST.mkVorg({ vorname: 'Mila', nachname: 'Probe', geburtstag: '2018-03-01', emails: [{ typ: 'privat', wert: 'm@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); return [v.items.filter(i => i.feld === 'anrede').map(i => i.neu).join(), k.items.filter(i => i.feld === 'anrede').length]; });
+    ok(nv[0] === 'Frau' && nv[1] === 0, 'Import: neue Person bekommt Vorschlag, Kind unter 16 keinen ' + JSON.stringify(nv));
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#dk-file', path.join(__dirname, 'dokumente', 'klasse.docx'));
+    for (let i = 0; i < 40 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
+    const n0 = await pg.evaluate(() => KB_ANR_TEST.S().vorg.length); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(600);
+    const v0 = await pg.evaluate(n0 => KB_ANR_TEST.S().vorg[n0].id, n0);
+    const pre = await pg.evaluate(v0 => [0, 1, 2].map(k => (document.getElementById('vf-pa-' + v0 + '-' + k) || {}).value).join(), v0);
+    ok(pre === 'Frau,Herr,', 'Klassenliste: Eltern mit Frau/Herr vorbelegt, Kind ohne ' + pre);
+    const tk = await pg.evaluate(v0 => { const A = KB_ANR_TEST, S = A.S(); const v = S.vorg.find(x => x.id === v0); A.famTake(v, true); return S.per.filter(p => p.nachname === 'Albers').map(p => p.vorname + ':' + p.anrede).join(); }, v0);
+    ok(tk === 'Jana:Frau,Olaf:Herr,Ida:', 'übernommener Haushalt: Anrede bei Eltern, Kind mit Vornamen ' + tk);
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
