@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-T17lZZcwB4z+a12olVJBiANGVvUixFP8F1DZLXUsvFI=' 'sha256-riUxoIfRPc1fbKUtx6VOhNRFNiYCpv0aHL27swjcWls='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6BeuFmCwdFQBbKZNEW7UCMmiy0SDy7TmbXjy7E5Ae9k=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-QfIcDoITbBj9hU6ci3Xxk67p8PkOA9nozlB1FkTP42o='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -430,7 +430,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .gsheet-f{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
 .gl-top{display:flex;gap:8px;align-items:center;position:sticky;top:-16px;z-index:2;background:var(--surface);padding:6px 0}.gl-top input{flex:1;min-width:0}
 .gl-list{display:flex;flex-direction:column;gap:2px}.gl-h{font-size:.78rem;color:var(--muted);font-weight:600;margin:8px 0 2px}
-.glrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.glrow:focus-visible{outline:2px solid var(--accent)}.glrow[disabled]{cursor:default;opacity:.55}
+.glrow[hidden]{display:none!important}.glrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.glrow:focus-visible{outline:2px solid var(--accent)}.glrow[disabled]{cursor:default;opacity:.55}
 .glrow .grow{display:flex;flex-direction:column;min-width:0}.glrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glrow .s{font-size:.78rem;color:var(--muted)}
 .glbox{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700}.glrow[aria-pressed="true"] .glbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
@@ -483,7 +483,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 13:29";</script>
+<script>window.KB_BUILD="2026-12-10 13:32";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2377,15 +2377,18 @@ function gSheet(sel,ub){const one=sel.length===1?sel[0]:null;const per=sel.filte
 // Gruppe als Abhakliste: Reihenfolge wird beim Öffnen festgelegt (Mitglieder oben), damit beim Abhaken nichts springt
 function gListPool(){const ty=gTyp();return [...(ty.F?S.fam.filter(f=>isHH(f)||hhGrp(f).length):[]),...(ty.P?S.per:[]),...(ty.O?S.org:[])]}
 function gListOpen(c){const pool=gListPool();const isIn=x=>gHas(x,c)||gVia(x,c);
-  U.gl={c,q:'',snap:{},inn:pool.filter(isIn).sort(gSort).map(x=>x.id),out:pool.filter(x=>!isIn(x)).sort(gSort).map(x=>x.id)};
+  U.gl={c,snap:{},inn:pool.filter(isIn).sort(gSort).map(x=>x.id),out:pool.filter(x=>!isIn(x)).sort(gSort).map(x=>x.id)};
   modal('Gruppe „'+c+'“',`<div class="gl-top"><input type="search" data-inp="glq" placeholder="Namen filtern" aria-label="Namen filtern" autocomplete="off"><span class="chip acc" id="glN"></span></div><div id="glList" class="gl-list">${gListRows()}</div><div class="s muted">Antippen nimmt auf oder heraus, sofort gespeichert. Grau mit ⌂: über den Haushalt in der Gruppe, das änderst du am Haushalt. „Zeigen“ unter Bearbeiten legt fest, ob Haushalte, Personen und Firmen hier stehen.</div>`,
     `<button class="btn primary" data-act="close">Fertig</button>`);
   glCount();if($('#app').classList.contains('mobile')&&document.activeElement)document.activeElement.blur()}
 function gListRow(x){const c=U.gl.c;const k=gKind(x);const on=gHas(x,c),via=gVia(x,c);
   const sub=k==='F'?members(x).map(p=>p.vorname||pname(p)).join(', '):k==='O'?'Firma'+(x.ort?' · '+x.ort:''):via?'über '+fname(F(x.famId)):(isHH(F(x.famId))?fname(F(x.famId)):'');
   return `<button type="button" class="glrow" data-act="glTog" data-id="${x.id}" aria-pressed="${on||via}"${via?' disabled':''}><span class="glbox" aria-hidden="true">${on||via?'✓':''}</span><span class="grow"><span class="t">${k==='F'?'⌂ ':k==='O'?'▣ ':''}${esc(gName(x))}</span>${sub?`<span class="s">${esc(sub)}</span>`:''}</span></button>`}
-function gListRows(){const g=U.gl;const M=gMatch(g.q);const f=ids=>ids.map(anyObj).filter(x=>x&&(!M||M[gKind(x)](x)));const a=f(g.inn),b=f(g.out);
-  return `<div class="gl-h">Beim Öffnen in der Gruppe (${a.length})</div>${a.map(gListRow).join('')||'<div class="s muted">Niemand'+(M?', der passt':'')+'.</div>'}<div class="gl-h">Nicht in der Gruppe (${b.length})</div>${b.map(gListRow).join('')||'<div class="s muted">Niemand'+(M?', der passt':'')+'.</div>'}`}
+function gListRows(){const g=U.gl;const f=ids=>ids.map(anyObj).filter(Boolean);const a=f(g.inn),b=f(g.out);
+  return `<div class="gl-h">Beim Öffnen in der Gruppe (<span id="glNa">${a.length}</span>)</div><div class="gl-sec">${a.map(gListRow).join('')}</div><div class="gl-h">Nicht in der Gruppe (<span id="glNb">${b.length}</span>)</div><div class="gl-sec">${b.map(gListRow).join('')}</div>`}
+// Filtern blendet nur Zeilen aus, die Liste wird dabei nicht neu aufgebaut
+function glFilter(q){const M=gMatch(q);const secs=document.querySelectorAll('#glList .gl-sec');const ns=[];secs.forEach(sec=>{let n=0;sec.querySelectorAll('.glrow').forEach(r=>{const x=anyObj(r.dataset.id);const v=!!x&&(!M||M[gKind(x)](x));r.hidden=!v;if(v)n++});ns.push(n)});
+  const a=$('#glNa'),b=$('#glNb');if(a)a.textContent=ns[0]||0;if(b)b.textContent=ns[1]||0}
 function glCount(){const g=U.gl,e=$('#glN');if(!g||!e)return;const n=[...g.inn,...g.out].map(anyObj).filter(x=>x&&(gHas(x,g.c)||gVia(x,g.c))).length;e.textContent=n+' drin'}
 function glFinish(g){const ids=Object.keys(g.snap);if(ids.length){U.undoDel=null;U.undoBulk={label:'„'+g.c+'“: '+ids.length+(ids.length===1?' Änderung':' Änderungen'),snap:Object.values(g.snap),gHH:true};save()}render()}
 const G_ACT={
@@ -2399,7 +2402,7 @@ const G_ACT={
 };
 document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.inp==='gq'){U.gq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="gq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
-  if(el.dataset.inp==='glq'&&U.gl){U.gl.q=el.value;const l=$('#glList');if(l)l.innerHTML=gListRows()}});
+  if(el.dataset.inp==='glq'&&U.gl)glFilter(el.value)});
 // Gruppe auf Haushalte umstellen: Haushalte (ab 2 Personen), aus denen jemand in der Gruppe ist, kommen als Ganzes hinein, ihre Personen gehen aus der Gruppe
 function grpHHCands(c){return S.fam.filter(f=>isHH(f)&&members(f).some(p=>grpOf(p).includes(c)))}
 function gHHDlg(c){const l=grpHHCands(c);const np=l.reduce((n,f)=>n+members(f).filter(p=>grpOf(p).includes(c)).length,0);
