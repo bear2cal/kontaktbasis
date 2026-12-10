@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4jlcS5FAelzszZZIqETA7BdvybzX/jDie7DT9yCZmEM=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-TWchj26EMYXMfvesJxkFF6EPD1zGYxtSB9gDBdFgC1M='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0qhUdms4ueydNtsF2Vn5adJwIfIxKt2zrAUETOHLZM4=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-H4BkY+h1Vbo9SOlTwLV3eNcpmnEJG7LU3KnALvdQEQ4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -447,7 +447,18 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .kfilter{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .kfilter label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);min-width:0}
 .kfilter-res{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
-.grp-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp-pick .chip{cursor:pointer}.grp-pick input[type=text]{width:140px;max-width:100%;padding:4px 8px;font-size:.85rem}
+.grp-pick{display:flex;flex-direction:column;gap:8px;min-width:0}.grp-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp-pick input[type=text]{width:140px;max-width:100%;padding:4px 8px;font-size:.85rem}
+.gchip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 11px 4px 8px;font-size:.85rem;line-height:1.2;user-select:none;-webkit-user-select:none}
+.gchip input{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:0;border:1.5px solid var(--muted);border-radius:4px;display:grid;place-content:center;flex:none;background:transparent}
+.gchip input:checked::before{content:'✓';font-size:11px;font-weight:800;line-height:1}
+.gchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}.gchip.on input{border-color:var(--accent-ink)}
+.gchip.have{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--acc-text);cursor:default}.gchip.have input{border-color:var(--acc-text)}
+.gchip i{font-style:normal;opacity:.75;font-weight:400}.gchip:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.grp-sum{font-size:.85rem;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--acc-text)}.grp-sum.none{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.grp-foot{margin-right:auto;min-width:0;max-width:60%;display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:.85rem;cursor:pointer;color:var(--ink);text-align:left}
+.grp-foot b{flex:none}.grp-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grp-foot .none{color:var(--muted)}
+.grp-flash{animation:grpFlash 1.2s ease-out}@keyframes grpFlash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (max-width:700px){.modal-f:has(.grp-foot){flex-wrap:wrap}.grp-foot{flex:1 1 100%;max-width:none;margin-right:0}}
 
 /* Startbildschirm: nur das Logo, Reiter A, B, C leuchten nacheinander, bis die Daten geladen sind */
 .kb-splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity .28s ease,visibility 0s linear .28s}
@@ -486,7 +497,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 20:32";</script>
+<script>window.KB_BUILD="2026-12-10 20:40";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1043,7 +1054,7 @@ const NETZ_ACT={
     save();render();if(skipped)toast('Jeder Kontakt braucht mindestens eine Gruppe')},
   nContact:()=>{U.nSel.map(P).forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')},
   nUndo:()=>{(U.undo||[]).forEach(([id,kr,kat])=>{const p=P(id);p.kreise=kr;p.kategorie=kat});log('Letzte Gruppen-Änderung rückgängig gemacht');U.undo=null;save();render()},
-  nAddKat:()=>{const v=$('#newKat').value.trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Gruppe gibt es schon');return}S.kats.push(v);log('Gruppe „'+v+'“ angelegt');save();U.nCat=v;render();toast('Gruppe angelegt. Zieh Kontakte darauf.')}
+  nAddKat:()=>{const v=String($('#newKat').value).replace(/[<>&"']/g,'').trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Gruppe gibt es schon');return}S.kats.push(v);log('Gruppe „'+v+'“ angelegt');save();U.nCat=v;render();toast('Gruppe angelegt. Zieh Kontakte darauf.')}
 };
 
 /* ---------- Kontaktwege, Firmen, Archiv ---------- */
@@ -1342,7 +1353,7 @@ function takeItem(v,i,quiet){
     const f={id:nextId(S.fam,'F-',3),name:nach,eltern:nn.join(' '),briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);
     const p={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:nn.join(' '),nachname:nach,geburtstag:'',email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T};S.per.push(p);
     v.ziel=p.id;log(pname(p)+' als neue Person angelegt ('+src+')')}
-  else if(i.kind==='org'){const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(/^P-/.test(v.ziel||'')){const p=P(v.ziel);if(p&&(!p.orgId)&&(!p.firma||p.firma.toLowerCase()===o.name.toLowerCase())){p.orgId=o.id;p.firma=''}}if(v.ziel==='neu-org')v.ziel=o.id;log('Firma „'+o.name+'“ angelegt ('+src+')')}
+  else if(i.kind==='org'){const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:v.ziel==='neu-org'&&(v.grp||[]).length?'':'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(/^P-/.test(v.ziel||'')){const p=P(v.ziel);if(p&&(!p.orgId)&&(!p.firma||p.firma.toLowerCase()===o.name.toLowerCase())){p.orgId=o.id;p.firma=''}}if(v.ziel==='neu-org')v.ziel=o.id;log('Firma „'+o.name+'“ angelegt ('+src+')')}
   else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(o){p.orgId=o.id;p.firma=''}else{p.orgId='';p.firma=on}p.funktion=fu||'';log(pname(p)+': Firma '+(i.alt||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='feld'&&i.feld!=='geburtstag'){const p=P(v.ziel);const old=p[i.feld]||'';p[i.feld]=neu;log(pname(p)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
@@ -1359,7 +1370,7 @@ function takeItem(v,i,quiet){
     addKw(owner,i.art,typ,neu,{bev,quelle:v.quelle,dienst:i.dienst||''});
     log(ownerName(owner)+': '+i.art+' '+typ+(alt&&mode==='ersetzen'?' '+alt.wert+' → '+neu+' (alter Wert archiviert)':' '+neu+' hinzugefügt')+' ('+src+')')}
   if(v.rec&&v.rec.geaendert&&/^[PFO]-/.test(v.ziel||''))stampRev(anyObj(v.ziel),v.rec.geaendert);
-  if(/^P-/.test(v.ziel||''))grpApply(v,P(v.ziel));
+  if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));
   i.status='übernommen';i.von=U.user;
   if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';
   syncLegacy();save();if(!quiet){render();toast('Übernommen')}return true;
@@ -1398,7 +1409,7 @@ function orgDetail(o){
 }
 function editOrg(id){const o=id?O(id):{name:'',rechtsform:'',branche:'',kategorie:'Beruf',status:'aktiv',notiz:''};
   modal(id?'Firma bearbeiten':'Firma anlegen',formHtml([['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['status','Status',STATUS],['notiz','Notiz']],o)+`<div class="eyebrow" style="margin-top:10px">Gruppen</div>${grpPick('of-g',orgGrp(o))}`+'<div class="s muted">Adresse, Telefon und E-Mail der Zentrale pflegst du danach unter Kontaktwege.</div>',
-   `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="saveOrg" data-id="${id||''}">Speichern</button>`)}
+   grpFoot('of-g',orgGrp(o))+`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="saveOrg" data-id="${id||''}">Speichern</button>`)}
 
 /* Transparenz beim Import: jede Angabe aus der Quelle mit ihrem Ziel (Person, Haushalt, Firma) oder als „nicht übernommen“ */
 const TR_STOP=new Set('tel telefon tele fon phone mobil handy mobile cell email mail web www http https adresse anschrift familie fam eheleute zentrale durchwahl privat priv geschaeftlich gesch dienstlich buero work home und u nr von an the de com org net'.split(' '));
@@ -1469,7 +1480,7 @@ function vorgCard(v){if(v.fam)return famCard(v);
   const open=v.items.filter(i=>i.status==='offen').length;
   return `<div class="panel vorg" id="vorg-${v.id}"><div class="panel-h" style="flex-wrap:wrap"><span class="chip acc">${esc(v.quelle)}</span>${v.bounce?'<span class="chip bad">Rückläufer</span>':''}${safeVorg(v)?'<span class="chip ok">eindeutig</span>':''}<span class="mono">${v.id}</span><span class="muted" style="font-size:.82rem;flex:1">${fmt(v.datum)} · gemeldet von ${esc(v.von)}</span>${open&&!isArch(v.ziel)?`<button class="btn sm" data-act="vDropAll" data-v="${v.id}">Alles verwerfen</button><button class="btn sm primary" data-act="vTakeAll" data-v="${v.id}">Alle ${open} übernehmen</button>`:vNothing(v)?`<button class="btn sm primary" data-act="vClose" data-v="${v.id}">Nichts Neues, erledigt</button>`:''}</div>
    <details ${v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}</div></details>${trHtml(v)}
-   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(fname(F(v.ziel)))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${v.id}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${v.id}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Firma</button><button data-act="vArt" data-v="${v.id}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&(v.ziel==='neu'||/^P-/.test(v.ziel||''))?`<span class="s muted" style="align-self:center">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id])}`:''}</div>
+   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(fname(F(v.ziel)))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${v.id}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${v.id}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Firma</button><button data-act="vArt" data-v="${v.id}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Firma kommt sonst in „Beruf“':'')}`:''}</div>
    ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${v.id}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${v.ziel}">Wieder aktivieren</button></div>`:''}
    <div class="vitems">${v.items.map(i=>vItem(v,i)).join('')||'<div class="empty">Nichts erkannt.</div>'}</div></div>`;
 }
@@ -1815,7 +1826,7 @@ function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
 function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v);if(v.status!=='offen'||v.ziel!=='neu'||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
 // Vorgang ohne offene Punkte (alles schon vorhanden): abschließen, damit er nicht im Eingang hängen bleibt
 function vNothing(v){return v&&v.status==='offen'&&!v.fam&&!v.bounce&&!v.items.some(i=>i.status==='offen')}
-function vClose(v,why){if(!vNothing(v))return false;if(/^P-/.test(v.ziel||''))grpApply(v,P(v.ziel));v.status='erledigt';log('Vorgang '+v.id+': '+(why||'nichts Neues, schon aktuell'));return true}
+function vClose(v,why){if(!vNothing(v))return false;if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));v.status='erledigt';log('Vorgang '+v.id+': '+(why||'nichts Neues, schon aktuell'));return true}
 function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche Firma)$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)&&!isArch(v.ziel)}
 const PFL_ACT={
   dupOpen:d=>dupDlg(d.a,d.b),dupMerge:d=>doMerge(d.a,d.b),
@@ -2912,7 +2923,7 @@ function gSugDlg(){const d=gSugData();U.gsd=d;
    ${d.length?`<div class="eyebrow" style="margin-top:10px">Aus euren Daten (Personen werden gleich zugeordnet)</div><div class="rows">${d.map((x,i)=>`<label class="row"><input type="checkbox" class="gs-d" value="${i}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${x.ids.length} Personen ${esc(x.why)}</div></div></label>`).join('')}</div>`:''}
    <div class="eyebrow" style="margin-top:10px">Bisherige Gruppen</div><div class="ktoggles">${S.kats.map(k=>`<span class="chip">${esc(k)} · ${S.per.filter(p=>(p.kreise||[]).includes(k)).length}</span>`).join('')}</div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gSugDo">Ausgewählte anlegen</button>`)}
-const V13_ACT={gSug:()=>gSugDlg(),gSugDo:()=>{const ns=[...document.querySelectorAll('.gs-n:checked:not(:disabled)')].map(x=>x.value);const ds=[...document.querySelectorAll('.gs-d:checked')].map(x=>U.gsd[+x.value]);let n=0;
+const V13_ACT={gSug:()=>gSugDlg(),gSugDo:()=>{const ns=[...document.querySelectorAll('.gs-n:checked:not(:disabled)')].map(x=>String(x.value).replace(/[<>&"']/g,''));const ds=[...document.querySelectorAll('.gs-d:checked')].map(x=>U.gsd[+x.value]);let n=0;
   ns.forEach(v=>{if(!S.kats.includes(v)){S.kats.push(v);n++}});
   ds.forEach(x=>{if(!S.kats.includes(x.name)){S.kats.push(x.name);n++}x.ids.forEach(id=>{const p=P(id);if(p&&!(p.kreise||[]).includes(x.name))(p.kreise=p.kreise||[]).push(x.name)})});
   if(!n){toast('Nichts ausgewählt');return}log(n+' Gruppen angelegt: '+[...ns,...ds.map(x=>x.name)].join(', '));save();closeModal();U.gtab='zuordnen';render();toast(n+' Gruppen angelegt')}};
@@ -3063,7 +3074,7 @@ function edPerson(id,famPre){
     <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label>${p.gebTeil&&!p.geburtstag?`<div class="s muted" style="grid-column:1/-1">Bisher nur ungefähr: ${esc(p.gebTeil)}</div>`:''}</div>
     <div class="ed-rows" data-list="tage">${(p.tage||[]).map(tagRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="tag">+ Ehrentag</button></fieldset>
    <fieldset class="ed-sec"><legend>Verwandte und Beziehungen</legend><div class="ed-rows" data-list="rel">${(p.rel||[]).map(relRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="rel">+ Beziehung</button></fieldset>
-   <fieldset class="ed-sec"><legend>Gruppen</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-g" value="${esc(g)}" ${grpOf(p).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="e-gneu" placeholder="neue Gruppe"></div></fieldset>
+   <fieldset class="ed-sec"><legend>Gruppen</legend>${grpPick('e-g',grpOf(p))}</fieldset>
    <fieldset class="ed-sec"><legend>Haushalt</legend>
     ${hhPickHtml(p,hhOpts,curHH)}
     <label class="ed-chk" id="e-singlebox" ${curHH?'hidden':''}><input type="checkbox" id="e-single" ${id&&!curHH&&hhSingle(f)?'checked':''}> ${HH_SINGLE}: lebt allein</label>
@@ -3074,7 +3085,7 @@ function edPerson(id,famPre){
    <datalist id="ed-orgs">${S.org.map(o=>`<option value="${esc(o.name)}">`).join('')}</datalist>
    <datalist id="ed-pers">${S.per.filter(x=>x.id!==p.id).map(x=>`<option value="${esc(pname(x))}">`).join('')}</datalist></div>`;
   U.edShown=[...own,...fk].map(k=>k.id);
-  modal(id?'Person bearbeiten':'Person anlegen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edSave" data-id="${id||''}">Speichern</button>`);
+  modal(id?'Person bearbeiten':'Person anlegen',body,grpFoot('e-g',grpOf(p))+`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edSave" data-id="${id||''}">Speichern</button>`);
   const m=document.querySelector('.modal');if(m)m.classList.add('wide');
 }
 function edRead(sel){return [...document.querySelectorAll(sel+' .ed-row')].map(r=>({id:r.dataset.id||'',art:(r.querySelector('.ed-art')||{}).value,typ:(r.querySelector('.ed-typ')||{}).value,dienst:(r.querySelector('.ed-dienst')||{}).value||'',wert:((r.querySelector('.ed-wert')||{}).value||'').trim(),prim:!!(r.querySelector('.ed-prim')||{}).checked}))}
@@ -3105,7 +3116,7 @@ function edSave(id){
   if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
   const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);if(v.geburtstag)v.gebTeil=undefined;
   const firma=g('firma');let orgId='';v.firma='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o&&!($('#e-orgneu')||{}).checked){v.firma=firma}else if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}if(o)orgId=o.id}v.orgId=orgId;
-  const grp=[...document.querySelectorAll('.ed-g:checked')].map(x=>x.value);const gneu=g('gneu');if(gneu){if(!S.kats.includes(gneu))S.kats.push(gneu);grp.push(gneu)}
+  const grp=grpRead('e-g');
   const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
   const hh=($('#e-hh')||{}).value||'';
@@ -3143,11 +3154,11 @@ function edHH(id){
     <label class="ed-f"><span>Kinder hinzufügen</span><input type="text" id="h-kinder" placeholder="z. B. Ida 2015, Mats 12.03.2018"></label>
     <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
     <div class="s muted">Wer hinzukommt, übernimmt die Adresse dieses Haushalts. Wer herausgenommen wird, bekommt einen eigenen Haushalt.</div></fieldset>
-   <fieldset class="ed-sec"><legend>Gruppen des Haushalts</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-hg" value="${esc(g)}" ${hhGrp(f).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="h-gneu" placeholder="neue Gruppe" aria-label="Neue Gruppe"></div>
+   <fieldset class="ed-sec"><legend>Gruppen des Haushalts</legend>${grpPick('h-g',hhGrp(f))}
     <div class="s muted">Für Post an den ganzen Haushalt, z. B. Weihnachtskarten: Der Haushalt ist als Ganzes in der Gruppe, die Personen nicht einzeln. Beim Versand gibt es eine Karte je Haushalt.</div></fieldset>
    <fieldset class="ed-sec"><legend>Notiz</legend><label class="ed-f"><span class="sr-only">Notiz</span><textarea id="h-notiz" rows="3">${esc(f.notiz||'')}</textarea></label></fieldset></div>`;
   U.edShown=fk.map(k=>k.id);
-  modal(id?'Haushalt bearbeiten':'Haushalt anlegen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edHHSave" data-id="${id||''}">Speichern</button>`);
+  modal(id?'Haushalt bearbeiten':'Haushalt anlegen',body,grpFoot('h-g',hhGrp(f))+`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edHHSave" data-id="${id||''}">Speichern</button>`);
   const m=document.querySelector('.modal');if(m)m.classList.add('wide');hhLandSync();
 }
 // Land im Haushaltsdialog folgt der Adresse: steht dort Barcelona, wird aus Deutschland Spanien
@@ -3189,7 +3200,7 @@ function edHHSave(id){
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
   {const ks=hhKids(g('kinder'));const m0=members(f)[0]||{};ks.forEach(k=>{const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:k.vorname,nachname:k.nachname||f.name,geburtstag:k.geb||'',gebOJ:false,...(k.teil?{gebTeil:k.teil}:{}),email:'',mobil:'',kategorie:m0.kategorie||'',beziehung:'Kind',status:'aktiv',geprueft:T,kreise:(m0.kreise||[]).slice(),letzter:'',angelegt:T,tage:[],rel:[]};S.per.push(np);log(pname(np)+' als Kind im Haushalt '+fname(f)+' angelegt')})}
   {const sc=$('#h-single');if(sc)setHHSingle(f,sc.checked,'')}
-  {const gn=g('gneu');const grp=[...document.querySelectorAll('.ed-hg:checked')].map(e=>e.value);if(gn){if(!S.kats.includes(gn)){S.kats.push(gn);log('Gruppe „'+gn+'“ angelegt')}grp.push(gn)}
+  {const grp=grpRead('h-g');
    const og=hhGrp(f).join(', ');setHHGrp(f,grp);if(og!==hhGrp(f).join(', '))log(fname(f)+': Gruppen des Haushalts '+(og||'keine')+' → '+(hhGrp(f).join(', ')||'keine'))}
   const rows=[...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
@@ -3649,11 +3660,27 @@ const revTxt=d=>d?fmt(d.slice(0,10))+(d.length>10?', '+d.slice(11)+' Uhr':''):''
 function stampRev(o,d){if(!o||!d)return;if(!o.geaendert||o.geaendert<d)o.geaendert=d}
 
 /* ---------- V18: Gruppen schon beim Import zuordnen ---------- */
-function grpPick(pref,sel,chg){sel=sel||[];const c=chg?` data-chg="${chg[0]}" data-v="${chg[1]}"`:'';
-  return `<div class="grp-pick" id="${pref}">${[...S.kats,...sel.filter(k=>!S.kats.includes(k))].map(k=>`<label class="chip"><input type="checkbox" class="${pref}-c" value="${esc(k)}" ${sel.includes(k)?'checked':''}${c}> ${esc(k)}${S.kats.includes(k)?'':' <span class="muted">(neu)</span>'}</label>`).join('')}<input type="text" class="${pref}-n" placeholder="neue Gruppe" aria-label="Neue Gruppe"${c}></div>`}
-function grpRead(pref){const g=[...document.querySelectorAll('.'+pref+'-c:checked')].map(x=>x.value);const n=((document.querySelector('.'+pref+'-n')||{}).value||'').trim();
+// Gruppenauswahl: Häkchen-Chips, darüber immer sichtbar, was gewählt ist. have = schon vorhandene Gruppen (nur Anzeige)
+function grpPick(pref,sel,chg,have,hint){sel=sel||[];have=have||[];const c=chg?` data-chg="${chg[0]}" data-v="${chg[1]}"`:'';
+  const all=[...S.kats,...[...have,...sel].filter(k=>!S.kats.includes(k))].filter((k,i,a)=>a.indexOf(k)===i);
+  return `<div class="grp-pick" id="${pref}"${hint?` data-hint="${esc(hint)}"`:''}><div class="grp-sum${sel.length||have.length?'':' none'}" data-grpsum="${pref}" aria-live="polite">${grpSumHtml(sel,have,'',hint)}</div><div class="grp-chips" role="group" aria-label="Gruppen">${all.map(k=>{const h=have.includes(k),on=h||sel.includes(k);
+    return `<label class="gchip${h?' have':on?' on':''}"${h?' title="Schon in dieser Gruppe"':''}><input type="checkbox" class="${pref}-c" value="${esc(k)}" ${on?'checked':''}${h?' disabled':''}${c}><span>${esc(k)}${S.kats.includes(k)?'':' <i>(neu)</i>'}${h?' <i>schon</i>':''}</span></label>`}).join('')}<input type="text" class="${pref}-n" placeholder="neue Gruppe" aria-label="Neue Gruppe"${c}></div></div>`}
+function grpSumHtml(sel,have,neu,hint,short){const l=[...sel,...(neu&&!sel.includes(neu)?[neu]:[])];
+  if(!l.length&&!have.length)return short?'<span class="none">keine</span>':esc(hint||'Noch keine Gruppe gewählt');
+  const parts=[];if(have.length)parts.push((short?'':'Schon in: ')+have.map(esc).join(', '));if(l.length)parts.push((have.length?(short?'+ ':'neu dazu: '):(short?'':'Gewählt: '))+'<b>'+l.map(esc).join(', ')+'</b>');return parts.join(short?' ':' · ')}
+function grpState(pref){const box=document.getElementById(pref);if(!box)return null;const cs=[...box.querySelectorAll('.'+pref+'-c')];
+  return {sel:cs.filter(x=>x.checked&&!x.disabled).map(x=>x.value),have:cs.filter(x=>x.disabled&&x.checked).map(x=>x.value),neu:((box.querySelector('.'+pref+'-n')||{}).value||'').trim(),hint:box.dataset.hint||''}}
+function grpSync(pref){const st=grpState(pref);if(!st)return;const box=document.getElementById(pref);
+  box.querySelectorAll('.gchip').forEach(l=>{const i=l.querySelector('input');if(!i.disabled)l.classList.toggle('on',i.checked)});
+  document.querySelectorAll('[data-grpsum="'+pref+'"]').forEach(e=>{const short=!!e.dataset.short;e.innerHTML=grpSumHtml(st.sel,st.have,st.neu,st.hint,short);if(!short)e.classList.toggle('none',!st.sel.length&&!st.have.length&&!st.neu)})}
+// Knopf für die Fußzeile eines Dialogs: zeigt die Auswahl dauerhaft, Antippen springt zur Gruppenauswahl
+function grpFoot(pref,sel,have){sel=sel||[];have=have||[];return `<button type="button" class="grp-foot" data-act="grpGo" data-p="${pref}" aria-label="Zur Gruppenauswahl"><b>Gruppen:</b><span data-grpsum="${pref}" data-short="1">${grpSumHtml(sel,have,'','',true)}</span></button>`}
+ACT.grpGo=d=>{const e=document.getElementById(d.p);if(!e)return;e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('grp-flash');void e.offsetWidth;e.classList.add('grp-flash')};
+['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id)grpSync(box.id)}));
+// Gruppennamen ohne HTML-Zeichen (< > & " '), wie schon ohne Komma und Semikolon
+function grpRead(pref){const g=[...document.querySelectorAll('.'+pref+'-c:checked')].filter(x=>!x.disabled).map(x=>String(x.value).replace(/[<>&"']/g,''));const n=String((document.querySelector('.'+pref+'-n')||{}).value||'').replace(/[<>&"']/g,'').trim();
   if(n){if(!S.kats.includes(n)){S.kats.push(n);log('Gruppe „'+n+'“ angelegt')}g.push(n)}return [...new Set(g)]}
-function grpApply(v,p){if(!p||!v||!(v.grp||[]).length)return;v.grp.forEach(g=>{if(!S.kats.includes(g)){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}});const before=grpOf(p);const add=v.grp.filter(g=>!before.includes(g));if(!add.length)return;setGrp(p,[...before,...add]);log(pname(p)+': zu Gruppe '+add.join(', ')+' hinzugefügt (Vorgang '+v.id+')')}
+function grpApply(v,p){if(!p||!v||!(v.grp||[]).length)return;v.grp.forEach(g=>{if(!S.kats.includes(g)){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}});const isO=/^O-/.test(p.id||'');const before=isO?orgGrp(p):grpOf(p);const add=v.grp.filter(g=>!before.includes(g));if(!add.length)return;if(isO)setOrgGrp(p,[...before,...add]);else setGrp(p,[...before,...add]);log((isO?'Firma „'+p.name+'“':pname(p))+': zu Gruppe '+add.join(', ')+' hinzugefügt (Vorgang '+v.id+')')}
 Object.assign(V15_CHG,{vGrp:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);if(!v)return;v.grp=grpRead('vg-'+v.id);save()}});
 /*V15-END*/
 ACT.themeSet=d=>{try{localStorage.setItem('kb-modus',d.m)}catch(e){}themeApply();render()};

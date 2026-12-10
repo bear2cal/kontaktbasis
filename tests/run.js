@@ -712,7 +712,35 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('22. Haushalte und Kinder: zwei Vornamen und Kinder erkennen, beim Import und beim Bearbeiten korrigieren');
+  console.log('22. Gruppenauswahl beim Erfassen immer sichtbar, auch für neue Firmen aus dem Eingang');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => window.KB_TEST_API.edPerson(null)); await pg.waitForTimeout(300);
+    await pg.fill('#e-vorname', 'Lena'); await pg.fill('#e-nachname', 'Testberger');
+    await pg.locator('#e-g .gchip', { hasText: 'Verein' }).click(); await pg.fill('#e-g .e-g-n', 'Chor');
+    const foot = await pg.locator('.modal-f .grp-foot').innerText();
+    const fb = await pg.locator('.modal-f .grp-foot').boundingBox(); const vh = await pg.evaluate(() => innerHeight);
+    ok(/Verein/.test(foot) && /Chor/.test(foot) && fb && fb.y + fb.height <= vh, nm + ': Fußzeile zeigt die gewählten Gruppen, ohne zu scrollen (' + foot.replace(/\s+/g, ' ') + ')');
+    ok(await pg.locator('#e-g .gchip.on', { hasText: 'Verein' }).count() === 1 && /Gewählt: Verein, Chor/.test(await pg.locator('#e-g .grp-sum').innerText()), nm + ': gewählte Gruppe hervorgehoben, Zusammenfassung über den Häkchen');
+    await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(300);
+    const pg1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.nachname === 'Testberger'); return p ? p.kreise.join('|') : ''; });
+    ok(pg1 === 'Verein|Chor', nm + ': neue Person mit gewählten Gruppen gespeichert ' + pg1);
+    // Eingang: Visitenkarte als neue Firma mit Gruppen übernehmen
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'vArt'; b.dataset.v = 'V-004'; b.dataset.m = 'O'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(300);
+    ok(/sonst in „Beruf“/.test(await pg.locator('#vg-V-004 .grp-sum').innerText()), nm + ': neue Firma im Eingang hat eine Gruppenauswahl mit Hinweis');
+    await pg.locator('#vg-V-004 .gchip', { hasText: 'Verein' }).click(); await pg.waitForTimeout(150);
+    await pg.click('#vorg-V-004 [data-act="vTakeAll"]').catch(() => {}); await pg.waitForTimeout(300);
+    const o1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(v => v.id === 'V-004'); const o = /^O-/.test(v.ziel) ? S.org.find(o => o.id === v.ziel) : null; return { ziel: v.ziel, kat: o ? o.kategorie : '' }; });
+    ok(o1.kat === 'Verein', nm + ': neue Firma aus dem Eingang in Gruppe „Verein“ (statt „Beruf“) ' + JSON.stringify(o1));
+    // Vorhandene Person im Eingang: bisherige Gruppen als „schon“ sichtbar
+    const have = await pg.locator('#vg-V-001 .gchip.have').allInnerTexts();
+    ok(have.length > 0 && /Schon in:/.test(await pg.locator('#vg-V-001 .grp-sum').innerText()), nm + ': vorhandener Kontakt zeigt bisherige Gruppen als „schon“ ' + have.join(', '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('23. Haushalte und Kinder: zwei Vornamen und Kinder erkennen, beim Import und beim Bearbeiten korrigieren');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const faelle = require('./haushalte.js'); const fehler = await require('./haushalte-pruefen.js')(pg, faelle);
