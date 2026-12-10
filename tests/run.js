@@ -945,6 +945,47 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('28. Eingang: fehlende Angaben (Telefon, E-Mail, Adresse, Ehrentage) vor dem Übernehmen nachtragen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Person: Mobil, Geburtstag, Telefon geschäftlich nachtragen, leere Zeile wird nicht übernommen
+    const vid = await pg.evaluate(() => { const A = window.KB_TEST_API, U = A.U();
+      const v = A.mkVorg({ vorname: 'Nora', nachname: 'Nachtrag', famNo: true, emails: [{ typ: 'privat', wert: 'nora@beispiel.de' }] }, 'Text', 'Nora Nachtrag\nnora@beispiel.de');
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300); const card = pg.locator('#vorg-' + vid).first();
+    const fehlt = await card.locator('.nt-fehlt').allInnerTexts();
+    ok(fehlt.join('|') === '+ Mobil|+ Adresse|+ Geburtstag', nm + ': Person: „Fehlt noch“ nennt, was fehlt ' + fehlt.join(', '));
+    const add = async (k, val, typ) => { await card.locator('[data-act="vAdd"][data-k="' + k + '"]').click(); await pg.waitForTimeout(150);
+      if (typ) await card.locator('.nt-man select[aria-label="Typ"]').last().selectOption(typ);
+      if (val) await card.locator('.nt-man input').last().fill(val); };
+    await add('Mobil', '+49 171 5550123'); await add('Geburtstag', '03.04.1985'); await add('Telefon', '+49 40 5550999', 'geschäftlich'); await add('Adresse', '');
+    ok(await card.locator('.nt-man').count() === 4, nm + ': Person: vier Zeilen zum Nachtragen mit Typ wie am Kontakt');
+    await card.locator('[data-act="vTakeAll"]').click(); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.nachname === 'Nachtrag');
+      return { geb: p.geburtstag, kw: S.kw.filter(k => k.owner === p.id || k.owner === p.famId).map(k => k.art + '/' + k.typ + '/' + k.wert).sort().join('; ') }; });
+    ok(r.geb === '1985-04-03' && r.kw === 'E-Mail/privat/nora@beispiel.de; Mobil/privat/+49 171 5550123; Telefon/geschäftlich/+49 40 5550999', nm + ': Person: Nachgetragenes übernommen, leere Adresse nicht ' + JSON.stringify(r));
+    // Firma: Kontaktwege als Zentrale, keine Ehrentage
+    const oid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const o = S.org[0]; const v = A.mkVorg({ org: o.name, firma: true, famNo: true }, 'Text', o.name); v.ziel = o.id; v.items = []; A.render(); return v.id; });
+    await pg.waitForTimeout(300); const oc = pg.locator('#vorg-' + oid).first();
+    ok(!(await oc.locator('[data-k="Geburtstag"]').count()), nm + ': Firma: keine Ehrentage zum Nachtragen');
+    await oc.locator('[data-act="vAdd"][data-k="Fax"]').click(); await pg.waitForTimeout(150);
+    ok(await oc.locator('.nt-man select[aria-label="Typ"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
+    await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.kw.some(k => k.owner === S.org[0].id && k.art === 'Fax' && k.typ === 'Zentrale' && k.wert === '+49 40 5550111'); }), nm + ': Firma: Fax der Zentrale übernommen');
+    // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
+    const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hausnachtrag', famForce: true }, 'Text', 'Lea und Tom Hausnachtrag'); A.render(); return v.id; });
+    await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
+    const hadd = async (k, val) => { await hc.locator('[data-act="vfAdd"][data-k="' + k + '"]').click(); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input').last().fill(val); };
+    await hadd('Adresse', 'Lindenweg 3, 20095 Hamburg'); await hadd('Mobil', '+49 172 5550456'); await hadd('Hochzeitstag', '12.06.2010'); await hadd('E-Mail', '');
+    ok(await hc.locator('.nt-man input').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
+    await hc.locator('[data-act="famTake"]').click(); await pg.waitForTimeout(300);
+    const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hausnachtrag'); const ps = S.per.filter(p => p.famId === f.id);
+      return { hz: f.hochzeitstag, kw: S.kw.filter(k => k.owner === f.id || ps.some(p => p.id === k.owner)).map(k => (k.owner === f.id ? 'HH' : S.per.find(p => p.id === k.owner).vorname) + ':' + k.art + '/' + k.wert).sort().join('; ') }; });
+    ok(r2.hz === '2010-06-12' && r2.kw === 'HH:Adresse/Lindenweg 3, 20095 Hamburg; Lea:Mobil/+49 172 5550456', nm + ': Haushalt: Adresse gemeinsam, Mobil bei Lea, Hochzeitstag ' + JSON.stringify(r2));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
