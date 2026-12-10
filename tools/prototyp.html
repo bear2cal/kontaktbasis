@@ -1313,20 +1313,21 @@ function vItem(v,i){
 function importDlg(tab){
   U.impTab=tab||U.impTab||'text';const t=U.impTab;
   if(t==='bilder'){U.impTab='foto';U.fotoArt='bild';return importDlg('foto')}
-  const tabs=[['text','Text'],['foto','Foto'],['vcard','Apple / vCard'],['excel','Excel / CSV'],['linkedin','LinkedIn']];
+  const tabs=[['text','Text'],['foto','Foto'],['vcard','Apple / vCard'],['excel','Excel / CSV'],['dok','Dokument'],['linkedin','LinkedIn']];
   let body='';
   if(t==='text')body=`<div class="form"><label for="im-q">Quelle</label><select id="im-q"><option>Mail</option><option>WhatsApp</option><option>Signal</option><option>SMS</option><option>Sonstiges</option></select>
     <label for="im-t">Text</label><textarea id="im-t" rows="7" placeholder="Signatur, Nachricht oder Kontaktdaten einfügen"></textarea></div>
     <div class="s muted">Am iPhone kommt der Text über „Teilen › An ABC Kontakte“ direkt hierher. Die App erkennt Namen, E-Mails, Telefonnummern, Adressen und Firmen.</div><div><button class="btn ghost sm" data-act="imSample" data-k="text">Beispiel-Signatur einsetzen</button></div>`;
-  if(t==='vcard')body=`<div class="form"><label for="im-src">Herkunft</label><select id="im-src"><option>Apple Kontakte</option><option>vCard</option><option>Outlook</option><option>WhatsApp</option></select></div><input type="file" id="im-file" accept=".vcf,text/vcard,text/x-vcard" data-chg="imFile"><textarea id="im-t" rows="7" class="mono" placeholder="oder vCard-Text einfügen (BEGIN:VCARD …)"></textarea>
+  if(t==='vcard')body=`<div class="form"><label for="im-src">Herkunft</label><select id="im-src"><option>Apple Kontakte</option><option>vCard</option><option>Outlook</option><option>WhatsApp</option></select></div><input type="file" id="im-file" data-chg="imFile"><textarea id="im-t" rows="7" class="mono" placeholder="oder vCard-Text einfügen (BEGIN:VCARD …)"></textarea>
     <div class="s muted">Apple Kontakte ist führend für Telefonnummern und E-Mails. Am Mac: Kontakte auswählen, Ablage › Exportieren › vCard. Die App erkennt jede Person an ihrer Apple-ID wieder, auch nach Namensänderungen. Eine Datei mit vielen Kontakten wird zu je einem Vorgang pro Kontakt.</div><div><button class="btn ghost sm" data-act="imSample" data-k="vcard">Beispiel-vCard einsetzen</button></div>`;
-  if(t==='excel')body=`<input type="file" id="im-file" accept=".xlsx,.xls,.csv,text/csv" data-chg="imFile"><div class="s muted">Die erste Zeile muss die Spaltennamen enthalten. Die App ordnet bekannte Spalten selbst zu, den Rest wählst du unten.</div>
+  if(t==='excel')body=`<input type="file" id="im-file" data-chg="imFile"><div class="s muted">Excel, Numbers, OpenDocument oder CSV. Die erste Zeile muss die Spaltennamen enthalten. Die App ordnet bekannte Spalten selbst zu, den Rest wählst du unten.</div>
     <div><button class="btn ghost sm" data-act="imSample" data-k="excel">Beispiel-Liste laden</button></div><div id="im-map">${U.impRows?mapHtml():''}</div>`;
   if(t==='linkedin')body=`<input type="file" id="im-file" accept=".csv,text/csv" data-chg="imFile"><textarea id="im-t" rows="5" class="mono" placeholder="oder Inhalt von Connections.csv einfügen"></textarea>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="im-alle"> auch Personen vorschlagen, die noch nicht in ABC Kontakte sind</label>
     <div class="s muted">LinkedIn erlaubt Privatleuten keinen automatischen Abgleich. Der Weg ist der Datenexport: LinkedIn › Einstellungen › Datenschutz › Kopie Ihrer Daten › „Kontakte“. Die Datei Connections.csv kommt per Mail und enthält Name, Profil-Link, Firma, Position und E-Mail (nur wenn freigegeben). Die App gleicht über den Profil-Link ab, sonst über Name und Firma. Jede Änderung legt sie dir einzeln zur Freigabe vor. E-Mails von LinkedIn sind nur Vorschläge, weil Apple für E-Mails führend ist.</div><div><button class="btn ghost sm" data-act="imSample" data-k="linkedin">Beispiel laden</button></div>`;
   if(t==='foto')body=fotoBody();
-  if(t==='excel'||t==='vcard')body=`<div class="eyebrow">Jeder Eintrag ist</div><div class="seg" role="group" aria-label="Jeder Eintrag ist" style="margin-bottom:4px">${[['auto','automatisch erkennen'],['P','eine Person'],['F','ein Haushalt']].map(([k,l])=>`<button data-act="imArt" data-k="${k}" aria-pressed="${(U.impArt||'auto')===k}">${l}</button>`).join('')}</div><div class="s muted" style="margin-bottom:8px">${U.impArt==='F'?'Jede Zeile wird ein Haushalt, z. B. „Müller“ mit Vornamen „Anna und Bernd“. Die App legt den Haushalt und jede Person einzeln an und erkennt Haushalte, die es schon gibt, an Name und Adresse.':U.impArt==='P'?'Jede Zeile wird eine einzelne Person, auch wenn mehrere Vornamen darin stehen.':'Die App erkennt Haushalte an „Familie …“ oder an mehreren Vornamen wie „Anna und Bernd“.'}</div>`+body;
+  if(t==='dok')body=dokBody();
+  if(t==='excel'||t==='vcard'||t==='dok')body=`<div class="eyebrow">Jeder Eintrag ist</div><div class="seg" role="group" aria-label="Jeder Eintrag ist" style="margin-bottom:4px">${[['auto','automatisch erkennen'],['P','eine Person'],['F','ein Haushalt']].map(([k,l])=>`<button data-act="imArt" data-k="${k}" aria-pressed="${(U.impArt||'auto')===k}">${l}</button>`).join('')}</div><div class="s muted" style="margin-bottom:8px">${U.impArt==='F'?'Jede Zeile wird ein Haushalt, z. B. „Müller“ mit Vornamen „Anna und Bernd“. Die App legt den Haushalt und jede Person einzeln an und erkennt Haushalte, die es schon gibt, an Name und Adresse.':U.impArt==='P'?'Jede Zeile wird eine einzelne Person, auch wenn mehrere Vornamen darin stehen.':'Die App erkennt Haushalte an „Familie …“ oder an mehreren Vornamen wie „Anna und Bernd“.'}</div>`+body;
   if(t!=='linkedin'&&!(t==='foto'&&U.fotoArt==='bild'))body+=`<div class="eyebrow" style="margin-top:10px">Gruppen für alle Kontakte aus diesem Import</div>${grpPick('im-g',U.impGrp)}<div class="s muted">Optional. Du kannst die Gruppen im Eingang je Kontakt noch ändern.</div>`;
   if(t==='excel'||t==='vcard')body+=`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="im-voll" data-chg="imVoll" ${U.impVoll?'checked':''}> <span>Die Datei enthält alle aktuellen Kontakte. Danach zeigen, wer darin nicht mehr vorkommt, und Nichtbenötigte ins Archiv legen.</span></label>`;
   modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${body}`,
@@ -1361,14 +1362,14 @@ const IMP_ACT={
     if(d.k==='linkedin')$('#im-t').value=SAMPLE_LI;
     if(d.k==='excel'){U.impRows=SAMPLE_CSV.split('\n').map(l=>l.split(';'));U.impMap=null;$('#im-map').innerHTML=mapHtml()}
     if(d.k==='foto'){U.fotoArt='text';U.fotoFiles=[];U.impImg=drawCard();$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Beispiel-Visitenkarte" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`;$('#im-t').value=SAMPLE_CARD}},
-  imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?'Excel':'Foto',text='';
+  imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?(U.impQ&&U.impQ.rows===U.impRows?U.impQ.name:'Excel'):'Foto',text='';
     if(t==='text'||t==='foto'){text=$('#im-t').value.trim();if(!text){toast('Bitte Text einfügen');return}recs=[parseText(text)]}
     if(t==='vcard'){text=$('#im-t').value.trim();recs=parseVcard(text);if(!recs.length){toast('Keine vCard gefunden');return}}
     if(t==='excel'){if(!U.impRows){toast('Bitte zuerst eine Datei wählen');return}(S.mapSaved=S.mapSaved||{})[U.impRows[0].join('|')]=U.impMap.slice();recs=rowsToRecs()}
     if(t==='linkedin'){const r=liImport($('#im-t').value,$('#im-alle').checked);if(!r)return;log('LinkedIn-Abgleich: '+r.n+' Vorgänge, '+r.skip+' Kontakte ohne Treffer übersprungen');save();closeModal();go('eingang');toast(r.n+' Vorschläge aus LinkedIn zum Prüfen');return}
     if((t==='text')&&parseBounce(text)){const b=mkBounce(text,quelle,U.user);log('Rückläufer erfasst ('+b.id+')');save();closeModal();go('eingang');toast('Rückläufer im Eingang');return}
     if(t==='excel'||t==='vcard')recs.forEach(r=>{if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true});
-    const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten Liste: '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
+    const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten '+(U.impQ&&U.impQ.rows===U.impRows?'Tabelle aus „'+U.impQ.datei+'“':'Liste')+': '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
     vs.forEach((v,i)=>{const g=[...new Set([...impG,...((recs[i]||{}).grp||[])])];if(g.length)v.grp=g});
     const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
     log(vs.length+' Vorgänge aus '+quelle+' importiert'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');
@@ -2283,7 +2284,7 @@ function bakNext(){const b=S.backupPlan;if(b.rhythm==='hand')return 'nur von Han
 function bakMake(auto){const b=bakGet();b.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:auto?'automatisch':U.user,data:JSON.stringify(S)});try{localStorage.setItem(BAK,JSON.stringify(b.slice(0,Math.min(S.backupPlan.behalten,8))))}catch(e){}S.backupPlan.last=T;if(S.sync)S.sync.backupLast=T;log(auto?'Backup: automatische Sicherung':'Backup: Kopie angelegt');save()}
 
 /* Eingang */
-const IMP_SRC=[['text','Text','aus Mail oder Messenger'],['foto','Foto','Visitenkarte, Profilbild, Logo'],['vcard','Apple / vCard','Apple, iCloud, Outlook','apple',/Export für Apple|Apple Kontakte|vCard/],['excel','Excel / CSV','Listen von Personen oder Haushalten'],['linkedin','LinkedIn','Connections.csv','linkedin',/LinkedIn-Abgleich/],['stoffels','Stoffels.name','Rückmeldungen','stoffels',/^Stoffels\.name/]];
+const IMP_SRC=[['text','Text','aus Mail oder Messenger'],['foto','Foto','Visitenkarte, Profilbild, Logo'],['vcard','Apple / vCard','Apple, iCloud, Outlook','apple',/Export für Apple|Apple Kontakte|vCard/],['excel','Excel / CSV','Listen von Personen oder Haushalten'],['dok','Dokument','Word, PDF, Briefe, Etiketten'],['linkedin','LinkedIn','Connections.csv','linkedin',/LinkedIn-Abgleich/],['stoffels','Stoffels.name','Rückmeldungen','stoffels',/^Stoffels\.name/]];
 const srcDue=x=>{if(!x[3])return false;const ev=S.sync.every[x[3]];if(!ev)return false;const l=lastLog(x[4]);return !l||days(parse(l),TODAY)>ev};
 const dueSrc=()=>IMP_SRC.filter(srcDue).map(x=>x[1]);
 function impPanel(){return `<div class="panel"><div class="panel-h"><h3>Einlesen</h3><span class="muted" style="font-size:.8rem">alles, was hereinkommt</span></div><div class="srcgrid">${IMP_SRC.map(x=>{const [k,l,sub]=x;const due=srcDue(x);return `<button class="srcbtn${due?' due':''}" data-act="${k==='stoffels'?'stImp':'imOpenTab'}" data-k="${k}"><b>${l}</b><span>${sub}</span>${due?'<i class="chip gold">fällig</i>':''}</button>`}).join('')}</div><div class="s muted">Alles landet hier als Vorschlag und wird erst nach deiner Freigabe übernommen.</div></div>`}
@@ -3789,6 +3790,283 @@ Object.assign(CHG,{
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset)return;if(el.dataset.inp==='arq'){U.arq=el.value;U.arLim=100;arRefresh()}if(el.dataset.inp==='kbq'){U.kbq=el.value;const l=$('#kbList');if(l)l.innerHTML=korbRows()}});
 
+/* Dokumente einlesen (Eingang › Dokument): Word (.docx), PDF, Pages, OpenDocument, RTF, Text, Web-Seite, Mail (.eml).
+   Tabellen mit Spaltenköpfen gehen in die Spaltenzuordnung wie eine Excel-Liste. Anschriften aus Briefen, Etiketten,
+   Adresslisten und Signaturen werden einzeln erkannt; was angehakt bleibt, wird je ein Vorgang im Eingang und dort
+   wie jeder Import Änderung für Änderung freigegeben. Dubletten erkennt der Eingang wie bei allen anderen Quellen.
+   Alles geschieht im Browser, die Datei verlässt das Gerät nicht. */
+const DOK_ART=[[/\.(docx|docm|dotx|dotm)$/i,'Word'],[/\.pdf$/i,'PDF'],[/\.pages$/i,'Pages'],[/\.(odt|ott)$/i,'OpenDocument'],[/\.rtf$/i,'RTF'],[/\.(html?|xhtml|mht|webarchive)$/i,'Web-Seite'],[/\.eml$/i,'Mail'],[/\.(txt|text|md|markdown)$/i,'Text'],[/\.(doc|dot)$/i,'Word (alt)'],[/\.msg$/i,'Outlook-Nachricht'],[/\.(xlsx|xlsm|xlsb|xls|ods|numbers)$/i,'Tabelle'],[/\.(csv|tsv)$/i,'CSV'],[/\.(vcf|vcard)$/i,'vCard'],[/\.(jpe?g|png|heic|heif|webp|gif|tiff?|bmp)$/i,'Bild']];
+function dokArtName(f){const n=f.name||'',t=f.type||'';const h=DOK_ART.find(([r])=>r.test(n));if(h)return h[1];
+  return /pdf/.test(t)?'PDF':/wordprocessingml/.test(t)?'Word':/opendocument\.text/.test(t)?'OpenDocument':/^image\//.test(t)?'Bild':/vcard/.test(t)?'vCard':/csv/.test(t)?'CSV':/spreadsheet|excel|numbers/.test(t)?'Tabelle':/html/.test(t)?'Web-Seite':/rfc822/.test(t)?'Mail':/rtf/.test(t)?'RTF':/^text\//.test(t)?'Text':''}
+// Inhalt prüfen, wenn Endung und Typ nichts sagen (z. B. Datei ohne Endung aus „Dateien“)
+function dokSniff(u8,name){const a=String.fromCharCode(...u8.slice(0,8));
+  if(a.startsWith('%PDF'))return 'PDF';if(a.startsWith('{\\rtf'))return 'RTF';if(a.startsWith('BEGIN:VC'))return 'vCard';
+  if(a.startsWith('PK')){try{const z=XLSX.CFB.read(u8,{type:'array'});const has=p=>!!dokZipFind(z,p);
+    if(has('word/document.xml'))return 'Word';if(has('content.xml')&&!has('xl/workbook.xml'))return /\.ods$/i.test(name)?'Tabelle':'OpenDocument';if(has('xl/workbook.xml'))return 'Tabelle';if(has('QuickLook/Preview.pdf')||has('preview.pdf'))return 'Pages'}catch(e){}return ''}
+  if(u8[0]===0xD0&&u8[1]===0xCF)return /\.xls$/i.test(name)?'Tabelle':'Word (alt)';
+  if(u8[0]===0xFF&&u8[1]===0xD8||a.startsWith('\x89PNG'))return 'Bild';
+  const sample=u8.slice(0,2000);let bad=0;sample.forEach(c=>{if(c<9||(c>13&&c<32))bad++});return bad<sample.length*0.02?'Text':''}
+const dokDec=u8=>{let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u8)}catch(e){t=new TextDecoder('windows-1252').decode(u8)}return t.replace(/^﻿/,'').replace(/\r\n?/g,'\n')};
+const dokZipFind=(z,p)=>XLSX.CFB.find(z,'/'+p);
+const dokZipText=(z,p)=>{const e=dokZipFind(z,p);return e&&e.content?new TextDecoder('utf-8').decode(e.content instanceof Uint8Array?e.content:new Uint8Array(e.content)):''};
+const dokXml=t=>new DOMParser().parseFromString(t,'application/xml');
+// Word: Absätze, Zeilenumbrüche, Tabulatoren, Textfelder (Anschriftfelder sind oft Textfelder) und Tabellen in Reihenfolge
+function dokWordTeil(xml,ort,teile,tabs){if(!xml)return;const doc=dokXml(xml);const lines=[];const ln=t=>lines.push(t);
+  const runText=p=>{let t='';const walk=n=>{for(const c of n.childNodes){const k=c.localName;if(!k)continue;
+      if(k==='t')t+=c.textContent;else if(k==='tab')t+='\t';else if(k==='br'||k==='cr')t+='\n';else if(k==='txbxContent'||k==='tbl'||k==='del'||k==='instrText')continue;else walk(c)}};walk(p);return t};
+  const block=n=>{for(const c of n.childNodes){const k=c.localName;if(!k)continue;
+    if(k==='p'){
+      const boxes=[...c.getElementsByTagNameNS('*','txbxContent')].filter(b=>{let q=b.parentNode;while(q&&q!==c){if(q.localName==='txbxContent')return false;q=q.parentNode}return true});
+      const seen=new Set();boxes.forEach(b=>{const key=b.textContent;if(seen.has(key))return;seen.add(key);ln('');block(b);ln('')});// Textfelder stehen in Word oft doppelt (neue und alte Form)
+      runText(c).split('\n').forEach(ln)}
+    else if(k==='tbl'){const rows=[...c.childNodes].filter(r=>r.localName==='tr').map(r=>[...r.childNodes].filter(x=>x.localName==='tc').map(tc=>{const keep=lines.length;block(tc);return lines.splice(keep).join('\n').replace(/\n{3,}/g,'\n\n').trim()}));
+      if(rows.length)tabs.push({ort:ort+' · Tabelle '+(tabs.length+1),rows});ln('')}
+    else if(k==='sdt'||k==='sdtContent'||k==='body'||k==='customXml'||k==='smartTag'||k==='ins'||k==='hdr'||k==='ftr'||k==='txbxContent')block(c)}};
+  const root=doc.documentElement;block(root.localName==='document'?([...root.childNodes].find(x=>x.localName==='body')||root):root);teile.push({ort,lines})}
+function dokWord(u8){const z=XLSX.CFB.read(u8,{type:'array'});const teile=[],tabs=[];
+  dokWordTeil(dokZipText(z,'word/document.xml'),'Text',teile,tabs);
+  (z.FullPaths||[]).map(p=>p.replace(/^Root Entry\//,'')).filter(p=>/word\/(header|footer)\d*\.xml$/.test(p)).sort().forEach(p=>dokWordTeil(dokZipText(z,p),/header/.test(p)?'Kopfzeile':'Fußzeile',teile,tabs));
+  return {teile,tabs}}
+// OpenDocument (LibreOffice, auch aus Pages exportiert)
+function dokOdt(u8){const z=XLSX.CFB.read(u8,{type:'array'});const doc=dokXml(dokZipText(z,'content.xml'));const lines=[],tabs=[];
+  const txt=n=>{let t='';for(const c of n.childNodes){if(c.nodeType===3)t+=c.nodeValue;else if(c.localName==='tab')t+='\t';else if(c.localName==='line-break')t+='\n';else if(c.localName==='s')t+=' '.repeat(+(c.getAttribute('text:c')||1));else if(c.localName!=='note')t+=txt(c)}return t};
+  const walk=n=>{for(const c of n.childNodes){const k=c.localName;if(!k)continue;if(k==='p'||k==='h'){txt(c).split('\n').forEach(l=>lines.push(l))}
+    else if(k==='table'){const rows=[...c.getElementsByTagNameNS('*','table-row')].map(r=>[...r.childNodes].filter(x=>x.localName==='table-cell').map(tc=>{const keep=lines.length;walk(tc);return lines.splice(keep).join('\n').trim()}));tabs.push({ort:'Tabelle '+(tabs.length+1),rows});lines.push('')}
+    else walk(c)}};
+  walk(doc.documentElement);return {teile:[{ort:'Text',lines}],tabs}}
+// RTF: Steuerwörter entfernen, Absätze und Tabellenzellen behalten
+function dokRtf(t){let out='',i=0,depth=0;const skip=[];let uc=1;
+  while(i<t.length){const c=t[i];
+    if(c==='{'){depth++;const m=t.slice(i,i+40).match(/^\{\\\*|^\{\\(fonttbl|colortbl|stylesheet|info|pict|header|footer|listtable|listoverridetable|rsidtbl|generator|themedata|colorschememapping|latentstyles|datastore|xmlnstbl|mmathPr|fldinst)/);if(m&&!skip.length)skip.push(depth);i++;continue}
+    if(c==='}'){if(skip.length&&skip[skip.length-1]===depth)skip.pop();depth--;i++;continue}
+    if(c==='\\'){const m=t.slice(i).match(/^\\([a-z]+)(-?\d+)? ?|^\\'([0-9a-f]{2})|^\\(.)/i);if(!m){i++;continue}i+=m[0].length;if(skip.length)continue;
+      if(m[3]){out+=new TextDecoder('windows-1252').decode(new Uint8Array([parseInt(m[3],16)]));continue}
+      if(m[4]){out+=m[4]==='~'?' ':/[\\{}]/.test(m[4])?m[4]:'';continue}
+      const w=m[1];if(w==='par'||w==='line'||w==='row'||w==='sect'||w==='page')out+='\n';else if(w==='cell')out+='\n';else if(w==='tab')out+='\t';else if(w==='uc')uc=+m[2];
+      else if(w==='u'){let n=+m[2];if(n<0)n+=65536;out+=String.fromCharCode(n);for(let k=0;k<uc&&i<t.length;k++){const e=t.slice(i).match(/^\\'[0-9a-f]{2}/i);i+=e?e[0].length:1}}continue}
+    if(c==='\n'||c==='\r'){i++;continue}if(!skip.length)out+=c;i++}
+  return out}
+// Web-Seite: Tabellen getrennt, sonst Text mit Zeilenumbrüchen an Blockgrenzen
+function dokHtml(t){const d=new DOMParser().parseFromString(t,'text/html');d.querySelectorAll('script,style,noscript,template').forEach(x=>x.remove());const tabs=[];
+  d.querySelectorAll('table').forEach(tb=>{if(tb.querySelector('table'))return;const rows=[...tb.rows].map(r=>[...r.cells].map(c=>dokHtmlText(c).trim()));if(rows.length)tabs.push({ort:'Tabelle '+(tabs.length+1),rows});tb.replaceWith(d.createElement('p'))});
+  return {teile:[{ort:'Text',lines:dokHtmlText(d.body||d.documentElement).split('\n')}],tabs}}
+function dokHtmlText(n){let t='';const BL=/^(P|DIV|BR|LI|TR|H[1-6]|ADDRESS|SECTION|ARTICLE|HEADER|FOOTER|BLOCKQUOTE|PRE|TD|TH|DD|DT|UL|OL)$/;
+  for(const c of n.childNodes){if(c.nodeType===3)t+=c.nodeValue.replace(/\s+/g,' ');else if(c.nodeType===1){if(c.tagName==='BR'){t+='\n';continue}const b=BL.test(c.tagName);if(b)t+='\n';t+=dokHtmlText(c);if(b)t+='\n'}}return t}
+// Mail (.eml): Absender aus dem Kopf, Text aus dem Nachrichtenteil
+function dokEml(raw){const t=raw.replace(/\r\n/g,'\n');const hEnd=t.indexOf('\n\n');const head=(hEnd<0?t:t.slice(0,hEnd)).replace(/\n[ \t]+/g,' ');
+  const hd=k=>{const m=head.match(new RegExp('^'+k+':\\s*(.*)$','mi'));return m?dokMimeWord(m[1]):''};
+  const parts=[];const part=(h,b)=>{const ct=(h.match(/content-type:\s*([^;\n]+)/i)||[])[1]||'text/plain';const bd=(h.match(/boundary="?([^";\n]+)"?/i)||[])[1];
+    if(/^multipart\//i.test(ct)&&bd){b.split('--'+bd).slice(1).forEach(s=>{if(/^--/.test(s))return;s=s.replace(/^\n/,'');const e=s.indexOf('\n\n');if(e<0)return;part(s.slice(0,e).replace(/\n[ \t]+/g,' '),s.slice(e+2))});return}
+    if(!/^text\/(plain|html)/i.test(ct)||/attachment/i.test((h.match(/content-disposition:\s*([^;\n]+)/i)||[])[1]||''))return;
+    const cs=((h.match(/charset="?([\w-]+)/i)||[])[1]||'utf-8').toLowerCase();const enc=((h.match(/content-transfer-encoding:\s*([\w-]+)/i)||[])[1]||'').toLowerCase();
+    let bytes;if(enc==='base64'){try{bytes=Uint8Array.from(atob(b.replace(/\s+/g,'')),c=>c.charCodeAt(0))}catch(e){bytes=new TextEncoder().encode(b)}}
+    else if(enc==='quoted-printable'){const s=b.replace(/=\n/g,'');const a=[];for(let i=0;i<s.length;i++){if(s[i]==='='&&/^[0-9A-F]{2}$/i.test(s.substr(i+1,2))){a.push(parseInt(s.substr(i+1,2),16));i+=2}else{const e=new TextEncoder().encode(s[i]);a.push(...e)}}bytes=new Uint8Array(a)}
+    else bytes=Uint8Array.from(b,c=>c.charCodeAt(0)&255);
+    let txt;try{txt=new TextDecoder(cs==='us-ascii'?'utf-8':cs).decode(bytes)}catch(e){txt=new TextDecoder('utf-8').decode(bytes)}
+    parts.push({html:/html/i.test(ct),txt})};
+  part(head,hEnd<0?'':t.slice(hEnd+2));const plain=parts.find(p=>!p.html),html=parts.find(p=>p.html);
+  const body=plain?plain.txt:html?dokHtmlText(new DOMParser().parseFromString(html.txt,'text/html').body):'';
+  const von=hd('From');const m=von.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);const kopf=m&&m[1]?[m[1].trim(),m[2].trim()]:von?[von.trim()]:[];
+  return {teile:[{ort:'Absender',lines:kopf},{ort:'Nachricht',lines:body.split('\n').map(l=>l.replace(/^>+\s?/,''))}],tabs:[],betreff:hd('Subject')}}
+function dokMimeWord(s){return s.replace(/=\?([\w-]+)\?([BQ])\?([^?]*)\?=/gi,(x,cs,e,d)=>{try{let b;if(e.toUpperCase()==='B')b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));else{const a=[];d=d.replace(/_/g,' ');for(let i=0;i<d.length;i++){if(d[i]==='='){a.push(parseInt(d.substr(i+1,2),16));i+=2}else a.push(d.charCodeAt(i))}b=new Uint8Array(a)}return new TextDecoder(cs).decode(b)}catch(er){return x}})}
+// PDF: Textschicht über pdf.js (vendor/pdfjs, nur bei Bedarf geladen). Ohne Text (eingescannt) werden die Seiten Bilder für „Foto“.
+let PDFJS=null;
+async function pdfLib(){if(!PDFJS){const base=new URL('vendor/pdfjs/',location.href).href;PDFJS=await import(base+'pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';PDFJS._base=base}return PDFJS}
+async function dokPdfOpen(u8){const L=await pdfLib();return L.getDocument({data:u8,isEvalSupported:false,wasmUrl:L._base+'wasm/',useWorkerFetch:true,disableFontFace:true,stopAtErrors:false}).promise}
+async function dokPdf(u8){const doc=await dokPdfOpen(u8);const teile=[];let n=0;const max=Math.min(doc.numPages,60);
+  for(let p=1;p<=max;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const lines=[];let cur='',lastY=null,lastX=null,lastH=10,prevY=null;
+    const push=y=>{if(cur.trim()){lines.push({t:cur,y,h:lastH})}cur=''};
+    tc.items.forEach(it=>{if(!('str' in it))return;const y=it.transform[5],x=it.transform[4],h=Math.abs(it.transform[3])||it.height||lastH;
+      if(lastY!==null&&(Math.abs(y-lastY)>Math.max(2,h*0.45)||(x<lastX-h*2&&it.str.trim())))push(lastY);
+      else if(lastX!==null&&x-lastX>h*4&&cur.trim()&&it.str.trim())push(lastY);// große Lücke in derselben Zeile: zweite Spalte
+      else if(lastX!==null&&x-lastX>h*0.2&&cur&&!/\s$/.test(cur)&&!/^\s/.test(it.str))cur+=' ';
+      if(it.str){cur+=it.str;lastY=y;lastH=h||lastH;lastX=x+(it.width||0)}if(it.hasEOL){push(lastY);lastX=null}});
+    push(lastY);const gaps=lines.slice(1).map((l,i)=>Math.round(Math.abs(lines[i].y-l.y))).filter(g=>g>0);const cnt={};gaps.forEach(g=>cnt[g]=(cnt[g]||0)+1);
+    const norm=+(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a-b)[0]||12);const out=[];
+    lines.forEach((l,i)=>{const g=i?Math.abs(lines[i-1].y-l.y):0;if(i&&(g>norm*1.45+1||g>l.h*3.2))out.push('');out.push(l.t)});
+    n+=out.join('').replace(/\s/g,'').length;teile.push({ort:'Seite '+p,lines:out.concat([''])})}
+  return {teile,tabs:[],seiten:doc.numPages,bild:n<25,doc}}
+async function dokPdfBilder(doc,name){const fs=[];for(let p=1;p<=Math.min(doc.numPages,4);p++){const pg=await doc.getPage(p);const vp=pg.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const b=await new Promise(r=>c.toBlob(r,'image/png'));if(b)fs.push(new File([b],name.replace(/\.pdf$/i,'')+' – Seite '+p+'.png',{type:'image/png'}))}return fs}
+async function dokPages(u8){const z=XLSX.CFB.read(u8,{type:'array'});const e=dokZipFind(z,'QuickLook/Preview.pdf')||dokZipFind(z,'preview.pdf');if(!e)return null;return new Uint8Array(e.content)}
+
+/* Anschriften und Kontaktblöcke im Text finden */
+const DOK_PLZ=/^(?:(?:D|DE|A|AT|CH|FL|L|LU|B|BE|NL|F|FR|I|IT|DK|PL|CZ)\s?[-–]\s?)?(\d{5}|\d{4}(?:\s?[A-Z]{2})?)\s+([A-ZÄÖÜ][\p{L} .'()\/-]*[\p{L}.)])$/u;
+const DOK_TEL=/(?:^|\b)(tel|telefon|fon|phone|mobil|handy|mobile|zentrale|durchwahl)\b\.?:?\s*\+?\d|^\+?\d[\d \/()-]{7,}\d$/i;
+const DOK_ORG=/\b(GmbH|AG|e\.\s?V\.|KG|OHG|UG|mbH|GbR|PartG\w*|SE|Ltd\.?|Inc\.?|LLC|S\.A\.|B\.V\.|Praxis|Kanzlei|Stiftung|Verlag|Verein|Schule|Grundschule|Gymnasium|Kita|Kindergarten|Kirchengemeinde|Gemeinde|Pfarr\w*|Stadtverwaltung|Landratsamt|Bürgeramt|Finanzamt|Amt|Bank|Sparkasse|Volksbank|Versicherung|Hotel|Restaurant|Gasthaus|Universität|Hochschule|Institut|Klinik\w*|Krankenhaus|Apotheke|Agentur|Steuerberat\w*|Notar\w*|Architekt\w*|Ingenieurbüro|Büro|Zentrum|Verband|Club|Klub|Firma)\b/i;
+const DOK_HINW=/^(einschreiben|eigenhändig|persönlich|vertraulich|per (e-?mail|fax|boten|post)|vorab per|eilt|drucksache|büchersendung|warensendung|infopost|dialogpost|deutsche post|entgelt bezahlt|porto)\b/i;
+function dokLines(lines){const out=[];lines.forEach(l=>{String(l||'').split('\n').forEach(x=>{
+    let segs=x.split(/\t+/).map(s=>s.replace(/[ \s]+/g,' ').trim()).filter(Boolean);
+    if(segs.length>1&&segs.slice(1).every(s=>/\b\d{1,2}\.\s?(\d{1,2}\.|[A-ZÄÖÜ][a-zä]+)\s?\d{2,4}\b|^(datum|seite|unser zeichen|ihr zeichen)/i.test(s)))segs=[segs[0]];
+    if(segs.length>1){out.push(...dokLines(segs));return}// Spalten (Briefkopf, Tabulatoren) als eigene Zeilen
+    const t=segs[0]||'';
+    // „Musterweg 5, 12345 Musterstadt“ in einer Zeile: Straße und Ort trennen
+    const m=t.match(/^(.*\S)\s*,\s*((?:(?:D|DE|A|AT|CH|NL|L|B)\s?[-–]\s?)?\d{4,5}(?:\s?[A-Z]{2})?\s+[A-ZÄÖÜ].*)$/u);
+    if(m&&!/[·•|]/.test(t)&&DOK_PLZ.test(m[2].replace(/,.*$/,''))){out.push(m[1]);const r=m[2].split(/\s*,\s*/);out.push(...r)}else out.push(t)})});return out}
+function dokIstKontakt(b){if(!b.length||b.length>16)return false;const adr=b.some(l=>DOK_PLZ.test(l)),mail=b.some(l=>/[\w.+-]+@[\w-]+\.[\w.-]+/.test(l)),tel=b.some(l=>DOK_TEL.test(l));
+  const nam=b.some(l=>!/[\d@]/.test(l)&&/\p{L}{2}/u.test(l)&&!DOK_HINW.test(l)&&!/^(herrn?|frau|familie|an)$/i.test(l));return (adr||mail||tel)&&nam}
+function dokBlocks(lines){const out=[];let cur=[];const flush=()=>{if(cur.length)out.push(...dokSplit(cur));cur=[]};
+  dokLines(lines).forEach(l=>{if(!l){flush();return}
+    const words=l.split(' ').length;
+    if(l.length>90||(words>7&&/[.!?;:]$/.test(l))||(words>9&&!/@/.test(l))){flush();return}// Fließtext trennt
+    if(/^(mit freundlichen grüßen|viele grüße|herzliche grüße|liebe grüße|beste grüße|sehr geehrte|liebe[rs]?\s|hallo\b|betreff|betr\.|ihr zeichen|unser zeichen|seite \d)/i.test(l)){flush();return}
+    // Absenderzeile über dem Sichtfenster: „Max Muster · Weg 1 · 12345 Ort“
+    const segs=l.split(/\s+[·•|–]\s+|\s{3,}/);if(segs.length>=3&&segs.some(s=>DOK_PLZ.test(s))){flush();out.push(...dokSplit(dokLines(segs)));return}
+    cur.push(l)});flush();return out.filter(dokIstKontakt)}
+// Mehrere Anschriften ohne Leerzeile dazwischen: nach Ort (und Land) beginnt eine neue, wenn nicht Telefon, Mail oder Web folgt
+function dokSplit(b){const out=[];let cur=[];for(let i=0;i<b.length;i++){const l=b[i];cur.push(l);
+    if(DOK_PLZ.test(l)){let j=i+1;if(b[j]&&dokLand(b[j])){cur.push(b[j]);j++}
+      if(b[j]&&!DOK_TEL.test(b[j])&&!/@|^(www\.|https?:|e-?mail|fax|web|internet)/i.test(b[j])&&b.slice(j).some(x=>DOK_PLZ.test(x))){out.push(cur);cur=[];i=j-1}else i=j-1}}
+  if(cur.length)out.push(cur);return out}
+const dokLand=l=>{const k=String(l||'').trim().toLowerCase().replace(/\.$/,'');return LAND_ALIAS[k]&&k.length>2?LAND_ALIAS[k]:Object.keys(LAND_ISO).find(x=>x.toLowerCase()===k)||''};
+const DOK_TIT=/^((?:(?:Prof|Dr|Dipl\.-[\p{L}]+|Mag|Ing|Rev|Pfr|Pfarrer|Sir)\.?(?:\s?(?:med|jur|phil|rer\.\s?nat|rer\.\s?pol|dent|vet|h\.\s?c|habil|oec)\.)*\s+)+)/u;
+const DOK_NAME=/^[\p{Lu}][\p{L}'’.-]*(?:\s+(?:und|&|u\.|\+|von|van|vom|de|der|den|zu|zur|di|da|del|le|la|ten|ter|[\p{Lu}][\p{L}'’.-]*))*$/u;
+// Eine Anschrift oder Signatur → Datensatz wie aus jeder anderen Quelle
+function dokRec(b){const pt=parseText(b.join('\n'));
+  const rec={vorname:'',nachname:'',titel:'',org:'',funktion:pt.funktion||'',emails:pt.emails,phones:pt.phones,adressen:[],web:pt.web,geburtstag:'',land:''};
+  const pi=b.findIndex(l=>DOK_PLZ.test(l));let kopf=b.filter(l=>!DOK_TEL.test(l)&&!/@|^(www\.|https?:|e-?mail|fax|web|internet)\b/i.test(l));let adr=null;
+  if(pi>=0){const m=b[pi].match(DOK_PLZ);const pre=(b[pi].match(/^([A-Z]{1,2})\s?[-–]/)||[])[1];const land=dokLand(b[pi+1])||(pre?landNorm(pre):'');
+    const si=pi-1;const st=si>=0&&!DOK_ORG.test(b[si])&&(/\d/.test(b[si])||/postfach|stra(ß|ss)e|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|markt|hof\b|steig|pfad|berg\b/i.test(b[si]))?b[si]:'';
+    adr={strasse:st,plz:m[1],ort:m[2].trim(),land};const weg=new Set([st?si:-1,pi,dokLand(b[pi+1])?pi+1:-1]);kopf=b.filter((l,i)=>!weg.has(i)&&kopf.includes(l)&&!DOK_PLZ.test(l));if(land)rec.land=land}
+  let anr='',fam=false;const rest=[];
+  kopf.forEach(l=>{let m;if(DOK_HINW.test(l))return;
+    if(/^(herrn?\s+und\s+frau|frau\s+und\s+herrn?|eheleute|familie|fam\.)$/i.test(l)){fam=true;return}
+    if(m=l.match(/^(herrn?|frau|familie|fam\.|eheleute|firma|an\s+(?:die|den|das)?|an)\s+(.+)$/i)){const w=m[1].toLowerCase();if(/^(familie|fam\.)/.test(w))rest.push('Familie '+m[2]);else{if(/^herr/.test(w))anr='Herr';if(w==='frau')anr='Frau';if(w==='eheleute')fam=true;rest.push(m[2])}return}
+    if(/^(herrn?|frau|an|firma)$/i.test(l)){if(/^herr/i.test(l))anr='Herr';if(/^frau/i.test(l))anr='Frau';return}
+    if(m=l.match(/^(z\.?\s?hd\.?|zu\s+händen|c\/o|attn\.?)\s*(?:von\s+)?(?:(?:herrn?|frau)\s+)?(.*)$/i)){if(m[2])rest.push(m[2]);return}
+    rest.push(l)});
+  const orgL=rest.filter(l=>DOK_ORG.test(l)&&!DOK_NAME.test(l.replace(DOK_TIT,''))||DOK_ORG.test(l)&&/\b(GmbH|AG|e\.\s?V\.|KG|mbH|GbR|UG)\b/.test(l));
+  const nameL=rest.find(l=>!orgL.includes(l)&&!/\d/.test(l)&&DOK_NAME.test(l.replace(DOK_TIT,'').replace(/^familie\s+/i,'').replace(/,\s*/,' ').trim())&&l.split(/\s+/).length<=7&&(!rec.funktion||l!==rec.funktion));
+  if(orgL.length)rec.org=orgL[0].replace(/^firma\s+/i,'');
+  if(nameL){let n=nameL;const tl=!DOK_TIT.test(n)&&rest.find(l=>DOK_TIT.test(l)&&l.replace(DOK_TIT,'')===n);if(tl)n=tl;const t=n.match(DOK_TIT);if(t){rec.titel=t[1].trim();n=n.slice(t[1].length)}
+    if(/^familie\s+/i.test(n)){rec.nachname='Familie '+n.replace(/^familie\s+/i,'').trim()}
+    else if(/^[^,]+,\s*[^,]+$/.test(n)){const [a,c]=n.split(/\s*,\s*/);rec.nachname=a;rec.vorname=c}
+    else{const p=n.split(/\s+/);let k=p.length-1;while(k>1&&/^(von|van|vom|de|der|den|zu|zur|di|da|del|le|la|ten|ter)$/.test(p[k-1])&&!/^(und|&|u\.|\+)$/.test(p[k-2]||''))k--;rec.nachname=p.slice(k).join(' ');rec.vorname=p.slice(0,k).join(' ')}
+    if(fam&&!/^familie\s/i.test(rec.nachname)&&!/\b(und|&|u\.|\+)\b|[&+]/.test(rec.vorname)){rec.nachname='Familie '+rec.nachname}}
+  else if(!rec.org&&rest.length&&!/\d/.test(rest[0])){const p=rest[0].split(/\s+/);rec.nachname=p.pop();rec.vorname=p.join(' ')}
+  if(anr)rec.anrede=anr;
+  if(adr&&adr.strasse)rec.adressen.push({wert:adr.strasse+', '+adr.plz+' '+adr.ort+(adr.land&&adr.land!=='Deutschland'?', '+adr.land:''),typ:rec.org&&!nameL?'geschäftlich':rec.org?'geschäftlich':'privat'});
+  else if(pt.adressen.length)rec.adressen=pt.adressen;
+  if(rec.org&&!nameL)rec.emails.forEach(e=>{if(!FREEMAIL.test(e.wert))e.typ='geschäftlich'});
+  return rec}
+function dokRecTxt(r){return [[r.titel,r.vorname,r.nachname].filter(Boolean).join(' '),r.org,(r.adressen[0]||{}).wert,(r.emails[0]||{}).wert,(r.phones[0]||{}).wert].filter(Boolean)}
+// Tabelle: mit Spaltenköpfen → Liste; sonst jede Zelle (Etiketten, Anschriftfeld) oder jede Zeile als Block
+function dokTabBlocks(rows){const out=[];rows.forEach(r=>{const cells=r.map(c=>dokBlocks(String(c||'').split('\n'))).filter(x=>x.length);
+    if(cells.length)cells.forEach(x=>out.push(...x));else{const j=dokBlocks(r.flatMap(c=>String(c||'').split('\n')));out.push(...j)}});return out}
+const dokIstListe=rows=>{if(rows.length<2||rows[0].length<2)return false;const h=rows[0].map(x=>String(x||'').trim());if(h.some(x=>x.length>32||/\d{3}|\n/.test(x)))return false;return new Set(h.map(autoMap).filter(Boolean)).size>=2};
+
+async function dokLesen(f){const art0=dokArtName(f);const u8=new Uint8Array(await f.arrayBuffer());const art=art0&&art0!=='Text'?art0:(dokSniff(u8,f.name)||art0);
+  let r;
+  if(art==='Word')r=dokWord(u8);
+  else if(art==='OpenDocument')r=dokOdt(u8);
+  else if(art==='RTF')r={teile:[{ort:'Text',lines:dokRtf(new TextDecoder('windows-1252').decode(u8)).split('\n')}],tabs:[]};
+  else if(art==='Web-Seite')r=dokHtml(dokDec(u8));
+  else if(art==='Mail')r=dokEml(new TextDecoder('latin1').decode(u8));
+  else if(art==='Text')r={teile:[{ort:'Text',lines:dokDec(u8).split('\n')}],tabs:[]};
+  else if(art==='PDF'||art==='Pages'){const pdf=art==='Pages'?await dokPages(u8):u8;if(!pdf)return {art,hinweis:'Diese Pages-Datei enthält keine Vorschau. In Pages bitte Ablage › Exportieren › Word oder PDF wählen.'};r=await dokPdf(pdf)}
+  else if(art==='Word (alt)')return {art,hinweis:'Ältere Word-Datei (.doc). Bitte in Word mit „Speichern unter“ als Word-Dokument (.docx) oder PDF sichern und dann einlesen.'};
+  else if(art==='Outlook-Nachricht')return {art,hinweis:'Outlook-Nachricht (.msg). Bitte die Nachricht in Outlook als .eml sichern oder den Text unter „Text“ einfügen.'};
+  else return {art,anders:true};
+  r.art=art;r.name=f.name;return r}
+function dokAuswerten(list){const d={dateien:[],blocks:[],listen:[],sel:[],text:''};
+  list.forEach(r=>{const q=r.art==='Word (alt)'?'Word':r.art;d.dateien.push({name:r.name,art:r.art,hinweis:r.hinweis||'',seiten:r.seiten||0,bild:!!r.bild});if(r.hinweis||r.bild)return;
+    const seen=new Set();const add=(lines,ort)=>{const k=lines.join('|').toLowerCase();if(seen.has(k))return;seen.add(k);d.blocks.push({lines,ort,datei:r.name,quelle:q==='Text'?'Dokument':q})};
+    (r.tabs||[]).forEach(t=>{if(dokIstListe(t.rows))d.listen.push({ort:t.ort,datei:r.name,quelle:q,rows:t.rows.map(x=>x.map(c=>String(c||'').replace(/\n+/g,' ').trim()))});else dokTabBlocks(t.rows).forEach(b=>add(b,t.ort))});
+    r.teile.forEach(t=>{dokBlocks(t.lines).forEach(b=>add(b,t.ort));d.text+=(d.text?'\n\n':'')+t.lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()});
+  });
+  // Derselbe Kontakt mehrmals (Absenderzeile + Signatur, Briefkopf der Firma, mehrere Briefe): ein Block
+  const recs=d.blocks.map(b=>dokRec(b.lines));const nk=x=>x.nachname?(x.vorname+' '+x.nachname).toLowerCase().replace(/^familie\s+/,''):'';
+  const merge=(h,c,rh,rc)=>{c.weg=true;const ah=rh.adressen.length;h.lines=h.lines.concat(c.lines.filter(l=>!h.lines.includes(l)&&!(ah&&(DOK_PLZ.test(l)||rc.adressen.some(a=>a.wert.startsWith(l+',')))||dokLand(l)&&ah)));
+    if(!h.ort.includes(c.ort))h.ort+=' + '+c.ort;if(!h.datei.split(', ').includes(c.datei))h.datei+=', '+c.datei};
+  d.blocks.forEach((b,i)=>{if(b.weg||!nk(recs[i]))return;d.blocks.forEach((c,j)=>{if(j<=i||c.weg||nk(recs[j])!==nk(recs[i]))return;
+    if(!recs[i].adressen.length&&recs[j].adressen.length){const keep=b.lines;b.lines=c.lines;c.lines=keep;[recs[i],recs[j]]=[recs[j],recs[i]]}merge(b,c,recs[i],recs[j]);recs[i]=dokRec(b.lines)})});
+  d.blocks.forEach((c,j)=>{const r=recs[j];if(c.weg||nk(r)||!r.org)return;const i=d.blocks.findIndex((b,k)=>!b.weg&&k!==j&&nk(recs[k])&&recs[k].org.toLowerCase()===r.org.toLowerCase());if(i>=0){merge(d.blocks[i],c,recs[i],r);recs[i]=dokRec(d.blocks[i].lines)}});
+  d.blocks=d.blocks.filter(b=>!b.weg);
+  d.sel=d.blocks.map(()=>true);return d}
+function dokBody(){return `<div class="foto-pick"><label class="btn primary">${U.dok&&U.dok.dateien?'Andere Datei wählen …':'Datei wählen …'}<input type="file" id="dk-file" multiple data-chg="dokFile" hidden></label><button class="btn ghost sm" data-act="dokSample">Beispielbrief laden</button></div>
+  <div class="s muted">Word (.docx), PDF, Pages, OpenDocument, RTF, Text, Web-Seite oder Mail (.eml), auch mehrere auf einmal. Die App findet Anschriften in Briefen, Etiketten und Adresslisten sowie Signaturen. Tabellen mit Spaltenköpfen ordnest du zu wie eine Excel-Liste. Wählst du eine vCard, eine Excel-Liste oder ein Foto, wechselt die App selbst in den passenden Bereich. Die Datei wird nur auf diesem Gerät gelesen.</div>
+  <div id="dk-res">${dokResHtml()}</div>`}
+function dokResHtml(){const d=U.dok;if(!d)return '';if(d.busy)return `<div class="s" style="margin-top:8px">„${esc(d.busy)}“ wird gelesen …</div>`;
+  const notes=d.dateien.map(f=>f.hinweis?`<div class="checkbox-line warnline">${esc(f.name)}: ${esc(f.hinweis)}</div>`:'').join('');
+  const files=`<div class="s muted" style="margin-top:8px">${d.dateien.map(f=>esc(f.name)+' ('+esc(f.art)+(f.seiten?', '+f.seiten+(f.seiten===1?' Seite':' Seiten'):'')+')').join(' · ')}</div>`;
+  const lists=d.listen.map((l,i)=>`<div class="row"><div class="grow"><div class="t">${esc(l.ort)} · ${l.rows.length-1} Zeilen</div><div class="s muted">${esc(l.rows[0].filter(Boolean).slice(0,6).join(', '))}${l.rows[0].length>6?' …':''}</div></div><button class="btn sm" data-act="dokListe" data-i="${i}">Als Liste zuordnen</button></div>`).join('');
+  const n=d.sel.filter(Boolean).length;
+  const blocks=d.blocks.map((b,i)=>{const r=dokRec(b.lines);const t=dokRecTxt(r);const m=matchRec(r);
+    return `<label class="row" style="align-items:flex-start;gap:8px"><input type="checkbox" class="dk-c" data-chg="dokPick" data-i="${i}" ${d.sel[i]?'checked':''} style="margin-top:4px"><div class="grow"><div class="t">${esc(t[0]||t[1]||'?')}</div><div class="s">${esc(t.slice(1).join(' · '))}</div><div class="s muted">${esc(b.ort)}${d.dateien.length>1?' · '+esc(b.datei):''}${m&&m.id!=='neu-org'?' · schon da: '+esc(ownerName(m.id))+' ('+esc(m.grund)+')':''}</div></div></label>`}).join('');
+  return files+notes+(lists?`<div class="eyebrow" style="margin-top:10px">Tabellen mit Spaltenköpfen</div><div class="rows">${lists}</div>`:'')
+    +(d.blocks.length?`<div class="eyebrow" style="margin-top:10px;display:flex;gap:8px;align-items:center"><span id="dk-n">${n} von ${d.blocks.length} Anschriften und Kontaktblöcken ausgewählt</span><button class="btn ghost sm" data-act="dokAlle">${n===d.blocks.length?'Keine':'Alle'}</button></div><div class="rows" style="max-height:320px;overflow:auto">${blocks}</div><div class="s muted">Bereits bekannte Kontakte werden im Eingang nur mit dem gezeigt, was neu ist. Absender wie eure eigene Anschrift einfach abwählen.</div>`
+      :(d.listen.length||notes?'':`<div class="checkbox-line warnline" style="margin-top:8px">Keine Anschrift erkannt.</div>`))
+    +(d.text?`<div style="margin-top:8px"><button class="btn ghost sm" data-act="dokText">Text ansehen und selbst auswählen</button></div>`:'')}
+async function dokOpen(files){files=[...files];if(!files.length)return;
+  if(files.length===1){const f=files[0];let art=dokArtName(f);if(!art||art==='Text'){try{art=dokSniff(new Uint8Array(await f.slice(0,4096).arrayBuffer()),f.name)||art}catch(e){}}
+    if(art==='vCard'){U.impRows=null;importDlg('vcard');const tx=await f.text();if($('#im-t'))$('#im-t').value=tx;toast('vCard erkannt');return}
+    if(art==='Tabelle'||art==='CSV'){U.impRows=null;U.impMap=null;importDlg('excel');DOK_IMFILE({files:[f]});return}
+    if(art==='Bild'){importDlg('foto');CHG.fotoFiles({files:[f]});return}}
+  U.dok={busy:files.map(f=>f.name).join(', '),dateien:[],blocks:[],listen:[],sel:[]};if(U.impTab!=='dok')importDlg('dok');else{const r=$('#dk-res');if(r)r.innerHTML=dokResHtml()}
+  const out=[];for(const f of files){try{out.push(await dokLesen(f))}catch(e){console.error(e);out.push({name:f.name,art:dokArtName(f)||'Datei',hinweis:'konnte nicht gelesen werden'+(/password|encrypt/i.test(String(e&&e.message))?' (mit Kennwort geschützt)':'')+'.'})}}
+  const skip=out.filter(r=>r.anders);const lesbar=out.filter(r=>!r.anders);
+  const bild=lesbar.find(r=>r.bild&&r.doc);
+  if(bild&&lesbar.length===1){toast('PDF ohne Textschicht (eingescannt): Seiten werden als Foto geöffnet');let fs=[];try{fs=await dokPdfBilder(bild.doc,bild.name)}catch(e){console.error(e)}
+    if(fs.length){U.dok=null;importDlg('foto');U.fotoArt='text';fotoReset();U.fotoFiles=fs;U.fotoUrls=fs.map(x=>URL.createObjectURL(x));U.fotoZiel=fs.map(()=>null);U.impImg=U.fotoUrls[0];importDlg('foto');return}}
+  U.dok=dokAuswerten(lesbar.map(r=>r.name?r:Object.assign(r,{name:'?'})));
+  skip.forEach(r=>U.dok.dateien.push({name:r.name||'?',art:r.art||'unbekannt',hinweis:'diese Dateiart bitte einzeln über ihren eigenen Bereich einlesen.'}));
+  lesbar.filter(r=>r.bild).forEach(r=>{const x=U.dok.dateien.find(f=>f.name===r.name);if(x)x.hinweis='enthält keinen Text (eingescannt). Bitte einzeln wählen, dann öffnet die App die Seiten als Foto.'});
+  if(!U.dok.blocks.length&&U.dok.listen.length===1&&!U.dok.text.replace(/\s/g,'').length){ACT.dokListe({i:0});return}
+  if(U.impTab!=='dok')importDlg('dok');else{const r=$('#dk-res');if(r)r.innerHTML=dokResHtml()}
+  log('Dokument gelesen: '+U.dok.dateien.map(f=>f.art).join(', ')+', '+U.dok.blocks.length+' Anschriften, '+U.dok.listen.length+' Tabellen erkannt')}
+function dokDo(){const d=U.dok;if(!d||!d.dateien||d.busy){toast('Bitte zuerst eine Datei wählen');return}
+  const pick=d.blocks.filter((b,i)=>d.sel[i]);if(!pick.length){toast(d.listen.length?'Bitte eine Tabelle zuordnen oder Anschriften auswählen':'Bitte mindestens eine Anschrift auswählen');return}
+  const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;
+  const vs=pick.map(b=>{const r=dokRec(b.lines);if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true;
+    const v=mkVorg(r,b.quelle,'Aus „'+b.datei+'“ ('+b.ort+'):\n'+b.lines.join('\n'),U.user);if(impG.length)v.grp=impG.slice();return v});
+  const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
+  log(vs.length+' Vorgänge aus '+[...new Set(pick.map(b=>b.quelle))].join(', ')+' importiert ('+[...new Set(pick.map(b=>b.datei))].join(', ')+')'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));
+  U.dok=null;save();closeModal();go('eingang');
+  toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' schon aktuell':''):'Keine Neuigkeiten: alle '+same+' schon aktuell')}
+const DOK_SAMPLE=`Elbe Solar GmbH · Kamenzer Straße 20 · 01099 Dresden
+
+Herrn
+Dr. Jonas Albrecht
+Lindenallee 12
+04109 Leipzig
+
+Familie
+Anna und Bernd Hofmann
+Am Mühlbach 7
+79098 Freiburg
+
+Dresden, 3. Dezember 2026
+
+Einladung zum Sommerfest
+
+Sehr geehrter Herr Dr. Albrecht,
+wir freuen uns, Sie und Ihre Familie zu unserem Sommerfest am 20. Juni einzuladen. Bitte geben Sie uns bis Ende Mai Bescheid.
+
+Mit freundlichen Grüßen
+
+Tobias Krause
+Projektleiter
+Elbe Solar GmbH
+Tel. +49 351 0000550
+t.krause@elbe-solar.example`;
+const DOK_IMFILE=CHG.imFile;
+Object.assign(CHG,{
+  dokFile:el=>{const fs=[...(el.files||[])];if(fs.length)dokOpen(fs)},
+  dokPick:el=>{U.dok.sel[+el.dataset.i]=el.checked;const n=$('#dk-n');if(n)n.textContent=U.dok.sel.filter(Boolean).length+' von '+U.dok.blocks.length+' Anschriften und Kontaktblöcken ausgewählt'},
+  // Datei-Auswahl in allen Bereichen offen: was nicht passt, geht in den richtigen Bereich
+  imFile:el=>{const f=el.files&&el.files[0];if(!f)return;const art=dokArtName(f);const t=U.impTab;
+    if(t==='vcard'&&art&&art!=='vCard'&&art!=='Text'){dokOpen([f]);return}
+    if(t==='excel'&&art&&!['Tabelle','CSV','Text'].includes(art)){dokOpen([f]);return}
+    DOK_IMFILE(el)}
+});
+Object.assign(ACT,{
+  dokSample:()=>{U.dok=dokAuswerten([{name:'Beispielbrief.docx',art:'Word',teile:[{ort:'Text',lines:DOK_SAMPLE.split('\n')}],tabs:[{ort:'Tabelle 1',rows:[['Vorname','Nachname','Straße','PLZ','Ort','E-Mail'],['Henrike','Weber','Am Mühlbach 3','79098','Freiburg','henrike.weber@example.org'],['Ursula','Kern','Rosengasse 23','34117','Kassel','']]}]}]);importDlg('dok')},
+  dokAlle:()=>{const d=U.dok;const all=d.sel.every(Boolean);d.sel=d.sel.map(()=>!all);const r=$('#dk-res');if(r)r.innerHTML=dokResHtml()},
+  dokListe:d=>{const l=U.dok.listen[+d.i];U.impRows=l.rows.filter(r=>r.some(x=>String(x).trim()));U.impMap=null;U.impQ={rows:U.impRows,name:l.quelle,datei:l.datei};importDlg('excel');toast(l.ort+' aus „'+l.datei+'“: Spalten zuordnen')},
+  dokText:()=>{const tx=U.dok.text;importDlg('text');if($('#im-t'))$('#im-t').value=tx.slice(0,20000);if($('#im-q'))$('#im-q').value='Sonstiges';toast('Nicht Benötigtes löschen, dann „Vorschläge erstellen“')}
+});
+{const _imDo=ACT.imDo;ACT.imDo=d=>{if(U.impTab==='dok'){dokDo();return}_imDo(d)}}
+if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});

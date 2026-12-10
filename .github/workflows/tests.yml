@@ -28,6 +28,13 @@ jobs:
           V=$(grep -o 'version="0\.[0-9.]*"' vendor/xlsx.full.min.js | head -1 | grep -o '[0-9.]*[0-9]')
           curl -fsSL "https://cdn.sheetjs.com/xlsx-$V/package/dist/xlsx.full.min.js" -o /tmp/xlsx.orig.js
           cmp vendor/xlsx.full.min.js /tmp/xlsx.orig.js && echo "SheetJS $V unverändert"
+      - name: PDF-Bibliothek entspricht dem Original von Mozilla (pdfjs-dist)
+        run: |
+          V=$(grep -o '^pdfjs-dist [0-9.]*' vendor/pdfjs/VERSION | cut -d' ' -f2)
+          cd /tmp && npm pack "pdfjs-dist@$V" > /dev/null && tar xzf "pdfjs-dist-$V.tgz"
+          for f in pdf.min.mjs pdf.worker.min.mjs; do cmp "$GITHUB_WORKSPACE/vendor/pdfjs/$f" "package/legacy/build/$f"; done
+          for f in jbig2.wasm openjpeg.wasm; do cmp "$GITHUB_WORKSPACE/vendor/pdfjs/wasm/$f" "package/wasm/$f"; done
+          echo "pdf.js $V unverändert"
       - name: Playwright einrichten
         working-directory: tests
         run: |
