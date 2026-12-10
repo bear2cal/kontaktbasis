@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-eoBGis0GA6G/Wr2B6rrtbBmiMJ8XrgeHXZrq1aHjUY0=' 'sha256-oFWEEXps7dAkM4vLJlV7eJ6Iv+BEpw64MIQnLzpIu4E='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/MRoDJs0T7/QN/CiM2FpQb7XJqU98Og6dCXFPm0ardU=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-hwdEhOBKBQBQNS/6eTDjWekx0M0y/fFG+Wh6/O83wXk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -486,7 +486,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 18:00";</script>
+<script>window.KB_BUILD="2026-12-10 18:03";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1980,7 +1980,7 @@ function updBulkBar(){const b=$('#bulkN');if(b)b.textContent=(U.bulk||[]).length
 
 function kbSplashOff(){const e=document.getElementById('kbSplash');if(!e||e.classList.contains('off'))return;const w=Math.max(0,650-(Date.now()-(window.KB_T0||0)));setTimeout(()=>{e.classList.add('off');setTimeout(()=>e.remove(),400)},w)}
 /* ---------- Auswahl, Austausch, Pflege-Ansicht, Mehr ---------- */
-const UNIT=[['fam','Familien, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Einzelpersonen ohne Familie'],['famonly','Nur Familien (ab 2 Personen)']];
+const UNIT=[['fam','Familien, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Familien (ab 2 Personen)']];
 const REACH=[['','egal'],['post','Postadresse'],['mail','E-Mail'],['whatsapp','WhatsApp'],['signal','Signal'],['mobil','Mobilnummer (SMS)']];
 function auDef(){U.au=U.au||{kats:[],ring:'',dist:'',unit:'fam',reach:'',aktiv:true,ex:[]};U.au.dist='';return U.au}
 function reachOf(id,r){ // liefert Wert oder ''
