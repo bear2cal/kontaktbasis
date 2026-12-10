@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-HnaU10tX+eK6gH3tOiNnUyZ4DybNVYzMUatfhmZyeHw=' 'sha256-QfIcDoITbBj9hU6ci3Xxk67p8PkOA9nozlB1FkTP42o='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0mHh5/9lqMiY3xwOYGXp3mvIlm6UDImhYuf+mA7fWuM=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-7ZYYuiXx+/HRqKsHa4m+2TlT+DfWAVW0x0xhQ6BVW9c='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -421,6 +421,18 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .hhpick-o span{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .hhpick-o i{font-style:normal;color:var(--accent,#1D7482);margin-left:auto;visibility:hidden}.hhpick-o.sel i{visibility:visible}.hhpick-o[hidden]{display:none}
 .hhpick-o:hover{background:var(--surface-2)}.hhpick-o.sel{background:color-mix(in srgb,var(--accent,#1D7482) 12%,transparent)}
+.kbox.shut{opacity:.55}.kbox.shut .kbox-h{margin-bottom:0}
+.kbox-t{all:unset;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px}.kbox-t:hover b,.kbox-t:focus-visible b{text-decoration:underline}.kbox-t:focus-visible{outline:2px solid var(--accent)}
+.gfilter{display:flex;gap:6px;align-items:center;margin-bottom:6px}.gfilter input{flex:1;min-width:0}.gfilter-n{margin-bottom:6px}
+.gsheet{position:sticky;bottom:0;z-index:5;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.gsheet-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}.gsheet-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gsheet-h .spacer{flex:1}
+.gsheet-b{display:flex;flex-wrap:wrap;gap:6px;max-height:34vh;overflow:auto}.gsheet .gtog{padding:7px 12px;font-size:.88rem}.gtog[data-mixed]{border-style:dashed;border-color:var(--accent)}.gtog i{font-style:normal;opacity:.7}
+.gsheet-f{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gl-top{display:flex;gap:8px;align-items:center;position:sticky;top:-16px;z-index:2;background:var(--surface);padding:6px 0}.gl-top input{flex:1;min-width:0}
+.gl-list{display:flex;flex-direction:column;gap:2px}.gl-h{font-size:.78rem;color:var(--muted);font-weight:600;margin:8px 0 2px}
+.glrow[hidden]{display:none!important}.glrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.glrow:focus-visible{outline:2px solid var(--accent)}.glrow[disabled]{cursor:default;opacity:.55}
+.glrow .grow{display:flex;flex-direction:column;min-width:0}.glrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glrow .s{font-size:.78rem;color:var(--muted)}
+.glbox{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700}.glrow[aria-pressed="true"] .glbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
@@ -471,7 +483,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 13:32";</script>
+<script>window.KB_BUILD="2026-12-10 14:12";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1007,7 +1019,7 @@ function dropTargetAt(ev){
 }
 document.addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-node]');if(!g)return;ev.preventDefault();const sb=g.closest('[data-drop]');DRAG={id:g.dataset.node,src:sb?sb.dataset.drop:'',x0:ev.clientX,y0:ev.clientY,moved:false,ghost:null,target:null};try{g.setPointerCapture(ev.pointerId)}catch(e){}});
 document.addEventListener('pointermove',ev=>{if(!DRAG)return;if(!DRAG.moved&&Math.hypot(ev.clientX-DRAG.x0,ev.clientY-DRAG.y0)<6)return;DRAG.moved=true;
-  const ids=U.nSel.includes(DRAG.id)&&U.nSel.length>1?U.nSel:[DRAG.id];DRAG.ids=ids;
+  const ids=(U.nSel.includes(DRAG.id)&&U.nSel.length>1?U.nSel:[DRAG.id]).filter(id=>id[0]!=='F'&&id[0]!=='O');DRAG.ids=ids;
   if(!DRAG.ghost){DRAG.ghost=document.createElement('div');DRAG.ghost.className='pchip ghost';DRAG.ghost.textContent=ids.length>1?ids.length+' Kontakte':pname(P(DRAG.id));document.body.appendChild(DRAG.ghost)}
   DRAG.ghost.style.left=(ev.clientX+8)+'px';DRAG.ghost.style.top=(ev.clientY+8)+'px';
   const t=dropTargetAt(ev);if(t!==DRAG.target){document.querySelectorAll('.drop').forEach(e=>e.classList.remove('drop'));DRAG.target=t;if(t)document.querySelectorAll(`[data-drop="${CSS.escape(t)}"]`).forEach(e=>e.classList.add('drop'))}});
@@ -1481,7 +1493,9 @@ function bounceList(){
 function gapList(){
   const out=[];S.per.filter(p=>p.status==='aktiv').forEach(p=>{const f=F(p.famId);const hasAdr=f&&prefKw(f.id,'Adresse');if(!activeKw(p.id).length&&!(f&&activeKw(f.id).length))out.push({id:p.id,txt:pname(p)+': kein Kontaktweg'});else if(!hasAdr&&!(p.orgId&&prefKw(p.orgId,'Adresse')))out.push({id:p.id,txt:pname(p)+': keine Postadresse'})});
   S.per.filter(p=>p.status==='aktiv'&&p.gebOJ).forEach(p=>out.push({id:p.id,txt:pname(p)+': Geburtstag ohne Jahr'}));
-  S.per.filter(p=>p.status==='aktiv'&&p.beziehung==='Kind'&&!p.geburtstag).forEach(p=>out.push({id:p.id,txt:pname(p)+': Kind ohne Geburtstag, wird beim Haushalt bis zur Eingabe nicht genannt'}));
+  S.per.filter(p=>p.status==='aktiv'&&p.beziehung==='Kind'&&!p.geburtstag).forEach(p=>out.push({id:p.id,txt:pname(p)+(p.gebTeil?': Geburtstag nur ungefähr („'+p.gebTeil+'“), bitte genaues Datum ergänzen':': Kind ohne Geburtstag, wird beim Haushalt bis zur Eingabe nicht genannt')}));
+  S.per.filter(p=>p.status==='aktiv'&&p.beziehung!=='Kind'&&!p.geburtstag&&p.gebTeil).forEach(p=>out.push({id:p.id,txt:pname(p)+': Geburtstag nur ungefähr („'+p.gebTeil+'“)'}));
+  S.fam.filter(f=>!f.hochzeitstag&&f.hochzeitTeil).forEach(f=>out.push({id:f.id,txt:fname(f)+': Hochzeitstag nur ungefähr („'+f.hochzeitTeil+'“), bitte genaues Datum ergänzen'}));
   [...S.per.filter(p=>p.status==='aktiv'),...S.fam].forEach(o=>{const em=activeKw(o.id,'E-Mail');if(em.length>1&&!em.some(k=>k.bev))out.push({id:o.id,txt:ownerName(o.id)+': mehrere E-Mails, keine als primär markiert'})});
   S.kw.filter(k=>k.status==='aktiv'&&k.art==='E-Mail'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k.wert)).forEach(k=>out.push({id:k.owner,txt:ownerName(k.owner)+': E-Mail „'+k.wert+'“ sieht falsch aus'}));
   S.kw.filter(k=>k.status==='aktiv'&&k.art==='Adresse'&&!/,\s*\d{4,5}\s+\S/.test(k.wert)).forEach(k=>out.push({id:k.owner,txt:ownerName(k.owner)+': Adresse ohne PLZ'}));
@@ -1634,9 +1648,11 @@ function tagePanel(owner){
   const rows=[];
   if(owner[0]==='P'&&o.geburtstag)rows.push({fix:'Geburtstag',datum:o.geburtstag,oj:o.gebOJ});
   if(owner[0]==='F'&&o.hochzeitstag)rows.push({fix:'Hochzeitstag',datum:o.hochzeitstag});
+  const teilRow=(n,t)=>`<div class="row"><div class="grow"><div class="t">${esc(n)}</div><div class="s">ungefähr: ${esc(t)}</div></div><span class="chip gold">Datum fehlt</span><button class="btn ghost sm" data-act="${owner[0]==='P'?'editPerson':'editFam'}" data-id="${owner}">Ergänzen</button></div>`;
+  const teile=(owner[0]==='P'&&!o.geburtstag&&o.gebTeil?teilRow('Geburtstag',o.gebTeil):'')+(owner[0]==='F'&&!o.hochzeitstag&&o.hochzeitTeil?teilRow('Hochzeitstag',o.hochzeitTeil):'');
   const line=(name,datum,ohne,btns)=>{const n=nextOcc(ohne?TODAY.getFullYear()+datum.slice(4):datum);return `<div class="row"><div class="grow"><div class="t">${esc(name)}</div><div class="s">${ohne?datum.slice(8)+'.'+datum.slice(5,7)+'. (ohne Jahr)':fmt(datum)}</div></div><span class="chip ${n.days<=14?'gold':''}">${n.days===0?'heute':'in '+n.days+' T.'}${ohne?'':' · '+n.years+'.'}</span>${btns}</div>`};
   return `<div class="panel"><div class="panel-h"><h3>Ehrentage</h3><button class="btn sm" data-act="tagNew" data-o="${owner}">Hinzufügen</button></div><div class="rows">
-   ${rows.map(r=>line(r.fix,r.datum,!!r.oj,`<button class="btn ghost sm" data-act="${owner[0]==='P'?'editPerson':'editFam'}" data-id="${owner}">Ändern</button>`)).join('')}
+   ${teile}${rows.map(r=>line(r.fix,r.datum,!!r.oj,`<button class="btn ghost sm" data-act="${owner[0]==='P'?'editPerson':'editFam'}" data-id="${owner}">Ändern</button>`)).join('')}
    ${tage.map(t=>line(tagTxt(t),t.datum,t.ohneJahr,`<button class="btn ghost sm" data-act="tagEdit" data-o="${owner}" data-id="${t.id}">Ändern</button><button class="btn ghost sm" data-act="tagDel" data-o="${owner}" data-id="${t.id}" aria-label="Löschen">✕</button>`)).join('')}
    ${!rows.length&&!tage.length?'<div class="empty">Noch keine Ehrentage.</div>':''}</div>
    ${owner[0]==='P'&&!tage.some(t=>t.art==='Namenstag')&&NAMENSTAG[(o.vorname||'').toLowerCase().split(/[\s-]/)[0]]?`<button class="btn ghost sm" style="align-self:flex-start" data-act="tagNamens" data-o="${owner}">Namenstag ${esc(o.vorname)} am ${NAMENSTAG[o.vorname.toLowerCase().split(/[\s-]/)[0]].split('-').reverse().join('.')}. eintragen</button>`:''}</div>`;
@@ -2316,23 +2332,82 @@ function vGruppen(){U.gtab=U.gtab||'auswahl';
   else if(U.gtab==='versand')body=gVersand();
   else body=gExport();
   return `<section class="view">${head}${seg}${body}</section>`}
-function gBoard(){const hitSet=auPersons();const sel=U.nSel.map(P).filter(Boolean);
-  // Personen ohne jede Gruppe, auch nicht über ihren Haushalt: zum Einordnen in eine Gruppe ziehen
-  const ohneBox=()=>{const m=ty.P||ty.F?S.per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de')):[];const og=ty.O?S.org.filter(o=>!orgGrp(o).some(c=>S.kats.includes(c))).sort((x,y)=>x.name.localeCompare(y.name,'de')):[];
-    return `<div class="kbox ohne" data-drop="__ohne"><div class="kbox-h"><b>Ohne Gruppe</b><span class="chip" title="${esc(grpCountTxt(0,m.length,og.length))} in keiner Gruppe">${m.length+og.length}</span><span class="spacer"></span></div><div class="kbox-b">${og.map(oChip).join('')}${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}</span>`).join('')}${m.length||og.length?'':'<span class="muted s">Alle Kontakte sind in mindestens einer Gruppe. Hierher ziehen nimmt jemanden aus der Gruppe heraus.</span>'}</div></div>`};
-  const ty=gTyp();const oChip=o=>`<button type="button" class="pchip org" data-act="openRef" data-id="${o.id}" title="Firma ${esc(o.name)}">▣ ${esc(o.name)}</button>`;
-  const box=c=>{const m=ty.P?S.per.filter(p=>p.kreise.includes(c)).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de')):[];
-    const hh=ty.F?S.fam.filter(f=>hhGrp(f).includes(c)).sort((x,y)=>fname(x).localeCompare(fname(y),'de')):[];const conv=grpHHCands(c).length;
-    const og=ty.O?S.org.filter(o=>orgGrp(o).includes(c)).sort((x,y)=>x.name.localeCompare(y.name,'de')):[];
-    return `<div class="kbox" data-drop="${esc(c)}"><div class="kbox-h"><b>${esc(c)}</b><span class="chip" title="${esc(grpCountTxt(hh.length,m.length,og.length))}">${hh.length+m.length+og.length}</span><span class="spacer"></span>${conv?`<button class="btn ghost sm icon" data-act="gHH" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} auf Haushalte umstellen" title="Auf Haushalte umstellen: eine Karte je Haushalt">⌂</button>`:''}<button class="btn ghost sm icon" data-act="gRen" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} umbenennen">✎</button><button class="btn ghost sm icon" data-act="gDel" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} löschen">🗑</button></div><div class="kbox-b">${hh.map(f=>`<button type="button" class="pchip hh" data-act="openRef" data-id="${f.id}" title="Haushalt ${esc(fname(f))}: ${esc(members(f).map(pname).join(', '))}">⌂ ${esc(fname(f))}</button>`).join('')}${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}${p.kreise[0]===c?'':'<i>+</i>'}</span>`).join('')}${og.map(oChip).join('')}${hh.length||m.length||og.length?'':'<span class="muted s">'+(ty.P?'Kontakte hierher ziehen':'Keine '+typTxt(ty,1)+' in dieser Gruppe')+'</span>'}</div></div>`};
-  return `<div class="panel"><div class="toolbar"><div class="seg" role="group" aria-label="Beim Ziehen"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">Ziehen fügt hinzu</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">Ziehen verschiebt</button></div><button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}<span class="spacer" style="flex:1"></span><button class="btn sm" data-act="gOrd" title="Reihenfolge der Gruppen festlegen">Reihenfolge …</button></div>
+/* Gruppen › Bearbeiten: Namensfilter, Häkchenblatt für die Auswahl, Gruppe als Abhakliste. Ziehen geht weiterhin. */
+const gNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function gMatch(q){const w=gNorm(q).trim().split(/\s+/).filter(Boolean);if(!w.length)return null;const hit=s=>{const n=gNorm(s);return w.every(x=>n.includes(x))};
+  return {P:p=>hit(pname(p)),F:f=>hit(fname(f)+' '+members(f).map(pname).join(' ')),O:o=>hit(o.name)}}
+const gKind=x=>x.id[0]==='F'?'F':x.id[0]==='O'?'O':'P';
+const gName=x=>{const k=gKind(x);return k==='F'?fname(x):k==='O'?x.name:pname(x)};
+const gHas=(x,c)=>{const k=gKind(x);return (k==='F'?hhGrp(x):k==='O'?orgGrp(x):grpOf(x)).includes(c)};
+const gVia=(x,c)=>gKind(x)==='P'&&!grpOf(x).includes(c)&&hhGrp(F(x.famId)).includes(c);
+function gSet(x,c,on){const k=gKind(x);if(on===gHas(x,c))return;
+  if(k==='F'){const g=hhGrp(x);setHHGrp(x,on?[...g,c]:g.filter(y=>y!==c));log(fname(x)+(on?': in Gruppe „':': aus Gruppe „')+c+'“')}
+  else if(k==='O'){const g=orgGrp(x);setOrgGrp(x,on?[...g,c]:g.filter(y=>y!==c));log(x.name+(on?': in Gruppe „':': aus Gruppe „')+c+'“')}
+  else{const g=grpOf(x);setKreise(x,on?[...g,c]:g.filter(y=>y!==c),on?'zur Gruppe hinzugefügt':'aus der Gruppe genommen')}}
+const gSnapOne=x=>{const k=gKind(x);return k==='O'?{id:x.id,kat:x.kategorie||''}:k==='F'?{id:x.id,kreise:[...hhGrp(x)]}:{id:x.id,kreise:[...grpOf(x)],status:x.status,geprueft:x.geprueft}};
+const gSortKey=x=>gNorm(gKind(x)==='P'?(x.nachname||'')+' '+(x.vorname||''):x.name||'');
+const gSort=(a,b)=>gSortKey(a).localeCompare(gSortKey(b),'de');
+function gBoard(){const hitSet=auPersons();const ty=gTyp();const M=gMatch(U.gq||'');
+  const sel=U.nSel.map(anyObj).filter(Boolean);const isSel=id=>U.nSel.includes(id);
+  const pChip=(p,c)=>`<span class="pchip ${isOld(p)?'old':''} ${isSel(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}${!c||p.kreise[0]===c?'':'<i>+</i>'}</span>`;
+  const hChip=f=>`<button type="button" class="pchip hh ${isSel(f.id)?'sel':''}" data-act="gPick" data-id="${f.id}" title="Haushalt ${esc(fname(f))}: ${esc(members(f).map(pname).join(', '))}">⌂ ${esc(fname(f))}</button>`;
+  const oChip=o=>`<button type="button" class="pchip org ${isSel(o.id)?'sel':''}" data-act="gPick" data-id="${o.id}" title="Firma ${esc(o.name)}">▣ ${esc(o.name)}</button>`;
+  let hits=0,boxHits=0;
+  const flt=(l,k)=>M?l.filter(M[k]):l;
+  const ohneBox=()=>{const m0=ty.P||ty.F?S.per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).sort(gSort):[];const og0=ty.O?S.org.filter(o=>!orgGrp(o).some(c=>S.kats.includes(c))).sort(gSort):[];
+    const m=flt(m0,'P'),og=flt(og0,'O');const n=m.length+og.length,tot=m0.length+og0.length;hits+=n;if(M&&!n)return '';
+    return `<div class="kbox ohne" data-drop="__ohne"><div class="kbox-h"><b>Ohne Gruppe</b><span class="chip" title="${esc(grpCountTxt(0,m0.length,og0.length))} in keiner Gruppe">${M?n+' / '+tot:tot}</span><span class="spacer"></span></div><div class="kbox-b">${og.map(oChip).join('')}${m.map(p=>pChip(p)).join('')}${tot?'':'<span class="muted s">Alle Kontakte sind in mindestens einer Gruppe. Hierher ziehen nimmt jemanden aus der Gruppe heraus.</span>'}</div></div>`};
+  const box=c=>{const m0=ty.P?S.per.filter(p=>p.kreise.includes(c)).sort(gSort):[];const hh0=ty.F?S.fam.filter(f=>hhGrp(f).includes(c)).sort(gSort):[];const og0=ty.O?S.org.filter(o=>orgGrp(o).includes(c)).sort(gSort):[];
+    const m=flt(m0,'P'),hh=flt(hh0,'F'),og=flt(og0,'O');const n=hh.length+m.length+og.length,tot=hh0.length+m0.length+og0.length;hits+=n;if(n)boxHits++;const shut=M&&!n;const conv=grpHHCands(c).length;
+    return `<div class="kbox${shut?' shut':''}" data-drop="${esc(c)}"><div class="kbox-h"><button type="button" class="kbox-t" data-act="gList" data-c="${esc(c)}" title="„${esc(c)}“ als Liste zum Abhaken öffnen"><b>${esc(c)}</b></button><span class="chip" title="${esc(grpCountTxt(hh0.length,m0.length,og0.length))}">${M?n+' / '+tot:tot}</span><span class="spacer"></span>${conv?`<button class="btn ghost sm icon" data-act="gHH" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} auf Haushalte umstellen" title="Auf Haushalte umstellen: eine Karte je Haushalt">⌂</button>`:''}<button class="btn ghost sm icon" data-act="gRen" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} umbenennen">✎</button><button class="btn ghost sm icon" data-act="gDel" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} löschen">🗑</button></div>${shut?'':`<div class="kbox-b">${hh.map(hChip).join('')}${m.map(p=>pChip(p,c)).join('')}${og.map(oChip).join('')}${tot?'':'<span class="muted s">'+(ty.P?'Kontakte hierher ziehen oder Gruppennamen antippen':'Keine '+typTxt(ty,1)+' in dieser Gruppe')+'</span>'}</div>`}</div>`};
+  const boxes=S.kats.map(box).join('')+ohneBox();
+  const q=U.gq||'';
+  const filt=`<div class="gfilter"><input type="search" data-inp="gq" value="${esc(q)}" placeholder="Namen filtern, z. B. Brandt" aria-label="Namen filtern" autocomplete="off">${q?'<button class="btn sm" data-act="gqClr">Alle zeigen</button>':''}</div>${M?`<div class="s muted gfilter-n">${hits?hits+(hits===1?' Treffer':' Treffer')+' in '+boxHits+(boxHits===1?' Gruppe':' Gruppen')+'. Gruppen ohne Treffer sind zugeklappt.':'Kein Name passt. „Alle zeigen“ bringt die volle Liste zurück.'}</div>`:''}`;
+  const tools=`<div class="toolbar"><div class="seg" role="group" aria-label="Beim Ziehen"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">Ziehen fügt hinzu</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">Ziehen verschiebt</button></div><button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}<span class="spacer" style="flex:1"></span><button class="btn sm" data-act="gOrd" title="Reihenfolge der Gruppen festlegen">Reihenfolge …</button></div>`;
+  const ub=U.undoBulk&&U.undoBulk.gHH?U.undoBulk:null;
+  return `<div class="panel">${filt}${tools}
     <div class="toolbar" style="margin-top:0"><span class="s muted">Zeigen:</span>${typSeg('gTyp',ty)}</div>
-    <div class="kboard">${S.kats.map(box).join('')}${ohneBox()}</div>
+    <div class="kboard">${boxes}</div>
     <div class="addrow"><input type="text" id="newKat" placeholder="Neue Gruppe, z. B. Schule Clara" aria-label="Neue Gruppe"><button class="btn" data-act="nAddKat">Anlegen</button><button class="btn primary" data-act="gSug">Vorschläge …</button></div>
-    <div class="s muted">Antippen wählt aus, Ziehen ordnet ein. + heißt: weitere Gruppe. „Ohne Gruppe“ zeigt alle, die in keiner Gruppe sind, auch nicht über ihren Haushalt. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt); Haushalte ordnest du unter Kontakte › Haushalte mit „Mehrere auswählen“ zu. ⌂ oben in einer Gruppe stellt sie auf Haushalte um. ▣ ist eine Firma. „Zeigen“ blendet Haushalte, Personen oder Firmen ein und aus. „Reihenfolge …“ legt fest, in welcher Folge die Gruppen überall in der App stehen.</div>${U.undoBulk&&U.undoBulk.gHH?`<div class="toolbar"><span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
-   ${sel.length?`<div class="panel"><div class="panel-h"><h3>${sel.length===1?esc(pname(sel[0])):sel.length+' Kontakte ausgewählt'}</h3><button class="btn ghost sm" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${S.kats.map(c=>{const all=sel.every(p=>p.kreise.includes(c));return `<button class="ktoggle" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}">${esc(c)}</button>`}).join('')}</div>
-     <div class="toolbar"><button class="btn sm" data-act="nContact">Kontakt heute vermerken</button>${sel.length===1?`<button class="btn sm" data-act="openRef" data-id="${sel[0].id}">Profil öffnen</button>`:''}</div></div>`:''}`}
+    <div class="s muted">Namen antippen: unten erscheinen alle Gruppen zum Ankreuzen. Gruppennamen antippen: alle Kontakte als Liste zum Abhaken. Der Filter oben zeigt nur passende Namen, „Alle zeigen“ bringt die volle Liste zurück. Ziehen geht weiterhin. + heißt: weitere Gruppe. „Ohne Gruppe“ zeigt alle, die in keiner Gruppe sind, auch nicht über ihren Haushalt. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt), ⌂ oben in einer Gruppe stellt sie auf Haushalte um. ▣ ist eine Firma. „Reihenfolge …“ legt fest, in welcher Folge die Gruppen überall in der App stehen.</div>${ub&&!sel.length?`<div class="toolbar"><span class="s" style="flex:1">${esc(ub.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
+   ${sel.length?gSheet(sel,ub):''}`}
+// Häkchenblatt: bleibt unten am Bildschirm stehen, solange etwas ausgewählt ist
+function gSheet(sel,ub){const one=sel.length===1?sel[0]:null;const per=sel.filter(x=>gKind(x)==='P');
+  const title=one?(gKind(one)==='F'?'⌂ ':gKind(one)==='O'?'▣ ':'')+gName(one):sel.length+' ausgewählt';
+  const tog=c=>{const n=sel.filter(x=>gHas(x,c)).length;const all=n===sel.length;const via=!n&&sel.every(x=>gVia(x,c));
+    return `<button class="ktoggle gtog" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}"${n&&!all?' data-mixed="1"':''}${via?' title="Über den Haushalt in dieser Gruppe"':''}>${all?'✓ ':n?'– ':''}${esc(c)}${via?' <i>⌂</i>':''}</button>`};
+  return `<div class="gsheet" role="region" aria-label="Gruppen für ${esc(title)}"><div class="gsheet-h"><b>${esc(title)}</b><span class="spacer"></span>${one?`<button class="btn ghost sm" data-act="openRef" data-id="${one.id}">Öffnen</button>`:''}<button class="btn ghost sm icon" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
+    <div class="gsheet-b">${S.kats.map(tog).join('')}</div>
+    <div class="gsheet-f"><span class="s muted" style="flex:1">${ub?esc(ub.label):S.kats.some(c=>sel.every(x=>gVia(x,c)))?'⌂ heißt: über den Haushalt drin':''}</span>${ub?'<button class="btn sm" data-act="bulkUndo">Rückgängig</button>':''}${per.length?'<button class="btn sm" data-act="nContact">Kontakt heute</button>':''}</div></div>`}
+// Gruppe als Abhakliste: Reihenfolge wird beim Öffnen festgelegt (Mitglieder oben), damit beim Abhaken nichts springt
+function gListPool(){const ty=gTyp();return [...(ty.F?S.fam.filter(f=>isHH(f)||hhGrp(f).length):[]),...(ty.P?S.per:[]),...(ty.O?S.org:[])]}
+function gListOpen(c){const pool=gListPool();const isIn=x=>gHas(x,c)||gVia(x,c);
+  U.gl={c,snap:{},inn:pool.filter(isIn).sort(gSort).map(x=>x.id),out:pool.filter(x=>!isIn(x)).sort(gSort).map(x=>x.id)};
+  modal('Gruppe „'+c+'“',`<div class="gl-top"><input type="search" data-inp="glq" placeholder="Namen filtern" aria-label="Namen filtern" autocomplete="off"><span class="chip acc" id="glN"></span></div><div id="glList" class="gl-list">${gListRows()}</div><div class="s muted">Antippen nimmt auf oder heraus, sofort gespeichert. Grau mit ⌂: über den Haushalt in der Gruppe, das änderst du am Haushalt. „Zeigen“ unter Bearbeiten legt fest, ob Haushalte, Personen und Firmen hier stehen.</div>`,
+    `<button class="btn primary" data-act="close">Fertig</button>`);
+  glCount();if($('#app').classList.contains('mobile')&&document.activeElement)document.activeElement.blur()}
+function gListRow(x){const c=U.gl.c;const k=gKind(x);const on=gHas(x,c),via=gVia(x,c);
+  const sub=k==='F'?members(x).map(p=>p.vorname||pname(p)).join(', '):k==='O'?'Firma'+(x.ort?' · '+x.ort:''):via?'über '+fname(F(x.famId)):(isHH(F(x.famId))?fname(F(x.famId)):'');
+  return `<button type="button" class="glrow" data-act="glTog" data-id="${x.id}" aria-pressed="${on||via}"${via?' disabled':''}><span class="glbox" aria-hidden="true">${on||via?'✓':''}</span><span class="grow"><span class="t">${k==='F'?'⌂ ':k==='O'?'▣ ':''}${esc(gName(x))}</span>${sub?`<span class="s">${esc(sub)}</span>`:''}</span></button>`}
+function gListRows(){const g=U.gl;const f=ids=>ids.map(anyObj).filter(Boolean);const a=f(g.inn),b=f(g.out);
+  return `<div class="gl-h">Beim Öffnen in der Gruppe (<span id="glNa">${a.length}</span>)</div><div class="gl-sec">${a.map(gListRow).join('')}</div><div class="gl-h">Nicht in der Gruppe (<span id="glNb">${b.length}</span>)</div><div class="gl-sec">${b.map(gListRow).join('')}</div>`}
+// Filtern blendet nur Zeilen aus, die Liste wird dabei nicht neu aufgebaut
+function glFilter(q){const M=gMatch(q);const secs=document.querySelectorAll('#glList .gl-sec');const ns=[];secs.forEach(sec=>{let n=0;sec.querySelectorAll('.glrow').forEach(r=>{const x=anyObj(r.dataset.id);const v=!!x&&(!M||M[gKind(x)](x));r.hidden=!v;if(v)n++});ns.push(n)});
+  const a=$('#glNa'),b=$('#glNb');if(a)a.textContent=ns[0]||0;if(b)b.textContent=ns[1]||0}
+function glCount(){const g=U.gl,e=$('#glN');if(!g||!e)return;const n=[...g.inn,...g.out].map(anyObj).filter(x=>x&&(gHas(x,g.c)||gVia(x,g.c))).length;e.textContent=n+' drin'}
+function glFinish(g){const ids=Object.keys(g.snap);if(ids.length){U.undoDel=null;U.undoBulk={label:'„'+g.c+'“: '+ids.length+(ids.length===1?' Änderung':' Änderungen'),snap:Object.values(g.snap),gHH:true};save()}render()}
+const G_ACT={
+  gqClr:()=>{U.gq='';render()},
+  gPick:d=>{const id=d.id;if(U.nMulti)U.nSel=U.nSel.includes(id)?U.nSel.filter(x=>x!==id):[...U.nSel,id];else U.nSel=U.nSel.length===1&&U.nSel[0]===id?[]:[id];render()},
+  gList:d=>gListOpen(d.c),
+  glTog:(d,el)=>{const g=U.gl;const x=anyObj(d.id);if(!g||!x||gVia(x,g.c))return;if(!g.snap[x.id])g.snap[x.id]=gSnapOne(x);const on=!gHas(x,g.c);gSet(x,g.c,on);save();el.setAttribute('aria-pressed',on);el.querySelector('.glbox').textContent=on?'✓':'';glCount()},
+  nToggle:d=>{const sel=U.nSel.map(anyObj).filter(Boolean);if(!sel.length)return;const all=sel.every(x=>gHas(x,d.c));bulkSnap(sel.map(x=>x.id),'');BULK++;try{sel.forEach(x=>gSet(x,d.c,!all))}finally{BULK--}
+    U.undoBulk.label=(sel.length===1?gName(sel[0]):sel.length+' Einträge')+(all?' aus „':' in „')+d.c+'“';U.undoBulk.gHH=true;save();render()},
+  nContact:()=>{const l=U.nSel.map(anyObj).filter(x=>x&&gKind(x)==='P');l.forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')}
+};
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.dataset)return;
+  if(el.dataset.inp==='gq'){U.gq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="gq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
+  if(el.dataset.inp==='glq'&&U.gl)glFilter(el.value)});
 // Gruppe auf Haushalte umstellen: Haushalte (ab 2 Personen), aus denen jemand in der Gruppe ist, kommen als Ganzes hinein, ihre Personen gehen aus der Gruppe
 function grpHHCands(c){return S.fam.filter(f=>isHH(f)&&members(f).some(p=>grpOf(p).includes(c)))}
 function gHHDlg(c){const l=grpHHCands(c);const np=l.reduce((n,f)=>n+members(f).filter(p=>grpOf(p).includes(c)).length,0);
@@ -2643,7 +2718,7 @@ function modal(title,body,foot,ctx){MODAL.ctx=ctx||null;const host=U.phone&&wind
   const el=document.createElement('div');el.className='scrim';el.dataset.act='scrim';
   el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-h"><h2>${esc(title)}</h2><button class="btn ghost sm" data-act="close" aria-label="Schließen">✕</button></div><div class="modal-b">${body}</div><div class="modal-f">${foot}</div></div>`;
   host.appendChild(el);const first=el.querySelector('.modal-b input,.modal-b select,.modal-b textarea');if(first)first.focus();}
-function closeModal(){document.querySelectorAll('.scrim').forEach(s=>s.remove())}
+function closeModal(){document.querySelectorAll('.scrim').forEach(s=>s.remove());if(U.gl){const g=U.gl;U.gl=null;glFinish(g)}}
 
 /* ---------- Aktionen ---------- */
 function go(v){const a=ALIAS[v];if(a){v=a[0];if(a[1])U[a[2]||'vtab']=a[1]}U.view=v;if(location.hash!=='#'+v)location.hash=v;render();$('#main').scrollTop=0}
@@ -2774,7 +2849,7 @@ function edPerson(id,famPre){
    ${edSec('web',by(own,'web').map(k=>edRow('web',k)))}
    <fieldset class="ed-sec"><legend>Geburtstag und Ehrentage</legend><div class="ed-grid">
     <label class="ed-f"><span>Geburtstag</span><input type="date" id="e-geb" value="${p.geburtstag?(p.gebOJ?'2000'+p.geburtstag.slice(4):p.geburtstag):''}"></label>
-    <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label></div>
+    <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label>${p.gebTeil&&!p.geburtstag?`<div class="s muted" style="grid-column:1/-1">Bisher nur ungefähr: ${esc(p.gebTeil)}</div>`:''}</div>
     <div class="ed-rows" data-list="tage">${(p.tage||[]).map(tagRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="tag">+ Ehrentag</button></fieldset>
    <fieldset class="ed-sec"><legend>Verwandte und Beziehungen</legend><div class="ed-rows" data-list="rel">${(p.rel||[]).map(relRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="rel">+ Beziehung</button></fieldset>
    <fieldset class="ed-sec"><legend>Gruppen</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-g" value="${esc(g)}" ${grpOf(p).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="e-gneu" placeholder="neue Gruppe"></div></fieldset>
@@ -2815,7 +2890,7 @@ function edSave(id){
   const g=x=>{const e=$('#e-'+x);return e?e.value.trim():''};
   const v={anrede:g('anrede'),titel:g('titel'),vorname:g('vorname'),nachname:g('nachname'),suffix:g('suffix'),spitzname:g('spitzname'),geburtsname:g('geburtsname'),phonVor:g('phonVor'),phonNach:g('phonNach'),abteilung:g('abteilung'),funktion:g('funktion'),status:g('status'),beziehung:g('beziehung'),notiz:($('#e-notiz')||{}).value||''};
   if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
-  const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);
+  const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);if(v.geburtstag)v.gebTeil=undefined;
   const firma=g('firma');let orgId='';v.firma='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o&&!($('#e-orgneu')||{}).checked){v.firma=firma}else if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}if(o)orgId=o.id}v.orgId=orgId;
   const grp=[...document.querySelectorAll('.ed-g:checked')].map(x=>x.value);const gneu=g('gneu');if(gneu){if(!S.kats.includes(gneu))S.kats.push(gneu);grp.push(gneu)}
   const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
@@ -2887,7 +2962,7 @@ ACT.hhPick=(d,el)=>{const h=U.hhPick;if(!h)return;h.cur=h.opts.includes(d.id)?d.
 document.addEventListener('input',ev=>{const el=ev.target;if(!el||el.id!=='e-hhq')return;const q=String(el.value||'').toLowerCase().trim();let n=0;
   document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const show=!q||b.dataset.q.includes(q);b.hidden=!show;if(show&&b.dataset.id)n++});const e=$('#e-hhl .hhpick-leer');if(e)e.hidden=!(q&&!n)});
 function edHHSave(id){
-  const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag'),notiz:g('notiz')};
+  const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag'),notiz:g('notiz')};if(v.hochzeitstag)v.hochzeitTeil=undefined;
   if(!v.name){toast('Bitte einen Familiennamen eintragen');return}
   let f;if(id){f=F(id);diffLog(fname(f),[['name','Familienname'],['eltern','Vornamen'],['briefanrede','Briefanrede'],['land','Land'],['hochzeitstag','Hochzeitstag'],['notiz','Notiz']],f,v);Object.assign(f,v)}
   else{f={id:nextId(S.fam,'F-',3),strasse:'',plz:'',ort:'',email:'',festnetz:'',...v};S.fam.push(f);log(fname(f)+' als Haushalt angelegt')}
@@ -3117,11 +3192,10 @@ const gebParse=t=>{t=String(t||'').trim();return t?dateIn(t):''};
 // Abschnitte wie "Kinder:" mit einem Kind je Zeile, auch mit Leerzeilen dazwischen und mehrfach (von Apple doppelt synchronisiert).
 // Abschnitt "Alt:" (frühere Adresse, Telefon, E-Mail) wird für das Archiv alter Werte erkannt.
 const EVENT_W='Trauung|Hochzeit|Heirat|Standesamt|Standesamtlich|Kirchlich|Verlobung|Silberhochzeit|Taufe|Kommunion|Erstkommunion|Konfirmation|Firmung|Jugendweihe|Einschulung|Abitur|Abschluss|Umzug|Einzug|Geburt|Tod|Todestag|Beerdigung|Trauerfeier|Jubiläum|Treffen|Besuch|Feier|Fest|Party|Urlaub|Weihnachten|Ostern|Silvester|Termin|Brief|Karte|Anruf|Geschenk';
-const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez|Kinder|Kind|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Enkelkinder|Zwillinge|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Alt|Alte|Früher|Vorher|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
+const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez|Kinder|Kind|Kids|Nachwuchs|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Enkelkinder|Enkelkind|Enkelsohn|Enkeltochter|Stiefkinder|Stieftochter|Stiefsohn|Pflegekind|Pflegekinder|Zwillinge|Drillinge|Unsere|Ihre|Seine|Ca|Circa|Zirka|Etwa|Ungefähr|Anfang|Mitte|Ende|Frühjahr|Frühling|Sommer|Herbst|Winter|Jahre|Jahr|Monate|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Alt|Alte|Früher|Vorher|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
 const REL_W=/^(Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Hund|Katze|Herr|Frau)$/;
 const WED_RE=/\b(trauung|hochzeit(?:stag)?|heirat|standesamt\w*|kirchlich\w*|verheiratet|geheiratet)\b/i;
 const NW='[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+(?:-[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+)?';
-const KID_HEAD=/^\s*(?:unsere\s+|ihre\s+|die\s+)?(kinder|kind|söhne|töchter|zwillinge|enkel|enkelkinder)\s*[:\-–]?\s*$/i;
 const ALT_HEAD=/^\s*(alt|alte\s+(?:adresse|anschrift|nummer|daten)|frühere?\s+(?:adresse|anschrift|nummer|daten)|früher|vorher|ehemalige?\s+(?:adresse|anschrift)|bisherige\s+(?:adresse|anschrift))\s*:\s*(.*)$/i;
 // "Hobbys:", "Adresse:" usw. beenden einen Abschnitt; "Lena: 12.3.2015" nicht (Vorname mit Datum)
 const OTHER_HEAD=t=>{const m=t.match(/^\s*([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß .\-\/]{0,30}?)\s*:\s*(.*)$/);if(!m)return false;const w=m[1].trim().split(/\s+/);return !(w.length<=4&&w.every(x=>new RegExp('^'+NW+'$').test(x)&&!NOTE_STOP.test(x))&&m[2].trim())};
@@ -3136,30 +3210,54 @@ function altVals(lines){const out=[];const adr=[];let plz='';
     adr.push(t)});
   if(adr.length||plz){const w=adr.length===1&&/,\s*\d{4,5}\s/.test(adr[0])&&!plz?adr[0]:[adr.join(' '),plz].filter(Boolean).join(', ');if(/\d/.test(w))out.push({art:'Adresse',wert:w})}
   return out}
+const KID_W='kinder|kind|kids|nachwuchs|söhne|sohn|töchter|tochter|zwillinge|drillinge|enkelkinder|enkelkind|enkelsohn|enkeltochter|enkelin|enkel|stiefkinder|stieftochter|stiefsohn|pflegekinder|pflegekind';
+const KID_GRP='(?:unsere|ihre|seine|die|zwei|drei|vier|\\d)?\\s*(?:'+KID_W+')(?:\\s*(?:und|&|\\+|\\/|,)\\s*(?:'+KID_W+'))*\\s*(?:\\(\\d+\\))?';
+const KID_HEAD=new RegExp('^\\s*'+KID_GRP+'\\s*[:\\-–]?\\s*$','i');
+const KID_LEAD=new RegExp('^\\s*'+KID_GRP+'\\s*[:\\-–]\\s*(.+)$','i');
+// ungefähre Angaben: „ca. 2023“, „etwa Mai 2021“, „~2019“, „Anfang 2020“, „2023?“
+const APPROX_RE=new RegExp('(?:\\b(?:ca|zirka|circa|etwa|ungef(?:ähr)?|geschätzt|vermutl(?:ich)?|evtl|wohl|um|anfang|mitte|ende|frühjahr|frühling|sommer|herbst|winter)\\b\\.?\\s*(?=\\d|'+MON_RE+'|(?:anfang|mitte|ende|frühjahr|frühling|sommer|herbst|winter)\\b)|~\\s*|\\?+)','gi');
+// Leerzeichen statt der Wörter, damit die Stellen im Text gleich bleiben
+const apx=s=>{let lbl='';const out=String(s).replace(APPROX_RE,m=>{if(!lbl){const w=m.replace(/[.\s]+$/,'');lbl=/^(ca|zirka|circa|etwa|ungef|geschätzt|vermutl|evtl|wohl|um|~|\?)/i.test(w)?'ca.':w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()}return ' '.repeat(m.length)});return {s:out,lbl}};
+// Alter statt Datum: „Marietta (3)“, „Max 5 Jahre“, „Ida, 8 J.“, „Paul (7 Monate)“
+const AGE_RE=/(?:\(\s*(\d{1,2})\s*(j\.?|jahre?|monate?|mon\.?)?\s*\)|\b(\d{1,2})\s*(j\.|jahre?(?:\s+alt)?|jährig|monate?(?:\s+alt)?))\s*$/i;
+const ageTeil=m=>{const n=+(m[1]||m[3]);const mon=/^mon/i.test(m[2]||m[4]||'');const y=TODAY.getFullYear()-(mon?(n>TODAY.getMonth()?1:0)+Math.floor(n/12):n);return 'ca. '+y};
 function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='';out.alt=[];const nf=fold(nach||'');
-  // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt; teil: Teildatum (nur Monat/Jahr)
-  const add=(n,d,sure,teil)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
+  // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt; teil: unvollständiges oder ungefähres Datum als Text; ap: Datum laut Notiz nur ungefähr
+  const add=(n,d,sure,teil,ap)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
     if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return false;n=w.join(' ');
     const k=out.find(x=>x.vorname===n||x.vorname.split(' ')[0]===w[0]);
-    if(k){if(w.length>k.vorname.split(' ').length)k.vorname=n;if(d&&!k.geb){k.geb=d;k.teil=''}else if(d&&k.geb!==d&&!(k.gebAlt||[]).includes(d))(k.gebAlt=k.gebAlt||[]).push(d);if(!k.geb&&!k.teil&&teil)k.teil=teil;if(sure&&k.guess){k.guess=false;k.skip=false}return true}
-    out.push({vorname:n,kind:true,geb:d||'',teil:d?'':teil||'',guess:!sure,skip:!sure});return true};
+    if(k){if(w.length>k.vorname.split(' ').length)k.vorname=n;if(d&&!k.geb){k.geb=d;k.teil='';k.apx=!!ap}else if(d&&k.geb!==d&&!(k.gebAlt||[]).includes(d))(k.gebAlt=k.gebAlt||[]).push(d);if(!k.geb&&!k.teil&&teil)k.teil=teil;if(sure&&k.guess){k.guess=false;k.skip=false}return true}
+    out.push({vorname:n,kind:true,geb:d||'',teil:d?'':teil||'',apx:!!(d&&ap),guess:!sure,skip:!sure});return true};
   // nur Namen, Datum und Satzzeichen in der Zeile? Dann ist der Treffer sicher.
-  const clean=t=>!String(t).replace(new RegExp(DT,'gi'),' ').replace(/\b(und|geb\.?|geboren(\s+am)?|am|kinder|kind|söhne|töchter|tochter|sohn|zwillinge)\b/gi,' ').replace(/[*()\[\]:,;&+\/\-–.\s\d]/g,' ').split(/\s+/).filter(Boolean).some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x));
+  const clean=t=>!apx(t).s.replace(new RegExp(DT,'gi'),' ').replace(/\b(und|geb\.?|geboren(\s+am)?|am|kinder|kind|söhne|töchter|tochter|sohn|zwillinge)\b/gi,' ').replace(/[*()\[\]:,;&+\/\-–.\s\d]/g,' ').split(/\s+/).filter(Boolean).some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x));
   const parts=t=>t.split(/\s*(?:,(?!\s*\d)|;|\bund\b|&|\/(?!\s*\d)|\+)\s*/);
-  // eine Zeile im Abschnitt "Kinder:": "Lena 12.03.2015", "- Lena (geb. 12.3.15)", "Lena 2015", "Lena Dezember 2015", "12.03.2015 Lena und Max"
   const nameOk=x=>{const w=x.trim().split(/\s+/).filter(Boolean);return w.length>=1&&w.length<=4&&w.every(y=>new RegExp('^'+NW+'$').test(y)&&!NOTE_STOP.test(y))};
+  // eine Zeile mit mehreren Kindern in Stücke teilen: „Marietta ca. 2023; Isabella 9.9.2025“, „Lena 12.3.2015, Max 4.5.2017“, „Lena 2015 und Max 2017“
+  const kidSegs=t=>{const segs=[];String(t).split(/\s*;\s*/).forEach(p=>{let rest=p,g=0;while(rest.trim()&&g++<10){const s=apx(rest).s;const f=dateFind(s,true);let cut=-1,len=0;
+      if(f.i>=0){const m=s.slice(f.i+f.len).match(/^[\s)\].]*(?:,|\bund\b|&|\+)\s*(?=[A-ZÄÖÜ]|\d)/);if(m){cut=f.i+f.len;len=m[0].length}}
+      else{const m=s.match(/\)\s*(?:,|\bund\b|&|\+)\s*(?=[A-ZÄÖÜ])/);if(m){cut=m.index+1;len=m[0].length-1}}
+      if(cut<0){segs.push(rest);break}segs.push(rest.slice(0,cut));rest=rest.slice(cut+len)}});return segs.map(x=>x.trim()).filter(Boolean)};
+  // ein Stück: „Lena 12.03.2015“, „- Lena (geb. 12.3.15)“, „Marietta geb. ca 2023“, „Lena Dezember 2015“, „12.03.2015 Lena und Max“, „Max (3)“
   const kidLine=t=>{t=t.replace(/^\s*(?:[-•*–·>]+|\d{1,2}[.)](?=\s+[A-ZÄÖÜ]))\s*/,'').replace(/[\s.;,]+$/,'');
-    const f=dateFind(t,true);let names=t;
-    if(f.i>=0){const before=t.slice(0,f.i).replace(/\s*(?:[:(,\-–]\s*)?(?:geb\.?|geboren(?:\s+am)?|\*)?\s*\(?\s*$/i,'');const after=t.slice(f.i+f.len).replace(/^[\s).]*/,'');
+    const a=apx(t);const s=a.s;const f=dateFind(s,true);let names=s,d=f.d,teil=f.teil;
+    if(f.i>=0){const before=s.slice(0,f.i);const after=s.slice(f.i+f.len).replace(/^[\s).\]]*/,'');
       if(before.trim()&&!after.trim())names=before;else if(!before.trim())names=after.replace(/^[:\-–\s]+/,'');else return false}
-    const ps=parts(names).map(x=>x.trim()).filter(Boolean);if(!ps.length||!ps.every(nameOk))return false;
-    ps.forEach(x=>add(x,f.d,true,f.teil));return true};
+    else{const m=s.match(AGE_RE);if(m){names=s.slice(0,m.index);teil=ageTeil(m)}}
+    names=names.replace(/\s*(?:[:(,\-–]\s*)?(?:geb\.?|geboren(?:\s+am)?|\*)?\s*\(?\s*$/i,'').replace(/^\s*(?:geb\.?|\*)\s*/i,'');
+    if(teil&&a.lbl&&!/^ca\./.test(teil))teil=a.lbl+' '+teil;
+    // „Lena, Max 12.3.2015“: das Datum gehört zum letzten Namen; „Lena und Max 12.3.2015“ (Zwillinge): zu beiden
+    const grp=names.split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);if(!grp.length)return false;const ps=grp.map(x=>x.split(/\s*(?:\bund\b|&|\+|\/)\s*/).map(y=>y.trim()).filter(Boolean));
+    if(!ps.every(g=>g.length&&g.every(nameOk)))return false;
+    ps.forEach((g,i)=>g.forEach(x=>i===ps.length-1?add(x,d,true,teil,a.lbl):add(x,'',true,'')));return true};
+  const kidText=t=>{const segs=kidSegs(t);let n=0;segs.forEach(x=>{if(kidLine(x))n++});return segs.length&&n===segs.length};
   const norm=line=>{let m,x;const ev=line.match(new RegExp('\\b('+EVENT_W+')\\b','i'));
     wed(line);
     if(ev&&!/\b(kinder|kind|söhne|töchter|tochter|sohn|zwillinge|geb\.?|geboren)\b/i.test(line))return;
     const ok=clean(line);
-    if((m=line.match(/\b(?:kinder|kind|söhne|töchter|zwillinge)\b\s*[:\-–]?\s*(.+)/i))){parts(m[1]).forEach(t=>{const nm=(t.match(new RegExp('^\\s*((?:'+NW+')(?:\\s+'+NW+'){0,3})'))||[])[1];const f=dateFind(t,true);add(nm,f.d,true,f.teil)});blk='kinder';return}
-    const re=new RegExp('\\b(?:Tochter|Sohn|Enkel|Enkelin)\\s+((?:'+NW+')(?:\\s+'+NW+'){0,3})([^,;\\n]*)','g');let hit=false;while((x=re.exec(line))){const f=dateFind(x[2],true);add(x[1],f.d,true,f.teil);hit=true}if(hit)return;
+    // „Kinder: …“, „Tochter: …“, „Sohn und Tochter - …“
+    if((m=line.match(KID_LEAD))){if(!kidText(m[1]))parts(m[1]).forEach(t=>{const nm=(t.match(new RegExp('^\\s*((?:'+NW+')(?:\\s+'+NW+'){0,3})'))||[])[1];const a=apx(t);const f=dateFind(a.s,true);add(nm,f.d,true,f.teil&&a.lbl?a.lbl+' '+f.teil:f.teil,a.lbl)});blk='kinder';return}
+    if((m=line.match(/\b(?:kinder|kind|söhne|töchter|zwillinge)\b\s*[:\-–]?\s*(.+)/i))&&kidText(m[1])){blk='kinder';return}
+    const re=new RegExp('\\b(?:Tochter|Sohn|Enkel|Enkelin|Kind)\\s+((?:'+NW+')(?:\\s+'+NW+'){0,3})((?:(?!\\b(?:Tochter|Sohn|Enkel|Enkelin|Kind)\\b)[^,;\\n])*)','g');let hit=false;while((x=re.exec(line))){x[2]=x[2].replace(/\s*(?:\bund\b|&|\+)\s*$/,'');if(!kidLine(x[1]+x[2])){const a=apx(x[2]);const f=dateFind(a.s,true);add(x[1],f.d,true,f.teil&&a.lbl?a.lbl+' '+f.teil:f.teil,a.lbl)}hit=true}if(hit)return;
     // „28.07.2021 Jonathan Clemens und Benjamin“: Datum vorn, dann Namen
     if((m=line.match(new RegExp('^\\s*[*]?\\s*('+DT+')\\s*[:\\-–]?\\s*(.+)$')))){const d=dateIn(m[1]);parts(m[2]).forEach(t=>add(t.replace(/[()*.:]+$/,'').trim(),d,ok));return}
     // „Lena 12.03.2015“, „Lena (geb. 12.03.2015)“, „Lena: *12.3.15“, „Jonathan Clemens 28.07.2021“, „Lena 8. Dezember 2010“
@@ -3167,14 +3265,15 @@ function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='
     while((x=pr.exec(line))){const w=x[1].split(/\s+/);if(REL_W.test(w[0])||REL_W.test((line.slice(0,x.index).trim().split(/\s+/).pop())||''))continue;let k=0;while(k<w.length-1&&NOTE_STOP.test(w[k]))k++;add(w.slice(k).join(' '),dateIn(x[2]),ok)}};
   const lines=String(note||'').replace(/\r/g,'').split(/\n/);let blk='',alt=null;
   const altEnd=()=>{if(alt&&alt.length)altVals(alt).forEach(a=>{if(!out.alt.some(b=>b.art===a.art&&normVal(a.art,b.wert)===normVal(a.art,a.wert)))out.alt.push(a)});alt=null};
-  const wed=line=>{if(!WED_RE.test(line))return;const f=dateFind(line,true);if(f.d&&!f.d.startsWith('1900-')){if(!out.hochzeit)out.hochzeit=f.d}else if(!out.hochzeitTeil)out.hochzeitTeil=f.teil||(f.d?gebStr(f.d):'')};
+  const wed=line=>{if(!WED_RE.test(line))return;const a=apx(line);const f=dateFind(a.s,true);if(f.d&&!f.d.startsWith('1900-')&&!a.lbl){if(!out.hochzeit)out.hochzeit=f.d;return}
+    const tx=f.teil||(f.d?gebStr(f.d):'');if(tx&&!out.hochzeitTeil)out.hochzeitTeil=(a.lbl?a.lbl+' ':'')+tx};
   lines.forEach(line=>{const t=line.trim();if(!t)return; // Leerzeilen beenden keinen Abschnitt
     let m;
     if(KID_HEAD.test(t)){altEnd();blk='kinder';return}
     if((m=t.match(ALT_HEAD))){altEnd();blk='alt';alt=[];if(m[2].trim())m[2].split(/\s*[,;]\s*(?=\S)/).forEach(x=>alt.push(x));return}
     const ev=WED_RE.test(t)||new RegExp('\\b('+EVENT_W+')\\b','i').test(t);
     if(blk==='alt'){if(!ev&&!OTHER_HEAD(t)&&ADR_LINE(t)){alt.push(t);return}altEnd();blk=''}
-    if(blk==='kinder'){if(!ev&&!OTHER_HEAD(t)&&kidLine(t))return;const n0=out.length;blk='';norm(line);if(out.length>n0&&!ev)blk='kinder';return}
+    if(blk==='kinder'){if(!ev&&!OTHER_HEAD(t)&&!KID_LEAD.test(t)&&kidText(t))return;const n0=out.length;blk='';norm(line);if(out.length>n0&&!ev)blk='kinder';return}
     norm(line)});
   altEnd();
   return out}
@@ -3218,7 +3317,7 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   if((r.felder||{}).notiz){const nt=noteTidy(r.felder.notiz);it({kind:'notiz',wert:nt,tidy:nt!==r.felder.notiz,to:'F'})}
   const seen=new Set();return items.filter(i=>{if(i.kind!=='kw')return true;const k=(i.art==='Telefon'?'Mobil':i.art)+'|'+normVal(i.art,i.wert);if(seen.has(k))return false;seen.add(k);return true})}
 const famLbl=i=>i.kind==='anrede'?'Ansprache':i.kind==='notiz'?'Notiz'+(i.tidy?' (doppelte Abschnitte und Leerzeilen entfernt)':''):i.kind==='alt'?'Frühere '+(i.art==='Adresse'?'Adresse':i.art)+' (ins Archiv)':i.kind==='kw'?i.art+(i.dienst?' · '+i.dienst:'')+' ('+i.typ+')':i.kind==='geb'?'Geburtstag':i.kind==='tag'?tagTxt(i.tag):'Firma und Funktion';
-const famVal=i=>i.kind==='notiz'||i.kind==='alt'?i.wert:i.teil?'Notiz: „'+i.teil+'“, der Tag fehlt':i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
+const famVal=i=>i.kind==='notiz'||i.kind==='alt'?i.wert:i.teil?'Notiz: „'+i.teil+'“. Ohne genaues Datum wird es als ungefähr gespeichert.':i.kind==='geb'?(i.oj?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.kind==='tag'?(i.tag.ohneJahr?i.wert.slice(8)+'.'+i.wert.slice(5,7)+'.':fmt(i.wert)):i.wert;
 // Bestehenden Haushalt wiederfinden: Apple-ID, sonst gleicher Familienname und gleiche Adresse oder gleiche Vornamen
 function famFind(r,sp){if(r.uid){const f=S.fam.find(f=>f.appleUid===r.uid);if(f)return {f,grund:'gleiche Apple-ID'}}
   const nk=fold(sp.nach);if(!nk)return null;const cand=S.fam.filter(f=>fold(f.name)===nk);if(!cand.length)return null;
@@ -3246,20 +3345,20 @@ function famCard(v){const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>
    <div class="s">${fm.persons.some(p=>p.leer)?'<b>Vornamen fehlen in der Liste.</b> Bitte unten eintragen, sonst wird nur der Haushalt angelegt. ':''}Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
    <div class="form" style="grid-template-columns:110px minmax(0,1fr)">${o?`<span class="s muted" style="align-self:center">Gruppen</span><div>${grpPick('vg-'+id,v.grp,['vGrp',id])}<div class="s muted">gilt für alle Personen dieses Haushalts</div></div>`:''}<label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Familienname">`}</div>
-   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag in der Notiz nur „${esc(p.teil)}“: bitte Tag ergänzen</span>`:''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
+   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label><input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag laut Notiz nur „${esc(p.teil)}“: wird so als ungefähr gespeichert, genaues Datum gern eintragen</span>`:''}${p.apx&&p.geb?'<span class="chip gold">laut Notiz nur ungefähr: bitte prüfen</span>':''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}></div>`).join('')}</div>
    <div class="vitems">${fm.items.map(i=>`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v"><span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div></div>`}
 function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
   const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
   if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:fm.anrede||'',strasse:'',plz:'',ort:'',land:fm.land||'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
   if(v.rec.uid&&!f.appleUid)f.appleUid=v.rec.uid;
-  const pids=fm.persons.map((p,k)=>{if(p.pid)return p.pid;if(!dv('vf-pc-'+id+'-'+k,true))return null;const vn=String(dv('vf-pv-'+id+'-'+k,p.vorname)).trim();if(!vn)return null;const nn=String(dv('vf-pn-'+id+'-'+k,nach)).trim()||nach;const gIn=dv('vf-pg-'+id+'-'+k,null);const g=gIn===null?(p.geb||''):gebParse(gIn);
-    const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:vn,nachname:nn,geburtstag:g,gebOJ:g.startsWith('1900-'),email:'',mobil:'',kategorie:'',beziehung:p.kind?'Kind':'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T,tage:[],rel:[]};S.per.push(np);log(pname(np)+' als neue Person im Haushalt '+fname(f)+' angelegt ('+src+')');return np.id});
+  const pids=fm.persons.map((p,k)=>{if(p.pid)return p.pid;if(!dv('vf-pc-'+id+'-'+k,true))return null;const vn=String(dv('vf-pv-'+id+'-'+k,p.vorname)).trim();if(!vn)return null;const nn=String(dv('vf-pn-'+id+'-'+k,nach)).trim()||nach;const gIn=dv('vf-pg-'+id+'-'+k,null);const g=gIn===null?(p.geb||''):gebParse(gIn);const gT=!g?String(gIn===null?p.teil||'':gIn).trim():'';
+    const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:vn,nachname:nn,geburtstag:g,gebOJ:g.startsWith('1900-'),...(gT?{gebTeil:gT}:{}),email:'',mobil:'',kategorie:'',beziehung:p.kind?'Kind':'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T,tage:[],rel:[]};S.per.push(np);log(pname(np)+' als neue Person im Haushalt '+fname(f)+' angelegt ('+src+')');return np.id});
   const adultsN=fm.persons.filter((p,k)=>!p.kind&&pids[k]).map((p,k)=>p.vorname);if(!f.eltern)f.eltern=fm.persons.map((p,k)=>!p.kind&&pids[k]&&P(pids[k])?P(pids[k]).vorname:'').filter(Boolean).join(' und ');
   fm.items.forEach(i=>{let to=dv('vf-to-'+id+'-'+i.id,String(i.to));if(to==='x')return;const owner=to==='F'?f.id:pids[+to];if(!owner){if(to!=='F')log('Vorgang '+v.id+': '+famLbl(i)+' '+famVal(i)+' nicht übernommen, Person wurde nicht angelegt');return}
     if(i.kind==='kw'){const bev=!prefKw(owner,i.art);addKw(owner,i.art,owner===f.id&&i.art==='Adresse'?'privat':i.typ,i.wert,{bev,quelle:v.quelle,dienst:i.dienst||''});log(ownerName(owner)+': '+i.art+' '+i.wert+' hinzugefügt ('+src+')')}
     else if(i.kind==='geb'){const p=P(owner);if(p){p.geburtstag=i.wert;p.gebOJ=i.oj;log(pname(p)+': Geburtstag '+famVal(i)+' ('+src+')')}}
     else if(i.kind==='alt'){addKw(owner,i.art,i.typ||'privat',i.wert,{status:'archiviert',bev:false,ab:'',bis:T,quelle:v.quelle+' (Notiz „Alt“)'});log(ownerName(owner)+': frühere '+i.art+' '+i.wert+' ins Archiv übernommen ('+src+')')}
-    else if(i.kind==='tag'&&i.teil){const d=gebParse(dv('vf-td-'+id+'-'+i.id,''));if(!d||d.startsWith('1900-')){log(ownerName(owner)+': '+famLbl(i)+' nicht übernommen, in der Notiz steht nur „'+i.teil+'“ ('+src+')');return}const o=recOf(owner);const tg=Object.assign({},i.tag,{datum:d});if(owner===f.id&&/hochzeit/i.test(tg.art))f.hochzeitstag=d;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},tg));log(ownerName(owner)+': '+famLbl(i)+' '+fmt(d)+' ('+src+')')}
+    else if(i.kind==='tag'&&i.teil){const d=gebParse(dv('vf-td-'+id+'-'+i.id,''));if(!d||d.startsWith('1900-')){const tx=String(dv('vf-td-'+id+'-'+i.id,'')).trim()||i.teil;if(owner===f.id&&/hochzeit/i.test(i.tag.art)&&!f.hochzeitstag){f.hochzeitTeil=tx;log(fname(f)+': Hochzeitstag ungefähr „'+tx+'“ ('+src+')')}return}const o=recOf(owner);const tg=Object.assign({},i.tag,{datum:d});if(owner===f.id&&/hochzeit/i.test(tg.art))f.hochzeitstag=d;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},tg));log(ownerName(owner)+': '+famLbl(i)+' '+fmt(d)+' ('+src+')')}
     else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
     else if(i.kind==='anrede'){if(owner===f.id){f.briefanrede=i.wert;log(fname(f)+': Ansprache „'+i.wert+'“ ('+src+')')}}
     else if(i.kind==='notiz'){const o=recOf(owner);o.notiz=(o.notiz?o.notiz+'\n\n':'')+i.wert;log(ownerName(owner)+': Notiz übernommen ('+src+')')}
@@ -3594,7 +3693,7 @@ ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Woc
   const a=bakAlter();if(a===null||a>=14)return h.replace('<div class="grid-start">','<div class="grid-start">'+bakPanel());
   const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
 /*V20-END*/
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT,G_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 /* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
 // Archivieren: Kontakt wird nicht mehr gebraucht, bleibt aber vollständig erhalten (S.archP/S.archF/S.archO, Kontaktwege in S.archKw).
 // In der Mappe stehen archivierte Kontakte weiter in ihren Blättern, mit Vermerk „archiv“ in „Weitere Daten“.
