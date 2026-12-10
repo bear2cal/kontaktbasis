@@ -662,6 +662,42 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('20. Haushalt mit nur einer bekannten Person: nicht „wohnt allein“, Single-Haushalt nur bewusst bestätigt');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const ids = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const n = f => S.per.filter(x => x.famId === f).length;
+      const solo = S.per.filter(p => n(p.famId) === 1); const p = solo[0], q = solo[1]; U.view = 'kontakte'; U.kmode = 'P'; U.sel = p.id; location.hash = 'kontakte'; A.render(); return { p: p.id, f: p.famId, q: q.id }; });
+    await pg.waitForTimeout(300);
+    const det = () => pg.locator('dl.kv').first().innerText();
+    let t = await det();
+    ok(/bisher nur diese Person im Haushalt bekannt/.test(t) && !/wohnt allein/.test(await pg.locator('body').innerText()), 'Person ohne Mitbewohner: „bisher nur diese Person im Haushalt bekannt“');
+    await pg.click('[data-act="hhSingle"][data-on="1"]'); await pg.waitForTimeout(200);
+    const fam = () => pg.evaluate(f => { const x = window.KB_TEST_API.S().fam.find(y => y.id === f); return x ? !!x.single : null; }, ids.f);
+    ok(await fam() === true && /Single-Haushalt \(bestätigt\)/.test(await det()), 'Knopf bestätigt den Single-Haushalt');
+    ok(await pg.evaluate(() => (window.KB_TEST_API.S().log || []).some(l => /Single-Haushalt \(bestätigt\) gesetzt/.test(JSON.stringify(l)))), 'Bestätigung steht im Protokoll');
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), ids.p); await pg.waitForTimeout(200);
+    ok(await pg.isChecked('#e-single'), 'Person bearbeiten: Häkchen „Single-Haushalt (bestätigt)“ gesetzt');
+    await pg.uncheck('#e-single'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(300);
+    ok(await fam() === false && /bisher nur diese Person/.test(await det()), 'Häkchen weg: wieder „bisher nur eine Person bekannt“');
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), ids.p); await pg.waitForTimeout(200);
+    await pg.check('#e-single'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(300);
+    ok(await fam() === true, 'Häkchen im Bearbeiten-Dialog setzt den Single-Haushalt');
+    // kommt jemand dazu, gilt die Bestätigung nicht mehr
+    await pg.evaluate(f => window.KB_TEST_API.edHH(f), ids.f); await pg.waitForTimeout(200);
+    ok(await pg.isChecked('#h-single'), 'Haushalt bearbeiten zeigt das Häkchen');
+    await pg.selectOption('#h-add', ids.q); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    ok(await fam() === false, 'zweite Person im Haushalt hebt „Single-Haushalt“ auf');
+    // Filter und Auswertung
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(300);
+    const flt = await pg.evaluate(() => document.documentElement.innerHTML);
+    ok(!/>wohnt allein</.test(flt), 'kein Filtertext „wohnt allein“ mehr');
+    await pg.evaluate(() => { location.hash = 'auswertung'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="awT"][data-k="F"]'); await pg.waitForTimeout(300);
+    const awt = await pg.locator('.view').first().innerText();
+    ok(/Größe der Haushalte/.test(awt) && /bisher 1 Person bekannt/.test(awt) && /Single bestätigt/.test(awt), 'Auswertung: „bisher 1 Person bekannt“ und „Single bestätigt“ getrennt');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
