@@ -586,6 +586,40 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('17. Import transparent: jede Angabe mit Ziel oder als „nicht übernommen“');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.waitForTimeout(200);
+    await pg.fill('#im-t', 'Viele Grüße\nDr. Katrin Vogel\nPraxisleitung\nPraxis am Elbufer GmbH\nTerrassenufer 5, 01069 Dresden\nTel. 0351 0000567\nFax 0351 0000568\nkatrin.vogel@elbufer.example\nUSt-IdNr. DE000456789');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    const v = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return { id: v.id, name: v.rec.vorname + ' ' + v.rec.nachname, tel: v.rec.phones.map(p => p.wert), st: KB_ANR_TEST.trAbdeckung(v).map(x => x.st).join() }; });
+    ok(v.name === 'Katrin Vogel' && JSON.stringify(v.tel) === '["0351 0000567"]', 'Grußformel ist kein Name, USt-Id keine Telefonnummer ' + JSON.stringify(v));
+    ok(v.st === 'ign,ok,ok,ok,ok,ok,nein,ok,nein', 'jede Zeile mit Ergebnis: Fax und USt-Id nicht übernommen ' + v.st);
+    const box = pg.locator(`#vorg-${v.id} .trbox`);
+    ok(await box.count() === 1 && /2 Angaben nicht übernommen/.test(await box.innerText()) && /Fax 0351 0000568\s*nicht übernommen/.test(await box.innerText()), 'Vorgang zeigt, was nicht übernommen wird');
+    ok(/→ Firma Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
+    ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel \(2\)/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
+    await pg.locator(`[data-act="trNotiz"][data-v="${v.id}"]`).click(); await pg.waitForTimeout(200);
+    const n = await pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(x => x.id === id); return [v.items.find(i => i.feld === 'notiz').neu, KB_ANR_TEST.trAbdeckung(v).filter(x => x.st === 'nein').length]; }, v.id);
+    ok(n[0] === 'Fax 0351 0000568\nUSt-IdNr. DE000456789' && n[1] === 0, 'Nicht Übernommenes als Notiz vorgemerkt, danach alles zugeordnet ' + JSON.stringify(n));
+    await pg.locator('[data-act="imOpenTab"][data-k="excel"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#im-file', { name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from('Vorname;Nachname;E-Mail;Lieblingsfarbe\nLina;Probe;lina@probe.example;blau\nTom;Probe;tom@probe.example;grün\n') });
+    for (let i = 0; i < 30 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
+    ok(/nicht übernommen\s*Spalte Lieblingsfarbe/.test(await pg.locator('#im-map').innerText()) && await pg.locator('[data-act="imMapNotiz"]').count() === 1, 'Zuordnung zeigt nicht übernommene Spalte mit Beispiel');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    ok(/Spalten ohne Zuordnung: Lieblingsfarbe/.test(await pg.locator('.trbericht').innerText()), 'Bericht nennt die Spalte ohne Zuordnung');
+    const st = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); return S.vorg.slice(-2).map(v => KB_ANR_TEST.trAbdeckung(v).map(x => x.st + ':' + x.feld).join()).join(' | '); });
+    ok(st === 'ok:Vorname,ok:Nachname,ok:E-Mail,nein:Lieblingsfarbe | ok:Vorname,ok:Nachname,ok:E-Mail,nein:Lieblingsfarbe', 'je Zeile: Spalten mit Ergebnis ' + st);
+    const corp = await pg.evaluate(faelle => { const T = KB_TAB_TEST, A = KB_ANR_TEST; const out = [];
+      for (const f of faelle) { const roh = f.text != null ? T.textTabelle(f.text.split('\n')) : f.rows; const rows = T.tabPrep(roh); const au = T.tabAuto(rows); const h = rows[0];
+        rows.slice(1).filter(r => r.some(x => String(x).trim())).forEach((r, ri) => { const rec = T.tabRec(r, au.map); rec._quelle = r.map((x, i) => ({ feld: String(h[i] || ''), wert: String(x == null ? '' : x).replace(/\s*\n\s*/g, ' / ').trim(), map: au.map[i] || '' })).filter(x => x.wert);
+          const v = A.mkVorg(rec, 'Excel', 'x'); (A.trAbdeckung(v) || []).filter(x => x.st === 'teil' || x.st === 'nein' && x.grund !== 'Spalte nicht zugeordnet').forEach(x => out.push(f.name.slice(0, 30) + ' #' + ri + ' ' + x.feld + '=' + x.wert)); }); }
+      return out; }, require('./tabellen.js'));
+    ok(corp.length === 0, 'Prüfsammlung: jede zugeordnete Zelle kommt auch an ' + corp.slice(0, 5).join(' | '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
