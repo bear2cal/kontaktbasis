@@ -849,6 +849,44 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('26. Person in einen Haushalt umwandeln: Personen und Kinder ergänzen, gemeinsame Angaben in den Haushalt');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // „Familie Probst“ als eine Person, mit Adresse, Festnetz, gemeinsamer E-Mail, Mobil, Hochzeitstag und Gruppe
+    const pid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const g = (S.kreise || [])[0] || 'Freunde';
+      const p = { id: 'P-T25', famId: '', anrede: '', vorname: 'Familie', nachname: 'Probst', geburtstag: '', email: '', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', geprueft: '', kreise: [g], letzter: '', angelegt: '', tage: [{ id: 'T-T25', art: 'Hochzeitstag', datum: '2005-06-18' }], rel: [] };
+      S.per.push(p); const kw = (id, art, typ, wert) => S.kw.push({ id, owner: p.id, art, typ, wert, bev: false, status: 'aktiv', ab: '', bis: '', quelle: 'Test', von: '' });
+      kw('K-T251', 'Adresse', 'privat', 'Lindenweg 3, 50667 Köln'); kw('K-T252', 'Telefon', 'privat', '+49 221 000000'); kw('K-T253', 'E-Mail', 'privat', 'probst@example.org'); kw('K-T254', 'Mobil', 'privat', '+49 151 0000999');
+      A.U().kmode = 'P'; A.U().sel = p.id; location.hash = 'kontakte'; A.render(); return p.id; });
+    await pg.waitForTimeout(400);
+    ok(/sieht nach Haushalt aus/.test(await pg.locator('body').innerText()), nm + ': Hinweis „sieht nach Haushalt aus“ in der Personenansicht');
+    await pg.locator('[data-act="toHH"][data-id="' + pid + '"]').first().click(); await pg.waitForTimeout(300);
+    ok(await pg.locator('#th-n').inputValue() === 'Probst' && await pg.locator('#th-v-0').inputValue() === '', nm + ': Dialog schlägt Haushalt „Probst“ vor, Vorname noch offen');
+    const box = await pg.$$eval('.modal input, .modal select, .modal button', es => es.every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || r.right <= innerWidth + 0.5; }));
+    ok(box, nm + ': Dialog passt in die Breite');
+    await pg.locator('[data-act="toHHSave"]').first().click(); await pg.waitForTimeout(200);
+    ok(await pg.locator('#th-v-0').count() === 1, nm + ': ohne Vornamen wird nichts angelegt');
+    await pg.locator('#th-v-0').fill('Anna'); await pg.locator('#th-erw').fill('Peter'); await pg.locator('#th-kid').fill('Ida 2015, Mats 12.03.2018');
+    await pg.locator('[data-act="toHHSave"]').first().click(); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const p = S.per.find(x => x.id === id); const f = S.fam.find(x => x.id === p.famId); const ms = S.per.filter(x => x.famId === f.id);
+      const own = o => S.kw.filter(k => k.id.startsWith('K-T25') && k.owner === o).map(k => k.art).sort().join(',');
+      return { name: f.name, ms: ms.map(x => x.vorname + (x.beziehung === 'Kind' ? '(K)' : '')).sort().join(','), p: p.vorname + ' ' + p.nachname, hhKw: own(f.id), pKw: own(p.id), ht: f.hochzeitstag, tage: p.tage.length, fk: (f.kreise || []).length, pk: p.kreise.length, sel: window.KB_TEST_API.U().sel === f.id }; }, pid);
+    ok(r.name === 'Probst' && r.ms === 'Anna,Ida(K),Mats(K),Peter' && r.p === 'Anna Probst', nm + ': Haushalt Probst mit Anna, Peter und zwei Kindern ' + JSON.stringify(r));
+    ok(r.hhKw === 'Adresse,E-Mail,Telefon' && r.pKw === 'Mobil', nm + ': Adresse, Festnetz und gemeinsame E-Mail beim Haushalt, Mobil bleibt bei Anna');
+    ok(r.ht === '2005-06-18' && r.tage === 0 && r.fk === 1 && r.pk === 0, nm + ': Hochzeitstag und Gruppe gehören jetzt dem Haushalt');
+    ok(r.sel, nm + ': danach öffnet sich der Haushalt');
+    // „Anna und Peter Kühn“: zwei Vornamen werden direkt zwei Personen, eigene E-Mail bleibt ohne Häkchen bei der Person
+    const pid2 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = { id: 'P-T26', famId: '', anrede: '', vorname: 'Lena', nachname: 'Kühn', geburtstag: '', email: '', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', geprueft: '', kreise: [], letzter: '', angelegt: '', tage: [], rel: [] };
+      S.per.push(p); S.kw.push({ id: 'K-T261', owner: p.id, art: 'E-Mail', typ: 'privat', wert: 'lena@kuehn.example', bev: true, status: 'aktiv', ab: '', bis: '', quelle: 'Test', von: '' }); A.toHHDlg(p.id); return p.id; });
+    await pg.waitForTimeout(300);
+    ok(!(await pg.locator('#th-kw-0').isChecked()), nm + ': eigene E-Mail einer einzelnen Person bleibt ohne Häkchen');
+    await pg.locator('#th-erw').fill('Tom'); await pg.locator('[data-act="toHHSave"]').first().click(); await pg.waitForTimeout(400);
+    const r2 = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const p = S.per.find(x => x.id === id); return { ms: S.per.filter(x => x.famId === p.famId).map(x => x.vorname + ' ' + x.nachname).sort().join(','), mail: S.kw.find(k => k.id === 'K-T261').owner === id }; }, pid2);
+    ok(r2.ms === 'Lena Kühn,Tom Kühn' && r2.mail, nm + ': Lena bekommt Tom dazu, ihre E-Mail bleibt bei ihr ' + JSON.stringify(r2));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
