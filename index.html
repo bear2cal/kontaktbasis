@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-ASSJ3bZnO0utqYIkJ0aYV7fzS7D6TtyEbRcnScLKwKQ=' 'sha256-FrwHQYUmp3xnLF+XHGMRqifmS9v6coBeMotiUHeYbF8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+bpyKfY88cVhycmeqJKRuv/ZzstqIizNUm3OegAKbWk=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-heIxsTaMN5CKXvDRV2ChzSpZHulsxrPlMR1+S7TRfv4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,6 +123,9 @@ textarea{width:100%;resize:vertical}
 .row .grow{flex:1;min-width:0}
 .row .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .s{color:var(--muted);font-size:.82rem}
+.pthema .pt-chip{min-width:92px;justify-content:center;flex:none}.pthema .t{white-space:normal}.pthema .pt-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pthema.on .pt-s{white-space:normal}.pt-items{margin:0 0 6px 104px;border-left:2px solid var(--line);padding-left:10px}.pt-done{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:9px;margin-top:2px}
+#app.mobile .pthema{gap:10px}#app.mobile .pthema .pt-chip,#app.mobile .pt-lg,#app.mobile .pt-sub{display:none}#app.mobile .pthema:not(.on) .pt-s{display:none}#app.mobile .pthema .btn{flex:none;white-space:nowrap}#app.mobile .pthema .pt-dot{display:inline-block}#app.mobile .pt-items{margin-left:0;padding-left:8px}
+.pt-dot{display:none;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}.pt-dot.bad{background:var(--bad)}.pt-dot.gold{background:var(--gold)}
 .clickable{cursor:pointer}
 .clickable:hover .t{color:var(--accent)}
 .bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;display:flex}
@@ -483,7 +486,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 15:11";</script>
+<script>window.KB_BUILD="2026-12-10 15:48";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1505,23 +1508,45 @@ function kwDupCheck(){const list=kwDups().filter(x=>!S.vorg.some(v=>v.status==='
   Object.entries(by).forEach(([owner,l])=>S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Bestandsprüfung',von:U.user,text:'Diese Angaben sind beim selben Kontakt doppelt gespeichert. Übernehmen legt den zweiten Eintrag ins Archiv, der erste bleibt.',rec:{emails:[],phones:[],adressen:[]},ziel:owner,grund:'doppelt gespeichert',status:'offen',items:l.map(x=>({id:'i'+(++itN),status:'offen',kind:'kwdup',label:x.drop.art+' '+x.drop.typ+' doppelt',alt:x.drop.wert,neu:x.keep.wert,dropId:x.drop.id,keepId:x.keep.id}))}));
   log('Bestandsprüfung: '+list.length+' doppelte Angaben als Vorschläge im Eingang');save();toast(list.length+' Vorschläge im Eingang (Neu)');return list.length}
 const pflegeCount=()=>dupPairs().length+bounceList().length+loeschList().length+(telOff().length?1:0)+(adrIssues().length?1:0)+(kwDups().length?1:0)+(firmLuecken().length?1:0);
-function pflegePanel(full){
-  const d=dupPairs(),b=bounceList(),g=gapList();
+// Prüfthemen im Bestand: offene Themen oben (zugeklappt, ein Thema offen), erledigte als kurze Zeile darunter
+function pflegeThemen(){
+  const d=dupPairs(),b=bounceList(),g=gapList(),ai=adrIssues(),kd=kwDups(),fl=firmLuecken(),to=telOff(),ll=loeschList();
+  const an=typeof anrIssues==='function'?anrIssues():[];
   const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
   const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${btn}</div>`;
-  return `<div class="panel"><div class="panel-h"><h3>${full?'Im Bestand':'Datenpflege'}</h3><span class="muted" style="font-size:.8rem">die App prüft laufend selbst</span></div><div class="rows">
-   ${d.slice(0,U.dLim||50).map((x,i)=>row(`<span class="chip ${x.strong?'bad':'gold'}">Dublette?</span> ${esc(ownerName(x.a.id))} und ${esc(ownerName(x.b.id))}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).join('')}${d.length>(U.dLim||50)?row(`${U.dLim||50} von ${d.length} möglichen Dubletten angezeigt`,'','<button class="btn sm" data-act="dMore">Weitere 50</button>'):''}
-   ${b.map(x=>row(`<span class="chip bad">Unzustellbar</span> ${esc(ownerName(x.id))}`,esc(x.txt),`<button class="btn sm" data-act="openRef" data-id="${x.id}">Prüfen</button>`)).join('')}
-   ${full?g.map(x=>row(`<span class="chip">Lücke</span> ${esc(x.txt)}`,'',`<button class="btn sm ghost" data-act="openRef" data-id="${x.id}">Ergänzen</button>`)).join(''):''}
-   ${row(`${old.length} Kontakte länger als 12 Monate nicht geprüft`,old.map(p=>esc(pname(p))).join(', ')||'Alles aktuell',old.length?`<button class="btn sm" data-act="openRef" data-id="${old[0].id}">Ansehen</button>`:'')}
-   ${!full&&g.length?row(`${g.length} Kontakte mit Lücken`,g.slice(0,4).map(x=>esc(x.txt)).join(' · '),`<button class="btn sm ghost" data-act="go" data-v="pflege">Alle</button>`):''}
-   ${adrIssues().length?row(`<span class="chip gold">Adressen</span> ${adrIssues().length} Postadressen unvollständig oder uneinheitlich`,'Ort laut PLZ, Straßenschreibweise, Land passend zur Adresse (z. B. Barcelona → Spanien). Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="adrCheck">Vorschläge erstellen</button>`):''}
-   ${kwDups().length?row(`<span class="chip gold">Doppelt</span> ${kwDups().length===1?'1 Angabe':kwDups().length+' Angaben'} beim selben Kontakt doppelt gespeichert`,kwDups().slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',`<button class="btn sm primary" data-act="kwDupCheck">Vorschläge erstellen</button>`):''}
-   ${(()=>{const l=firmLuecken();return l.length?row(`<span class="chip gold">Firmen</span> ${l.length===1?'1 Firma':l.length+' Firmen'} ohne Webseite oder Logo`,l.slice(0,3).map(o=>esc(o.name)).join(' · ')+'. Gesucht wird nur mit Firmenname und Firmen-Domain. Jeden Treffer gibst du einzeln frei.',`<button class="btn sm primary" data-act="firmPflege">Vorschläge erstellen</button>`):''})()}
-   ${telOff().length?row(`<span class="chip gold">Format</span> ${telOff().length} Telefonnummern nicht im einheitlichen Format`,telOff().slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',`<button class="btn sm primary" data-act="telAll">Vereinheitlichen …</button>`):''}
-   ${loeschList().map(p=>row(`<span class="chip">Löschfrist</span> ${esc(pname(p))}`,esc(p.status)+' seit '+fmt(p.geprueft)+', seit drei Jahren bei keinem Anlass',`<button class="btn sm" data-act="loeschDlg" data-id="${p.id}">Löschen …</button>`)).join('')}
-   ${!d.length&&!b.length?row('<span class="chip ok">keine Dubletten, keine Rückläufer</span>','',''):''}
-  </div></div>`;
+  const pl=(n,e,m)=>n===1?'1 '+e:n+' '+m;
+  return [
+   {k:'bounce',chip:'bad',l:'Unzustellbar',n:b.length,t:pl(b.length,'Rückläufer','Rückläufer')+' bei Mail oder Post',s:b.slice(0,2).map(x=>esc(ownerName(x.id))).join(' · '),
+    items:()=>b.map(x=>row(esc(ownerName(x.id)),esc(x.txt),`<button class="btn sm" data-act="openRef" data-id="${x.id}">Prüfen</button>`))},
+   {k:'dup',chip:d.some(x=>x.strong)?'bad':'gold',l:'Dubletten',n:d.length,t:pl(d.length,'mögliche Dublette','mögliche Dubletten'),s:(()=>{const st=d.filter(x=>x.strong).length;return st?st+' davon mit gleicher Angabe oder gleichem Namen':'nur ähnliche Namen'})(),
+    items:()=>d.slice(0,U.dLim||50).map(x=>row(`<span class="chip ${x.strong?'bad':'gold'}">Dublette?</span> ${esc(ownerName(x.a.id))} und ${esc(ownerName(x.b.id))}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).concat(d.length>(U.dLim||50)?[row(`${U.dLim||50} von ${d.length} möglichen Dubletten angezeigt`,'','<button class="btn sm" data-act="dMore">Weitere 50</button>')]:[])},
+   {k:'kwdup',chip:'gold',l:'Doppelt',n:kd.length,t:pl(kd.length,'Angabe','Angaben')+' beim selben Kontakt doppelt gespeichert',s:kd.slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',
+    btn:'<button class="btn sm primary" data-act="kwDupCheck">Vorschläge<span class="pt-lg"> erstellen</span></button>'},
+   {k:'adr',chip:'gold',l:'Adressen',n:ai.length,t:pl(ai.length,'Postadresse','Postadressen')+' unvollständig oder uneinheitlich',s:'Ort laut PLZ, Straßenschreibweise, Land passend zur Adresse (z. B. Barcelona → Spanien). Jede Änderung gibst du einzeln frei.',
+    btn:'<button class="btn sm primary" data-act="adrCheck">Vorschläge<span class="pt-lg"> erstellen</span></button>'},
+   {k:'anr',chip:'gold',l:'Anrede',n:an.length,t:pl(an.length,'Person','Personen')+' ohne Anrede',s:an.slice(0,3).map(x=>esc(pname(x.p)+' → '+x.v.anrede)).join(' · ')+'. Vorschlag aus Vorname, Beziehung oder Briefanrede. Jede Anrede bestätigst du einzeln. Kinder unter 16 bekommen keine, sie werden mit Vornamen angesprochen.',
+    btn:'<button class="btn sm primary" data-act="anrCheck">Vorschläge<span class="pt-lg"> erstellen</span></button>',hide:typeof anrIssues!=='function'},
+   {k:'tel',chip:'gold',l:'Format',n:to.length,t:pl(to.length,'Telefonnummer','Telefonnummern')+' nicht im einheitlichen Format',s:to.slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',
+    btn:'<button class="btn sm primary" data-act="telAll">Angleichen<span class="pt-lg"> …</span></button>'},
+   {k:'firm',chip:'gold',l:'Firmen',n:fl.length,t:pl(fl.length,'Firma','Firmen')+' ohne Webseite oder Logo',s:fl.slice(0,3).map(o=>esc(o.name)).join(' · ')+'. Gesucht wird nur mit Firmenname und Firmen-Domain. Jeden Treffer gibst du einzeln frei.',
+    btn:'<button class="btn sm primary" data-act="firmPflege">Vorschläge<span class="pt-lg"> erstellen</span></button>'},
+   {k:'gap',chip:'',l:'Lücken',n:g.length,t:pl(g.length,'Lücke','Lücken')+' in Kontaktdaten',s:g.slice(0,2).map(x=>esc(x.txt)).join(' · '),
+    items:()=>g.slice(0,U.gLim||50).map(x=>row(esc(x.txt),'',`<button class="btn sm ghost" data-act="openRef" data-id="${x.id}">Ergänzen</button>`)).concat(g.length>(U.gLim||50)?[row(`${U.gLim||50} von ${g.length} Lücken angezeigt`,'','<button class="btn sm" data-act="gMore">Weitere 50</button>')]:[])},
+   {k:'loesch',chip:'',l:'Löschfrist',n:ll.length,t:pl(ll.length,'Kontakt','Kontakte')+' über der Löschfrist',s:'seit drei Jahren bei keinem Anlass',
+    items:()=>ll.map(p=>row(esc(pname(p)),esc(p.status)+' seit '+fmt(p.geprueft)+', seit drei Jahren bei keinem Anlass',`<button class="btn sm" data-act="loeschDlg" data-id="${p.id}">Löschen …</button>`))},
+   {k:'old',chip:'',l:'Prüfdatum',n:old.length,t:pl(old.length,'Kontakt','Kontakte')+' länger als 12 Monate nicht geprüft',s:old.slice(0,3).map(p=>esc(pname(p))).join(', ')+(old.length>3?' …':''),
+    items:()=>old.slice(0,U.oLim||50).map(p=>row(esc(pname(p)),p.geprueft?'zuletzt geprüft '+fmt(p.geprueft):'noch nie geprüft',`<button class="btn sm ghost" data-act="openRef" data-id="${p.id}">Ansehen</button>`)).concat(old.length>(U.oLim||50)?[row(`${U.oLim||50} von ${old.length} angezeigt`,'','<button class="btn sm" data-act="oMore">Weitere 50</button>')]:[])},
+  ].filter(x=>!x.hide);
+}
+function pflegePanel(){
+  const th=pflegeThemen(),open=th.filter(x=>x.n),done=th.filter(x=>!x.n);
+  if(U.pOpen&&!open.some(x=>x.k===U.pOpen))U.pOpen=null;
+  const head=x=>{const on=U.pOpen===x.k;const tog=x.items?`<button class="btn sm${on?'':' primary'}" data-act="pTog" data-k="${x.k}" aria-expanded="${on}">${on?'Zuklappen':'Anzeigen'}</button>`:x.btn;
+    return `<div class="row pthema${on?' on':''}"><span class="chip ${x.chip} pt-chip">${x.l}</span><div class="grow"><div class="t"><span class="pt-dot ${x.chip}"></span>${x.t}</div>${x.s?`<div class="s pt-s">${x.s}</div>`:''}</div>${tog}</div>${on?`<div class="rows pt-items">${x.items().join('')}</div>`:''}`};
+  return `<div class="panel"><div class="panel-h"><h3>Im Bestand</h3><span class="muted" style="font-size:.8rem">${open.length?(open.length===1?'1 Thema offen':open.length+' Themen offen'):'alles erledigt'}<span class="pt-sub"> · die App prüft laufend selbst</span></span></div>
+   <div class="rows" id="pt-offen">${open.length?open.map(head).join(''):`<div class="row"><div class="grow"><div class="t"><span class="chip ok">alles erledigt</span> Keine offenen Prüfthemen im Bestand</div></div></div>`}</div>
+   ${done.length?`<div class="pt-done" id="pt-erledigt"><span class="s muted">Erledigt:</span> ${done.map(x=>`<span class="chip ok">✓ ${x.l}</span>`).join(' ')}</div>`:''}
+  </div>`;
 }
 /* Zusammenführen */
 const MERGE_F={P:[['anrede','Anrede'],['vorname','Vorname'],['nachname','Nachname'],['geburtstag','Geburtstag'],['kategorie','Gruppe'],['beziehung','Beziehung'],['famId','Haushalt'],['orgId','Firma'],['funktion','Funktion']],F:[['name','Familienname'],['eltern','Eltern'],['briefanrede','Briefanrede'],['hochzeitstag','Hochzeitstag']],O:[['name','Name'],['rechtsform','Rechtsform'],['branche','Branche'],['notiz','Notiz']]};
@@ -1824,6 +1849,8 @@ const BENCH_ACT={
       <div class="s muted" style="margin-top:8px">Gelöschte Kontakte kommen in den Papierkorb (Einstellungen › Archiv) und lassen sich dort mit allen Angaben wiederherstellen. Direkt danach geht auch „Rückgängig“. Wer einen Kontakt nur nicht mehr braucht, archiviert ihn besser.</div>`,
       `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="delDo">${ids.length} löschen</button>`);U.delOk=false},
   dMore:()=>{U.dLim=(U.dLim||50)+50;render()},
+  gMore:()=>{U.gLim=(U.gLim||50)+50;render()},oMore:()=>{U.oLim=(U.oLim||50)+50;render()},
+  pTog:d=>{U.pOpen=U.pOpen===d.k?null:d.k;render()},
   lMore:()=>{U.lLim=(U.lLim||200)+200;render()},
   vMore:()=>{U.vLim=(U.vLim||50)+50;render()},
   delDo:()=>{const ids=(U.bulk||[]).slice();const withFam0=!!($('#del-fam')&&$('#del-fam').checked);
