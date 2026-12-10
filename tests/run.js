@@ -712,6 +712,56 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('22. Haushalte und Kinder: zwei Vornamen und Kinder erkennen, beim Import und beim Bearbeiten korrigieren');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./haushalte.js'); const fehler = await require('./haushalte-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Haushalte aus Text und Tabellen richtig erkannt' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    // Import: als Person erkannt, von Hand zum Haushalt machen, Kinder ergänzen, Rolle ändern
+    const vid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U();
+      const v = A.mkVorg({ vorname: 'Lena + Jonas', nachname: 'Weber', email: 'lena@weber.example', famNo: true }, 'Text', 'Lena + Jonas Weber'); S.vorg.push(v);
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300);
+    const vg = () => pg.evaluate(id => JSON.parse(JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id))), vid);
+    const card = pg.locator('[data-act="vArt"][data-v="' + vid + '"][data-m="F"]').first();
+    ok(await card.count() === 1 && /mehrere Vornamen/.test(await pg.locator('body').innerText()), 'Eingang: Hinweis „mehrere Vornamen“ und Knopf „Haushalt“');
+    await card.click(); await pg.waitForTimeout(300);
+    let v = await vg();
+    ok(v.fam && v.fam.persons.map(p => p.vorname).join(',') === 'Lena,Jonas', 'Knopf „Haushalt“: Lena und Jonas als zwei Personen ' + JSON.stringify(v.fam && v.fam.persons.map(p => p.vorname)));
+    await pg.locator('#vf-add-' + vid).first().fill('Ida 2015, Mats'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="1"]').first().click(); await pg.waitForTimeout(300);
+    v = await vg();
+    ok(v.fam.persons.filter(p => p.kind).map(p => p.vorname).join(',') === 'Ida,Mats' && v.fam.persons.find(p => p.vorname === 'Ida').teil === 'Jahrgang 2015', 'Feld „Fehlt jemand?“: zwei Kinder mit Jahrgang ergänzt');
+    await pg.locator('#vf-pk-' + vid + '-3').first().selectOption('0'); await pg.locator('#vf-pv-' + vid + '-1').first().fill('Jonas und Kai'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="0"]').first().click(); await pg.waitForTimeout(300);
+    v = await vg();
+    ok(v.fam.persons[3].kind === false && v.fam.persons.length === 5, 'Auswahl Erwachsen/Kind bleibt erhalten, leere Zeile für weitere Person');
+    await pg.locator('[data-act="famPSplit"][data-v="' + vid + '"][data-k="1"]').first().click(); await pg.waitForTimeout(300);
+    v = await vg();
+    ok(v.fam.persons.slice(0, 3).map(p => p.vorname).join(',') === 'Lena,Jonas,Kai', 'Knopf „In 2 Personen aufteilen“ trennt „Jonas und Kai“');
+    // „Nicht aufteilen“ führt zurück zur Einzelperson
+    await pg.locator('[data-act="famAsOne"][data-v="' + vid + '"]').first().click(); await pg.waitForTimeout(300);
+    v = await vg();
+    ok(!v.fam && /Lena und Jonas und Kai/.test(v.rec.vorname), '„Nicht aufteilen“: zurück zur Einzelperson ' + v.rec.vorname);
+    await pg.locator('[data-act="vArt"][data-v="' + vid + '"][data-m="F"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('#vf-add-' + vid).first().fill('Ida (2015)'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="1"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await pg.waitForTimeout(400);
+    const hh = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const ps = S.per.filter(p => p.nachname === 'Weber' && ['Lena', 'Jonas', 'Kai', 'Ida'].includes(p.vorname));
+      return { n: ps.length, f: new Set(ps.map(p => p.famId)).size, kind: (ps.find(p => p.vorname === 'Ida') || {}).beziehung }; });
+    ok(hh.n === 4 && hh.f === 1 && hh.kind === 'Kind', 'Übernehmen: vier Personen in einem Haushalt, Ida als Kind ' + JSON.stringify(hh));
+    // Bearbeiten: „Anna und Peter“ in einer Person aufteilen, Kinder im Haushalt hinzufügen
+    const pid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = { id: 'P-T22', famId: '', anrede: '', vorname: 'Anna und Peter', nachname: 'Probst', geburtstag: '', email: 'anna@probst.example', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', geprueft: '', kreise: [], letzter: '', angelegt: '', tage: [], rel: [] };
+      S.per.push(p); A.edPerson(p.id); return p.id; });
+    await pg.waitForTimeout(300);
+    await pg.locator('[data-act="pSplit"][data-id="' + pid + '"]').first().click(); await pg.waitForTimeout(300);
+    const sp = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const p = S.per.find(x => x.id === id); const m = S.per.filter(x => p.famId && x.famId === p.famId);
+      return { vn: p.vorname, f: p.famId, m: m.map(x => x.vorname).sort().join(','), mail: m.filter(x => x.email).length }; }, pid);
+    ok(sp.vn === 'Anna' && sp.f && sp.m === 'Anna,Peter' && sp.mail === 1, 'Bearbeiten: „Anna und Peter“ wird Anna und Peter im selben Haushalt ' + JSON.stringify(sp));
+    await pg.evaluate(f => window.KB_TEST_API.edHH(f), sp.f); await pg.waitForTimeout(300);
+    await pg.locator('#h-kinder').first().fill('Ida 2015, Mats 12.03.2018'); await pg.locator('[data-act="edHHSave"]').first().click(); await pg.waitForTimeout(300);
+    const ki = await pg.evaluate(f => window.KB_TEST_API.S().per.filter(x => x.famId === f && x.beziehung === 'Kind').map(x => x.vorname + ' ' + x.nachname + ' ' + (x.geburtstag || x.gebTeil || '')).sort(), sp.f);
+    ok(ki.length === 2 && /^Ida Probst/.test(ki[0]) && /Mats Probst 2018-03-12/.test(ki[1]), 'Haushalt bearbeiten: Feld „Kinder hinzufügen“ legt Kinder an ' + JSON.stringify(ki));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
