@@ -1038,7 +1038,7 @@ const NETZ_ACT={
     save();render();if(skipped)toast('Jeder Kontakt braucht mindestens eine Gruppe')},
   nContact:()=>{U.nSel.map(P).forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')},
   nUndo:()=>{(U.undo||[]).forEach(([id,kr,kat])=>{const p=P(id);p.kreise=kr;p.kategorie=kat});log('Letzte Gruppen-Änderung rückgängig gemacht');U.undo=null;save();render()},
-  nAddKat:()=>{const v=$('#newKat').value.trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Gruppe gibt es schon');return}S.kats.push(v);log('Gruppe „'+v+'“ angelegt');save();U.nCat=v;render();toast('Gruppe angelegt. Zieh Kontakte darauf.')}
+  nAddKat:()=>{const v=String($('#newKat').value).replace(/[<>&"']/g,'').trim();if(!v)return;if(S.kats.some(k=>k.toLowerCase()===v.toLowerCase())){toast('Diese Gruppe gibt es schon');return}S.kats.push(v);log('Gruppe „'+v+'“ angelegt');save();U.nCat=v;render();toast('Gruppe angelegt. Zieh Kontakte darauf.')}
 };
 
 /* ---------- Kontaktwege, Firmen, Archiv ---------- */
@@ -2895,7 +2895,7 @@ function gSugDlg(){const d=gSugData();U.gsd=d;
    ${d.length?`<div class="eyebrow" style="margin-top:10px">Aus euren Daten (Personen werden gleich zugeordnet)</div><div class="rows">${d.map((x,i)=>`<label class="row"><input type="checkbox" class="gs-d" value="${i}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${x.ids.length} Personen ${esc(x.why)}</div></div></label>`).join('')}</div>`:''}
    <div class="eyebrow" style="margin-top:10px">Bisherige Gruppen</div><div class="ktoggles">${S.kats.map(k=>`<span class="chip">${esc(k)} · ${S.per.filter(p=>(p.kreise||[]).includes(k)).length}</span>`).join('')}</div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gSugDo">Ausgewählte anlegen</button>`)}
-const V13_ACT={gSug:()=>gSugDlg(),gSugDo:()=>{const ns=[...document.querySelectorAll('.gs-n:checked:not(:disabled)')].map(x=>x.value);const ds=[...document.querySelectorAll('.gs-d:checked')].map(x=>U.gsd[+x.value]);let n=0;
+const V13_ACT={gSug:()=>gSugDlg(),gSugDo:()=>{const ns=[...document.querySelectorAll('.gs-n:checked:not(:disabled)')].map(x=>String(x.value).replace(/[<>&"']/g,''));const ds=[...document.querySelectorAll('.gs-d:checked')].map(x=>U.gsd[+x.value]);let n=0;
   ns.forEach(v=>{if(!S.kats.includes(v)){S.kats.push(v);n++}});
   ds.forEach(x=>{if(!S.kats.includes(x.name)){S.kats.push(x.name);n++}x.ids.forEach(id=>{const p=P(id);if(p&&!(p.kreise||[]).includes(x.name))(p.kreise=p.kreise||[]).push(x.name)})});
   if(!n){toast('Nichts ausgewählt');return}log(n+' Gruppen angelegt: '+[...ns,...ds.map(x=>x.name)].join(', '));save();closeModal();U.gtab='zuordnen';render();toast(n+' Gruppen angelegt')}};
@@ -3603,7 +3603,8 @@ function grpSync(pref){const st=grpState(pref);if(!st)return;const box=document.
 function grpFoot(pref,sel,have){sel=sel||[];have=have||[];return `<button type="button" class="grp-foot" data-act="grpGo" data-p="${pref}" aria-label="Zur Gruppenauswahl"><b>Gruppen:</b><span data-grpsum="${pref}" data-short="1">${grpSumHtml(sel,have,'','',true)}</span></button>`}
 ACT.grpGo=d=>{const e=document.getElementById(d.p);if(!e)return;e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('grp-flash');void e.offsetWidth;e.classList.add('grp-flash')};
 ['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id)grpSync(box.id)}));
-function grpRead(pref){const g=[...document.querySelectorAll('.'+pref+'-c:checked:not(:disabled)')].map(x=>x.value);const n=((document.querySelector('.'+pref+'-n')||{}).value||'').trim();
+// Gruppennamen ohne HTML-Zeichen (< > & " '), wie schon ohne Komma und Semikolon
+function grpRead(pref){const g=[...document.querySelectorAll('.'+pref+'-c:checked')].filter(x=>!x.disabled).map(x=>String(x.value).replace(/[<>&"']/g,''));const n=String((document.querySelector('.'+pref+'-n')||{}).value||'').replace(/[<>&"']/g,'').trim();
   if(n){if(!S.kats.includes(n)){S.kats.push(n);log('Gruppe „'+n+'“ angelegt')}g.push(n)}return [...new Set(g)]}
 function grpApply(v,p){if(!p||!v||!(v.grp||[]).length)return;v.grp.forEach(g=>{if(!S.kats.includes(g)){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}});const isO=/^O-/.test(p.id||'');const before=isO?orgGrp(p):grpOf(p);const add=v.grp.filter(g=>!before.includes(g));if(!add.length)return;if(isO)setOrgGrp(p,[...before,...add]);else setGrp(p,[...before,...add]);log((isO?'Firma „'+p.name+'“':pname(p))+': zu Gruppe '+add.join(', ')+' hinzugefügt (Vorgang '+v.id+')')}
 Object.assign(V15_CHG,{vGrp:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);if(!v)return;v.grp=grpRead('vg-'+v.id);save()}});
