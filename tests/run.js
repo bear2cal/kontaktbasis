@@ -645,6 +645,23 @@ const server = http.createServer((req, res) => {
       ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
       await ctx.close(); } }
 
+  console.log('19. Im Bestand: offene Prüfthemen oben, erledigte darunter, ohne Scrollen');
+  for (const [w, h, n] of [[1280, 860, 'Mac'], [390, 844, 'iPhone']]) {
+    const { ctx, pg, errs } = await page({ viewport: { width: w, height: h } });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const o = [...document.querySelectorAll('#pt-offen .pthema')]; const d = document.querySelector('#pt-erledigt');
+      return { offen: o.length, erl: d ? d.querySelectorAll('.chip').length : 0, unten: Math.max(...o.map(e => e.getBoundingClientRect().bottom)), erlOben: d ? d.getBoundingClientRect().top : 0, last: o.length ? o[o.length - 1].getBoundingClientRect().top : 0, vh: innerHeight, items: document.querySelectorAll('.pt-items').length }; });
+    ok(r.offen >= 5 && r.erl >= 1 && r.erlOben > r.last, n + ': ' + r.offen + ' offene Themen oben, ' + r.erl + ' erledigte darunter');
+    ok(r.items === 0 && r.unten <= r.vh - 50, n + ': alle offenen Themen ohne Scrollen sichtbar (' + Math.round(r.unten) + ' von ' + r.vh + ' px)');
+    await pg.click('[data-act="pTog"][data-k="dup"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.pt-items [data-act="dupOpen"]').count() > 0, n + ': Dubletten aufklappen zeigt die Paare');
+    await pg.click('[data-act="pTog"][data-k="bounce"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.pt-items').count() === 1 && await pg.locator('.pt-items [data-act="dupOpen"]').count() === 0, n + ': immer nur ein Thema aufgeklappt');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
