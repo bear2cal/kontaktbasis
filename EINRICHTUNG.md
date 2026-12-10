@@ -139,6 +139,7 @@ Die Firmendaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnt
 | `index.html` | die App (aus `tools/prototyp.html` und `tools/app-real.js` gebaut) |
 | `store.js` | Lesen und Schreiben der Mappe über Microsoft Graph, Demo-Modus |
 | `config.js` | Client-ID |
+| `i18n.js`, `i18n-en.js` | Sprache der Oberfläche (Einstellungen › App & Sicherung › Sprache · Language): übersetzt nur die Anzeige, Tabelle Deutsch → Englisch in `i18n-en.js` |
 | `version.json`, `sw.js` | Update-Erkennung, Offline-Start |
 | `vendor/msal-browser.min.js` | Microsoft-Anmeldebibliothek (MSAL 3.28.1, MIT-Lizenz) |
 | `manifest.webmanifest`, `icons/` | Installation als App, Logo |

@@ -740,6 +740,72 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('23. Sprache: Einstellungen stellen die Oberfläche auf Englisch um, Daten bleiben unverändert');
+  { const { ctx, pg, errs } = await page(); const nm = 'Sprache';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const navTxt = () => pg.locator('#nav, nav, .side').first().innerText().catch(() => '');
+    ok(await pg.evaluate(() => document.documentElement.lang === 'de' && window.KB_I18N.lang === 'de'), nm + ': Standard ist Deutsch');
+    // Daten und Exporte vorher festhalten
+    const snap = () => pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), T = window.KB_STORE_TEST, { SCHEMA, headersOf } = window.KB_SCHEMA;
+      const per = S.per.slice(0, 4);
+      return { data: JSON.stringify({ per: S.per, fam: S.fam, org: S.org, kats: S.kats }), vcf: per.map(p => A.toVcard(p.id)).join('\n'),
+        heads: JSON.stringify(Object.entries(SCHEMA).filter(([k]) => k !== 'set').map(([k, sp]) => headersOf(sp.cols))),
+        rows: JSON.stringify(S.per.slice(0, 3).map(o => T.toRow(o, SCHEMA.per.cols, S))),
+        post: JSON.stringify(S.fam.slice(0, 4).map(f => A.postAnschrift('Via Roma 1, 00184 Roma', 'Italien').zeilen)) }; });
+    const before = await snap();
+    await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="stab"][data-t="app"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('#langPanel').isVisible(), nm + ': Einstellungen › App & Sicherung zeigt „Sprache · Language“');
+    await pg.click('#langPanel [data-act="langSet"][data-l="en"]'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => document.documentElement.lang === 'en'), nm + ': Seite meldet Sprache „en“');
+    const navEn = await pg.evaluate(() => [...document.querySelectorAll('[data-act="go"], .nav a, nav button, nav a')].map(e => e.textContent.trim()).join('|'));
+    ok(/Contacts/.test(navEn) && /Settings/.test(navEn) && !/Einstellungen|Ehrentage/.test(navEn), nm + ': Menü auf Englisch ' + navEn.slice(0, 120));
+    ok(/App language/.test(await pg.locator('#langPanel').innerText()) && /Sprache · Language/.test(await pg.locator('#langPanel h3').innerText()), nm + ': Sprachwahl übersetzt, Überschrift bleibt zweisprachig');
+    // Gruppennamen bleiben, auch wenn sie wie Wörter der Oberfläche heißen („Familie“, „Freunde“)
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(500);
+    const gtxt = await pg.locator('#main').innerText();
+    ok(/Familie/.test(gtxt) && /Freunde/.test(gtxt) && !/\bFamily\b|\bFriends\b/.test(gtxt), nm + ': Gruppennamen unverändert');
+    // Die Hauptansichten zeigen keine deutschen Wörter der Oberfläche mehr (Daten ausgenommen)
+    const UI_DE = /\b(Einstellungen|Speichern|Abbrechen|Schließen|Löschen|hinzufügen|auswählen|übernehmen|Haushalte|Personen|bitte|nicht|keine|noch|Eingang|Ehrentage|Auswertungen|Verlauf|Geburtstag|Hochzeitstag|Sicherung|Vorgänge?)\b/;
+    const left = [];
+    for (const v of ['start', 'kontakte', 'pruefen', 'gruppen', 'ehrentage', 'auswertung', 'protokoll', 'einstellungen']) {
+      await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(400);
+      left.push(...(await pg.evaluate(re => { const R = new RegExp(re); const out = []; const w = document.createTreeWalker(document.querySelector('#main'), NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (t && R.test(t) && !n.parentElement.closest('address,textarea,[translate="no"]')) out.push(t.slice(0, 80)); } return out; }, UI_DE.source)).map(t => v + ': ' + t));
+    }
+    ok(left.length === 0, nm + ': keine deutschen Texte der Oberfläche in 8 Ansichten ' + left.slice(0, 8).join(' | '));
+    // Meldungen und Dialoge
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(300);
+    const t0 = await pg.evaluate(() => { const el = document.createElement('div'); el.textContent = 'Gespeichert'; document.body.appendChild(el); return new Promise(r => setTimeout(() => { r(el.textContent); el.remove(); }, 50)); });
+    ok(t0 === 'Saved', nm + ': nachträglich eingefügte Meldung übersetzt (' + t0 + ')');
+    // Daten, Spaltennamen, vCard und Briefanschrift unverändert
+    const after = await snap();
+    ok(after.data === before.data, nm + ': Kontaktdaten und Gruppen unverändert');
+    ok(after.heads === before.heads && after.rows === before.rows, nm + ': Spaltennamen und Zeilen der Mappe unverändert');
+    ok(after.vcf === before.vcf, nm + ': vCard-Export unverändert');
+    ok(after.post === before.post && /ITALIA|ITALIEN/.test(after.post), nm + ': Briefanschrift folgt weiter dem Zielland ' + after.post.slice(0, 60));
+    // Je Gerät gemerkt: nach dem Neuladen weiter Englisch
+    await pg.reload(); await pg.waitForTimeout(1500);
+    ok(await pg.evaluate(() => window.KB_I18N.lang === 'en' && localStorage.getItem('kb-lang') === 'en' && /Contacts/.test(document.body.innerText)), nm + ': nach Neuladen weiter Englisch');
+    // Zurück auf Deutsch ohne Neuladen
+    await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="stab"][data-t="app"]').catch(() => {}); await pg.waitForTimeout(300);
+    await pg.click('#langPanel [data-act="langSet"][data-l="de"]'); await pg.waitForTimeout(500);
+    const de = await pg.evaluate(() => ({ lang: document.documentElement.lang, txt: document.body.innerText }));
+    ok(de.lang === 'de' && /Einstellungen/.test(de.txt) && /Kontakte/.test(de.txt) && !/\bSettings\b|App language/.test(de.txt), nm + ': zurück auf Deutsch, auch Seitenleiste und Kopf');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+  { const { ctx, pg, errs } = await page({ viewport: { width: 390, height: 844 } }); const nm = 'Sprache iPhone';
+    await ctx.addInitScript(() => { try { localStorage.setItem('kb-lang', 'en'); localStorage.removeItem('kb-demo'); } catch (e) {} });
+    await pg.goto(BASE); await pg.waitForTimeout(1500);
+    const w = await pg.locator('#kbWelcome').innerText().catch(() => '');
+    ok(/View demo with made-up sample data/.test(w) && /Deutsch/.test(w), nm + ': Anmeldeseite auf Englisch mit Umschalter „Deutsch“');
+    await pg.evaluate(() => { localStorage.setItem('kb-demo', '1'); }); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const tb = await pg.locator('#tabbar').innerText().catch(() => '');
+    ok(/Contacts/.test(tb) && /Inbox/.test(tb) && /More/.test(tb), nm + ': Tableiste auf Englisch ' + tb.replace(/\s+/g, ' '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
