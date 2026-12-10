@@ -157,10 +157,39 @@ const server = http.createServer((req, res) => {
       ['Kinder:\nLena\nMax\n\nWir haben uns 2019 im Urlaub kennengelernt', 'Lena:,Max:'],
       ['Kinder:\nLena 12.3.2015\nKinder:\nLena\nMax 4.5.2017', 'Lena:2015-03-12,Max:2017-05-04'],
       ['Nett beim Grillen 2019, Hund Bello 3.4.2018', ''],
+      // Überschrift als Rollenwort, ungefähre und unvollständige Angaben (gemeldeter Fall im Aufbau nachgestellt)
+      ['Tochter \nLotte geb. ca 2023\nGreta 9.9.2025', 'Lotte:ca. 2023,Greta:2025-09-09'],
+      ['Tochter:\nLotte\nGreta', 'Lotte:,Greta:'],
+      ['Sohn\nAnton * 3.4.2019', 'Anton:2019-04-03'],
+      ['Söhne:\n\nAnton (ca. 2015)\n\nKarl (2017)', 'Anton:ca. 2015,Karl:2017'],
+      ['Sohn und Tochter:\nAnton 2.2.2016\nLotte ~2019', 'Anton:2016-02-02,Lotte:ca. 2019'],
+      ['Tochter: Lotte (ca. 2023), Greta 9.9.2025', 'Lotte:ca. 2023,Greta:2025-09-09'],
+      ['Kinder: Lotte ca. 2023; Greta 9.9.2025', 'Lotte:ca. 2023,Greta:2025-09-09'],
+      ['Kinder: Lotte 12.3.2015, Anton 4.5.2017', 'Lotte:2015-03-12,Anton:2017-05-04'],
+      ['Kinder: Lotte 2015 und Anton 2017', 'Lotte:2015,Anton:2017'],
+      ['Kinder:\nLotte, Anton 4.5.2017', 'Lotte:,Anton:2017-05-04'],
+      ['Kinder:\nLotte etwa Mai 2021\nAnton Anfang 2019\nKarl 2018?', 'Lotte:ca. Mai 2021,Anton:Anfang 2019,Karl:ca. 2018'],
+      ['Kinder:\nLotte, geb. ungefähr 2020\nAnton geboren am 3. März 2013', 'Lotte:ca. 2020,Anton:2013-03-03'],
+      ['Kinder:\nLotte 05/2021\nAnton 3.2013', 'Lotte:Mai 2021,Anton:März 2013'],
+      ['Unsere Tochter Lotte geb. ca. 2023', 'Lotte:ca. 2023'],
+      ['Tochter Lotte (ca. 2023) und Sohn Anton (2.2.2016)', 'Lotte:ca. 2023,Anton:2016-02-02'],
+      ['Enkelkinder:\n- Lotte 12.03.2015\n- Anton 2017', 'Lotte:2015-03-12,Anton:2017'],
+      ['Kinder (2):\nLotte Probe 12.3.2015\nAnton Probe 4.5.2017', 'Lotte:2015-03-12,Anton:2017-05-04'],
+      ['Kinder:\nLotte (8)\nAnton 3 Jahre', 'Lotte:ca. ' + (new Date().getFullYear() - 8) + ',Anton:ca. ' + (new Date().getFullYear() - 3)],
+      ['Kids: Lotte & Anton 12.3.2015', 'Lotte:2015-03-12,Anton:2015-03-12'],
+      ['Tochter\nLotte 2023\nHobbys: Reiten seit 2019', 'Lotte:2023'],
+      ['Tochter\nLotte 2023\nTante Erna 3.4.1950', 'Lotte:2023'],
     ];
     const got = await pg.evaluate(cs => cs.map(([n]) => window.KB_TEST_API.kidsFromNote(n, 'Probe').filter(k => !k.guess).map(k => k.vorname + ':' + (k.geb || k.teil || '')).join()), cases);
     cases.forEach(([n, want], i) => ok(got[i] === want, 'Notiz „' + n.replace(/\r?\n/g, '⏎') + '“ → ' + (got[i] || 'keine Kinder')));
-    const wed = [['Hochzeitstag: 12.06.2007', '2007-06-12', ''], ['Standesamt 12-6-2007', '2007-06-12', ''], ['verheiratet seit 2007', '', '2007'], ['Hochzeit am 12. Juni 2007', '2007-06-12', ''], ['Hochzeit 06/2007', '', 'Juni 2007']];
+    const tk = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S();
+      const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Teilprobe;Ina und Udo;;;', 'NOTE:Tochter \\nLotte geb. ca 2023\\nGreta 9.9.2025\\nHochzeit ca. 2019', 'END:VCARD'].join('\r\n');
+      const v = A.mkVorg(A.parseVcard(card)[0], 'Apple Kontakte', 'Test'); A.famTake(v, true);
+      const f = S.fam.find(f => f.name === 'Teilprobe'); const ms = S.per.filter(p => p.famId === f.id && p.beziehung === 'Kind');
+      return { kids: ms.map(p => p.vorname + ':' + (p.geburtstag || p.gebTeil || '')).join(), hz: f.hochzeitstag || f.hochzeitTeil || '' }; });
+    ok(tk.kids === 'Lotte:ca. 2023,Greta:2025-09-09', 'ungefährer Geburtstag als Teilwert gespeichert statt verworfen ' + tk.kids);
+    ok(tk.hz === 'ca. 2019', 'ungefährer Hochzeitstag als Teilwert gespeichert ' + tk.hz);
+    const wed = [['Hochzeitstag: 12.06.2007', '2007-06-12', ''], ['Standesamt 12-6-2007', '2007-06-12', ''], ['verheiratet seit 2007', '', '2007'], ['Hochzeit am 12. Juni 2007', '2007-06-12', ''], ['Hochzeit 06/2007', '', 'Juni 2007'], ['Hochzeit ca. 2007', '', 'ca. 2007'], ['verheiratet seit Mai 2007', '', 'Mai 2007'], ['Hochzeitstag 12.6.', '', '12.06.'], ['Heirat etwa Sommer 2010', '', 'ca. 2010']];
     const gw = await pg.evaluate(ws => ws.map(([n]) => { const k = window.KB_TEST_API.kidsFromNote(n, ''); return k.hochzeit + '|' + k.hochzeitTeil; }), wed);
     wed.forEach(([n, d, t], i) => ok(gw[i] === d + '|' + t, 'Hochzeit „' + n + '“ → ' + gw[i]));
     const alt = await pg.evaluate(() => ['Alt: Musterweg 1, 12345 Beispielstadt', 'Frühere Adresse:\nAm Bach 3\n54321 Ort\nTel. 0711 123456\nalt@example.org\n\nSonst nichts'].map(n => window.KB_TEST_API.kidsFromNote(n, '').alt.map(a => a.art + ':' + a.wert).join(' / ')));
