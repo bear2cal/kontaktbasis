@@ -1,0 +1,18 @@
+Name;Vorname;Name Eltern;Adresse;Telefon;E-Mail
+Albers;Ida;"Jana Albers
+Olaf Albers";"Lindenstr. 4
+70000 Musterstadt";"0711-0000101
+0170-0000102";"jana.albers@example.org
+olaf.albers@example.org"
+Brandt;Mats;Svenja Kühn;;0711-0000201;svenja.kuehn@example.com
+Celik;Emre;;;;
+Dorn;Lea;"Karin Dorn-Weber
+Peter Weber";Am Gänsberg 12a, 70000 Musterstadt;0171-0000301;familie.dorn@example.net
+Eckert;Noah;Maria Eckert;;0711-0000401;m.eckert@example.org
+Fischer;Lotta;"Sabine Fischer
+Markus Fischer";;"0152-0000501
+0152-0000502";"sabine.fischer@example.org
+markus.fischer@example.org"
+Günther;Ben;Claudia Günther;"Rosenweg 8
+70000 Musterstadt";0711-0000601;claudia.guenther@example.de
+Hoffmann;Emma;Thomas Hoffmann;;0711-0000701;
