@@ -662,7 +662,19 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('20. Haushalt mit nur einer bekannten Person: nicht „wohnt allein“, Single-Haushalt nur bewusst bestätigt');
+  console.log('20. Text einlesen: Visitenkarten, Signaturen, Briefköpfe (Prüfsammlung)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./signaturen.js'); const fehler = await require('./signaturen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Texte (Visitenkarte, Signatur, Briefkopf, Nachricht) richtig gelesen' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.waitForTimeout(200);
+    await pg.fill('#im-t', 'Nadja Nowak\nLeitung Kommunikation und Philanthropie\nChance Global Deutschland');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
+    const it = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return v.items.map(i => i.label + '=' + i.neu); });
+    ok(it.includes('Firma und Funktion=Chance Global Deutschland · Leitung Kommunikation und Philanthropie') && it.includes('Neue Person anlegen=Nadja Nowak'), 'Eingang: Person mit Funktion und Organisation ' + JSON.stringify(it));
+
+  console.log('21. Haushalt mit nur einer bekannten Person: nicht „wohnt allein“, Single-Haushalt nur bewusst bestätigt');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const ids = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const n = f => S.per.filter(x => x.famId === f).length;
