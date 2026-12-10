@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-RVqbbe5tXd3oObI6NqBxcZe1Bax8iTLoHXrErjTP0sA=' 'sha256-v96zop6JCilpEihzdkE9c01qrYY+WxBBVOP/QmG4NE8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-H8/Nc7qdDWyTQcaQTjdyydo56J2OxcQf7T7YPBp+S0I=' 'sha256-QcypBG9dra7lyQAFDM1od2veA6UHB4R0IMv5FtPzRC8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -486,7 +486,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 16:59";</script>
+<script>window.KB_BUILD="2026-12-10 17:56";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1133,22 +1133,89 @@ const FREEMAIL=/@(gmail|googlemail|web\.de|gmx|t-online|yahoo|outlook|hotmail|ic
 const ORGRX=/\b(GmbH|AG|e\.\s?V\.|KG|UG|mbH|Ltd|Inc|Praxis|Kanzlei|Stiftung|Verlag)\b/;
 const FUNKRX=/(Geschäftsführ\w*|Inhaber\w*|Vorsitz\w*|Leiter\w*|\w*[Ll]eitung|\w*[Ll]eiter\w*|Manager\w*|Referent\w*|Fachärzt\w*|Ärztin|Arzt|Rechtsanwält\w*|Prokurist\w*|Partner\w*)/;
 function phoneArt(v){const d=normPhone(v);const full=String(v).replace(/\D/g,'');return /^(\+?49)?0?1[5-7]/.test(String(v).replace(/[^\d+]/g,'').replace(/^\+49/,'0'))?'Mobil':'Telefon'}
+/* Text aus Visitenkarte, Signatur, Briefkopf oder Nachricht: jede Zeile einordnen (Name, Funktion, Organisation, Kontaktdaten, Anschrift) */
+const SIG_ORG=/(^|[\s,(])(GmbH|gGmbH|mbH|AG|SE|KGaA|KG|OHG|GbR|PartG(?:mbB)?|UG|e\.\s?V\.|e\.\s?K\.|eG|Ltd\.?|Limited|Inc\.?|LLC|LLP|PLC|Corp\.?|S\.A\.|S\.L\.|B\.V\.|N\.V\.|S\.r\.l\.|SARL|Sàrl|AB|Oy|Stiftung|Foundation|Fondation|Verein|Verband|Bund|Gesellschaft|Genossenschaft|Holding|Gruppe|Group|Institut|Institute|Universität|Universitaet|University|Hochschule|Akademie|Academy|Klinikum|Klinik|Krankenhaus|Praxis|Kanzlei|Verlag|Agentur|Agency|Studio|Bank|Sparkasse|Volksbank|Versicherung|Schule|Gymnasium|Grundschule|Kita|Kirche|Kirchengemeinde|Gemeinde|Stadtverwaltung|Landratsamt|Ministerium|Behörde|International|Consulting|Partners|Solutions|Services|Systems|Technologies|Software|Werke|Media|Capital|Ventures|Hotel|Restaurant|Apotheke|Steuerberatung|Rechtsanwälte|Architekten|Ingenieure|Diakonie|Caritas|Malteser|Johanniter|Rotes Kreuz|DRK|e\.V|Deutschland|Germany|Europe|Europa|Global|World|Welt|Hilfswerk|Werk|Zentrum|Center|Centre|Netzwerk|Network|Initiative|Bündnis|Forum|Freundeskreis|Club|Klub|Kunsthalle|Museum|Theater|Orchester|Chor|Bibliothek|Labs|Lab|Bootsbau|Handel|Bau|Logistik|Energie|Stadtwerke|Kliniken)(?=$|[\s,.)])/i;
+const SIG_FUNK=/(leitung|leiter|leiterin|geschäftsführ|geschaeftsfuehr|vorstand|vorsitz|inhaber|gründer|founder|\bceo\b|\bcfo\b|\bcto\b|\bcoo\b|\bcmo\b|\bcio\b|chief|head of|director|direktor|managing|manager|management|referent|berater|beraterin|consultant|advisor|sachbearbeit|assistent|assistant|sekretariat|sekretär|koordinat|coordinator|spezialist|specialist|expert|officer|analyst|architekt|architect|ingenieur|engineer|entwickler|developer|designer|redakteur|editor|journalist|lektor|prokurist|rechtsanw|anwältin|anwalt|notar|steuerberat|wirtschaftsprüf|ärztin|arzt\b|fachärzt|zahnärzt|zahnarzt|apothek|therapeut|psycholog|lehrer|professor|dozent|lecturer|researcher|wissenschaftl|doktorand|trainee|praktikant|auszubildend|mitarbeiter|associate|\bpartner\b|partnerin|owner|president|präsident|\bvp\b|vice president|sales|vertrieb|marketing|einkauf|personal|human resources|recruit|fundraising|philanthrop|kommunikation|communications|presse|öffentlichkeitsarbeit|controller|controlling|buchhalt|accountant|bürgermeister|pfarrer|pfarrerin|pastor|diakon|abteilung|team ?lead|teamleiter|key account|projekt|project|program|programm|product|produkt|operations|customer|kundenbetreuung|business development|strategy|strategie|fachbereich|bereichsleit|vertriebs|betreuer|beauftragt|kurator|administrator|admin\b|techniker|meister|handwerk|verkäufer|disponent|logistiker|art director|creative|kreativ|texter|fotograf|lektorin|übersetzer|dolmetscher|trainer|coach|pfleg|erzieher|sozialarbeit|schulleit|rektor|konrektor|dekan|kanzler|sprecher|spokesperson|volunteer|ehrenamt|kassenwart|kassierer|schriftführer|schatzmeister|beisitzer)/i;
+const SIG_FUSS=/^(sitz( der gesellschaft)?|registergericht|amtsgericht|handelsregister|hrb|hra|ust|umsatzsteuer|steuer-?nr|steuernummer|vat|iban|bic|swift|bankverbindung|geschäftsführ\w*\s*:|geschaeftsfuehr\w*\s*:|vorstand\s*:|vorsitzende[rs]? des aufsichtsrats|aufsichtsrat|managing directors?\s*:|registered office|company registration|datenschutz|privacy|disclaimer|diese (e-?mail|nachricht)|this (e-?mail|message)|confidential|vertraulich|bitte denken sie an die umwelt|please consider the environment|gesendet von|sent from my)/i;
+const SIG_KOPF=/^(von|from|an|to|cc|bcc|betreff|subject|datum|date|gesendet|sent|antwort an|reply-to)\s*:/i;
+const SIG_LAND=/^(deutschland|germany|österreich|oesterreich|austria|schweiz|switzerland|suisse|svizzera|liechtenstein|luxemburg|luxembourg|niederlande|netherlands|belgien|belgium|frankreich|france|italien|italy|spanien|spain|dänemark|denmark|polen|poland|tschechien|czech republic|united kingdom|uk|großbritannien|usa|united states|vereinigte staaten)$/i;
+const SIG_PLZ=/^(?:(?:D|DE|A|AT|CH|FL|L|LU|B|BE|NL|F|FR|I|IT|DK|PL|CZ)\s?[-–]\s?)?(\d{5}|\d{4})\s+([A-ZÄÖÜ][\p{L} .'()\/-]*[\p{L}.)])$/u;
+const SIG_STR=/(stra(ß|ss)e|str\.|weg\b|platz\b|allee\b|gasse\b|ring\b|damm\b|ufer\b|chaussee\b|markt\b|steig\b|pfad\b|berg\b|hof\b|kai\b|wall\b|graben\b|tor\b|promenade\b|street|road|avenue|lane|postfach|p\.?\s?o\.? box)/i;
+const SIG_TIT=/^((?:(?:Prof|Dr|Dipl\.-[\p{L}]+|Dipl|Mag|Ing|Rev|Pfr|Sir)\.?(?:\s?(?:med|jur|phil|rer\.\s?nat|rer\.\s?pol|dent|vet|h\.\s?c|habil|oec|Ing)\.?)*\s+)+)/u;
+const SIG_PART=/^(von|vom|van|de|der|den|du|da|di|del|della|le|la|zu|zur|ten|ter|al|el|bin|ibn|mc|mac|y)$/i;
+const SIG_SOC=[['LinkedIn',/linkedin\.com\/(in|company)\/[\w%-]+/i],['Xing',/xing\.com\/profile\/[\w%-]+/i],['Instagram',/instagram\.com\/[\w.]+/i],['Facebook',/facebook\.com\/[\w.]+/i],['X',/(?:twitter|x)\.com\/\w+/i]];
+const sigCase=s=>s===s.toUpperCase()&&/[A-ZÄÖÜ]{3}/.test(s)?s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):s;
+// Sieht die Zeile wie ein Personenname aus? Liefert {titel,vorname,nachname} oder null
+function sigName(s){s=sigCase(String(s).trim().replace(/[,;]+$/,'')).replace(/^(name|kontakt|ansprechpartner(in)?|contact)\s*:\s*/i,'').replace(/^(herrn?|frau|hr\.|fr\.|mr\.?|mrs\.?|ms\.?|pfarrer(in)?|pastor(in)?|diakon(in)?|pater|schwester|bruder)\s+/i,'');const t=s.match(SIG_TIT);const titel=t?t[1].trim():'';let r=s.slice(titel.length).trim();
+  r=r.replace(/,?\s+(MBA|M\.?A\.?|M\.?Sc\.?|B\.?A\.?|B\.?Sc\.?|LL\.?M\.?|Ph\.?D\.?|MdB|MdL|jun\.|sen\.)$/i,'');
+  const w=r.split(/\s+/).filter(Boolean);if(w.length<2||w.length>5)return null;
+  if(!w.every(x=>SIG_PART.test(x)||/^\p{Lu}[\p{Ll}'’]+(-\p{Lu}[\p{Ll}'’]+)*\.?$/u.test(x)||/^\p{Lu}\.$/u.test(x)))return null;
+  if(SIG_ORG.test(r)||SIG_FUNK.test(r)||SIG_LAND.test(r)||/(stra(ß|ss)e|str\.|weg|allee|gasse|platz|chaussee|street|road|avenue|lane|postfach)$/i.test(r))return null;
+  const first=anrFold(w[0]).split('-')[0];const bekannt=ANR_W.has(first)||ANR_M.has(first)||TAB_VN.has(first);
+  let k=w.length-1;while(k>1&&SIG_PART.test(w[k-1]))k--;return {titel,vorname:w.slice(0,k).join(' '),nachname:w.slice(k).join(' '),bekannt}}
 function parseText(text){
-  const r={vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''};
-  const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
-  r.org=(lines.find(l=>ORGRX.test(l)&&!/@/.test(l))||'').replace(/^Firma:\s*/i,'');
-  (text.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).forEach(e=>{if(!r.emails.some(x=>x.wert===e))r.emails.push({wert:e,typ:FREEMAIL.test(e)||!r.org?'privat':'geschäftlich'})});
-  lines.forEach(l=>{if(/fax/i.test(l)||/\b(ust|umsatzsteuer|steuer|iban|bic|hrb|hra|amtsgericht|registergericht|konto|kto|blz|idnr)\b/i.test(l))return;(l.match(/(\+?\d[\d \/()-]{6,}\d)/g)||[]).forEach(ph=>{if(/^\d{5}$/.test(ph.trim())||/\d{5}\s+[A-ZÄÖÜ]/.test(l)&&!/tel|mobil|handy|zentrale|\+/i.test(l))return;
-    const typ=/zentrale/i.test(l)?'Zentrale':/büro|dienst|geschäft|durchwahl|work|office/i.test(l)||(r.org&&!/privat/i.test(l))?'geschäftlich':'privat';
-    r.phones.push({wert:ph.trim(),art:/mobil|handy|cell/i.test(l)?'Mobil':phoneArt(ph),typ})})});
-  const am=text.match(/([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.\- ]+?\s\d+\s?[a-zA-Z]?)\s*,?\s*\n?\s*(\d{5})\s+([A-ZÄÖÜ][A-Za-zÄÖÜäöüß\- ]+)/);
-  if(am)r.adressen.push({wert:am[1].trim()+', '+am[2]+' '+am[3].trim(),typ:r.org?'geschäftlich':'privat'});
-  const w=text.match(/\b(www\.[\w.-]+\.\w+|https?:\/\/\S+)/);if(w)r.web=w[1];
-  const g=text.match(/Geburtstag\s*:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/i);if(g)r.geburtstag=g[3]+'-'+z(g[2])+'-'+z(g[1]);
-  const fk=lines.find(l=>FUNKRX.test(l)&&!/@/.test(l)&&!ORGRX.test(l));if(fk)r.funktion=fk;
-  const von=text.match(/^Von:\s*(.+)$/m);
-  const nameLine=von?von[1]:lines.find(l=>!/[@\d]/.test(l)&&!TR_GRUSS.test(l)&&!ORGRX.test(l)&&!FUNKRX.test(l)&&/^((Dr|Prof)\.?\s+)*[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?\s+[A-ZÄÖÜ][a-zäöüß-]+$/.test(l.replace(/^(Dr|Prof)\.\s*/,'')));
-  if(nameLine){const t=nameLine.match(/^((?:(?:Dr|Prof)\.\s*)+)/);r.titel=t?t[1].trim():'';const parts=nameLine.replace(/^((?:(?:Dr|Prof)\.\s*)+)/,'').trim().split(/\s+/);r.nachname=parts.pop()||'';r.vorname=parts.join(' ')}
+  const r={vorname:'',nachname:'',titel:'',org:'',funktion:'',abteilung:'',emails:[],phones:[],adressen:[],web:'',geburtstag:'',social:[]};
+  let L=String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/^\s*>+\s?/,'').replace(/[\t ]+/g,' ').trim());
+  // Fußzeile mit Registerangaben und Hinweistexten: ab dort nur noch Kontaktdaten lesen
+  const von=(L.find(l=>/^(von|from)\s*:/i.test(l))||'').replace(/^(von|from)\s*:\s*/i,'').replace(/<[^>]*>|\[mailto:[^\]]*\]/g,'').replace(/["']/g,'').trim();
+  // Zeilen mit Trennern (|, ·, •, –) in Teile zerlegen; „Name, Funktion“ ebenso
+  const seg=[];L.forEach((l,li)=>{if(!l)return;let parts=l.split(/\s+[|·•]\s+|\s+[–—]\s+|\s{3,}/).map(x=>x.trim()).filter(Boolean);
+    parts=parts.flatMap(p=>(p.match(/,/g)||[]).length>=2&&!/\b\d{4,5}\s+\p{Lu}/u.test(p)&&!/[.!?]$/.test(p)&&p.split(/\s+/).length<=16?p.split(/\s*,\s*/).filter(Boolean):[p]);
+    parts=parts.flatMap(p=>{const c=p.match(/^([^,]{3,40}),\s*(.+)$/);if(c&&sigName(c[1])&&!SIG_PLZ.test(c[2].trim())&&!/\d{4,5}\s/.test(c[2]))return [c[1],c[2]];return [p]});
+    parts.forEach(p=>seg.push({t:p,li,fuss:false}))});
+  let fussAb=Infinity;seg.forEach((s,i)=>{if(i>0&&SIG_FUSS.test(s.t)&&!/^(geschäftsführ|geschaeftsfuehr)\w*$/i.test(s.t))fussAb=Math.min(fussAb,s.li)});seg.forEach(s=>s.fuss=s.li>=fussAb);
+  const data=new Set();const mark=i=>data.add(i);seg.forEach((s,i)=>{if(SIG_KOPF.test(s.t)||/^(M\.?\s?A\.?|M\.?\s?Sc\.?|B\.?\s?A\.?|MBA|LL\.?M\.?|Ph\.?D\.?)$/i.test(s.t))mark(i)});
+  // beschriftete Felder: Firma: …, Position: …
+  seg.forEach((s,i)=>{let m;if(m=s.t.match(/^(firma|company|organisation|organization|arbeitgeber|unternehmen|verein|institution)\s*:\s*(.+)$/i)){r.org=r.org||m[2].trim();mark(i)}else if(m=s.t.match(/^(position|funktion|titel|title|job|jobtitel|rolle|role|tätigkeit)\s*:\s*(.+)$/i)){r.funktion=r.funktion||m[2].trim();mark(i)}else if(m=s.t.match(/^(abteilung|department)\s*:\s*(.+)$/i)){r.abteilung=m[2].trim();mark(i)}});
+  // E-Mail, Web, Social Media
+  seg.forEach((s,i)=>{const em=s.t.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g);if(em){em.forEach(e=>{e=e.replace(/\.$/,'');if(!r.emails.some(x=>x.wert.toLowerCase()===e.toLowerCase()))r.emails.push({wert:e,typ:''})});mark(i)}
+    SIG_SOC.forEach(([d,re])=>{const m=s.t.match(re);if(m){r.social.push({dienst:d,wert:'https://'+(/^https?:/i.test(m[0])?m[0].replace(/^https?:\/\//i,''):(s.t.match(new RegExp('(?:www\\.)?'+m[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')))||[m[0]])[0])});mark(i)}});
+    if(!data.has(i)){const w=s.t.replace(/^(web|internet|homepage|website|url|w)\s*:\s*|^(web|internet|homepage|website|url)\s+/i,'').match(/^((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:\/\S*)?)$/i);if(w&&(/www\.|https?:/i.test(w[1])||/^(web|internet|homepage|website|url|w)\b/i.test(s.t)||/\.(de|com|org|net|eu|at|ch|info|io|nl|fr|it|es|uk|us|ngo|church|example)$/i.test(w[1]))){if(!r.web)r.web=w[1].replace(/\/$/,'');mark(i)}}});
+  const dom=(r.emails.map(e=>e.wert.split('@')[1]).find(d=>!FREEMAIL.test('@'+d))||(r.web||'').replace(/^(https?:\/\/)?(www\.)?/,'')).toLowerCase();
+  const domTok=dom?anrFold(dom.split('.').slice(0,-1).join(' ')).split(/[^a-z0-9]+/).filter(x=>x.length>2):[];
+  // Telefon (Fax wird nicht übernommen), Geburtstag
+  seg.forEach((s,i)=>{if(data.has(i))return;const l=s.t;
+    const g=l.match(/(?:geburtstag|geb\.|geboren)\s*:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/i);if(g){r.geburtstag=g[3]+'-'+z(g[2])+'-'+z(g[1]);mark(i);return}
+    if(/\b(ust|umsatzsteuer|steuer|iban|bic|hrb|hra|amtsgericht|registergericht|konto|kto|blz|idnr|vat|swift)\b/i.test(l))return;
+    const lab=(l.match(/^([A-Za-zÄÖÜäöü. ]{1,22}?)\s*[:.]?\s*(?=\+|\(?0\d)/)||[])[1]||'';
+    const nums=l.replace(/^[^\d+(]*/,'').match(/\+?\(?\d[\d \/().-]{5,}\d/g);
+    if(!nums||SIG_PLZ.test(l)||/\b\d{5}\s+\p{Lu}/u.test(l)&&!lab)return;
+    if(/^\s*\d{1,2}\.\d{1,2}\.\d{2,4}\s*$/.test(nums[0]))return;
+    if(lab&&!lab.trim().split(/[\s.]+/).filter(Boolean).every(w=>/^(t|tel|telefon|fon|phone|p|m|mob|mobil|mobile|handy|cell|d|direkt|direct|durchwahl|dw|zentrale|office|büro|buero|privat|private|home|work|f|fax|telefax|whatsapp|signal|festnetz|geschäftlich|dienstlich|zentral|nr|number|nummer|und|or|oder)$/i.test(w)))return;
+    mark(i);if(/^(f|fax|telefax)\.?$/i.test(lab.trim())||/\bfax\b/i.test(l))return;
+    nums.forEach(n=>{n=n.trim();if(n.replace(/\D/g,'').length<6)return;const lb=lab.toLowerCase();
+      r.phones.push({wert:n,art:/(^m\b|mob|mobil|handy|cell)/.test(lb)?'Mobil':/^d\b/.test(lb)?'Telefon':phoneArt(n),typ:/zentral/.test(lb)?'Zentrale':/privat|home/.test(lb)?'privat':/^d\b|direkt|direct|durchwahl|dw|büro|buero|office|work|geschäft|dienst/.test(lb)?'geschäftlich':''})})});
+  // Anschrift: PLZ-Ort-Zeile, Straße davor (oder in derselben Zeile), Land danach
+  seg.forEach((s,i)=>{if(data.has(i)||s.fuss&&r.adressen.length)return;let l=s.t.replace(/^(anschrift|adresse|address)\s*:\s*/i,'');let st='';const cm=l.match(/^(.+?\d+\s?[a-zA-Z]?(?:\s?[-–]\s?\d+[a-z]?)?)\s*,\s*(.+)$/);if(cm&&SIG_PLZ.test(cm[2].trim())){st=cm[1].trim();l=cm[2].trim()}
+    const m=l.match(SIG_PLZ);if(!m)return;
+    if(!st){const p=seg[i-1];if(p&&!data.has(i-1)&&(SIG_STR.test(p.t)||/^\p{L}[\p{L} .'-]*\s\d+\s?[a-zA-Z]?(\s?[-–]\s?\d+[a-z]?)?$/u.test(p.t))){st=p.t.replace(/^(anschrift|adresse|address)\s*:\s*/i,'');mark(i-1)}}
+    mark(i);let land='';const n=seg[i+1];if(n&&SIG_LAND.test(n.t)){land=landNorm(n.t);mark(i+1)}const pre=(s.t.match(/^([A-Z]{1,2})\s?[-–]/)||[])[1];if(!land&&pre&&pre!=='D'&&pre!=='DE')land=landNorm(pre);
+    if(!land&&m[1].length===4)land='';
+    if(st&&!r.adressen.some(a=>a.wert.startsWith(st)))r.adressen.push({wert:st+', '+m[1]+' '+m[2].trim()+(land&&land!=='Deutschland'?', '+land:''),typ:''});else if(!st&&/postfach/i.test((seg[i-1]||{}).t||''))mark(i-1)});
+  seg.forEach((s,i)=>{if(!data.has(i)&&SIG_LAND.test(s.t))mark(i)});
+  // Textzeilen: Name, Funktion, Organisation
+  const txt=seg.map((s,i)=>({...s,i})).filter(s=>!data.has(s.i)&&!s.fuss&&!SIG_KOPF.test(s.t)&&!TR_GRUSS.test(s.t)&&!/^[-–—_=*~.]+$/.test(s.t)&&!/^(--|—)\s*$/.test(s.t));
+  const prosa=s=>s.t.split(/\s+/).length>8||(/[!?]$/.test(s.t)||/\p{Ll}{4,}\.$/u.test(s.t))&&s.t.split(/\s+/).length>4||/^(ich|wir|bitte|danke|vielen|anbei|hier|wie|das|die|der|es|sie|du|ihr|leider|gerne|gern|i|we|please|thanks|thank|hi|hello|dear)\b/i.test(s.t);
+  const kand=txt.filter(s=>!prosa(s));
+  let nm=null,nmI=-1;
+  if(von){const v=sigName(von.replace(/\s*<.*$/,''))||(()=>{const c=von.match(/^([^,]+),\s*(.+)$/);return c?sigName(c[2]+' '+c[1]):null})();if(v)nm=v}
+  if(!nm){const c=kand.map(s=>({s,n:sigName(s.t)})).filter(x=>x.n);const b=c.find(x=>x.n.bekannt)||c[0];if(b){nm=b.n;nmI=b.s.i}}
+  if(!nm){const loc=(r.emails[0]||{wert:''}).wert.split('@')[0];const p=loc.split(/[._-]/).filter(Boolean);if(p.length===2&&p.every(x=>/^[a-zäöü]{2,}$/i.test(x))&&(ANR_W.has(anrFold(p[0]))||ANR_M.has(anrFold(p[0]))||TAB_VN.has(anrFold(p[0])))){const cap=x=>x[0].toUpperCase()+x.slice(1);nm={titel:'',vorname:cap(p[0]),nachname:cap(p[1])}}}
+  if(nm){r.titel=nm.titel;r.vorname=nm.vorname;r.nachname=nm.nachname}
+  const rest=kand.filter(s=>s.i!==nmI&&!(nm&&sigName(s.t)&&sigName(s.t).nachname===nm.nachname&&sigName(s.t).vorname===nm.vorname));
+  const orgScore=s=>{let p=0;const o=SIG_ORG.test(s.t);if(o)p+=3;const tk=anrFold(s.t).split(/[^a-z0-9]+/).filter(x=>x.length>2);if(domTok.length&&tk.some(x=>domTok.some(d=>d.includes(x)||x.includes(d))))p+=2;if(SIG_FUNK.test(s.t)&&!o)p-=2;if(/\s&\s?(partner|söhne|sohn|co\b)/i.test(s.t))p+=3;if(/^(abteilung|bereich|department|dept\.?|fachbereich|referat)\b/i.test(s.t))p-=3;return p};
+  const funkS=rest.filter(s=>SIG_FUNK.test(s.t)&&orgScore(s)<2&&!/^firma\s*:/i.test(s.t));
+  let orgS=rest.filter(s=>orgScore(s)>=2).sort((a,b)=>orgScore(b)-orgScore(a)||a.i-b.i);
+  const abt=rest.find(s=>/^(abteilung|bereich|department|dept\.?|fachbereich|referat)\b/i.test(s.t));if(abt)r.abteilung=abt.t.replace(/^(abteilung|department|dept\.?)\s*:?\s*/i,'');
+  if(funkS.length){r.funktion=funkS.filter(s=>s!==abt).map(s=>s.t).slice(0,2).join(', ')}
+  if(!orgS.length){// ohne Rechtsform: die Zeile nach Name/Funktion, die weder Name noch Funktion ist
+    const used=new Set([nmI,...funkS.map(s=>s.i),abt?abt.i:-1]);const nach=rest.filter(s=>!used.has(s.i)&&/^[\p{L}0-9„"]/u.test(s.t)&&s.t.split(/\s+/).length<=7&&(!sigName(s.t)||nm));
+    const anker=Math.max(nmI,...funkS.map(s=>s.i));const c=nach.find(s=>s.i>anker)||(nmI>=0||funkS.length?nach.find(s=>s.i<Math.min(...[nmI,...funkS.map(s=>s.i)].filter(x=>x>=0))):null);if(c)orgS=[c]}
+  if(orgS.length)r.org=orgS[0].t.replace(/^(firma|company|organisation|organization|arbeitgeber)\s*:\s*/i,'');
+  r.emails.forEach(e=>e.typ=FREEMAIL.test(e.wert)||!r.org?'privat':'geschäftlich');
+  r.phones.forEach(p=>{if(!p.typ)p.typ=r.org?'geschäftlich':'privat'});
+  r.adressen.forEach(a=>{if(!a.typ)a.typ=r.org?'geschäftlich':'privat'});
+  if(!r.social.length)delete r.social;if(!r.abteilung)delete r.abteilung;
   return r;
 }
 function parseVcard(txt){
@@ -4573,7 +4640,7 @@ Object.assign(ACT,{
   _imDo(d)}}
 if(/[?&]test=1\b/.test(location.search))window.KB_TAB_TEST={tabPrep,tabAuto,tabRec,textTabelle,tabBeste,tabVorschau,pdfTabelle};
 if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
-if(/[?&]test=1\b/.test(location.search))window.KB_ANR_TEST={trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
+if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName},window.KB_ANR_TEST={trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
