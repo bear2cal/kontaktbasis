@@ -501,9 +501,7 @@ const server = http.createServer((req, res) => {
     ok(b && b.length === 4 && b.includes('Tobias Krause | Elbe Solar GmbH | Kamenzer Straße 20, 01099 Dresden') && b.includes('Peter Gruber | | Hauptplatz 3, 8010 Graz, Österreich') && b.includes('Anna und Bernd Hofmann | | Am Mühlbach 7, 79098 Freiburg'), 'Etiketten: vier Anschriften ' + JSON.stringify(b));
     // Tabelle mit Spaltenköpfen: Zuordnung wie Excel, Quelle bleibt Word
     await pg.setInputFiles('#dk-file', D('liste.docx')); await warte(); await pg.waitForTimeout(200);
-    ok(await pg.locator('[data-act="dokListe"]').count() === 1, 'Word-Tabelle mit Spaltenköpfen wird als Liste angeboten');
-    await pg.click('[data-act="dokListe"]'); await pg.waitForTimeout(200);
-    ok(await pg.locator('.modal [data-act="imTab"][data-k="excel"][aria-pressed="true"]').count() === 1 && await pg.locator('#mp-0').count() === 1, 'Spaltenzuordnung geöffnet');
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="excel"][aria-pressed="true"]').count() === 1 && await pg.locator('#mp-0').count() === 1, 'Word-Tabelle mit Spaltenköpfen öffnet gleich die automatische Zuordnung');
     const n1 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
     const vl = await pg.evaluate(n1 => window.KB_TEST_API.S().vorg.slice(n1).map(v => v.quelle + ':' + /Tabelle aus „liste.docx“/.test(v.text)), n1);
@@ -524,6 +522,34 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('.modal [data-act="imTab"][data-k="dok"][aria-pressed="true"]').count() === 1 && (await blocks() || []).length === 4, 'Word-Datei im Excel-Bereich wechselt zu Dokument');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
+
+  console.log('14. Tabellen automatisch zuordnen: Prüfsammlung aus öffentlichen Formaten');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const faelle = require('./tabellen.js'); const fehler = await require('./tabellen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Tabellen (Outlook, Google, Thunderbird, Verein, Schule, Kita, Serienbrief, ohne Kopf, Text …) richtig gelesen' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('15. Dieselbe Klassenliste als Word, PDF, Excel, CSV und Live Text');
+  { const D = n => path.join(__dirname, 'dokumente', n); const soll = [];
+    for (const f of ['klasse.docx', 'klasse.pdf', 'klasse.xlsx', 'klasse.csv', 'klasse-livetext.txt']) {
+      const { ctx, pg, errs } = await page();
+      await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+      await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+      if (/\.txt$/.test(f)) { await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(200); await pg.fill('#im-t', fs.readFileSync(D(f), 'utf8')); await pg.click('[data-act="imDo"]'); }
+      else { const xl = /\.(xlsx|csv)$/.test(f); await pg.locator(`[data-act="imOpenTab"][data-k="${xl ? 'excel' : 'dok'}"]`).first().click(); await pg.waitForTimeout(200); await pg.setInputFiles(xl ? '#im-file' : '#dk-file', D(f)); }
+      for (let i = 0; i < 40 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
+      const m = await pg.evaluate(() => window.KB_TEST_API.U().impMap);
+      ok(JSON.stringify(m) === JSON.stringify(['K:nachname', 'K:vorname', 'erw', 'adresse', 'tel', 'email']), f + ': Spalten automatisch erkannt ' + JSON.stringify(m));
+      const n0 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
+      await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(600);
+      const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => v.fam ? v.fam.nach + ': ' + v.fam.persons.map(p => (p.kind ? 'Kind ' : '') + p.vorname + (p.nachname ? ' ' + p.nachname : '')).join(', ') + ' | ' + v.fam.items.map(i => i.art + '→' + i.to).join(' ') : 'kein Haushalt'), n0);
+      if (!soll.length) soll.push(...vs);
+      ok(vs.length === 8 && vs[0] === 'Albers: Jana, Olaf, Kind Ida | E-Mail→0 E-Mail→1 Telefon→0 Mobil→1 Adresse→F' && vs[3].startsWith('Dorn: Karin Dorn-Weber, Peter Weber, Kind Lea'), f + ': 8 Haushalte, Eltern mit eigenem Nachnamen, Nummern und E-Mails je Elternteil ' + (vs[0] || ''));
+      ok(JSON.stringify(vs) === JSON.stringify(soll), f + ': gleiches Ergebnis wie aus Word' + (JSON.stringify(vs) === JSON.stringify(soll) ? '' : ' ' + vs.find((x, i) => x !== soll[i])));
+      ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+      await ctx.close(); } }
 
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
