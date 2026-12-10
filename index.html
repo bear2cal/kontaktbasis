@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-H8/Nc7qdDWyTQcaQTjdyydo56J2OxcQf7T7YPBp+S0I=' 'sha256-QcypBG9dra7lyQAFDM1od2veA6UHB4R0IMv5FtPzRC8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2QjvmmVu4EDctaePi9+EQxTykNKhgpzw8oWgL304D0U=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-s9sFsfqpko/2e4PXKGmoqAMcfh9HIa+zf0ec7EjxyhA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -486,7 +486,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 17:56";</script>
+<script>window.KB_BUILD="2026-12-10 18:35";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2047,7 +2047,7 @@ function updBulkBar(){const b=$('#bulkN');if(b)b.textContent=(U.bulk||[]).length
 
 function kbSplashOff(){const e=document.getElementById('kbSplash');if(!e||e.classList.contains('off'))return;const w=Math.max(0,650-(Date.now()-(window.KB_T0||0)));setTimeout(()=>{e.classList.add('off');setTimeout(()=>e.remove(),400)},w)}
 /* ---------- Auswahl, Austausch, Pflege-Ansicht, Mehr ---------- */
-const UNIT=[['fam','Familien, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Einzelpersonen ohne Familie'],['famonly','Nur Familien (ab 2 Personen)']];
+const UNIT=[['fam','Familien, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Familien (ab 2 Personen)']];
 const REACH=[['','egal'],['post','Postadresse'],['mail','E-Mail'],['whatsapp','WhatsApp'],['signal','Signal'],['mobil','Mobilnummer (SMS)']];
 function auDef(){U.au=U.au||{kats:[],ring:'',dist:'',unit:'fam',reach:'',aktiv:true,ex:[]};U.au.dist='';return U.au}
 function reachOf(id,r){ // liefert Wert oder ''
@@ -2606,7 +2606,7 @@ function grpHHCands(c){return S.fam.filter(f=>isHH(f)&&members(f).some(p=>grpOf(
 function gHHDlg(c){const l=grpHHCands(c);const np=l.reduce((n,f)=>n+members(f).filter(p=>grpOf(p).includes(c)).length,0);
   modal('„'+c+'“ auf Haushalte umstellen?',`<div>${l.length} ${l.length===1?'Haushalt kommt':'Haushalte kommen'} als Ganzes in die Gruppe. Die ${np} Personen daraus sind danach nicht mehr einzeln in „${esc(c)}“, nur über ihren Haushalt.</div>
    <div class="s muted" style="margin-top:6px">${esc(l.slice(0,40).map(f=>fname(f)+' ('+members(f).filter(p=>grpOf(p).includes(c)).map(p=>p.vorname||pname(p)).join(', ')+')').join(' · '))}${l.length>40?' …':''}</div>
-   <div class="s muted" style="margin-top:6px">Personen, die allein wohnen, bleiben einzeln in der Gruppe. Beim Versand mit „Familien, wo vorhanden“ gibt es so eine Karte je Haushalt. Direkt danach kannst du mit „Rückgängig“ alles zurücknehmen.</div>`,
+   <div class="s muted" style="margin-top:6px">Personen ohne bekannte Mitbewohner bleiben einzeln in der Gruppe. Beim Versand mit „Familien, wo vorhanden“ gibt es so eine Karte je Haushalt. Direkt danach kannst du mit „Rückgängig“ alles zurücknehmen.</div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gHHDo" data-c="${esc(c)}">Umstellen</button>`)}
 function gHHDo(c){const l=grpHHCands(c);if(!l.length){closeModal();return}const t={fam:l,per:[]};bulkSnap(grpSnapIds(t),'');BULK++;try{l.forEach(f=>{setHHGrp(f,[...hhGrp(f),c]);members(f).forEach(p=>{if(grpOf(p).includes(c))setGrp(p,grpOf(p).filter(x=>x!==c))})})}finally{BULK--}
   U.undoBulk.label='„'+c+'“: '+l.length+(l.length===1?' Haushalt':' Haushalte')+' statt einzelner Personen';U.undoBulk.gHH=true;log('Gruppe „'+c+'“ auf Haushalte umgestellt: '+l.map(fname).join(', '));save();closeModal();render();toast(U.undoBulk.label)}
@@ -2997,6 +2997,12 @@ const hhAllGrp=f=>[...new Set([...hhGrp(f),...members(f).flatMap(grpOf)])];
 const hhGrpChips=f=>hhGrp(f).map(g=>`<span class="chip acc" title="Der Haushalt als Ganzes ist in dieser Gruppe">⌂ ${esc(g)}</span>`).join('');
 const hhOthers=p=>{const f=p&&F(p.famId);return f?members(f).filter(x=>x.id!==p.id):[]};
 const isHH=f=>!!f&&members(f).length>1;
+// Ein-Personen-Haushalt: Die App weiß nur, dass niemand sonst bekannt ist, nicht dass die Person allein lebt.
+// Erst das bewusst gesetzte Häkchen „Single-Haushalt (bestätigt)“ (f.single, in „Weitere Daten“) sagt das. Es gilt nur, solange genau eine Person drin ist.
+const hhSingle=f=>!!(f&&f.single)&&members(f).length===1;
+const HH_EINS='bisher nur diese Person im Haushalt bekannt',HH_SINGLE='Single-Haushalt (bestätigt)';
+function setHHSingle(f,on,why){if(!f)return false;on=!!on&&members(f).length===1;if(!!f.single===on)return false;if(on)f.single=true;else delete f.single;
+  const p=members(f)[0];log((p?pname(p):fname(f))+': '+(on?HH_SINGLE+' gesetzt':HH_SINGLE+' zurückgenommen')+(why?' ('+why+')':''));return true}
 const grpChips=p=>grpOf(p).map(g=>`<span class="chip acc">${esc(g)}</span>`).join('');
 // eine vorhandene eigene Bezeichnung (z. B. aus Apple) bleibt wählbar und geht beim Speichern nicht verloren
 const optList=(arr,cur)=>(cur&&!arr.includes(cur)?[...arr,cur]:arr).map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
@@ -3048,7 +3054,8 @@ function edPerson(id,famPre){
    <fieldset class="ed-sec"><legend>Gruppen</legend><div class="ed-grp">${S.kats.map(g=>`<label class="ed-chk"><input type="checkbox" class="ed-g" value="${esc(g)}" ${grpOf(p).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}<input type="text" id="e-gneu" placeholder="neue Gruppe"></div></fieldset>
    <fieldset class="ed-sec"><legend>Haushalt</legend>
     ${hhPickHtml(p,hhOpts,curHH)}
-    <div class="s muted">Ein Haushalt bündelt Personen mit gemeinsamer Postadresse, zum Beispiel für Weihnachtskarten an die ganze Familie.</div></fieldset>
+    <label class="ed-chk" id="e-singlebox" ${curHH?'hidden':''}><input type="checkbox" id="e-single" ${id&&!curHH&&hhSingle(f)?'checked':''}> ${HH_SINGLE}: lebt allein</label>
+    <div class="s muted">Ohne Häkchen gilt nur: bisher ist niemand bekannt, der mit im Haushalt wohnt. Ankreuzen, wenn sicher bekannt ist, dass die Person allein lebt. Ein Haushalt bündelt Personen mit gemeinsamer Postadresse, zum Beispiel für Weihnachtskarten an die ganze Familie.</div></fieldset>
    <fieldset class="ed-sec"><legend>Sonstiges</legend><div class="ed-grid">
     <label class="ed-f"><span>Status</span><select id="e-status">${optList(STATUS,p.status||'aktiv')}</select></label>${inp('beziehung','Wie wir uns kennen','z. B. Studienfreundin')}</div>
     <label class="ed-f"><span>Notiz</span><textarea id="e-notiz" rows="3">${esc(p.notiz||'')}</textarea></label></fieldset>
@@ -3077,6 +3084,7 @@ function newHousehold(p,name){const f={id:nextId(S.fam,'F-',3),name:name||p.nach
 function dropEmptyHH(fid,p){const f=F(fid);if(!f||members(f).length)return;S.kw.filter(k=>k.owner===fid).forEach(k=>{if(k.status==='aktiv'){k.status='archiviert';k.bis=T;k.bev=false}k.owner=p.id});S.teil.forEach(t=>{if(t.typ==='F'&&t.id===fid){t.typ='P';t.id=p.id}});S.fam=S.fam.filter(x=>x.id!==fid)}
 function moveToHH(p,fid,why){const old=p.famId;if(old===fid)return false;
   if(!fid){if(!isHH(F(old)))return false;const f=newHousehold(p);p.famId=f.id;log(pname(p)+' wohnt jetzt in einem eigenen Haushalt'+(why?' ('+why+')':''));return true}
+  {const nf=F(fid);if(nf&&nf.single){delete nf.single;log(fname(nf)+': '+HH_SINGLE+' aufgehoben, '+pname(p)+' wohnt jetzt mit dort')}}
   p.famId=fid;const oldF=F(old);if(oldF&&!members(oldF).length){S.kw.filter(k=>k.owner===old&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false});dropEmptyHH(old,p)}
   log(pname(p)+' gehört jetzt zum Haushalt '+fname(F(fid))+(why?' ('+why+')':''));return true}
 function edSave(id){
@@ -3108,6 +3116,7 @@ function edSave(id){
   const fid=p.famId;const shown=new Set(U.edShown||[]);const existing=S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id));
   edApplyKw(pname(p),rows,existing,(r,k)=>{if(r.art==='Adresse')return r.typ==='privat'?fid:p.id;if(k&&k.owner===fid&&r.art===k.art&&r.typ===k.typ)return fid;return p.id});
   if(!isNew)moveToHH(p,hh,'');
+  {const sc=$('#e-single');if(sc&&!hh)setHHSingle(F(p.famId),sc.checked,'')}
   syncLegacy();save();closeModal();U.kmode='P';U.sel=p.id;U.view='kontakte';render();toast(isNew?'Person angelegt':'Gespeichert')}
 function edHH(id){
   const f=id?F(id):{id:'',name:'',eltern:'',briefanrede:'',land:'Deutschland',hochzeitstag:''};const fk=id?activeKw(id):[];const ms=id?members(f):[];
@@ -3116,7 +3125,7 @@ function edHH(id){
   const body=`<div class="ed">
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}<div class="s muted ed-landhint" id="h-landhint" style="grid-column:1/-1" hidden></div>
-    <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label></div></fieldset>
+    <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div></fieldset>
    ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}</span><button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">✕</button></div>`).join('')}</div>
     <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
@@ -3146,11 +3155,14 @@ function hhPickRows(){const h=U.hhPick;if(!h)return '';const pid=h.pid;const hay
   const l=h.opts.map(F).filter(Boolean)
     .sort((a,b)=>(b.id===h.cur)-(a.id===h.cur)||a.name.localeCompare(b.name,'de')||String(a.ort||'').localeCompare(String(b.ort||''),'de'));
   const row=(id,t,sub,title,q)=>`<button type="button" class="hhpick-o${id===h.cur?' sel':''}" role="option" aria-selected="${id===h.cur}" data-act="hhPick" data-id="${esc(id)}" data-q="${esc(q)}" ${title?`title="${esc(title)}"`:''}><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}<i aria-hidden="true">✓</i></button>`;
-  const own=row('','Eigener Haushalt','wohnt mit niemandem aus ABC Kontakte zusammen','','eigener haushalt niemand');
+  const own=row('','Eigener Haushalt','noch niemand als Mitbewohner bekannt','','eigener haushalt niemand single');
   // gleicher Name am gleichen Ort: Vornamen zur Unterscheidung dazu
   const dup=x=>l.some(y=>y!==x&&y.name===x.name&&String(y.ort||'')===String(x.ort||''));
   return own+l.map(x=>{const n=members(x).filter(m=>m.id!==pid).length;return row(x.id,fname(x),[dup(x)?(x.eltern||hhVornamen(x)):'',x.ort,n===1?'1 Person':n+' Personen'].filter(Boolean).join(' · '),members(x).filter(m=>m.id!==pid).map(pname).join(', '),hay(x))}).join('')+'<div class="s muted hhpick-leer" style="padding:6px 8px" hidden>Kein Haushalt gefunden</div>'}
-ACT.hhPick=(d,el)=>{const h=U.hhPick;if(!h)return;h.cur=h.opts.includes(d.id)?d.id:'';const e=$('#e-hh');if(e)e.value=h.cur;
+// Single-Haushalt bewusst bestätigen oder zurücknehmen (Personenansicht)
+ACT.hhSingle=d=>{const f=F(d.id);if(!f){toast('Kein Haushalt gefunden');return}if(members(f).length!==1){toast('Im Haushalt sind mehrere Personen');return}
+  if(setHHSingle(f,!!d.on,'')){save();render();toast(d.on?'Als Single-Haushalt bestätigt':'Bestätigung zurückgenommen: bisher nur eine Person bekannt')}};
+ACT.hhPick=(d,el)=>{const h=U.hhPick;if(!h)return;h.cur=h.opts.includes(d.id)?d.id:'';const e=$('#e-hh');if(e)e.value=h.cur;const sb=$('#e-singlebox');if(sb)sb.hidden=!!h.cur;
   document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const on=b===el;b.classList.toggle('sel',on);b.setAttribute('aria-selected',String(on))})};
 document.addEventListener('input',ev=>{const el=ev.target;if(!el||el.id!=='e-hhq')return;const q=String(el.value||'').toLowerCase().trim();let n=0;
   document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const show=!q||b.dataset.q.includes(q);b.hidden=!show;if(show&&b.dataset.id)n++});const e=$('#e-hhl .hhpick-leer');if(e)e.hidden=!(q&&!n)});
@@ -3162,6 +3174,7 @@ function edHHSave(id){
   const keepIds=new Set([...document.querySelectorAll('[data-list="mem"] .ed-row')].map(r=>r.dataset.pid));
   members(f).forEach(p=>{if(!keepIds.has(p.id)){const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'')}
+  {const sc=$('#h-single');if(sc)setHHSingle(f,sc.checked,'')}
   {const gn=g('gneu');const grp=[...document.querySelectorAll('.ed-hg:checked')].map(e=>e.value);if(gn){if(!S.kats.includes(gn)){S.kats.push(gn);log('Gruppe „'+gn+'“ angelegt')}grp.push(gn)}
    const og=hhGrp(f).join(', ');setHHGrp(f,grp);if(og!==hhGrp(f).join(', '))log(fname(f)+': Gruppen des Haushalts '+(og||'keine')+' → '+(hhGrp(f).join(', ')||'keine'))}
   const rows=[...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
@@ -3217,7 +3230,7 @@ personDetail=function(p){
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
     ${(p.rel||[]).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
-    <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:'wohnt allein (eigener Haushalt)'}</dd>
+    <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:hhSingle(f)?`${HH_SINGLE} <button class="btn ghost sm" data-act="hhSingle" data-id="${f.id}" data-on="">zurücknehmen</button>`:`<span class="muted">${HH_EINS}</span> <button class="btn ghost sm" data-act="hhSingle" data-id="${f?f.id:''}" data-on="1" title="Nur wählen, wenn sicher bekannt ist, dass die Person allein lebt">als Single-Haushalt bestätigen</button>`}</dd>
     ${p.beziehung?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
     ${appleDl(p,['titel','spitzname','suffix','abteilung','notiz'])}
     ${p.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(p.notiz)}</dd>`:''}
@@ -3230,14 +3243,14 @@ personDetail=function(p){
 famDetail=function(f){
   const m=members(f);const fk=activeKw(f.id).sort((a,b)=>KW_ART.indexOf(a.art)-KW_ART.indexOf(b.art)||(b.bev-a.bev));
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Haushalte</button>
-  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length} ${m.length===1?'Person':'Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(hhVornamen(f)||f.eltern||'')}</div>${hhGrp(f).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${hhGrpChips(f)}</div>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${f.id}">Archivieren</button><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div></div>
+  <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length===1?(hhSingle(f)?'1 Person · '+HH_SINGLE:'bisher 1 Person bekannt'):m.length+' Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(hhVornamen(f)||f.eltern||'')}</div>${hhGrp(f).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${hhGrpChips(f)}</div>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${f.id}">Archivieren</button><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(fk)}${f.briefanrede||hhAnrede(f)?`<dt>Ansprache</dt><dd>${esc(f.briefanrede||hhAnrede(f))}${f.briefanrede?'':' <span class="muted">automatisch</span>'}</dd>`:''}${f.hochzeitstag?`<dt>Hochzeitstag</dt><dd>${fmt(f.hochzeitstag)}</dd>`:''}${f.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(f.notiz)}</dd>`:''}${f.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(f.geaendert)}</dd>`:''}</dl>${archToggle([f.id])}</div>
   <div class="panel"><div class="panel-h"><h3>Wer wohnt hier</h3><button class="btn sm" data-act="newPerson" data-fam="${f.id}">Neue Person</button></div>
    <div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[p.beziehung,p.geburtstag?'Geb. '+fmt(p.geburtstag):''].filter(Boolean).map(esc).join(' · ')}</div></div>${grpChips(p)}</div>`).join('')||'<div class="empty">Noch niemand.</div>'}</div></div>
   ${histPanel(historyFor('F',f.id))}`;
 };
 // Einfache Filter für Personen
-const FL_FEHLT=[['','–'],['mail','ohne E-Mail'],['tel','ohne Telefon'],['adr','ohne Postadresse'],['geb','ohne Geburtstag'],['grp','ohne Gruppe'],['hh','wohnt allein'],['hhm','in einem Haushalt mit anderen']];
+const FL_FEHLT=[['','–'],['mail','ohne E-Mail'],['tel','ohne Telefon'],['adr','ohne Postadresse'],['geb','ohne Geburtstag'],['grp','ohne Gruppe'],['hh','nur eine Person im Haushalt bekannt'],['hhs','Single-Haushalt (bestätigt)'],['hhm','in einem Haushalt mit anderen']];
 const FL_NEU=[['','–'],['0','heute'],['7','letzte 7 Tage'],['30','letzte 30 Tage']];
 function kFl(){return U.fl||(U.fl={ort:'',fehlt:'',neu:'',firma:''})}
 function kFlActive(){const f=kFl();return !!(U.kat||f.ort||f.fehlt||f.neu||f.firma)}
@@ -3251,7 +3264,7 @@ function kFlOk(p){const f=kFl();
   if(f.ort){const q=f.ort.toLowerCase();const fm=F(p.famId);const adr=[fm&&fm.plz,fm&&fm.ort,fm&&fm.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(fm?activeKw(fm.id,'Adresse').map(k=>k.wert):[])].join(' ').toLowerCase();if(!adr.includes(q))return false}
   if(f.fehlt){const fm=F(p.famId);const has=a=>activeKw(p.id).some(k=>a.includes(k.art))||(fm&&activeKw(fm.id).some(k=>a.includes(k.art)));
     if(f.fehlt==='mail'&&has(['E-Mail']))return false;if(f.fehlt==='tel'&&has(['Mobil','Telefon']))return false;if(f.fehlt==='adr'&&has(['Adresse']))return false;
-    if(f.fehlt==='geb'&&p.geburtstag)return false;if(f.fehlt==='grp'&&grpOf(p).length)return false;if(f.fehlt==='hh'&&hhOthers(p).length)return false;if(f.fehlt==='hhm'&&!hhOthers(p).length)return false}
+    if(f.fehlt==='geb'&&p.geburtstag)return false;if(f.fehlt==='grp'&&grpOf(p).length)return false;if(f.fehlt==='hh'&&(hhOthers(p).length||hhSingle(F(p.famId))))return false;if(f.fehlt==='hhs'&&!hhSingle(F(p.famId)))return false;if(f.fehlt==='hhm'&&!hhOthers(p).length)return false}
   if(f.neu!==''&&f.neu!=null){const a=p.angelegt||'';if(!a||days(parse(a),TODAY)>+f.neu)return false}
   if(f.firma==='mit'&&!firmOf(p))return false;if(f.firma==='ohne'&&firmOf(p))return false;
   return true}
@@ -3662,7 +3675,7 @@ function vAuswertung(){AW_SETS={};const t=U.awT||'P';const l=awList();const locs
       awBars('Geburtstage je Monat',awCount(l.filter(p=>p.geburtstag),p=>MON_K[+p.geburtstag.slice(5,7)-1],MON_K,'Geburtstage je Monat'))+
       awBars('Gruppen',awTop(awCount(l,p=>grpOf(p),null,'Gruppen'),10))}
   else if(t==='F'){const y0=TODAY.getFullYear();const hz=l.filter(f=>ehrYear(f.hochzeitstag));
-    charts=awBars('Größe der Haushalte',awCount(l,f=>{const n=members(f).length;return n>=5?'5 und mehr':n===1?'1 Person':n+' Personen'},['1 Person','2 Personen','3 Personen','4 Personen','5 und mehr'],'Größe der Haushalte'))+
+    charts=awBars('Größe der Haushalte',awCount(l,f=>{const n=members(f).length;return n>=5?'5 und mehr':n===1?(hhSingle(f)?'1 Person, Single bestätigt':'bisher 1 Person bekannt'):n+' Personen'},['bisher 1 Person bekannt','1 Person, Single bestätigt','2 Personen','3 Personen','4 Personen','5 und mehr'],'Größe der Haushalte'))+
       awBars('Ehejahre',awCount(hz,f=>{const n=y0-ehrYear(f.hochzeitstag);return n<5?'0–4':n<10?'5–9':n<20?'10–19':n<30?'20–29':n<40?'30–39':n<50?'40–49':'50+'},['0–4','5–9','10–19','20–29','30–39','40–49','50+'],'Ehejahre'),(l.length-hz.length)+' Haushalte ohne Hochzeitstag.')+
       awBars('Hochzeitstage je Monat',awCount(hz,f=>MON_K[+f.hochzeitstag.slice(5,7)-1],MON_K,'Hochzeitstage je Monat'))+
       (()=>{const r=hz.map(f=>({f,n:y0-ehrYear(f.hochzeitstag)})).filter(x=>[10,20,25,30,40,50,60,65,70].includes(x.n)).sort((a,b)=>a.f.hochzeitstag.slice(5).localeCompare(b.f.hochzeitstag.slice(5)));
