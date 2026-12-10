@@ -215,8 +215,8 @@ const server = http.createServer((req, res) => {
     ok(perHits === hh.reduce((n, h) => n + h.n.length, 0), '„Alle Personen einzeln“ nimmt die Personen der Haushalte mit');
     // Filter „in Gruppe“ zeigt die Haushalte
     await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200);
-    if (!(await pg.locator('select[data-chg="kat"]').count())) await pg.click('[data-act="flToggle"]');
-    await pg.selectOption('select[data-chg="kat"]', 'XMas Post'); await pg.waitForTimeout(200);
+    if (!(await pg.locator('.kfilter').count())) await pg.click('[data-act="flToggle"]');
+    await pg.click('[data-act="critKat"][data-s="k"][data-c="XMas Post"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('#klist [data-id^="F-"]').count() === 2, 'Filter „in Gruppe“ zeigt genau diese Haushalte');
     // Entfernen nimmt den Haushalt heraus
     await pg.click('[data-act="bulkMode"]');
@@ -814,7 +814,42 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('25. Sprache: Einstellungen stellen die Oberfläche auf Englisch um, Daten bleiben unverändert');
+  console.log('25. Kontakte nach Gruppen und Bedingungen filtern, gleiche Logik wie Gruppen › Auswählen');
+  { const { ctx, pg, errs } = await page(); const nm = 'Kontakte-Filter';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Ein Single-Haushalt (bestätigt) und eine Person, von der nur sie bekannt ist
+    const ids = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const n = f => S.per.filter(x => x.famId === f).length;
+      const solo = S.per.filter(p => p.famId && n(p.famId) === 1); S.fam.find(f => f.id === solo[0].famId).single = true; return { s: solo[0].id, o: solo[1].id, nSolo: S.per.filter(p => !p.famId || n(p.famId) < 2).length }; });
+    await pg.evaluate(() => { location.hash = 'kontakte'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="kmode"][data-m="P"]'); await pg.click('[data-act="flToggle"]'); await pg.waitForTimeout(200);
+    const list = () => pg.$$eval('#klist [data-id]', l => l.map(e => e.dataset.id));
+    const pre = async t => { const v = await pg.$eval('select[data-chg="rulePre"][data-s="k"]', (s, t) => [...s.options].find(o => o.text === t).value, t); await pg.selectOption('select[data-chg="rulePre"][data-s="k"]', v); await pg.waitForTimeout(200); };
+    await pre('Single-Haushalt (bestätigt)');
+    let l = await list(); ok(l.length === 1 && l[0] === ids.s, nm + ': Schnellwahl „Single-Haushalt (bestätigt)“ ' + l.join(','));
+    await pg.click('[data-act="ruleDel"][data-s="k"]'); await pre('Ohne bekannte Mitbewohner');
+    l = await list(); ok(l.length === ids.nSolo && l.includes(ids.s) && l.includes(ids.o), nm + ': „Ohne bekannte Mitbewohner“ umfasst beide Ein-Personen-Fälle (' + l.length + ')');
+    // Gruppe dazu: eine der gewählten genügt, dieselbe Logik wie Gruppen › Auswählen
+    await pg.click('[data-act="critKat"][data-s="k"][data-c="Freunde"]'); await pg.waitForTimeout(200);
+    l = await list();
+    const au = await pg.evaluate(() => { const A = window.KB_TEST_API, U = A.U(); U.au = { kats: ['Freunde'], rules: [{ f: 'familie', op: 'ist', v: 'einzeln' }], ring: '', dist: '', unit: 'per', reach: '', aktiv: false, ex: [] }; return A.auHits().map(h => h.id); });
+    ok(l.length > 0 && l.length === au.length && l.every(id => au.includes(id)), nm + ': gleiche Treffer wie Gruppen › Auswählen ' + l.join(','));
+    // Treffer direkt auswählen und bearbeiten
+    await pg.click('[data-act="flSelAll"]'); await pg.waitForTimeout(200);
+    ok((await pg.locator('#bulkN').innerText()).startsWith(l.length + ' '), nm + ': „Alle auswählen“ übernimmt die Treffer in die Auswahlleiste');
+    // Haushalte: passt, wenn eine Person passt; Firmen: nur Gruppen
+    await pg.click('[data-act="flReset"]'); if (!(await pg.locator('.kfilter').count())) await pg.click('[data-act="flToggle"]'); await pg.click('[data-act="critKat"][data-s="k"][data-c="Familie"]');
+    await pg.click('[data-act="kmode"][data-m="F"]'); await pg.waitForTimeout(200);
+    ok((await list()).length > 0 && (await list()).every(id => id.startsWith('F-')), nm + ': Haushalte nach Gruppe gefiltert');
+    await pg.click('[data-act="kmode"][data-m="O"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.kfilter [data-act="critKat"]').count() > 0 && await pg.locator('.kfilter .rules').count() === 0, nm + ': Firmen filtern nur nach Gruppen');
+    // Gespeicherter Filter behält Gruppen und Bedingungen
+    await pg.click('[data-act="kmode"][data-m="P"]'); await pre('Ohne E-Mail'); await pg.click('[data-act="fSave"]'); await pg.fill('#fl-n', 'Test ohne Mail'); await pg.click('[data-act="fSaveDo"]'); await pg.waitForTimeout(200);
+    const fl = await pg.evaluate(() => window.KB_TEST_API.S().filter.find(f => f.name === 'Test ohne Mail'));
+    ok(fl && fl.kats.includes('Familie') && fl.rules.some(r => r.v === 'mail'), nm + ': Filter speichern mit Gruppen und Bedingungen ' + JSON.stringify(fl));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('26. Sprache: Einstellungen stellen die Oberfläche auf Englisch um, Daten bleiben unverändert');
   { const { ctx, pg, errs } = await page(); const nm = 'Sprache';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
     const navTxt = () => pg.locator('#nav, nav, .side').first().innerText().catch(() => '');
