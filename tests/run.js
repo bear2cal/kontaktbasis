@@ -673,6 +673,8 @@ const server = http.createServer((req, res) => {
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
     const it = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return v.items.map(i => i.label + '=' + i.neu); });
     ok(it.includes('Firma und Funktion=Chance Global Deutschland · Leitung Kommunikation und Philanthropie') && it.includes('Neue Person anlegen=Nadja Nowak'), 'Eingang: Person mit Funktion und Organisation ' + JSON.stringify(it));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
 
   console.log('21. Haushalt mit nur einer bekannten Person: nicht „wohnt allein“, Single-Haushalt nur bewusst bestätigt');
   { const { ctx, pg, errs } = await page();
