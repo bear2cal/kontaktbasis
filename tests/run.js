@@ -432,6 +432,41 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('12. Gruppen bei vielen Einträgen: Namensfilter, Häkchenblatt, Abhakliste');
+  { const { ctx, pg, errs } = await page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
+    const nAll = await pg.locator('.kbox .pchip').count();
+    await pg.fill('[data-inp="gq"]', 'brandt'); await pg.waitForTimeout(200);
+    const names = await pg.locator('.kbox .pchip').allTextContents();
+    ok(names.length > 0 && names.length < nAll && names.every(n => /Brandt/.test(n)), 'Filter zeigt nur passende Namen (' + names.length + ' von ' + nAll + ')');
+    ok(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.inp === 'gq'), 'Suchfeld behält beim Tippen den Fokus');
+    ok(await pg.locator('.kbox.shut').count() > 0, 'Gruppen ohne Treffer sind zugeklappt');
+    const jid = await pg.evaluate(() => window.KB_TEST_API.S().per.find(p => p.vorname === 'Jonas').id);
+    await pg.click(`.pchip[data-node="${jid}"]`); await pg.waitForTimeout(200);
+    ok(await pg.locator('.gsheet').count() === 1, 'Antippen öffnet das Häkchenblatt');
+    await pg.click('.gsheet [data-act="nToggle"][data-c="Nachbarn"]'); await pg.waitForTimeout(150);
+    const kr = () => pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).kreise.join(', '), jid);
+    ok(/Nachbarn/.test(await kr()), 'Häkchen setzt die Gruppe ' + await kr());
+    await pg.click('.gsheet [data-act="nToggle"][data-c="Familie"]'); await pg.waitForTimeout(150);
+    ok(await kr() === 'Nachbarn', 'Häkchen nimmt auch die letzte bisherige Gruppe heraus ' + await kr());
+    await pg.click('.gsheet [data-act="bulkUndo"]'); await pg.waitForTimeout(150);
+    ok(await kr() === 'Familie, Nachbarn', 'Rückgängig im Blatt nimmt den letzten Schritt zurück ' + await kr());
+    await pg.click('[data-act="gqClr"]'); await pg.waitForTimeout(150); // Jonas steht jetzt zusätzlich in Nachbarn
+    ok(await pg.locator('.kbox .pchip').count() === nAll + 1, '„Alle zeigen“ bringt die volle Liste zurück ' + await pg.locator('.kbox .pchip').count() + '/' + nAll + ' ' + await kr());
+    await pg.click('[data-act="nClear"]'); await pg.waitForTimeout(100);
+    await pg.click('.kbox-t[data-c="Verein"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#glList .glrow').count() > 5, 'Gruppenname öffnet die Abhakliste');
+    await pg.fill('[data-inp="glq"]', 'jonas'); await pg.waitForTimeout(100);
+    await pg.click(`#glList .glrow[data-id="${jid}"]`); await pg.waitForTimeout(100);
+    ok((await kr()).includes('Verein'), 'Abhaken nimmt in die Gruppe auf');
+    await pg.click('.modal-f [data-act="close"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip[data-node="${jid}"]`).count() === 1, 'Ansicht nach „Fertig“ aktuell');
+    await pg.click('[data-act="bulkUndo"]'); await pg.waitForTimeout(150);
+    ok(!(await kr()).includes('Verein'), 'Rückgängig nimmt die Änderungen der Liste zurück');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);

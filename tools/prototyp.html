@@ -410,6 +410,18 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .hhpick-o span{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .hhpick-o i{font-style:normal;color:var(--accent,#1D7482);margin-left:auto;visibility:hidden}.hhpick-o.sel i{visibility:visible}.hhpick-o[hidden]{display:none}
 .hhpick-o:hover{background:var(--surface-2)}.hhpick-o.sel{background:color-mix(in srgb,var(--accent,#1D7482) 12%,transparent)}
+.kbox.shut{opacity:.55}.kbox.shut .kbox-h{margin-bottom:0}
+.kbox-t{all:unset;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px}.kbox-t:hover b,.kbox-t:focus-visible b{text-decoration:underline}.kbox-t:focus-visible{outline:2px solid var(--accent)}
+.gfilter{display:flex;gap:6px;align-items:center;margin-bottom:6px}.gfilter input{flex:1;min-width:0}.gfilter-n{margin-bottom:6px}
+.gsheet{position:sticky;bottom:0;z-index:5;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.gsheet-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}.gsheet-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gsheet-h .spacer{flex:1}
+.gsheet-b{display:flex;flex-wrap:wrap;gap:6px;max-height:34vh;overflow:auto}.gsheet .gtog{padding:7px 12px;font-size:.88rem}.gtog[data-mixed]{border-style:dashed;border-color:var(--accent)}.gtog i{font-style:normal;opacity:.7}
+.gsheet-f{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gl-top{display:flex;gap:8px;align-items:center;position:sticky;top:-16px;z-index:2;background:var(--surface);padding:6px 0}.gl-top input{flex:1;min-width:0}
+.gl-list{display:flex;flex-direction:column;gap:2px}.gl-h{font-size:.78rem;color:var(--muted);font-weight:600;margin:8px 0 2px}
+.glrow[hidden]{display:none!important}.glrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.glrow:focus-visible{outline:2px solid var(--accent)}.glrow[disabled]{cursor:default;opacity:.55}
+.glrow .grow{display:flex;flex-direction:column;min-width:0}.glrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glrow .s{font-size:.78rem;color:var(--muted)}
+.glbox{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700}.glrow[aria-pressed="true"] .glbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
@@ -991,7 +1003,7 @@ function dropTargetAt(ev){
 }
 document.addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-node]');if(!g)return;ev.preventDefault();const sb=g.closest('[data-drop]');DRAG={id:g.dataset.node,src:sb?sb.dataset.drop:'',x0:ev.clientX,y0:ev.clientY,moved:false,ghost:null,target:null};try{g.setPointerCapture(ev.pointerId)}catch(e){}});
 document.addEventListener('pointermove',ev=>{if(!DRAG)return;if(!DRAG.moved&&Math.hypot(ev.clientX-DRAG.x0,ev.clientY-DRAG.y0)<6)return;DRAG.moved=true;
-  const ids=U.nSel.includes(DRAG.id)&&U.nSel.length>1?U.nSel:[DRAG.id];DRAG.ids=ids;
+  const ids=(U.nSel.includes(DRAG.id)&&U.nSel.length>1?U.nSel:[DRAG.id]).filter(id=>id[0]!=='F'&&id[0]!=='O');DRAG.ids=ids;
   if(!DRAG.ghost){DRAG.ghost=document.createElement('div');DRAG.ghost.className='pchip ghost';DRAG.ghost.textContent=ids.length>1?ids.length+' Kontakte':pname(P(DRAG.id));document.body.appendChild(DRAG.ghost)}
   DRAG.ghost.style.left=(ev.clientX+8)+'px';DRAG.ghost.style.top=(ev.clientY+8)+'px';
   const t=dropTargetAt(ev);if(t!==DRAG.target){document.querySelectorAll('.drop').forEach(e=>e.classList.remove('drop'));DRAG.target=t;if(t)document.querySelectorAll(`[data-drop="${CSS.escape(t)}"]`).forEach(e=>e.classList.add('drop'))}});
@@ -2303,23 +2315,82 @@ function vGruppen(){U.gtab=U.gtab||'auswahl';
   else if(U.gtab==='versand')body=gVersand();
   else body=gExport();
   return `<section class="view">${head}${seg}${body}</section>`}
-function gBoard(){const hitSet=auPersons();const sel=U.nSel.map(P).filter(Boolean);
-  // Personen ohne jede Gruppe, auch nicht über ihren Haushalt: zum Einordnen in eine Gruppe ziehen
-  const ohneBox=()=>{const m=ty.P||ty.F?S.per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de')):[];const og=ty.O?S.org.filter(o=>!orgGrp(o).some(c=>S.kats.includes(c))).sort((x,y)=>x.name.localeCompare(y.name,'de')):[];
-    return `<div class="kbox ohne" data-drop="__ohne"><div class="kbox-h"><b>Ohne Gruppe</b><span class="chip" title="${esc(grpCountTxt(0,m.length,og.length))} in keiner Gruppe">${m.length+og.length}</span><span class="spacer"></span></div><div class="kbox-b">${og.map(oChip).join('')}${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}</span>`).join('')}${m.length||og.length?'':'<span class="muted s">Alle Kontakte sind in mindestens einer Gruppe. Hierher ziehen nimmt jemanden aus der Gruppe heraus.</span>'}</div></div>`};
-  const ty=gTyp();const oChip=o=>`<button type="button" class="pchip org" data-act="openRef" data-id="${o.id}" title="Firma ${esc(o.name)}">▣ ${esc(o.name)}</button>`;
-  const box=c=>{const m=ty.P?S.per.filter(p=>p.kreise.includes(c)).sort((x,y)=>x.nachname.localeCompare(y.nachname,'de')||x.vorname.localeCompare(y.vorname,'de')):[];
-    const hh=ty.F?S.fam.filter(f=>hhGrp(f).includes(c)).sort((x,y)=>fname(x).localeCompare(fname(y),'de')):[];const conv=grpHHCands(c).length;
-    const og=ty.O?S.org.filter(o=>orgGrp(o).includes(c)).sort((x,y)=>x.name.localeCompare(y.name,'de')):[];
-    return `<div class="kbox" data-drop="${esc(c)}"><div class="kbox-h"><b>${esc(c)}</b><span class="chip" title="${esc(grpCountTxt(hh.length,m.length,og.length))}">${hh.length+m.length+og.length}</span><span class="spacer"></span>${conv?`<button class="btn ghost sm icon" data-act="gHH" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} auf Haushalte umstellen" title="Auf Haushalte umstellen: eine Karte je Haushalt">⌂</button>`:''}<button class="btn ghost sm icon" data-act="gRen" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} umbenennen">✎</button><button class="btn ghost sm icon" data-act="gDel" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} löschen">🗑</button></div><div class="kbox-b">${hh.map(f=>`<button type="button" class="pchip hh" data-act="openRef" data-id="${f.id}" title="Haushalt ${esc(fname(f))}: ${esc(members(f).map(pname).join(', '))}">⌂ ${esc(fname(f))}</button>`).join('')}${m.map(p=>`<span class="pchip ${isOld(p)?'old':''} ${U.nSel.includes(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}${p.kreise[0]===c?'':'<i>+</i>'}</span>`).join('')}${og.map(oChip).join('')}${hh.length||m.length||og.length?'':'<span class="muted s">'+(ty.P?'Kontakte hierher ziehen':'Keine '+typTxt(ty,1)+' in dieser Gruppe')+'</span>'}</div></div>`};
-  return `<div class="panel"><div class="toolbar"><div class="seg" role="group" aria-label="Beim Ziehen"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">Ziehen fügt hinzu</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">Ziehen verschiebt</button></div><button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}<span class="spacer" style="flex:1"></span><button class="btn sm" data-act="gOrd" title="Reihenfolge der Gruppen festlegen">Reihenfolge …</button></div>
+/* Gruppen › Bearbeiten: Namensfilter, Häkchenblatt für die Auswahl, Gruppe als Abhakliste. Ziehen geht weiterhin. */
+const gNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function gMatch(q){const w=gNorm(q).trim().split(/\s+/).filter(Boolean);if(!w.length)return null;const hit=s=>{const n=gNorm(s);return w.every(x=>n.includes(x))};
+  return {P:p=>hit(pname(p)),F:f=>hit(fname(f)+' '+members(f).map(pname).join(' ')),O:o=>hit(o.name)}}
+const gKind=x=>x.id[0]==='F'?'F':x.id[0]==='O'?'O':'P';
+const gName=x=>{const k=gKind(x);return k==='F'?fname(x):k==='O'?x.name:pname(x)};
+const gHas=(x,c)=>{const k=gKind(x);return (k==='F'?hhGrp(x):k==='O'?orgGrp(x):grpOf(x)).includes(c)};
+const gVia=(x,c)=>gKind(x)==='P'&&!grpOf(x).includes(c)&&hhGrp(F(x.famId)).includes(c);
+function gSet(x,c,on){const k=gKind(x);if(on===gHas(x,c))return;
+  if(k==='F'){const g=hhGrp(x);setHHGrp(x,on?[...g,c]:g.filter(y=>y!==c));log(fname(x)+(on?': in Gruppe „':': aus Gruppe „')+c+'“')}
+  else if(k==='O'){const g=orgGrp(x);setOrgGrp(x,on?[...g,c]:g.filter(y=>y!==c));log(x.name+(on?': in Gruppe „':': aus Gruppe „')+c+'“')}
+  else{const g=grpOf(x);setKreise(x,on?[...g,c]:g.filter(y=>y!==c),on?'zur Gruppe hinzugefügt':'aus der Gruppe genommen')}}
+const gSnapOne=x=>{const k=gKind(x);return k==='O'?{id:x.id,kat:x.kategorie||''}:k==='F'?{id:x.id,kreise:[...hhGrp(x)]}:{id:x.id,kreise:[...grpOf(x)],status:x.status,geprueft:x.geprueft}};
+const gSortKey=x=>gNorm(gKind(x)==='P'?(x.nachname||'')+' '+(x.vorname||''):x.name||'');
+const gSort=(a,b)=>gSortKey(a).localeCompare(gSortKey(b),'de');
+function gBoard(){const hitSet=auPersons();const ty=gTyp();const M=gMatch(U.gq||'');
+  const sel=U.nSel.map(anyObj).filter(Boolean);const isSel=id=>U.nSel.includes(id);
+  const pChip=(p,c)=>`<span class="pchip ${isOld(p)?'old':''} ${isSel(p.id)?'sel':''} ${hitSet.has(p.id)?'':'dim'}" data-node="${p.id}" title="${esc(pname(p))}: ${esc(metricTxt(p,'zeit'))}">${esc(pname(p))}${!c||p.kreise[0]===c?'':'<i>+</i>'}</span>`;
+  const hChip=f=>`<button type="button" class="pchip hh ${isSel(f.id)?'sel':''}" data-act="gPick" data-id="${f.id}" title="Haushalt ${esc(fname(f))}: ${esc(members(f).map(pname).join(', '))}">⌂ ${esc(fname(f))}</button>`;
+  const oChip=o=>`<button type="button" class="pchip org ${isSel(o.id)?'sel':''}" data-act="gPick" data-id="${o.id}" title="Firma ${esc(o.name)}">▣ ${esc(o.name)}</button>`;
+  let hits=0,boxHits=0;
+  const flt=(l,k)=>M?l.filter(M[k]):l;
+  const ohneBox=()=>{const m0=ty.P||ty.F?S.per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).sort(gSort):[];const og0=ty.O?S.org.filter(o=>!orgGrp(o).some(c=>S.kats.includes(c))).sort(gSort):[];
+    const m=flt(m0,'P'),og=flt(og0,'O');const n=m.length+og.length,tot=m0.length+og0.length;hits+=n;if(M&&!n)return '';
+    return `<div class="kbox ohne" data-drop="__ohne"><div class="kbox-h"><b>Ohne Gruppe</b><span class="chip" title="${esc(grpCountTxt(0,m0.length,og0.length))} in keiner Gruppe">${M?n+' / '+tot:tot}</span><span class="spacer"></span></div><div class="kbox-b">${og.map(oChip).join('')}${m.map(p=>pChip(p)).join('')}${tot?'':'<span class="muted s">Alle Kontakte sind in mindestens einer Gruppe. Hierher ziehen nimmt jemanden aus der Gruppe heraus.</span>'}</div></div>`};
+  const box=c=>{const m0=ty.P?S.per.filter(p=>p.kreise.includes(c)).sort(gSort):[];const hh0=ty.F?S.fam.filter(f=>hhGrp(f).includes(c)).sort(gSort):[];const og0=ty.O?S.org.filter(o=>orgGrp(o).includes(c)).sort(gSort):[];
+    const m=flt(m0,'P'),hh=flt(hh0,'F'),og=flt(og0,'O');const n=hh.length+m.length+og.length,tot=hh0.length+m0.length+og0.length;hits+=n;if(n)boxHits++;const shut=M&&!n;const conv=grpHHCands(c).length;
+    return `<div class="kbox${shut?' shut':''}" data-drop="${esc(c)}"><div class="kbox-h"><button type="button" class="kbox-t" data-act="gList" data-c="${esc(c)}" title="„${esc(c)}“ als Liste zum Abhaken öffnen"><b>${esc(c)}</b></button><span class="chip" title="${esc(grpCountTxt(hh0.length,m0.length,og0.length))}">${M?n+' / '+tot:tot}</span><span class="spacer"></span>${conv?`<button class="btn ghost sm icon" data-act="gHH" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} auf Haushalte umstellen" title="Auf Haushalte umstellen: eine Karte je Haushalt">⌂</button>`:''}<button class="btn ghost sm icon" data-act="gRen" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} umbenennen">✎</button><button class="btn ghost sm icon" data-act="gDel" data-c="${esc(c)}" aria-label="Gruppe ${esc(c)} löschen">🗑</button></div>${shut?'':`<div class="kbox-b">${hh.map(hChip).join('')}${m.map(p=>pChip(p,c)).join('')}${og.map(oChip).join('')}${tot?'':'<span class="muted s">'+(ty.P?'Kontakte hierher ziehen oder Gruppennamen antippen':'Keine '+typTxt(ty,1)+' in dieser Gruppe')+'</span>'}</div>`}</div>`};
+  const boxes=S.kats.map(box).join('')+ohneBox();
+  const q=U.gq||'';
+  const filt=`<div class="gfilter"><input type="search" data-inp="gq" value="${esc(q)}" placeholder="Namen filtern, z. B. Brandt" aria-label="Namen filtern" autocomplete="off">${q?'<button class="btn sm" data-act="gqClr">Alle zeigen</button>':''}</div>${M?`<div class="s muted gfilter-n">${hits?hits+(hits===1?' Treffer':' Treffer')+' in '+boxHits+(boxHits===1?' Gruppe':' Gruppen')+'. Gruppen ohne Treffer sind zugeklappt.':'Kein Name passt. „Alle zeigen“ bringt die volle Liste zurück.'}</div>`:''}`;
+  const tools=`<div class="toolbar"><div class="seg" role="group" aria-label="Beim Ziehen"><button data-act="nDrag" data-m="add" aria-pressed="${U.nDrag==='add'}">Ziehen fügt hinzu</button><button data-act="nDrag" data-m="move" aria-pressed="${U.nDrag==='move'}">Ziehen verschiebt</button></div><button class="btn sm" data-act="nMulti" aria-pressed="${U.nMulti}">${U.nMulti?'Mehrfachauswahl an':'Mehrfachauswahl'}</button>${U.undo?'<button class="btn sm" data-act="nUndo">Rückgängig</button>':''}<span class="spacer" style="flex:1"></span><button class="btn sm" data-act="gOrd" title="Reihenfolge der Gruppen festlegen">Reihenfolge …</button></div>`;
+  const ub=U.undoBulk&&U.undoBulk.gHH?U.undoBulk:null;
+  return `<div class="panel">${filt}${tools}
     <div class="toolbar" style="margin-top:0"><span class="s muted">Zeigen:</span>${typSeg('gTyp',ty)}</div>
-    <div class="kboard">${S.kats.map(box).join('')}${ohneBox()}</div>
+    <div class="kboard">${boxes}</div>
     <div class="addrow"><input type="text" id="newKat" placeholder="Neue Gruppe, z. B. Schule Clara" aria-label="Neue Gruppe"><button class="btn" data-act="nAddKat">Anlegen</button><button class="btn primary" data-act="gSug">Vorschläge …</button></div>
-    <div class="s muted">Antippen wählt aus, Ziehen ordnet ein. + heißt: weitere Gruppe. „Ohne Gruppe“ zeigt alle, die in keiner Gruppe sind, auch nicht über ihren Haushalt. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt); Haushalte ordnest du unter Kontakte › Haushalte mit „Mehrere auswählen“ zu. ⌂ oben in einer Gruppe stellt sie auf Haushalte um. ▣ ist eine Firma. „Zeigen“ blendet Haushalte, Personen oder Firmen ein und aus. „Reihenfolge …“ legt fest, in welcher Folge die Gruppen überall in der App stehen.</div>${U.undoBulk&&U.undoBulk.gHH?`<div class="toolbar"><span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
-   ${sel.length?`<div class="panel"><div class="panel-h"><h3>${sel.length===1?esc(pname(sel[0])):sel.length+' Kontakte ausgewählt'}</h3><button class="btn ghost sm" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${S.kats.map(c=>{const all=sel.every(p=>p.kreise.includes(c));return `<button class="ktoggle" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}">${esc(c)}</button>`}).join('')}</div>
-     <div class="toolbar"><button class="btn sm" data-act="nContact">Kontakt heute vermerken</button>${sel.length===1?`<button class="btn sm" data-act="openRef" data-id="${sel[0].id}">Profil öffnen</button>`:''}</div></div>`:''}`}
+    <div class="s muted">Namen antippen: unten erscheinen alle Gruppen zum Ankreuzen. Gruppennamen antippen: alle Kontakte als Liste zum Abhaken. Der Filter oben zeigt nur passende Namen, „Alle zeigen“ bringt die volle Liste zurück. Ziehen geht weiterhin. + heißt: weitere Gruppe. „Ohne Gruppe“ zeigt alle, die in keiner Gruppe sind, auch nicht über ihren Haushalt. Gestrichelt: über ein Jahr kein Kontakt. Blass: passt nicht zur Auswahl. ⌂ ist ein ganzer Haushalt (eine Karte je Haushalt), ⌂ oben in einer Gruppe stellt sie auf Haushalte um. ▣ ist eine Firma. „Reihenfolge …“ legt fest, in welcher Folge die Gruppen überall in der App stehen.</div>${ub&&!sel.length?`<div class="toolbar"><span class="s" style="flex:1">${esc(ub.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button></div>`:''}</div>
+   ${sel.length?gSheet(sel,ub):''}`}
+// Häkchenblatt: bleibt unten am Bildschirm stehen, solange etwas ausgewählt ist
+function gSheet(sel,ub){const one=sel.length===1?sel[0]:null;const per=sel.filter(x=>gKind(x)==='P');
+  const title=one?(gKind(one)==='F'?'⌂ ':gKind(one)==='O'?'▣ ':'')+gName(one):sel.length+' ausgewählt';
+  const tog=c=>{const n=sel.filter(x=>gHas(x,c)).length;const all=n===sel.length;const via=!n&&sel.every(x=>gVia(x,c));
+    return `<button class="ktoggle gtog" data-act="nToggle" data-c="${esc(c)}" aria-pressed="${all}"${n&&!all?' data-mixed="1"':''}${via?' title="Über den Haushalt in dieser Gruppe"':''}>${all?'✓ ':n?'– ':''}${esc(c)}${via?' <i>⌂</i>':''}</button>`};
+  return `<div class="gsheet" role="region" aria-label="Gruppen für ${esc(title)}"><div class="gsheet-h"><b>${esc(title)}</b><span class="spacer"></span>${one?`<button class="btn ghost sm" data-act="openRef" data-id="${one.id}">Öffnen</button>`:''}<button class="btn ghost sm icon" data-act="nClear" aria-label="Auswahl aufheben">✕</button></div>
+    <div class="gsheet-b">${S.kats.map(tog).join('')}</div>
+    <div class="gsheet-f"><span class="s muted" style="flex:1">${ub?esc(ub.label):S.kats.some(c=>sel.every(x=>gVia(x,c)))?'⌂ heißt: über den Haushalt drin':''}</span>${ub?'<button class="btn sm" data-act="bulkUndo">Rückgängig</button>':''}${per.length?'<button class="btn sm" data-act="nContact">Kontakt heute</button>':''}</div></div>`}
+// Gruppe als Abhakliste: Reihenfolge wird beim Öffnen festgelegt (Mitglieder oben), damit beim Abhaken nichts springt
+function gListPool(){const ty=gTyp();return [...(ty.F?S.fam.filter(f=>isHH(f)||hhGrp(f).length):[]),...(ty.P?S.per:[]),...(ty.O?S.org:[])]}
+function gListOpen(c){const pool=gListPool();const isIn=x=>gHas(x,c)||gVia(x,c);
+  U.gl={c,snap:{},inn:pool.filter(isIn).sort(gSort).map(x=>x.id),out:pool.filter(x=>!isIn(x)).sort(gSort).map(x=>x.id)};
+  modal('Gruppe „'+c+'“',`<div class="gl-top"><input type="search" data-inp="glq" placeholder="Namen filtern" aria-label="Namen filtern" autocomplete="off"><span class="chip acc" id="glN"></span></div><div id="glList" class="gl-list">${gListRows()}</div><div class="s muted">Antippen nimmt auf oder heraus, sofort gespeichert. Grau mit ⌂: über den Haushalt in der Gruppe, das änderst du am Haushalt. „Zeigen“ unter Bearbeiten legt fest, ob Haushalte, Personen und Firmen hier stehen.</div>`,
+    `<button class="btn primary" data-act="close">Fertig</button>`);
+  glCount();if($('#app').classList.contains('mobile')&&document.activeElement)document.activeElement.blur()}
+function gListRow(x){const c=U.gl.c;const k=gKind(x);const on=gHas(x,c),via=gVia(x,c);
+  const sub=k==='F'?members(x).map(p=>p.vorname||pname(p)).join(', '):k==='O'?'Firma'+(x.ort?' · '+x.ort:''):via?'über '+fname(F(x.famId)):(isHH(F(x.famId))?fname(F(x.famId)):'');
+  return `<button type="button" class="glrow" data-act="glTog" data-id="${x.id}" aria-pressed="${on||via}"${via?' disabled':''}><span class="glbox" aria-hidden="true">${on||via?'✓':''}</span><span class="grow"><span class="t">${k==='F'?'⌂ ':k==='O'?'▣ ':''}${esc(gName(x))}</span>${sub?`<span class="s">${esc(sub)}</span>`:''}</span></button>`}
+function gListRows(){const g=U.gl;const f=ids=>ids.map(anyObj).filter(Boolean);const a=f(g.inn),b=f(g.out);
+  return `<div class="gl-h">Beim Öffnen in der Gruppe (<span id="glNa">${a.length}</span>)</div><div class="gl-sec">${a.map(gListRow).join('')}</div><div class="gl-h">Nicht in der Gruppe (<span id="glNb">${b.length}</span>)</div><div class="gl-sec">${b.map(gListRow).join('')}</div>`}
+// Filtern blendet nur Zeilen aus, die Liste wird dabei nicht neu aufgebaut
+function glFilter(q){const M=gMatch(q);const secs=document.querySelectorAll('#glList .gl-sec');const ns=[];secs.forEach(sec=>{let n=0;sec.querySelectorAll('.glrow').forEach(r=>{const x=anyObj(r.dataset.id);const v=!!x&&(!M||M[gKind(x)](x));r.hidden=!v;if(v)n++});ns.push(n)});
+  const a=$('#glNa'),b=$('#glNb');if(a)a.textContent=ns[0]||0;if(b)b.textContent=ns[1]||0}
+function glCount(){const g=U.gl,e=$('#glN');if(!g||!e)return;const n=[...g.inn,...g.out].map(anyObj).filter(x=>x&&(gHas(x,g.c)||gVia(x,g.c))).length;e.textContent=n+' drin'}
+function glFinish(g){const ids=Object.keys(g.snap);if(ids.length){U.undoDel=null;U.undoBulk={label:'„'+g.c+'“: '+ids.length+(ids.length===1?' Änderung':' Änderungen'),snap:Object.values(g.snap),gHH:true};save()}render()}
+const G_ACT={
+  gqClr:()=>{U.gq='';render()},
+  gPick:d=>{const id=d.id;if(U.nMulti)U.nSel=U.nSel.includes(id)?U.nSel.filter(x=>x!==id):[...U.nSel,id];else U.nSel=U.nSel.length===1&&U.nSel[0]===id?[]:[id];render()},
+  gList:d=>gListOpen(d.c),
+  glTog:(d,el)=>{const g=U.gl;const x=anyObj(d.id);if(!g||!x||gVia(x,g.c))return;if(!g.snap[x.id])g.snap[x.id]=gSnapOne(x);const on=!gHas(x,g.c);gSet(x,g.c,on);save();el.setAttribute('aria-pressed',on);el.querySelector('.glbox').textContent=on?'✓':'';glCount()},
+  nToggle:d=>{const sel=U.nSel.map(anyObj).filter(Boolean);if(!sel.length)return;const all=sel.every(x=>gHas(x,d.c));bulkSnap(sel.map(x=>x.id),'');BULK++;try{sel.forEach(x=>gSet(x,d.c,!all))}finally{BULK--}
+    U.undoBulk.label=(sel.length===1?gName(sel[0]):sel.length+' Einträge')+(all?' aus „':' in „')+d.c+'“';U.undoBulk.gHH=true;save();render()},
+  nContact:()=>{const l=U.nSel.map(anyObj).filter(x=>x&&gKind(x)==='P');l.forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')}
+};
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.dataset)return;
+  if(el.dataset.inp==='gq'){U.gq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="gq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
+  if(el.dataset.inp==='glq'&&U.gl)glFilter(el.value)});
 // Gruppe auf Haushalte umstellen: Haushalte (ab 2 Personen), aus denen jemand in der Gruppe ist, kommen als Ganzes hinein, ihre Personen gehen aus der Gruppe
 function grpHHCands(c){return S.fam.filter(f=>isHH(f)&&members(f).some(p=>grpOf(p).includes(c)))}
 function gHHDlg(c){const l=grpHHCands(c);const np=l.reduce((n,f)=>n+members(f).filter(p=>grpOf(p).includes(c)).length,0);
@@ -2630,7 +2701,7 @@ function modal(title,body,foot,ctx){MODAL.ctx=ctx||null;const host=U.phone&&wind
   const el=document.createElement('div');el.className='scrim';el.dataset.act='scrim';
   el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-h"><h2>${esc(title)}</h2><button class="btn ghost sm" data-act="close" aria-label="Schließen">✕</button></div><div class="modal-b">${body}</div><div class="modal-f">${foot}</div></div>`;
   host.appendChild(el);const first=el.querySelector('.modal-b input,.modal-b select,.modal-b textarea');if(first)first.focus();}
-function closeModal(){document.querySelectorAll('.scrim').forEach(s=>s.remove())}
+function closeModal(){document.querySelectorAll('.scrim').forEach(s=>s.remove());if(U.gl){const g=U.gl;U.gl=null;glFinish(g)}}
 
 /* ---------- Aktionen ---------- */
 function go(v){const a=ALIAS[v];if(a){v=a[0];if(a[1])U[a[2]||'vtab']=a[1]}U.view=v;if(location.hash!=='#'+v)location.hash=v;render();$('#main').scrollTop=0}
@@ -3605,7 +3676,7 @@ ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Woc
   const a=bakAlter();if(a===null||a>=14)return h.replace('<div class="grid-start">','<div class="grid-start">'+bakPanel());
   const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
 /*V20-END*/
-ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
+ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT,G_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.kat;if(d&&d.m){U.q='';U.kat=''}ACT.kExcel0();U.kmode=m;U.q=q;U.kat=k}}
 /* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
 // Archivieren: Kontakt wird nicht mehr gebraucht, bleibt aber vollständig erhalten (S.archP/S.archF/S.archO, Kontaktwege in S.archKw).
 // In der Mappe stehen archivierte Kontakte weiter in ihren Blättern, mit Vermerk „archiv“ in „Weitere Daten“.
