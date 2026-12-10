@@ -619,6 +619,31 @@ const server = http.createServer((req, res) => {
     ok(corp.length === 0, 'Prüfsammlung: jede zugeordnete Zelle kommt auch an ' + corp.slice(0, 5).join(' | '));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
+  console.log('18. Firmenlogo: Firma mit Kürzel über die Webseite finden, gesperrtes Symbol erklären');
+  { const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAQklEQVR42u3OMQ0AAAgDoC251a3gI0ECVNIpTQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAeoGBqp+AaE+VSyZAAAAAElFTkSuQmCC', 'base64');
+    for (const fall of ['gesperrt', 'erlaubt', 'wikidata']) {
+      const { ctx, pg, errs } = await page(); const seen = [];
+      const cors = { 'Access-Control-Allow-Origin': '*' };
+      await pg.route(/^https:\/\/query\.wikidata\.org\//, r => { seen.push('sparql'); const hit = fall === 'wikidata' && /oid-beispiel/.test(decodeURIComponent(r.request().url()));
+        r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ results: { bindings: hit ? [{ i: { value: 'http://www.wikidata.org/entity/Q999' } }] : [] } }) }); });
+      await pg.route(/^https:\/\/www\.wikidata\.org\//, r => { const u = r.request().url(); seen.push(/wbsearchentities/.test(u) ? 'namenssuche' : 'eintrag');
+        const body = /wbsearchentities/.test(u) ? { search: [{ id: 'Q1', description: 'Objektkennung' }] } : /ids=Q999/.test(u) ? { entities: { Q999: { claims: { P856: [{ mainsnak: { datavalue: { value: 'https://www.oid-beispiel.de/' } } }], P154: [{ mainsnak: { datavalue: { value: 'OID.png' } } }] } } } } : { entities: {} };
+        r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) }); });
+      await pg.route(/^https:\/\/commons\.wikimedia\.org\//, r => r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ url: 'https://upload.wikimedia.org/OID.png' }] } } } }) }));
+      await pg.route(/^https:\/\/upload\.wikimedia\.org\//, r => r.fulfill({ status: 200, headers: cors, contentType: 'image/png', body: PNG }));
+      await pg.route(/^https:\/\/www\.oid-beispiel\.de\/apple-touch-icon\.png/, r => r.fulfill({ status: 200, headers: fall === 'erlaubt' ? cors : { 'Access-Control-Allow-Origin': 'https://andere-seite.example' }, contentType: 'image/png', body: PNG }));
+      await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+      const res = await pg.evaluate(async () => { const A = window.KB_TEST_API, S = A.S(); S.org.push({ id: 'O-990', name: 'OID' });
+        S.kw.push({ id: 'K-990', owner: 'O-990', art: 'Web', typ: 'geschäftlich', wert: 'oid-beispiel.de', bev: true, status: 'aktiv', ab: '', bis: '', quelle: 'Bestand', von: '' });
+        A.firmCheck(S.org.find(o => o.id === 'O-990'), true);
+        for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 100)); const i2 = (S.firmInfo || {})['O-990']; if (i2 && i2.logo && !/wird gesucht/.test(i2.logo)) break; }
+        const v = S.vorg.find(x => x.ziel === 'O-990'); return { info: (S.firmInfo || {})['O-990'] || {}, foto: !!(v && v.foto), neu: v && (v.items.find(x => x.kind === 'foto') || {}).neu || '' }; });
+      if (fall === 'gesperrt') { ok(/erlaubt keine Übernahme/.test(res.info.logo) && /oid-beispiel\.de\/apple-touch-icon\.png$/.test(res.info.logoUrl || ''), 'Symbol ohne Freigabe der Webseite: Grund genannt, Link gemerkt (' + res.info.logo + ')');
+        ok(seen.includes('sparql') && seen.includes('namenssuche'), 'erst über die Webseite, dann über den Namen in Wikidata gesucht'); }
+      if (fall === 'erlaubt') ok(res.foto && /Symbol der Webseite/.test(res.neu), 'Symbol mit Freigabe wird als Logo vorgeschlagen (' + res.neu + ')');
+      if (fall === 'wikidata') ok(res.foto && /Wikidata/.test(res.neu) && !seen.includes('namenssuche'), 'Kürzel „OID“ über die Webseite in Wikidata gefunden, Logo vorgeschlagen (' + res.neu + ')');
+      ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+      await ctx.close(); } }
 
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');

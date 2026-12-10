@@ -60,12 +60,22 @@ ACT.usersSave=()=>{const n=[0,1,2].map(i=>($('#usr-'+i).value||'').trim());if(n.
 // Firmendaten aus Wikidata (öffentlich, ohne Anmeldung)
 const WD={};const WD_API='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const RF_MAP=[[/aktiengesellschaft/i,'AG'],[/europäische gesellschaft|societas europaea/i,'SE'],[/gesellschaft mit beschränkter haftung/i,'GmbH'],[/kommanditgesellschaft/i,'KG'],[/eingetragener verein/i,'e. V.'],[/genossenschaft/i,'eG']];
-async function wdLookup(name){if(!dienst('wd'))return null;const k=firmKey(name);if(k in WD)return WD[k];
-  const s=await fetch(WD_API+'action=wbsearchentities&language=de&uselang=de&type=item&limit=5&search='+encodeURIComponent(name)).then(r=>r.json());
-  const hit=(s.search||[]).find(x=>/unternehmen|hersteller|konzern|firma|gesellschaft|company|bank|versicherung|verein|verband|gmbh|ag\b/i.test(x.description||''))||null;
-  if(!hit){WD[k]=null;return null}
+// Webseite der Firma, wie sie im Kontakt steht (sonst aus der E-Mail-Domain)
+const firmWeb=o=>((activeKw(o.id,'Web')[0]||{}).wert)||domWeb(firmDomain(o));
+// Wikidata-Eintrag über die Webseite finden: trifft auch Kürzel wie „OID“, die als Name zu vieldeutig sind
+async function wdByWeb(h){if(!h)return null;const v=[];['https://','http://'].forEach(p=>['www.',''].forEach(w=>['','/'].forEach(e=>v.push('<'+p+w+h+e+'>'))));
+  const q='SELECT ?i WHERE { VALUES ?u { '+v.join(' ')+' } ?i wdt:P856 ?u } LIMIT 3';
+  const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}}).then(r=>r.ok?r.json():null);
+  const b=r&&r.results&&r.results.bindings||[];return b.length===1?String(b[0].i.value).split('/').pop():null}
+async function wdLookup(name,web){if(!dienst('wd'))return null;const k=firmKey(name);if(k in WD)return WD[k];const wh=webHost(web);
+  let id=null;try{id=await wdByWeb(wh)}catch(e){}
+  if(!id){const s=await fetch(WD_API+'action=wbsearchentities&language=de&uselang=de&type=item&limit=5&search='+encodeURIComponent(name)).then(r=>r.json());
+    const hit=(s.search||[]).find(x=>/unternehmen|hersteller|konzern|firma|gesellschaft|company|bank|versicherung|verein|verband|gmbh|ag\b/i.test(x.description||''))||null;id=hit&&hit.id}
+  if(!id){WD[k]=null;return null}const hit={id};
   const e=(await fetch(WD_API+'action=wbgetentities&props=labels|claims|descriptions&languages=de|en&ids='+hit.id).then(r=>r.json())).entities[hit.id];
   const c=p=>(e.claims[p]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value).filter(Boolean);
+  // Gleichnamige Firma mit anderer Webseite: nicht unsere, also nichts davon vorschlagen
+  if(wh&&c('P856').length&&!c('P856').some(u=>webHost(u)===wh)){WD[k]=null;return null}
   const ids=[...c('P159'),...c('P452'),...c('P1454')].map(v=>v.id).filter(Boolean);
   let lab={};if(ids.length){const r=await fetch(WD_API+'action=wbgetentities&props=labels&languages=de|en&ids='+ids.slice(0,40).join('|')).then(r=>r.json());Object.values(r.entities||{}).forEach(x=>{lab[x.id]=((x.labels||{}).de||(x.labels||{}).en||{}).value||''})}
   const off=c('P1448').find(v=>v.language==='de')||c('P1448')[0];const rfL=c('P1454').map(v=>lab[v.id]).filter(Boolean)[0]||'';
@@ -77,15 +87,17 @@ async function wdLookup(name){if(!dienst('wd'))return null;const k=firmKey(name)
 firmLookup=o=>WD[firmKey(o.name)]||null;
 let firmCheckWD;{const _fc=firmCheck;firmCheckWD=(o,quiet)=>{const k=firmKey(o.name);const v=_fc(o,quiet);if(v&&WD[k]&&WD[k].quelleId){v.text=v.text.replace('Wikidata','Wikidata (www.wikidata.org/wiki/'+WD[k].quelleId+')');save()}return v};
  firmCheck=function(o,quiet){const k=firmKey(o.name);if(k in WD)return firmCheckWD(o,quiet);
-  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
+  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name,firmWeb(o)).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
 ACT.firmCheck=d=>{const v=firmCheck(O(d.id));if(v)render()};
 // Logo: Wikidata, sonst das Symbol der Firmen-Webseite. Nach außen geht nur die Firmen-Domain.
 // Ohne Google: Wikidata/Commons, dann das große Symbol direkt von der Firmen-Webseite, dann DuckDuckGo
-logoSrc=(d,web)=>{const h=dienst('logo')&&webHost(web);return [dienst('wd')&&d&&d.logo,h&&'https://'+(h.split('.').length===2?'www.':'')+h+'/apple-touch-icon.png',h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
+// Das Symbol liegt mal unter www., mal ohne; beide Adressen und beide üblichen Dateinamen probieren
+logoSrc=(d,web)=>{const h=dienst('logo')&&webHost(web);const hs=h?[...new Set(['www.'+h.replace(/^www\./,''),h])]:[];
+  return [dienst('wd')&&d&&d.logo,...hs.flatMap(x=>['https://'+x+'/apple-touch-icon.png','https://'+x+'/apple-touch-icon-precomposed.png']),h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
 // Datenpflege für Firmen ohne Webseite oder Logo: der Reihe nach nachschlagen, Treffer als Vorschlag in den Eingang
 firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quiet)toast('Die Online-Dienste für Firmen sind ausgeschaltet (Einstellungen › App & Sicherung)');return 0}const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
   if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
-  for(const o of l){try{await wdLookup(o.name)}catch(e){}if(firmCheckWD(o,true))n++}
+  for(const o of l){try{await wdLookup(o.name,firmWeb(o))}catch(e){}if(firmCheckWD(o,true))n++}
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
@@ -225,4 +237,4 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Bh3MvlLwk4YqpypKhrmM3KRhi5m9Z7WIWvc6fwZBAOQ=' 'sha256-P4o4cKBRx91D0IiDUv+LnXEzSj/gXAID01I63lUpSZQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-fjnQcFD7vxX+FzhbEw654A6vKC8KNqnwg2keiT8J2SM=' 'sha256-iaINrPB/zc6mH+mE6csNuej5dRHRD6+m+dTgJB8Ri6g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -483,7 +483,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-10 15:55";</script>
+<script>window.KB_BUILD="2026-12-10 16:45";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1311,7 +1311,7 @@ function orgDetail(o){
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Firmen</button>
   <div class="panel"><div class="detail-head">${avBtn(o.id,initials(o.name))}<div style="flex:1;min-width:0"><h2>${esc(o.name)}</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="chip acc">juristische Person</span>${o.rechtsform?`<span class="chip">${esc(o.rechtsform)}</span>`:''}${o.branche?`<span class="chip">${esc(o.branche)}</span>`:''}${orgGrp(o).map(g=>`<span class="chip" title="Gruppe">${esc(g)}</span>`).join('')}<span class="mono">${o.id}</span></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${o.id}">Archivieren</button><button class="btn" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div></div>
    ${o.notiz?`<div class="muted">${esc(o.notiz)}</div>`:''}</div>
-  <div class="panel"><div class="row"><div class="grow"><div class="t">Firmendaten aus dem Netz</div><div class="s">Offizieller Name, Rechtsform, Zentrale, Register, Webseite und Logo. Jede Änderung fragt der Eingang einzeln ab.</div>${firmInfoTxt(o)?`<div class="s muted">${esc(firmInfoTxt(o))}</div>`:''}</div><button class="btn sm" data-act="firmCheck" data-id="${o.id}">Prüfen</button></div></div>
+  <div class="panel"><div class="row"><div class="grow"><div class="t">Firmendaten aus dem Netz</div><div class="s">Offizieller Name, Rechtsform, Zentrale, Register, Webseite und Logo. Jede Änderung fragt der Eingang einzeln ab.</div>${firmInfoTxt(o)?`<div class="s muted">${esc(firmInfoTxt(o))}</div>`:''}${((S.firmInfo||{})[o.id]||{}).logoUrl&&!bildOf(o.id)?`<div class="s"><a href="${esc(S.firmInfo[o.id].logoUrl)}" target="_blank" rel="noopener">Logo der Webseite öffnen</a>, sichern und über „Logo“ am Kontakt hinzufügen.</div>`:''}</div><button class="btn sm" data-act="firmCheck" data-id="${o.id}">Prüfen</button></div></div>
   ${kwPanel(o.id,'Zentrale und Kontaktwege')}
   <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><select id="oa-p" aria-label="Person zuordnen"><option value="">Person zuordnen …</option>${S.per.filter(p=>p.orgId!==o.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join('')}</select><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Zuordnen</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Firma“ zuordnen.</div>'}</div></div>`;
 }
@@ -3686,12 +3686,14 @@ function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k
   bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
 // Firmenlogo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
 // Mehrere Quellen der Reihe nach; das erste Bild, das sich laden lässt und groß genug ist, wird vorgeschlagen
-function vorgLogo(v,srcs,o,quiet){srcs=[].concat(srcs).filter(Boolean);let klein=0,fehl=0;const host=u=>/^data:/.test(u)?'Wikidata':/wikimedia/.test(u)?'Wikidata':/apple-touch-icon/.test(u)?'Symbol der Webseite':/duckduckgo/.test(u)?'Symbol der Webseite (über DuckDuckGo)':'Symbol der Webseite';
+// Lädt ein Bild ohne Übernahme-Erlaubnis, um zu sehen, ob es überhaupt da ist (die Webseite sperrt dann nur das Übernehmen)
+const bildDa=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>=32||i.naturalHeight>=32);i.onerror=()=>r(false);i.src=u});
+function vorgLogo(v,srcs,o,quiet){srcs=[].concat(srcs).filter(Boolean);let klein=0,fehl=0,gesperrt='';const host=u=>/^data:/.test(u)?'Wikidata':/wikimedia/.test(u)?'Wikidata':/apple-touch-icon/.test(u)?'Symbol der Webseite':/duckduckgo/.test(u)?'Symbol der Webseite (über DuckDuckGo)':'Symbol der Webseite';
   const done=()=>{if(typeof renderShell==='function')renderShell();if(U.view==='pruefen'||U.view==='kontakte')render()};
-  const next=i=>{if(i>=srcs.length){const why=klein&&!fehl?'nur zu kleine Symbole gefunden':klein?'Symbole zu klein oder nicht ladbar':'Logo nicht ladbar';
-      if(o)firmInfo(o,{logo:'kein Logo ('+why+')'});v.items=(v.items||[]).filter(x=>x.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}
+  const next=i=>{if(i>=srcs.length){const why=gesperrt?'Logo auf der Webseite gefunden, aber die Webseite erlaubt keine Übernahme':klein&&!fehl?'nur zu kleine Symbole gefunden':klein?'Symbole zu klein oder nicht vorhanden':'kein Symbol auf der Webseite und bei den Diensten gefunden';
+      if(o)firmInfo(o,{logo:'kein Logo ('+why+')',logoUrl:gesperrt||''});v.items=(v.items||[]).filter(x=>x.kind!=='foto');if(!v.items.length){const n=S.vorg.indexOf(v);if(n>=0)S.vorg.splice(n,1)}
       if(o)log('Firmenrecherche „'+o.name+'“: kein Logo ('+why+')');save();done();if(o&&!quiet)toast('Kein passendes Logo für '+o.name+' gefunden: '+why+'. Bitte von Hand ergänzen.');return}
-    bildKlein(srcs[i],'O',32).then(url=>{v.foto=url;const it=(v.items||[]).find(x=>x.kind==='foto');if(it)it.neu='Logo aus '+host(srcs[i]);if(o)firmInfo(o,{logo:'Logo aus '+host(srcs[i])+' vorgeschlagen'});save();done()},e=>{if(/klein/.test(e&&e.message))klein++;else fehl++;next(i+1)})};
+    bildKlein(srcs[i],'O',32).then(url=>{v.foto=url;const it=(v.items||[]).find(x=>x.kind==='foto');if(it)it.neu='Logo aus '+host(srcs[i]);if(o)firmInfo(o,{logo:'Logo aus '+host(srcs[i])+' vorgeschlagen',logoUrl:''});save();done()},e=>{if(/klein/.test(e&&e.message)){klein++;next(i+1)}else{fehl++;if(gesperrt||!/^https?:/.test(srcs[i]))next(i+1);else bildDa(srcs[i]).then(da=>{if(da)gesperrt=srcs[i];next(i+1)})}})};
   next(0)}
 const demoLogo=(t,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="14" fill="${c}"/><text x="120" y="74" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
 if(typeof FIRMEN_NETZ!=='undefined')[['audi','Audi','#3d4650'],['siemens','Siemens','#0f7c80'],['bosch','Bosch','#9b1c1c'],['sap','SAP','#1f5fae'],['deutsche bahn','DB','#b3262a']].forEach(([k,n,c])=>{if(FIRMEN_NETZ[k])FIRMEN_NETZ[k].logo=demoLogo(n,c)});
@@ -3743,7 +3745,7 @@ const NETZDIENSTE=[
  ['plz','OpenPLZ','Ort zur Postleitzahl prüfen (Datenpflege › Adressen)','nur Postleitzahlen'],
  ['geo','Nominatim (OpenStreetMap)','Orte für die Karte unter Auswertungen finden und das Land zur Adresse prüfen','Postleitzahl, Ort und Land'],
  ['karte','OpenStreetMap-Karten','Kartenbilder unter Auswertungen','welcher Kartenausschnitt angesehen wird'],
- ['wd','Wikidata und Wikimedia Commons','Firmendaten und Firmenlogo','nur der Firmenname'],
+ ['wd','Wikidata und Wikimedia Commons','Firmendaten und Firmenlogo','nur Firmenname und Firmen-Domain'],
  ['logo','Firmen-Webseite und DuckDuckGo','Firmensymbol, wenn Wikidata keins hat','nur die Firmen-Domain']];
 function dienst(k){return !(S.dienste&&S.dienste[k]===false)}
 function dienstePanel(){return `<div class="panel" id="dienste"><div class="panel-h"><h3>Online-Dienste</h3><span class="chip">${NETZDIENSTE.filter(d=>dienst(d[0])).length} von ${NETZDIENSTE.length} an</span></div>
@@ -4616,12 +4618,22 @@ ACT.usersSave=()=>{const n=[0,1,2].map(i=>($('#usr-'+i).value||'').trim());if(n.
 // Firmendaten aus Wikidata (öffentlich, ohne Anmeldung)
 const WD={};const WD_API='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const RF_MAP=[[/aktiengesellschaft/i,'AG'],[/europäische gesellschaft|societas europaea/i,'SE'],[/gesellschaft mit beschränkter haftung/i,'GmbH'],[/kommanditgesellschaft/i,'KG'],[/eingetragener verein/i,'e. V.'],[/genossenschaft/i,'eG']];
-async function wdLookup(name){if(!dienst('wd'))return null;const k=firmKey(name);if(k in WD)return WD[k];
-  const s=await fetch(WD_API+'action=wbsearchentities&language=de&uselang=de&type=item&limit=5&search='+encodeURIComponent(name)).then(r=>r.json());
-  const hit=(s.search||[]).find(x=>/unternehmen|hersteller|konzern|firma|gesellschaft|company|bank|versicherung|verein|verband|gmbh|ag\b/i.test(x.description||''))||null;
-  if(!hit){WD[k]=null;return null}
+// Webseite der Firma, wie sie im Kontakt steht (sonst aus der E-Mail-Domain)
+const firmWeb=o=>((activeKw(o.id,'Web')[0]||{}).wert)||domWeb(firmDomain(o));
+// Wikidata-Eintrag über die Webseite finden: trifft auch Kürzel wie „OID“, die als Name zu vieldeutig sind
+async function wdByWeb(h){if(!h)return null;const v=[];['https://','http://'].forEach(p=>['www.',''].forEach(w=>['','/'].forEach(e=>v.push('<'+p+w+h+e+'>'))));
+  const q='SELECT ?i WHERE { VALUES ?u { '+v.join(' ')+' } ?i wdt:P856 ?u } LIMIT 3';
+  const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}}).then(r=>r.ok?r.json():null);
+  const b=r&&r.results&&r.results.bindings||[];return b.length===1?String(b[0].i.value).split('/').pop():null}
+async function wdLookup(name,web){if(!dienst('wd'))return null;const k=firmKey(name);if(k in WD)return WD[k];const wh=webHost(web);
+  let id=null;try{id=await wdByWeb(wh)}catch(e){}
+  if(!id){const s=await fetch(WD_API+'action=wbsearchentities&language=de&uselang=de&type=item&limit=5&search='+encodeURIComponent(name)).then(r=>r.json());
+    const hit=(s.search||[]).find(x=>/unternehmen|hersteller|konzern|firma|gesellschaft|company|bank|versicherung|verein|verband|gmbh|ag\b/i.test(x.description||''))||null;id=hit&&hit.id}
+  if(!id){WD[k]=null;return null}const hit={id};
   const e=(await fetch(WD_API+'action=wbgetentities&props=labels|claims|descriptions&languages=de|en&ids='+hit.id).then(r=>r.json())).entities[hit.id];
   const c=p=>(e.claims[p]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value).filter(Boolean);
+  // Gleichnamige Firma mit anderer Webseite: nicht unsere, also nichts davon vorschlagen
+  if(wh&&c('P856').length&&!c('P856').some(u=>webHost(u)===wh)){WD[k]=null;return null}
   const ids=[...c('P159'),...c('P452'),...c('P1454')].map(v=>v.id).filter(Boolean);
   let lab={};if(ids.length){const r=await fetch(WD_API+'action=wbgetentities&props=labels&languages=de|en&ids='+ids.slice(0,40).join('|')).then(r=>r.json());Object.values(r.entities||{}).forEach(x=>{lab[x.id]=((x.labels||{}).de||(x.labels||{}).en||{}).value||''})}
   const off=c('P1448').find(v=>v.language==='de')||c('P1448')[0];const rfL=c('P1454').map(v=>lab[v.id]).filter(Boolean)[0]||'';
@@ -4633,15 +4645,17 @@ async function wdLookup(name){if(!dienst('wd'))return null;const k=firmKey(name)
 firmLookup=o=>WD[firmKey(o.name)]||null;
 let firmCheckWD;{const _fc=firmCheck;firmCheckWD=(o,quiet)=>{const k=firmKey(o.name);const v=_fc(o,quiet);if(v&&WD[k]&&WD[k].quelleId){v.text=v.text.replace('Wikidata','Wikidata (www.wikidata.org/wiki/'+WD[k].quelleId+')');save()}return v};
  firmCheck=function(o,quiet){const k=firmKey(o.name);if(k in WD)return firmCheckWD(o,quiet);
-  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
+  if(!quiet)toast('Suche öffentliche Firmendaten …');wdLookup(o.name,firmWeb(o)).then(d=>{const v=firmCheck(o,quiet);if(v){renderShell();render();if(quiet)toast('Firmendaten gefunden: bitte im Eingang prüfen')}else if(!d&&!quiet)toast('Keine öffentlichen Firmendaten gefunden')},()=>{const v=firmCheckWD(o,true);if(v){renderShell();render();toast(quiet?'Firmendaten gefunden: bitte im Eingang prüfen':'Wikidata nicht erreichbar, Webseite aus der E-Mail-Domain im Eingang')}else if(!quiet)toast('Online-Abfrage nicht möglich')});return null}}
 ACT.firmCheck=d=>{const v=firmCheck(O(d.id));if(v)render()};
 // Logo: Wikidata, sonst das Symbol der Firmen-Webseite. Nach außen geht nur die Firmen-Domain.
 // Ohne Google: Wikidata/Commons, dann das große Symbol direkt von der Firmen-Webseite, dann DuckDuckGo
-logoSrc=(d,web)=>{const h=dienst('logo')&&webHost(web);return [dienst('wd')&&d&&d.logo,h&&'https://'+(h.split('.').length===2?'www.':'')+h+'/apple-touch-icon.png',h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
+// Das Symbol liegt mal unter www., mal ohne; beide Adressen und beide üblichen Dateinamen probieren
+logoSrc=(d,web)=>{const h=dienst('logo')&&webHost(web);const hs=h?[...new Set(['www.'+h.replace(/^www\./,''),h])]:[];
+  return [dienst('wd')&&d&&d.logo,...hs.flatMap(x=>['https://'+x+'/apple-touch-icon.png','https://'+x+'/apple-touch-icon-precomposed.png']),h&&'https://icons.duckduckgo.com/ip3/'+encodeURIComponent(h)+'.ico'].filter(Boolean)};
 // Datenpflege für Firmen ohne Webseite oder Logo: der Reihe nach nachschlagen, Treffer als Vorschlag in den Eingang
 firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quiet)toast('Die Online-Dienste für Firmen sind ausgeschaltet (Einstellungen › App & Sicherung)');return 0}const l=firmLuecken().slice(0,max||50);if(!l.length){if(!quiet)toast('Keine Firmen ohne Webseite oder Logo');return 0}
   if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
-  for(const o of l){try{await wdLookup(o.name)}catch(e){}if(firmCheckWD(o,true))n++}
+  for(const o of l){try{await wdLookup(o.name,firmWeb(o))}catch(e){}if(firmCheckWD(o,true))n++}
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
@@ -4781,7 +4795,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,render};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
