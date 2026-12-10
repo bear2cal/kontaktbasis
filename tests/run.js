@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const { MockWB, attach } = require('./mockgraph.js');
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) fails++; };
 
@@ -275,7 +275,7 @@ const server = http.createServer((req, res) => {
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const tiles = await pg.locator('.srcbtn').evaluateAll(b => b.map(x => x.dataset.k));
-    ok(tiles.join() === 'text,foto,vcard,excel,linkedin,stoffels', 'sechs Kacheln ohne Bilder und Haushalte ' + tiles.join());
+    ok(tiles.join() === 'text,foto,vcard,excel,dok,linkedin,stoffels', 'sieben Kacheln ohne Bilder und Haushalte ' + tiles.join());
     await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(300);
     ok(await pg.locator('#fo-cam[capture="environment"]').count() === 1, 'Knopf „Foto aufnehmen“ öffnet am Handy die Kamera');
     ok(await pg.locator('#fo-files[multiple]').count() === 1, 'zusätzlich Auswahl aus der Mediathek, auch mehrere');
@@ -464,6 +464,64 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip[data-node="${jid}"]`).count() === 1, 'Ansicht nach „Fertig“ aktuell');
     await pg.click('[data-act="bulkUndo"]'); await pg.waitForTimeout(150);
     ok(!(await kr()).includes('Verein'), 'Rückgängig nimmt die Änderungen der Liste zurück');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('13. Dokumente einlesen: Word, PDF, Etiketten, Mail, eingescanntes PDF');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const D = n => path.join(__dirname, 'dokumente', n);
+    const blocks = () => pg.evaluate(() => { const T = window.KB_DOK_TEST, d = window.KB_TEST_API.U().dok; return d && d.blocks ? d.blocks.map(b => { const r = T.dokRec(b.lines); return [r.titel, r.vorname, r.nachname, '|', r.org, '|', (r.adressen[0] || {}).wert || ''].filter(Boolean).join(' '); }) : null; });
+    const warte = async () => { for (let i = 0; i < 60; i++) { if (await pg.evaluate(() => { const d = window.KB_TEST_API.U().dok; return !d || !d.busy; })) return; await pg.waitForTimeout(150); } };
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
+    ok(await pg.locator('#dk-file:not([accept])').count() === 1, 'Datei-Auswahl ohne Einschränkung der Dateiart');
+    // Word-Brief: Empfänger aus dem Anschriftfeld, Absender aus Absenderzeile und Signatur zusammengeführt
+    await pg.setInputFiles('#dk-file', D('brief.docx')); await warte(); await pg.waitForTimeout(200);
+    let b = await blocks();
+    ok(b && b.some(x => x === 'Prof. Dr. Jonas von Albrecht | | Lindenallee 12, 04109 Leipzig'), 'Word: Empfänger mit Titel und „von“ erkannt ' + JSON.stringify(b));
+    ok(b && b.some(x => x === 'Dr. Katrin Vogel | Praxis am Elbufer GmbH | Terrassenufer 5, 01069 Dresden'), 'Word: Absenderzeile und Signatur werden ein Kontakt');
+    // Vorschläge erstellen: je Anschrift ein Vorgang, Quelle Word, einzeln freizugeben
+    const n0 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => ({ q: v.quelle, z: v.ziel, s: v.status, it: v.items.filter(i => i.status === 'offen').length })), n0);
+    ok(vs.length === 2 && vs.every(v => v.q === 'Word' && v.it > 0), 'zwei Vorgänge aus Word im Eingang, Änderungen einzeln offen ' + JSON.stringify(vs));
+    // Dublette: derselbe Brief noch einmal findet den Kontakt wieder, sobald er angelegt ist
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); });
+    await pg.waitForTimeout(300);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#dk-file', D('brief.pdf')); await warte(); await pg.waitForTimeout(200);
+    b = await blocks();
+    ok(b && b.some(x => x.startsWith('Prof. Dr. Jonas von Albrecht')) && b.some(x => x.startsWith('Dr. Katrin Vogel | Praxis am Elbufer GmbH')), 'PDF: dieselben Anschriften aus der Textschicht ' + JSON.stringify(b));
+    ok(await pg.locator('#dk-res').innerText().then(t => /schon da: Jonas von Albrecht/.test(t)), 'PDF: bekannter Kontakt wird als „schon da“ markiert');
+    // Etiketten (Tabelle ohne Spaltenköpfe): jede Zelle eine Anschrift, auch Firma z. Hd. und Österreich
+    await pg.setInputFiles('#dk-file', D('etiketten.docx')); await warte(); await pg.waitForTimeout(200);
+    b = await blocks();
+    ok(b && b.length === 4 && b.includes('Tobias Krause | Elbe Solar GmbH | Kamenzer Straße 20, 01099 Dresden') && b.includes('Peter Gruber | | Hauptplatz 3, 8010 Graz, Österreich') && b.includes('Anna und Bernd Hofmann | | Am Mühlbach 7, 79098 Freiburg'), 'Etiketten: vier Anschriften ' + JSON.stringify(b));
+    // Tabelle mit Spaltenköpfen: Zuordnung wie Excel, Quelle bleibt Word
+    await pg.setInputFiles('#dk-file', D('liste.docx')); await warte(); await pg.waitForTimeout(200);
+    ok(await pg.locator('[data-act="dokListe"]').count() === 1, 'Word-Tabelle mit Spaltenköpfen wird als Liste angeboten');
+    await pg.click('[data-act="dokListe"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="excel"][aria-pressed="true"]').count() === 1 && await pg.locator('#mp-0').count() === 1, 'Spaltenzuordnung geöffnet');
+    const n1 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    const vl = await pg.evaluate(n1 => window.KB_TEST_API.S().vorg.slice(n1).map(v => v.quelle + ':' + /Tabelle aus „liste.docx“/.test(v.text)), n1);
+    ok(vl.length === 2 && vl.every(x => x === 'Word:true'), 'zwei Zeilen als Vorgänge mit Quelle Word ' + vl.join());
+    // Mail (.eml): Absender und Signatur mit neuer Anschrift
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#dk-file', [D('mail.eml'), D('brief.rtf'), D('brief.odt')]); await warte(); await pg.waitForTimeout(200);
+    b = await blocks();
+    ok(b && b.includes('Jürgen Müller | | Neue Gasse 9, 34117 Kassel') && b.filter(x => x.startsWith('Prof. Dr. Jonas von Albrecht')).length === 1 && b.length === 3, 'Mail, RTF und OpenDocument auf einmal, doppelte Kontakte zusammengefasst ' + JSON.stringify(b));
+    // Eingescanntes PDF ohne Text: Seiten gehen als Bild in „Foto“
+    await pg.setInputFiles('#dk-file', D('scan.pdf')); await pg.waitForTimeout(3000);
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="foto"][aria-pressed="true"]').count() === 1 && await pg.locator('#im-img img').count() === 1, 'PDF ohne Textschicht öffnet die Seite unter Foto');
+    // Falsche Kachel: Word-Datei im Bereich Excel wird trotzdem gelesen
+    await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#im-file:not([accept])').count() === 1, 'Excel-Bereich nimmt jede Datei an');
+    await pg.setInputFiles('#im-file', D('etiketten.docx')); await warte(); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="dok"][aria-pressed="true"]').count() === 1 && (await blocks() || []).length === 4, 'Word-Datei im Excel-Bereich wechselt zu Dokument');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
