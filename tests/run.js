@@ -551,7 +551,75 @@ const server = http.createServer((req, res) => {
       ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
       await ctx.close(); } }
 
-  console.log('16. Firmenlogo: Firma mit Kürzel über die Webseite finden, gesperrtes Symbol erklären');
+  console.log('16. Anrede: Frau/Herr vorschlagen und bestätigen, Kinder unter 16 mit Vornamen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const nm = await pg.evaluate(() => ['Anna', 'Hans-Peter', 'Ayşe', 'Mustafa', 'Gottfried', 'Bernadette', 'Kim', 'Sascha', 'Zxy'].map(n => KB_ANR_TEST.anrAusVorname(n).a).join());
+    ok(nm === 'Frau,Herr,Frau,Herr,Herr,Frau,,,', 'Anrede aus dem Vornamen, uneindeutige Namen ohne Vorschlag ' + nm);
+    const kid = await pg.evaluate(() => { const A = KB_ANR_TEST, S = A.S(); const l = S.per.find(p => p.vorname === 'Leo'); l.anrede = 'Herr'; return [A.kidU16(l), A.anrEff(l), A.anrVorschlag(l)]; });
+    ok(kid[0] === true && kid[1] === '' && kid[2] === null, 'Kind unter 16: keine Anrede, auch wenn eine gespeichert ist ' + JSON.stringify(kid));
+    const ad = await pg.evaluate(() => { const A = KB_ANR_TEST, S = A.S(); const l = S.per.find(p => p.vorname === 'Leo'); const g = l.geburtstag; l.geburtstag = '2008-01-01'; const r = [A.kidU16(l), A.anrEff(l)]; l.geburtstag = g; return r; });
+    ok(ad[0] === false && ad[1] === 'Herr', 'ab 16 gilt die Anrede wieder ' + JSON.stringify(ad));
+    await pg.evaluate(() => { KB_ANR_TEST.S().per.forEach(p => { if (p.vorname === 'Paul' || p.vorname === 'Ursula') p.anrede = ''; }); location.hash = 'pruefen'; });
+    await pg.waitForTimeout(300); await pg.locator('[data-act="ptab"][data-t="bestand"]').click(); await pg.waitForTimeout(200);
+    ok(await pg.locator('[data-act="anrCheck"]').count() === 1 && /2 Personen ohne Anrede/.test(await pg.locator('.panel').filter({ hasText: 'ohne Anrede' }).first().innerText()), 'Im Bestand: 2 Personen ohne Anrede');
+    await pg.locator('[data-act="anrCheck"]').click(); await pg.waitForTimeout(300);
+    const vs = await pg.evaluate(() => KB_ANR_TEST.S().vorg.filter(v => v.quelle === 'Anredeprüfung' && v.status === 'offen').map(v => KB_ANR_TEST.pname(KB_ANR_TEST.P(v.ziel)) + ':' + v.items[0].neu));
+    ok(JSON.stringify(vs) === JSON.stringify(['Paul Weber:Herr', 'Ursula Kern:Frau']), 'Vorschläge im Eingang, je Person einzeln ' + JSON.stringify(vs));
+    ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === '', 'vor der Bestätigung noch nichts geändert');
+    const vid = await pg.evaluate(() => KB_ANR_TEST.S().vorg.find(v => v.quelle === 'Anredeprüfung' && v.status === 'offen').id);
+    const sel = pg.locator(`select[id^="vi-${vid}-"]`); ok(await sel.count() === 1, 'Anrede als Auswahl im Eingang');
+    await pg.locator(`[data-act="vTake"][data-v="${vid}"]`).click(); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === 'Herr', 'nach Bestätigung gespeichert');
+    const nv = await pg.evaluate(() => { const v = KB_ANR_TEST.mkVorg({ vorname: 'Bernadette', nachname: 'Probe', emails: [{ typ: 'privat', wert: 'b@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); const k = KB_ANR_TEST.mkVorg({ vorname: 'Mila', nachname: 'Probe', geburtstag: '2018-03-01', emails: [{ typ: 'privat', wert: 'm@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); return [v.items.filter(i => i.feld === 'anrede').map(i => i.neu).join(), k.items.filter(i => i.feld === 'anrede').length]; });
+    ok(nv[0] === 'Frau' && nv[1] === 0, 'Import: neue Person bekommt Vorschlag, Kind unter 16 keinen ' + JSON.stringify(nv));
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#dk-file', path.join(__dirname, 'dokumente', 'klasse.docx'));
+    for (let i = 0; i < 40 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
+    const n0 = await pg.evaluate(() => KB_ANR_TEST.S().vorg.length); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(600);
+    const v0 = await pg.evaluate(n0 => KB_ANR_TEST.S().vorg[n0].id, n0);
+    const pre = await pg.evaluate(v0 => [0, 1, 2].map(k => (document.getElementById('vf-pa-' + v0 + '-' + k) || {}).value).join(), v0);
+    ok(pre === 'Frau,Herr,', 'Klassenliste: Eltern mit Frau/Herr vorbelegt, Kind ohne ' + pre);
+    const tk = await pg.evaluate(v0 => { const A = KB_ANR_TEST, S = A.S(); const v = S.vorg.find(x => x.id === v0); A.famTake(v, true); return S.per.filter(p => p.nachname === 'Albers').map(p => p.vorname + ':' + p.anrede).join(); }, v0);
+    ok(tk === 'Jana:Frau,Olaf:Herr,Ida:', 'übernommener Haushalt: Anrede bei Eltern, Kind mit Vornamen ' + tk);
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('17. Import transparent: jede Angabe mit Ziel oder als „nicht übernommen“');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.waitForTimeout(200);
+    await pg.fill('#im-t', 'Viele Grüße\nDr. Katrin Vogel\nPraxisleitung\nPraxis am Elbufer GmbH\nTerrassenufer 5, 01069 Dresden\nTel. 0351 0000567\nFax 0351 0000568\nkatrin.vogel@elbufer.example\nUSt-IdNr. DE000456789');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    const v = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return { id: v.id, name: v.rec.vorname + ' ' + v.rec.nachname, tel: v.rec.phones.map(p => p.wert), st: KB_ANR_TEST.trAbdeckung(v).map(x => x.st).join() }; });
+    ok(v.name === 'Katrin Vogel' && JSON.stringify(v.tel) === '["0351 0000567"]', 'Grußformel ist kein Name, USt-Id keine Telefonnummer ' + JSON.stringify(v));
+    ok(v.st === 'ign,ok,ok,ok,ok,ok,nein,ok,nein', 'jede Zeile mit Ergebnis: Fax und USt-Id nicht übernommen ' + v.st);
+    const box = pg.locator(`#vorg-${v.id} .trbox`);
+    ok(await box.count() === 1 && /2 Angaben nicht übernommen/.test(await box.innerText()) && /Fax 0351 0000568\s*nicht übernommen/.test(await box.innerText()), 'Vorgang zeigt, was nicht übernommen wird');
+    ok(/→ Firma Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
+    ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel \(2\)/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
+    await pg.locator(`[data-act="trNotiz"][data-v="${v.id}"]`).click(); await pg.waitForTimeout(200);
+    const n = await pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(x => x.id === id); return [v.items.find(i => i.feld === 'notiz').neu, KB_ANR_TEST.trAbdeckung(v).filter(x => x.st === 'nein').length]; }, v.id);
+    ok(n[0] === 'Fax 0351 0000568\nUSt-IdNr. DE000456789' && n[1] === 0, 'Nicht Übernommenes als Notiz vorgemerkt, danach alles zugeordnet ' + JSON.stringify(n));
+    await pg.locator('[data-act="imOpenTab"][data-k="excel"]').first().click(); await pg.waitForTimeout(200);
+    await pg.setInputFiles('#im-file', { name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from('Vorname;Nachname;E-Mail;Lieblingsfarbe\nLina;Probe;lina@probe.example;blau\nTom;Probe;tom@probe.example;grün\n') });
+    for (let i = 0; i < 30 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
+    ok(/nicht übernommen\s*Spalte Lieblingsfarbe/.test(await pg.locator('#im-map').innerText()) && await pg.locator('[data-act="imMapNotiz"]').count() === 1, 'Zuordnung zeigt nicht übernommene Spalte mit Beispiel');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    ok(/Spalten ohne Zuordnung: Lieblingsfarbe/.test(await pg.locator('.trbericht').innerText()), 'Bericht nennt die Spalte ohne Zuordnung');
+    const st = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); return S.vorg.slice(-2).map(v => KB_ANR_TEST.trAbdeckung(v).map(x => x.st + ':' + x.feld).join()).join(' | '); });
+    ok(st === 'ok:Vorname,ok:Nachname,ok:E-Mail,nein:Lieblingsfarbe | ok:Vorname,ok:Nachname,ok:E-Mail,nein:Lieblingsfarbe', 'je Zeile: Spalten mit Ergebnis ' + st);
+    const corp = await pg.evaluate(faelle => { const T = KB_TAB_TEST, A = KB_ANR_TEST; const out = [];
+      for (const f of faelle) { const roh = f.text != null ? T.textTabelle(f.text.split('\n')) : f.rows; const rows = T.tabPrep(roh); const au = T.tabAuto(rows); const h = rows[0];
+        rows.slice(1).filter(r => r.some(x => String(x).trim())).forEach((r, ri) => { const rec = T.tabRec(r, au.map); rec._quelle = r.map((x, i) => ({ feld: String(h[i] || ''), wert: String(x == null ? '' : x).replace(/\s*\n\s*/g, ' / ').trim(), map: au.map[i] || '' })).filter(x => x.wert);
+          const v = A.mkVorg(rec, 'Excel', 'x'); (A.trAbdeckung(v) || []).filter(x => x.st === 'teil' || x.st === 'nein' && x.grund !== 'Spalte nicht zugeordnet').forEach(x => out.push(f.name.slice(0, 30) + ' #' + ri + ' ' + x.feld + '=' + x.wert)); }); }
+      return out; }, require('./tabellen.js'));
+    ok(corp.length === 0, 'Prüfsammlung: jede zugeordnete Zelle kommt auch an ' + corp.slice(0, 5).join(' | '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+  console.log('18. Firmenlogo: Firma mit Kürzel über die Webseite finden, gesperrtes Symbol erklären');
   { const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAQklEQVR42u3OMQ0AAAgDoC251a3gI0ECVNIpTQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAeoGBqp+AaE+VSyZAAAAAElFTkSuQmCC', 'base64');
     for (const fall of ['gesperrt', 'erlaubt', 'wikidata']) {
       const { ctx, pg, errs } = await page(); const seen = [];
