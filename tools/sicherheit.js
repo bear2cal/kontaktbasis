@@ -18,7 +18,7 @@ const fund = (stufe, text) => funde.push({ stufe, text });
 // Erlaubte Gegenstellen. Jede Erweiterung muss hier bewusst eingetragen werden.
 const CONNECT_OK = ["'self'", 'https://graph.microsoft.com', 'https://login.microsoftonline.com', 'https://login.live.com', 'https://api.onedrive.com',
   'https://*.1drv.com', 'https://*.sharepoint.com', 'https://*.livefilestore.com', 'https://*.microsoftpersonalcontent.com', 'https://*.svc.ms',
-  'https://openplzapi.org', 'https://nominatim.openstreetmap.org', 'https://www.wikidata.org', 'https://commons.wikimedia.org'];
+  'https://openplzapi.org', 'https://nominatim.openstreetmap.org', 'https://www.wikidata.org', 'https://query.wikidata.org', 'https://commons.wikimedia.org'];
 const SCOPES_OK = { scopes: ['User.Read', 'Files.ReadWrite'], scopesWide: ['User.Read', 'Files.ReadWrite.All'] };
 
 function bibliotheken() {
