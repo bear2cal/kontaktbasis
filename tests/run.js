@@ -887,6 +887,64 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('27. Gruppen beim Anlegen: je Gruppe ganzer Haushalt, alle Familienmitglieder oder nur einzelne');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Neuer Haushalt: Vornamen oben werden zu Personen, Kinder dazu, drei Gruppen mit drei verschiedenen Zuordnungen
+    await pg.evaluate(() => window.KB_TEST_API.edHH(null)); await pg.waitForTimeout(300);
+    await pg.fill('#h-name', 'Gruppentest'); await pg.fill('#h-eltern', 'Anna und Bernd'); await pg.fill('#h-kinder', 'Ida 2015');
+    ok(await pg.inputValue('#h-erw') === 'Anna und Bernd', nm + ': „Erwachsene hinzufügen“ übernimmt die Vornamen');
+    ok(await pg.locator('#h-g-gs').isHidden(), nm + ': ohne gewählte Gruppe keine Frage „Wem zuordnen?“');
+    for (const g of ['Familie', 'Freunde', 'Verein']) await pg.locator('#h-g .gchip', { hasText: g }).click();
+    await pg.waitForTimeout(150);
+    const row = g => pg.locator('#h-g-gs .gs-row[data-g="' + g + '"]');
+    ok(await pg.locator('#h-g-gs .gs-row').count() === 3 && /Anna, Bernd, Ida \(Kind\)/.test(await row('Freunde').innerText() + await row('Familie').innerText() + await row('Verein').innerText()), nm + ': je Gruppe eine Zeile mit allen Personen');
+    await row('Familie').locator('.gs-o', { hasText: 'Haushalt' }).click();
+    await row('Freunde').locator('.gs-o', { hasText: 'Alle einzeln' }).click();
+    await row('Verein').locator('.gs-o', { hasText: 'Nur einzelne' }).click(); await pg.waitForTimeout(100);
+    await row('Verein').locator('.gs-p .gchip', { hasText: 'Anna' }).click(); await row('Verein').locator('.gs-p .gchip', { hasText: 'Ida' }).click(); await pg.waitForTimeout(100);
+    ok(/Nur: Bernd/.test(await row('Verein').innerText()), nm + ': „Nur einzelne“ mit Häkchen je Person ' + (await row('Verein').locator('.gs-t').innerText()));
+    if (nm === 'Mac') await pg.locator('#h-g').scrollIntoViewIfNeeded(), await pg.screenshot({ path: (process.env.SHOTS || '/tmp') + '/gs-hh-mac.png' });
+    else { await pg.locator('#h-g-gs').scrollIntoViewIfNeeded(); await pg.screenshot({ path: (process.env.SHOTS || '/tmp') + '/gs-hh-iphone.png' }); }
+    await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Gruppentest'); const ps = S.per.filter(p => p.famId === f.id);
+      return { hh: (f.kreise || []).join('|'), p: Object.fromEntries(ps.map(p => [p.vorname, (p.kreise || []).join('|')])) }; });
+    ok(r.hh === 'Familie' && r.p.Anna === 'Freunde' && r.p.Bernd === 'Freunde|Verein' && r.p.Ida === 'Freunde', nm + ': gespeichert wie gewählt ' + JSON.stringify(r));
+    // Neue Person in einem vorhandenen Haushalt: nur sie, alle im Haushalt oder der Haushalt
+    const fid = await pg.evaluate(() => window.KB_TEST_API.S().fam.find(f => f.name === 'Gruppentest').id);
+    await pg.evaluate(fid => window.KB_TEST_API.edPerson(null, fid), fid); await pg.waitForTimeout(300);
+    await pg.fill('#e-vorname', 'Carla'); await pg.fill('#e-nachname', 'Gruppentest');
+    for (const g of ['Nachbarn', 'Beruf']) await pg.locator('#e-g .gchip', { hasText: g }).click();
+    await pg.waitForTimeout(150);
+    const er = g => pg.locator('#e-g-gs .gs-row[data-g="' + g + '"]');
+    ok(/Nur: Carla/.test(await er('Nachbarn').innerText()), nm + ': neue Person: Vorschlag „nur diese Person“');
+    await er('Beruf').locator('.gs-o', { hasText: 'Alle einzeln' }).click(); await pg.waitForTimeout(100);
+    await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(300);
+    const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Gruppentest'); return Object.fromEntries(S.per.filter(p => p.famId === f.id).map(p => [p.vorname, (p.kreise || []).join('|')])); });
+    ok(r2.Carla === 'Nachbarn|Beruf' && /Beruf/.test(r2.Anna) && !/Nachbarn/.test(r2.Anna) && /Beruf/.test(r2.Ida), nm + ': neue Person: Gruppen bei ihr bzw. allen im Haushalt ' + JSON.stringify(r2));
+    // Eingang: Haushalt aus dem Import, Wahl bleibt am Vorgang
+    const vid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U();
+      const v = A.mkVorg({ vorname: 'Lena + Jonas', nachname: 'Eingangtest', famNo: true }, 'Text', 'Lena + Jonas Eingangtest'); S.vorg.push(v);
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300);
+    await pg.locator('[data-act="vArt"][data-v="' + vid + '"][data-m="F"]').first().click(); await pg.waitForTimeout(300);
+    for (const g of ['Familie', 'Freunde']) await pg.locator('#vg-' + vid + ' .gchip', { hasText: g }).first().click();
+    await pg.waitForTimeout(150);
+    const vr = g => pg.locator('#vg-' + vid + '-gs .gs-row[data-g="' + g + '"]').first();
+    ok(await pg.locator('#vg-' + vid + '-gs').first().locator('.gs-row').count() === 2, nm + ': Eingang: „Wem zuordnen?“ je Gruppe');
+    await vr('Familie').locator('.gs-o', { hasText: 'Haushalt' }).click(); await pg.waitForTimeout(100);
+    await vr('Freunde').locator('.gs-o', { hasText: 'Nur einzelne' }).click(); await pg.waitForTimeout(100);
+    await vr('Freunde').locator('.gs-p .gchip', { hasText: 'Jonas' }).click(); await pg.waitForTimeout(100);
+    if (nm === 'Mac') { await pg.locator('#vorg-' + vid).first().scrollIntoViewIfNeeded(); await pg.locator('#vorg-' + vid).first().screenshot({ path: (process.env.SHOTS || '/tmp') + '/gs-eingang-mac.png' }); }
+    const keep = await pg.evaluate(id => JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id).gs), vid);
+    ok(/"Freunde":\{"m":"S","sel":\["k0"\]\}/.test(keep), nm + ': Eingang: Wahl am Vorgang gemerkt ' + keep);
+    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await pg.waitForTimeout(300);
+    const r3 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Eingangtest'); return { hh: (f.kreise || []).join('|'), p: Object.fromEntries(S.per.filter(p => p.famId === f.id).map(p => [p.vorname, (p.kreise || []).join('|')])) }; });
+    ok(r3.hh === 'Familie' && r3.p.Lena === 'Freunde' && r3.p.Jonas === '', nm + ': Eingang: Haushalt und Personen wie gewählt ' + JSON.stringify(r3));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
