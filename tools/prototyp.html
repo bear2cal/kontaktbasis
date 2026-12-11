@@ -96,6 +96,19 @@ textarea{width:100%;resize:vertical}
 
 /* Start */
 .grid-start{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.st-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.st-kpi{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.st-kpi:hover{border-color:var(--accent)}.st-kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.st-kpi b{font-family:var(--f-display);font-size:2rem;font-weight:700;line-height:1.05}
+.st-kpi-l{font-weight:600;font-size:.9rem}.st-kpi-s{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.st-th{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-right:4px}.st-th.bad{color:var(--bad)}
+.st-qs{display:flex;flex-direction:column;gap:8px}
+.st-q{display:grid;grid-template-columns:112px 1fr 46px 92px;align-items:center;gap:10px}
+.st-q .aw-t{display:block;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.st-q .aw-t i{display:block;height:100%;background:var(--accent)}
+.st-q-v{text-align:right;font-size:.85rem;white-space:nowrap}.st-q .btn,.st-q .chip{justify-self:end}
+@media (max-width:1000px){.st-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.st-kpis{grid-template-columns:repeat(2,1fr);gap:10px}.st-kpi{padding:12px}.st-kpi b{font-size:1.7rem}.st-q{grid-template-columns:84px 1fr 46px auto;gap:8px}}
 .bigline{font-family:var(--f-display);font-size:2.1rem;font-weight:700;line-height:1}
 .date-tile{width:46px;flex:none;text-align:center;border-radius:8px;background:var(--gold-soft);color:var(--gold);padding:4px 0;line-height:1.1}
 .date-tile b{display:block;font-family:var(--f-display);font-size:1.15rem}
@@ -648,26 +661,61 @@ function ehrentage(limit){
 }
 function stand(a){const t=S.teil.filter(x=>x.a===a.id);const c={};RUECK.forEach(r=>c[r]=0);t.forEach(x=>c[x.rueck]++);return{n:t.length,c}}
 function vStart(){
-  const n=openCount();const sinceRev=days(parse(S.lastReview),TODAY);
-  const eh=ehrentage(45);
-  const lauf=S.anl.filter(a=>a.status!=='abgeschlossen');
-  const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
+  // Überblick: Bestand in Zahlen, was zu erledigen ist, anstehende Ehrentage, Vollständigkeit, letzte Änderungen.
+  // Verteilungen (Orte, Alter, Gruppen, Branchen …) stehen nur unter Auswertungen, Einstellungen (Sicherung, Dienste) nur dort.
   const nm=U.user;
   const dstr=TODAY.toLocaleDateString(window.KB_I18N?KB_I18N.locale():'de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const pl=(n,e,m)=>n===1?'1 '+e:n+' '+m;
+  const per=S.per.filter(p=>!p.status||p.status==='aktiv');const hh=S.fam.filter(f=>members(f).length);
+  const kids=per.filter(isKid).length;const multi=S.fam.filter(isHH).length;const ap=S.per.filter(p=>p.orgId).length;
+  const ohneG=per.filter(p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length).length;
+  const kpi=(v,m,l,n,s,lab)=>`<button class="st-kpi" data-act="stGo" data-v="${v}"${m?` data-m="${m}"`:''} aria-label="${esc(lab)}"><span class="st-kpi-l">${l}</span><b class="num">${n}</b><span class="st-kpi-s">${s}</span></button>`;
+  const kpis=`<div class="st-kpis">${kpi('kontakte','P','Personen',per.length,kids?pl(kids,'Kind','Kinder')+' darunter':'keine Kinder','Personen anzeigen')}${kpi('kontakte','F','Haushalte',hh.length,multi+' mit mehreren Personen','Haushalte anzeigen')}${kpi('kontakte','O','Firmen',S.org.length,pl(ap,'Ansprechpartner','Ansprechpartner'),'Firmen anzeigen')}${kpi('gruppen','','Gruppen',S.kats.length,ohneG?pl(ohneG,'Person','Personen')+' ohne Gruppe':'alle in Gruppen','Gruppen anzeigen')}</div>`;
+  // Zu erledigen
+  const row=(lab,t,s,btn,bad)=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal"><span class="st-th${bad?' bad':''}">${lab}</span> ${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${btn||''}</div>`;
+  const todo=[];const n=openCount();
+  if(n)todo.push(row('Eingang',pl(n,'neuer Vorgang','neue Vorgänge'),'Jede Änderung gibst du einzeln frei.',`<button class="btn sm primary" data-act="stGo" data-v="pruefen" data-t="neu">Öffnen</button>`));
+  const th=pflegeThemen().filter(x=>x.n>0);
+  th.slice(0,4).forEach(x=>todo.push(row(esc(x.l),esc(x.t),'',`<button class="btn sm" data-act="stGo" data-v="pruefen" data-t="bestand" data-o="${x.k}">Ansehen</button>`,x.chip==='bad')));
+  if(th.length>4)todo.push(row('Im Bestand',pl(th.length-4,'weiteres Prüfthema','weitere Prüfthemen'),th.slice(4).map(x=>esc(x.l)).join(' · '),`<button class="btn sm ghost" data-act="stGo" data-v="pruefen" data-t="bestand">Alle</button>`));
+  const ds=dueSrc();if(ds.length)todo.push(row('Abgleich','fällig: '+ds.map(esc).join(', '),'Neue Daten aus der Quelle im Eingang einlesen.',`<button class="btn sm" data-act="stGo" data-v="pruefen" data-t="neu">Einlesen</button>`));
+  const sinceRev=days(parse(S.lastReview),TODAY);if(sinceRev>7)todo.push(row('Wochenrunde','fällig','Zuletzt am '+fmt(S.lastReview)+' (vor '+sinceRev+' Tagen).',`<button class="btn sm" data-act="wrStart">Starten</button>`));
+  const a=bakAlter();if(a===null||a>=14)todo.push(row('Sicherung','Letzte Sicherung '+bakTage(a),'Bitte jetzt sichern. Alles Weitere unter Einstellungen › App & Sicherung.',`<button class="btn sm primary" data-act="bakNow">Jetzt sichern</button>`,true));
+  if(bakExternFaellig())todo.push(row('Sicherung','Kopie außerhalb von OneDrive '+bakTage(bakExternAlter()),'Einmal im Monat die Mappe auf den Mac laden.',`<button class="btn sm" data-act="bakExtern">Herunterladen</button>`));
+  S.anl.filter(x=>x.status!=='abgeschlossen').forEach(x=>{const s=stand(x);const done=s.n-s.c.offen;
+    todo.push(`<div class="row clickable" data-act="openAnlass" data-id="${x.id}"><div class="grow"><div class="t" style="white-space:normal"><span class="st-th">Anlass</span> ${esc(x.name)}</div><div class="s">${fmt(x.datum)} · ${done} von ${s.n} erledigt · ${esc(x.status)}</div><div class="bar" style="margin-top:6px"><i style="width:${s.n?done/s.n*100:0}%;background:var(--accent)"></i></div></div></div>`)});
+  const todoP=`<div class="panel st-todo"><div class="panel-h"><h3>Zu erledigen</h3>${todo.length?`<span class="chip gold">${todo.length}</span>`:'<span class="chip ok">alles erledigt</span>'}</div>
+    <div class="rows">${todo.join('')||'<div class="empty">Nichts offen: Eingang leer, keine Prüfthemen, Sicherung aktuell.</div>'}</div></div>`;
+  // Ehrentage: die nächsten 30 Tage, runde markiert; der ganze Kalender steht unter Ehrentage
+  const k0=U.ehrK;U.ehrK='alle';const all=ehrAll();U.ehrK=k0;const y0=TODAY.getFullYear();
+  const occ=all.flatMap(e=>[ehrOn(e,y0),ehrOn(e,y0+1)]).filter(e=>e.date>=TODAY).sort((x,y)=>x.date-y.date);
+  const in30=occ.filter(e=>(e.date-TODAY)/864e5<30);const end12=new Date(TODAY);end12.setFullYear(y0+1);
+  const rund=occ.filter(e=>e.date<end12&&ehrRund(e));
+  const eRow=e=>{const dd=Math.round((e.date-TODAY)/864e5);return `<div class="row clickable" data-act="openRef" data-id="${e.id}"><div class="date-tile"><b class="num">${e.date.getDate()}</b><span>${MON_K[e.date.getMonth()]}</span></div><div class="grow"><div class="t">${esc(e.name)}</div><div class="s">${esc(e.kind==='geb'?'Geburtstag':e.art)}${e.n>0?' · '+esc(ehrTxt(e)):''}</div></div>${ehrRund(e)?'<span class="chip gold">rund</span>':''}<span class="chip ${dd<=7?'gold':''}">${dd===0?'heute':dd===1?'morgen':'in '+dd+' T.'}</span></div>`};
+  const ehrP=`<div class="panel"><div class="panel-h"><h3>Ehrentage</h3><span class="muted" style="font-size:.8rem">nächste 30 Tage</span></div>
+    <div class="rows">${in30.slice(0,7).map(eRow).join('')||'<div class="empty">Keine Ehrentage in den nächsten 30 Tagen.</div>'}${in30.length>7?`<div class="s muted">${pl(in30.length-7,'weiterer','weitere')} in den nächsten 30 Tagen</div>`:''}</div>
+    <div class="s">${rund.length?pl(rund.length,'runder Ehrentag','runde Ehrentage')+' in den nächsten 12 Monaten: '+rund.slice(0,3).map(e=>esc(e.name)+' ('+fmt(isoOf(e.date))+')').join(', ')+(rund.length>3?' …':''):'Keine runden Ehrentage in den nächsten 12 Monaten.'}</div>
+    <div class="toolbar end"><button class="btn sm" data-act="go" data-v="ehrentage">Alle Ehrentage</button></div></div>`;
+  // Vollständigkeit: wie viele Personen die wichtigsten Angaben haben; „fehlt“ öffnet sie als Auswahl unter Gruppen
+  const hasEm=p=>activeKw(p.id,'E-Mail').length||(p.famId&&activeKw(p.famId,'E-Mail').length);
+  const hasTel=p=>!!pTel(p);const er=per.filter(p=>!isKid(p));
+  const VQ=[['Postadresse',per,p=>!!pAdr(p)],['E-Mail',per,hasEm],['Telefon',per,hasTel],['Geburtstag',per,p=>p.geburtstag&&!p.gebOJ],['Anrede',er.filter(p=>!kidU16(p)),p=>!!p.anrede]];
+  ST_SETS={};
+  const vq=VQ.map(([l,list,f])=>{const miss=list.filter(p=>!f(p));const pc=list.length?Math.round((list.length-miss.length)/list.length*100):100;ST_SETS[l]=miss.map(p=>p.id);
+    return `<div class="st-q"><span class="st-q-l">${l}</span><span class="aw-t"><i style="width:${pc}%"></i></span><span class="st-q-v num">${pc} %</span>${miss.length?`<button class="btn ghost sm" data-act="stPick" data-l="${l}" title="Personen ohne diese Angabe unter Gruppen als Auswahl öffnen">${miss.length===1?"1 fehlt":miss.length+" fehlen"}</button>`:'<span class="chip ok">vollständig</span>'}</div>`}).join('');
+  const vqP=`<div class="panel"><div class="panel-h"><h3>Vollständigkeit</h3><span class="muted" style="font-size:.8rem">${pl(per.length,'Person','Personen')}</span></div><div class="st-qs">${vq}</div>
+    <div class="s muted">E-Mail, Telefon und Postadresse zählen auch, wenn sie beim Haushalt stehen. Anrede ohne Kinder unter 16.</div></div>`;
+  // Zuletzt geändert
+  const lg=(S.log||[]).slice(0,5);
+  const lgP=`<div class="panel"><div class="panel-h"><h3>Zuletzt geändert</h3></div><div class="rows">${lg.map(l=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal" translate="no">${esc(l.text)}</div><div class="s">${fmt(l.ts.slice(0,10))}${l.ts.length>10?' '+esc(l.ts.slice(11,16)):''} · ${esc(l.wer||'')}</div></div></div>`).join('')||'<div class="empty">Noch keine Änderungen.</div>'}</div>
+    <div class="toolbar end"><button class="btn sm" data-act="go" data-v="protokoll">Ganzer Verlauf</button></div></div>`;
   return `<section class="view">
   <div class="view-head"><div><h1>Hallo, ${esc(nm)}</h1><div class="sub">${dstr}</div></div><div class="spacer"></div>
    <div class="quick"><button class="btn" data-act="quick">Suchen <span class="mono" style="opacity:.6">/</span></button></div></div>
-  <div class="grid-start">
-   <div class="panel"><div class="panel-h"><h3>Eingang</h3>${sinceRev>7?'<span class="chip gold">Prüfung fällig</span>':'<span class="chip ok">geprüft</span>'}</div>
-     <div style="display:flex;align-items:baseline;gap:10px"><span class="bigline num">${n}</span><span class="muted">neue Vorgänge</span></div>${pflegeCount()?`<div class="s">${pflegeCount()} Hinweise im Bestand (Dubletten, Rückläufer, Formate)</div>`:''}${dueSrc().length?`<div class="s">Abgleich fällig: ${dueSrc().join(', ')}</div>`:''}
-     <div class="s muted">Letzte wöchentliche Prüfung am ${fmt(S.lastReview)} (vor ${sinceRev} Tagen)</div>
-     <div class="toolbar end"><button class="btn primary" data-act="go" data-v="eingang">Zum Eingang</button></div></div>
-   <div class="panel"><div class="panel-h"><h3>Ehrentage</h3><span class="muted" style="font-size:.8rem">nächste 45 Tage</span></div>
-     <div class="rows">${eh.length?eh.map(e=>`<div class="row clickable" data-act="openRef" data-id="${e.ref}"><div class="date-tile"><b class="num">${e.date.getDate()}</b><span>${MON[e.date.getMonth()]}</span></div><div class="grow"><div class="t">${esc(e.name)}</div><div class="s">${e.typ} · ${esc(e.txt)}</div></div><span class="chip ${e.days<=7?'gold':''}">${e.days===0?'heute':e.days===1?'morgen':'in '+e.days+' T.'}</span></div>`).join(''):'<div class="empty">Keine Ehrentage in den nächsten 45 Tagen.</div>'}</div></div>
-   <div class="panel"><div class="panel-h"><h3>Laufende Anlässe</h3></div>
-     <div class="rows">${lauf.length?lauf.map(a=>{const s=stand(a);const done=s.n-s.c.offen;return `<div class="row clickable" data-act="openAnlass" data-id="${a.id}"><div class="grow"><div class="t">${esc(a.name)}</div><div class="s">${fmt(a.datum)} · ${a.ebene==='F'?'je Familie':'je Person'} · ${s.n} Empfänger · ${esc(a.status)}</div><div class="bar" style="margin-top:6px"><i style="width:${s.n?done/s.n*100:0}%;background:var(--accent)"></i></div></div></div>`}).join(''):'<div class="empty">Kein Anlass in Arbeit.</div>'}</div></div>
-  </div></section>`;
+  ${kpis}
+  <div class="grid-start st-grid">${todoP}${ehrP}${vqP}${lgP}</div></section>`;
 }
+let ST_SETS={};
 
 /* ---------- Kontakte ---------- */
 function vKontakte(){
@@ -2101,7 +2149,7 @@ function auSorted(hits,a){const k=a.sort||'name';if(k==='name')return hits;const
   return hits.slice().sort((x,y)=>{const a1=val(x),b1=val(y);const ex=a1===null||a1===''||a1===undefined||a1===1e9,ey=b1===null||b1===''||b1===undefined||b1===1e9;if(ex&&ey)return 0;if(ex)return 1;if(ey)return -1;return typeof a1==='number'?(k==='lz'?b1-a1:a1-b1):String(a1).localeCompare(String(b1),'de')})}
 function auPanel(){const a=auDef();const hits=auHits();const act=hits.filter(h=>!a.ex.includes(h.id));const bz=BANDS.zeit,bo=BANDS.ort;
   const f=(id,l,inner)=>`<div class="fl"><label for="${id}">${l}</label>${inner}</div>`;
-  return `<div class="panel" id="auPanel"><div class="panel-h"><h3>Kriterien</h3></div>${a.pick?`<div class="aw-pick"><span class="chip acc">Aus Auswertungen: ${esc(a.pick.label)}${a.pick.kind==='O'?' (Ansprechpartner)':''}</span><button class="btn ghost sm" data-act="auPickOff">Aufheben</button><button class="btn ghost sm" data-act="go" data-v="auswertung">Zurück zu Auswertungen</button></div>`:''}
+  return `<div class="panel" id="auPanel"><div class="panel-h"><h3>Kriterien</h3></div>${a.pick?`<div class="aw-pick"><span class="chip acc">${a.pick.src==='start'?'Von Start':'Aus Auswertungen'}: ${esc(a.pick.label)}${a.pick.kind==='O'?' (Ansprechpartner)':''}</span><button class="btn ghost sm" data-act="auPickOff">Aufheben</button>${a.pick.src==='start'?'<button class="btn ghost sm" data-act="go" data-v="start">Zurück zu Start</button>':'<button class="btn ghost sm" data-act="go" data-v="auswertung">Zurück zu Auswertungen</button>'}</div>`:''}
    ${grpToggles(a,'au')}
    <div class="filterbar">
     ${f('au-unit','Adressieren',`<select id="au-unit" data-chg="auSet" data-k="unit">${UNIT.map(([k,l])=>`<option value="${k}" ${a.unit===k?'selected':''}>${l}</option>`).join('')}</select>`)}
@@ -2678,6 +2726,7 @@ function updPanel(){const b=S.backupPlan;const bk=bakGet();
      <label for="bk-b">Aufbewahren</label><select id="bk-b" data-chg="bkSet" data-k="behalten">${[5,10,30].map(n=>`<option value="${n}" ${b.behalten==n?'selected':''}>die letzten ${n}</option>`).join('')}</select></div>
     <div class="s muted">Zuletzt: ${fmt(b.last)} · nächste: ${esc(bakNext())}. Ablage: OneDrive › Kontaktbasis › Sicherungen. Jede Sicherung enthält alle Daten, auch das Archiv und den Papierkorb. Zusätzlich hält OneDrive selbst einen Versionsverlauf.</div>
     <label class="row"><div class="grow"><div class="t">Zusätzlich außerhalb von OneDrive gesichert</div><div class="s">Zum Beispiel: OneDrive wird mit dem Mac abgeglichen und der Mac mit Time Machine gesichert. Dann entfällt die monatliche Erinnerung „Kopie außerhalb von OneDrive“. Wichtig: Die Mappe im Finder per Rechtsklick auf „Immer auf diesem Gerät behalten“ stellen, sonst liegt sie nur in der Cloud und Time Machine sichert sie nicht mit.</div></div><input type="checkbox" data-chg="bakMac" ${S.bakMac?'checked':''} aria-label="Zusätzlich außerhalb von OneDrive gesichert"></label>
+    ${S.bakMac?'':`<div class="row"><div class="grow"><div class="t" style="white-space:normal">Kopie außerhalb von OneDrive: ${bakTage(bakExternAlter())}</div><div class="s">Einmal im Monat die Mappe auf den Mac laden, Time Machine sichert sie dann mit.</div></div>${bakExternFaellig()?'<span class="chip gold">fällig</span>':''}<button class="btn sm" data-act="bakExtern">Herunterladen</button></div>`}
     <div class="toolbar end"><button class="btn sm" data-act="bakList">Wiederherstellen …</button><button class="btn sm primary" data-act="bakNow">Jetzt sichern</button></div></div>`}
 
 /* Arten zeigen (Haushalte, Personen, Firmen), je Ansicht auf diesem Gerät gemerkt */
@@ -3954,11 +4003,9 @@ function vAuswertung(){AW_SETS={};const t=U.awT||'P';const l=awList();const locs
   else if(t==='F'){const y0=TODAY.getFullYear();const hz=l.filter(f=>ehrYear(f.hochzeitstag));
     charts=awBars('Größe der Haushalte',awCount(l,f=>{const n=members(f).length;return n>=5?'5 und mehr':n===1?(hhSingle(f)?'1 Person, Single bestätigt':'bisher 1 Person bekannt'):n+' Personen'},['bisher 1 Person bekannt','1 Person, Single bestätigt','2 Personen','3 Personen','4 Personen','5 und mehr'],'Größe der Haushalte'))+
       awBars('Ehejahre',awCount(hz,f=>{const n=y0-ehrYear(f.hochzeitstag);return n<5?'0–4':n<10?'5–9':n<20?'10–19':n<30?'20–29':n<40?'30–39':n<50?'40–49':'50+'},['0–4','5–9','10–19','20–29','30–39','40–49','50+'],'Ehejahre'),(l.length-hz.length)+' Haushalte ohne Hochzeitstag.')+
-      awBars('Hochzeitstage je Monat',awCount(hz,f=>MON_K[+f.hochzeitstag.slice(5,7)-1],MON_K,'Hochzeitstage je Monat'))+
-      (()=>{const r=hz.map(f=>({f,n:y0-ehrYear(f.hochzeitstag)})).filter(x=>[10,20,25,30,40,50,60,65,70].includes(x.n)).sort((a,b)=>a.f.hochzeitstag.slice(5).localeCompare(b.f.hochzeitstag.slice(5)));
-        return `<div class="panel"><div class="panel-h"><h3>Runde Hochzeitstage ${y0}</h3></div><div class="rows">${r.map(x=>`<div class="row clickable" data-act="openRef" data-id="${x.f.id}"><div class="grow"><div class="t">${esc(fname(x.f))}</div><div class="s">${fmt(y0+x.f.hochzeitstag.slice(4))} · ${x.n}. Hochzeitstag</div></div></div>`).join('')||'<div class="empty">Keine in diesem Jahr.</div>'}</div></div>`})()}
+      awBars('Hochzeitstage je Monat',awCount(hz,f=>MON_K[+f.hochzeitstag.slice(5,7)-1],MON_K,'Hochzeitstage je Monat'))}
   else{charts=awBars('Branchen',awTop(awCount(l,o=>o.branche||'ohne Angabe',null,'Branchen'),10))+awBars('Ansprechpartner je Firma',awCount(l,o=>{const n=S.per.filter(p=>p.orgId===o.id).length;return n>=3?'3 und mehr':String(n)},['0','1','2','3 und mehr'],'Ansprechpartner je Firma'),'Bei Firmen zeigt die Auswahl unter Gruppen deren Ansprechpartner.')}
-  return `<section class="view"><div class="view-head"><div><h1>Auswertungen</h1><div class="sub">${l.length} ${t==='P'?'Personen':t==='F'?'Haushalte':'Firmen'}</div></div></div>
+  return `<section class="view"><div class="view-head"><div><h1>Auswertungen</h1><div class="sub">Verteilungen nach Ort, Alter, Gruppen und mehr. Zahlen zum Bestand, Ehrentage und offene Aufgaben stehen auf Start.</div></div></div>
    <div class="toolbar">${seg}</div>
    <div class="panel"><div class="panel-h"><h3>Wo sie wohnen</h3><span class="muted" style="font-size:.8rem" id="awGeo"></span></div>
     <div id="awMap" class="aw-map" role="img" aria-label="Karte mit der Verteilung nach Postleitzahl"></div>
@@ -4157,7 +4204,7 @@ function bakPanel(){const a=bakAlter(),x=bakExternAlter();const warn=a===null||a
 let bakExternDl=()=>fileSave('ABC Kontakte Demo Kopie '+T+'.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
 ACT.bakExtern=()=>{toast('Kopie wird geladen …');Promise.resolve(bakExternDl()).then(ok=>{if(ok===false)return;S.bakExtern=T;log('Kopie außerhalb von OneDrive heruntergeladen');save();render();toast('Kopie gespeichert. Bitte auf dem Mac aufbewahren.')},e=>toast('Herunterladen fehlgeschlagen: '+e.message))};
 // einmal im Monat erinnern
-function bakExternErinnern(){const m=T.slice(0,7);if(!bakExternFaellig()||S.bakExternHinweis===m||isKind())return;S.bakExternHinweis=m;save();setTimeout(()=>toast('Monatliche Kopie fällig: Start › Sicherung'),1500)}
+function bakExternErinnern(){const m=T.slice(0,7);if(!bakExternFaellig()||S.bakExternHinweis===m||isKind())return;S.bakExternHinweis=m;save();setTimeout(()=>toast('Monatliche Kopie fällig: Start › Zu erledigen'),1500)}
 
 /* ---------- Wochenrunde: Eingang, Rückläufer, Dubletten, Ehrentage, Sicherung nacheinander ---------- */
 const WR=[['eingang','Eingang'],['rueck','Rückläufer'],['dup','Dubletten'],['ehren','Ehrentage'],['sich','Sicherung']];
@@ -4171,6 +4218,11 @@ function wrDlg(){const i=Math.max(0,Math.min(WR.length-1,U.wr||0));U.wr=i;
   const dots=WR.map(([k,l],j)=>`<button class="wr-dot ${j===i?'on':j<i?'done':''}" data-act="wrTo" data-i="${j}" aria-current="${j===i}">${j<i?'✓ ':''}${l}</button>`).join('');
   modal('Wochenrunde',`<div class="wr-steps" role="group" aria-label="Schritte">${dots}</div><div class="s muted" style="margin:8px 0">Schritt ${i+1} von ${WR.length}: ${WR[i][1]}${S.wrLast?' · letzte Runde am '+fmt(S.wrLast):''}</div><div class="rows">${wrStep(i)}</div>`,
    `<button class="btn" data-act="${i?'wrTo':'close'}" data-i="${i-1}">${i?'Zurück':'Später'}</button>${i<WR.length-1?`<button class="btn primary" data-act="wrTo" data-i="${i+1}">Weiter</button>`:`<button class="btn primary" data-act="wrDone">Runde erledigt</button>`}`)}
+// Start: Kacheln und „fehlen“ führen in die passende Ansicht
+Object.assign(ACT,{stGo:d=>{if(d.m)U.kmode=d.m;if(d.t)U.ptab=d.t;if(d.o)U.pOpen=d.o;if(d.v==='kontakte')U.sel=null;go(d.v)},
+  stPick:d=>{const ids=ST_SETS[d.l]||[];if(!ids.length)return;const a=auDef();
+    Object.assign(a,{kats:[],ring:'',dist:'',reach:'',ex:[],rules:[],unit:'per',pick:{label:'Ohne '+d.l,kind:'P',src:'start',ids:ids.slice()}});
+    U.gtab='auswahl';go('gruppen');toast(ids.length+' Personen als Auswahl unter Gruppen')}});
 ACT.wrStart=()=>{if(U.wr==null)U.wr=0;wrDlg()};
 ACT.wrTo=d=>{U.wr=+d.i;wrDlg()};
 ACT.wrGo=d=>{closeModal();if(d.t)U.ptab=d.t;go(d.v);toast('Danach weiter mit „Wochenrunde fortsetzen“ auf Start')};
@@ -4178,10 +4230,8 @@ ACT.wrRef=d=>{closeModal();ACT.openRef({id:d.id})};
 ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Wochenrunde erledigt'+(n?', '+n+' Vorgänge bleiben offen':''));save();closeModal();render();toast('Wochenrunde erledigt')};
 {const _vs=vStart;vStart=function(){let h=_vs.apply(this,arguments);
   const lbl=U.wr!=null?'Wochenrunde fortsetzen ('+(U.wr+1)+'/'+WR.length+')':'Wochenrunde';
-  h=h.replace('<div class="quick">','<div class="quick"><button class="btn primary" data-act="wrStart">'+lbl+'</button>');
-  // Sicherung: überfällig ganz oben, sonst am Ende
-  const a=bakAlter();if(a===null||a>=14)return h.replace('<div class="grid-start">','<div class="grid-start">'+bakPanel());
-  const i=h.lastIndexOf('</div></section>');return i<0?h:h.slice(0,i)+bakPanel()+h.slice(i)}}
+  // Sicherung steht unter Einstellungen › App & Sicherung; auf Start nur, wenn sie fällig ist (Zu erledigen)
+  return h.replace('<div class="quick">','<div class="quick"><button class="btn primary" data-act="wrStart">'+lbl+'</button>')}}
 /*V20-END*/
 ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.trNotiz=d=>{const v=S.vorg.find(x=>x.id===d.v);if(v&&trNotiz(v)){save();render();toast('Als Notiz vorgemerkt, bitte noch übernehmen')}};ACT.impBerichtZu=()=>{U.impBericht=null;render()};ACT.trZeig=d=>{const e=document.getElementById('vorg-'+d.v);if(e){const t=e.querySelector('.trbox');if(t)t.open=true;e.scrollIntoView({block:'start',behavior:'smooth'})}};ACT.imMapNotiz=()=>{U.impMap=U.impMap.map((k,i)=>k||(U.impRows.slice(1).some(r=>String(r[i]||'').trim())?'notiz':''));U.impMapTouched=true;const o=$('#im-map');if(o)o.innerHTML=mapHtml()};ACT.anrCheck=()=>{const n=anrCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT,G_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.fl;if(d&&d.m){U.q='';U.fl=null}ACT.kExcel0();U.kmode=m;U.q=q;U.fl=k}}
 /* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
