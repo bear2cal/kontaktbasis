@@ -2,6 +2,8 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Kategorie": "Category",
+  "auch als Firmenkontakt anlegen": "also create as company contact",
   "(aktiv)": "(active)",
   "(alter Wert archiviert": "(old value archived",
   "(alter Wert archiviert)": "(old value archived)",
@@ -2403,7 +2405,6 @@ window.KB_I18N_EN = {
   "war im Archiv": "was in the archive",
   "war zuletzt unzustellbar": "was undeliverable last time",
   "Warum kein Direktzugriff? Apple bietet für iCloud-Kontakte keine Schnittstelle für Web-Apps an. Ein direkter Abgleich (CardDAV mit App-Passwort) bräuchte einen eigenen Server, den GitHub Pages nicht hat.": "Why no direct access? Apple offers no interface for web apps to iCloud contacts. A direct sync (CardDAV with app password) would need its own server, which GitHub Pages doesn't have.",
-  "Was du hier einträgst, wird wie die erkannten Angaben übernommen. Typ wie am Kontakt: privat, geschäftlich, Zentrale …": "What you enter here is applied like the recognised details. Type as on the contact: private, business, main …",
   "Was möchtest du anlegen?": "What would you like to create?",
   "Was tun": "What to do",
   "Webseite": "Website",

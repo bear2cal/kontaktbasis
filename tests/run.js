@@ -958,7 +958,7 @@ const server = http.createServer((req, res) => {
     const fehlt = await card.locator('.nt-fehlt').allInnerTexts();
     ok(fehlt.join('|') === '+ Mobil|+ Adresse|+ Geburtstag', nm + ': Person: „Fehlt noch“ nennt, was fehlt ' + fehlt.join(', '));
     const add = async (k, val, typ) => { await card.locator('[data-act="vAdd"][data-k="' + k + '"]').click(); await pg.waitForTimeout(150);
-      if (typ) await card.locator('.nt-man select[aria-label="Typ"]').last().selectOption(typ);
+      if (typ) await card.locator('.nt-man select[aria-label="Kategorie"]').last().selectOption(typ);
       if (val) await card.locator('.nt-man input').last().fill(val); };
     await add('Mobil', '+49 171 5550123'); await add('Geburtstag', '03.04.1985'); await add('Telefon', '+49 40 5550999', 'geschäftlich'); await add('Adresse', '');
     ok(await card.locator('.nt-man').count() === 4, nm + ': Person: vier Zeilen zum Nachtragen mit Typ wie am Kontakt');
@@ -971,7 +971,7 @@ const server = http.createServer((req, res) => {
     await pg.waitForTimeout(300); const oc = pg.locator('#vorg-' + oid).first();
     ok(!(await oc.locator('[data-k="Geburtstag"]').count()), nm + ': Firma: keine Ehrentage zum Nachtragen');
     await oc.locator('[data-act="vAdd"][data-k="Fax"]').click(); await pg.waitForTimeout(150);
-    ok(await oc.locator('.nt-man select[aria-label="Typ"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
+    ok(await oc.locator('.nt-man select[aria-label="Kategorie"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
     await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.kw.some(k => k.owner === S.org[0].id && k.art === 'Fax' && k.typ === 'Zentrale' && k.wert === '+49 40 5550111'); }), nm + ': Firma: Fax der Zentrale übernommen');
     // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
@@ -1085,6 +1085,40 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
     await pg.click('[data-act="stab"][data-t="app"]'); await pg.waitForTimeout(300);
     ok(await pg.locator('.panel:has(h3:text("Sicherungskopien")) [data-act="bakExtern"]').count() === 1, nm + ': Kopie herunterladen steht in Einstellungen › App & Sicherung');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('31. Eingang: Kategorie jeder Angabe änderbar (privat, geschäftlich …), Maske ohne Doppelungen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const vid = await pg.evaluate(() => { const A = window.KB_TEST_API, U = A.U();
+      const v = A.mkVorg({ vorname: 'Jana', nachname: 'Kategorie', famNo: true, org: 'Kategorie Werke GmbH', emails: [{ typ: 'geschäftlich', wert: 'jana@kategorie.de' }], phones: [{ art: 'Telefon', typ: 'geschäftlich', wert: '+49 40 5551234' }], adressen: [{ typ: 'geschäftlich', wert: 'Hafenstraße 5, 20457 Hamburg' }], web: 'www.kategorie.de' }, 'Mail', 'Jana Kategorie');
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300); const card = pg.locator('#vorg-' + vid).first();
+    const kat = card.locator('select[aria-label="Kategorie"]');
+    ok(await kat.count() === 4, nm + ': jede erkannte Angabe (E-Mail, Telefon, Adresse, Web) hat eine Kategorie zum Ändern');
+    ok(await card.locator('text=erst Person anlegen').count() === 0 && await card.locator('.vi-ziel:visible').count() === 1, nm + ': kein „erst Person anlegen“ je Zeile, Ziel nur wo es abweicht (Web → Firma)');
+    ok(await card.locator('.vi-l b').filter({ hasText: 'Auch als Firmenkontakt' }).count() === 0 && await card.locator('#vo-' + vid).count() === 1, nm + ': Firmenkontakt als Häkchen bei „Firma und Funktion“, keine eigene Zeile');
+    // E-Mail und Adresse auf privat, Web auf geschäftlich: Ziel wechselt von der Firma zur Person
+    await kat.nth(0).selectOption('privat'); await kat.nth(2).selectOption('privat'); await kat.nth(3).selectOption('geschäftlich'); await pg.waitForTimeout(150);
+    ok(await card.locator('.vi-ziel:visible').count() === 1 && /Haushalt/.test(await card.locator('.vi-ziel:visible').innerText()), nm + ': Ziel passt sich der Kategorie an (private Adresse → Haushalt, Web jetzt bei der Person)');
+    await card.locator('#vo-' + vid).uncheck();
+    // einzelnes Übernehmen legt die Person mit an
+    await card.locator('.vi').filter({ hasText: 'E-Mail' }).locator('[data-act="vTake"]').click(); await pg.waitForTimeout(300);
+    await card.locator('[data-act="vTakeAll"]').click(); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.nachname === 'Kategorie');
+      return { p: !!p, org: S.org.some(o => o.name === 'Kategorie Werke GmbH'), kw: p ? S.kw.filter(k => k.owner === p.id || k.owner === p.famId).map(k => k.art + '/' + k.typ).sort().join('; ') : '' }; });
+    ok(r.p && !r.org && r.kw === 'Adresse/privat; E-Mail/privat; Telefon/geschäftlich; Web/geschäftlich', nm + ': mit geänderten Kategorien übernommen, ohne Firmenkontakt ' + JSON.stringify(r));
+    // Haushalt: erkannte Angaben mit Kategorie und Wert änderbar wie nachgetragene
+    const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hauskat', famForce: true, emails: [{ typ: 'privat', wert: 'hauskat@beispiel.de' }], adressen: [{ typ: 'privat', wert: 'Lindenweg 3, 20095 Hamburg' }] }, 'Apple Kontakte', 'Lea und Tom Hauskat'); A.render(); return v.id; });
+    await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
+    ok(await hc.locator('select[aria-label="Kategorie"]').count() === 2, nm + ': Haushalt: erkannte E-Mail und Adresse mit Kategorie');
+    await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('select[aria-label="Kategorie"]').selectOption('geschäftlich');
+    await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('input').fill('lea@hauskat.de');
+    await hc.locator('[data-act="famTake"]').click(); await pg.waitForTimeout(300);
+    const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hauskat'); return S.kw.filter(k => k.owner === f.id).map(k => k.art + '/' + k.typ + '/' + k.wert).sort().join('; '); });
+    ok(r2 === 'Adresse/privat/Lindenweg 3, 20095 Hamburg; E-Mail/geschäftlich/lea@hauskat.de', nm + ': Haushalt: geänderte Kategorie und Wert übernommen ' + r2);
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
