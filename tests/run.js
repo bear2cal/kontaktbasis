@@ -106,8 +106,9 @@ const server = http.createServer((req, res) => {
     const nr = (wb.tableObjs('tblNutzung') || []).filter(r => r['Schlüssel']);
     ok(nr.some(r => r.Ablauf === 'Ansicht protokoll' && +r.Anzahl >= 1), 'Zähler im Blatt „Nutzung“ gespeichert');
     // Sicherung
-    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
-    await pg.click('.panel:has(h3:text("Sicherung")) [data-act="bakNow"]'); await wait(2500);
+    await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="stab"][data-t="app"]'); await pg.waitForTimeout(300);
+    await pg.click('.panel:has(h3:text("Sicherungskopien")) [data-act="bakNow"]'); await wait(2500);
     ok(wb.files.length === 1 && wb.monitorPolls >= 2, 'Sicherung wartet auf die fertige Kopie');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     ok(outside.length === 0, 'keine Verbindung nach außen ' + outside.slice(0, 3).join(' '));
@@ -1049,6 +1050,41 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { localStorage.setItem('kb-demo', '1'); }); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
     const tb = await pg.locator('#tabbar').innerText().catch(() => '');
     ok(/Contacts/.test(tb) && /Inbox/.test(tb) && /More/.test(tb), nm + ': Tableiste auf Englisch ' + tb.replace(/\s+/g, ' '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('30. Start als Überblick: Bestand, Zu erledigen, Ehrentage, Vollständigkeit, ohne Doppelung mit Auswertungen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
+    const kp = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { tiles: [...document.querySelectorAll('.st-kpi b')].map(e => +e.textContent),
+      want: [S.per.filter(p => !p.status || p.status === 'aktiv').length, S.fam.filter(f => S.per.some(p => p.famId === f.id)).length, S.org.length, S.kats.length] }; });
+    ok(JSON.stringify(kp.tiles) === JSON.stringify(kp.want), nm + ': Kacheln zeigen Personen, Haushalte, Firmen, Gruppen ' + kp.tiles.join('/'));
+    const todo = await pg.locator('.st-todo').innerText();
+    ok(/Eingang/i.test(todo) && /Dubletten/i.test(todo) && /Weihnachtskarten 2026/.test(todo), nm + ': Zu erledigen nennt Eingang, offene Prüfthemen und laufende Anlässe');
+    ok(await pg.locator('.panel:has(h3:text-is("Sicherung"))').count() === 0, nm + ': Sicherung nicht mehr als eigener Block auf Start (steht in Einstellungen)');
+    ok(await pg.locator('.panel:has(h3:text-is("Ehrentage")) .row').count() > 0 && await pg.locator('.panel:has(h3:text-is("Vollständigkeit")) .st-q').count() === 5, nm + ': Ehrentage und Vollständigkeit sichtbar');
+    // Prüfthema öffnet Eingang › Im Bestand mit dem Thema aufgeklappt
+    await pg.click('.st-todo [data-act="stGo"][data-o="dup"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const U = window.KB_TEST_API.U(); return U.view === 'pruefen' && U.ptab === 'bestand' && U.pOpen === 'dup'; }), nm + ': „Ansehen“ öffnet das Prüfthema im Bestand');
+    // Kachel öffnet Kontakte › Firmen
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
+    await pg.click('.st-kpi[data-m="O"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const U = window.KB_TEST_API.U(); return U.view === 'kontakte' && U.kmode === 'O'; }), nm + ': Kachel Firmen öffnet Kontakte › Firmen');
+    // „fehlen“ öffnet die Personen als Auswahl unter Gruppen
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
+    const miss = pg.locator('.st-q [data-act="stPick"]').first();
+    if (await miss.count()) { const n = parseInt(await miss.innerText()); await miss.click(); await pg.waitForTimeout(400);
+      ok(await pg.evaluate(() => window.KB_TEST_API.U().view === 'gruppen') && /Von Start/.test(await pg.locator('#auPanel').innerText()), nm + ': „' + n + ' fehlen“ öffnet die Auswahl unter Gruppen'); }
+    // Auswertungen ohne Doppelung: keine Liste runder Hochzeitstage mehr, Untertitel ohne Gesamtzahl
+    await pg.evaluate(() => { location.hash = 'auswertung'; }); await pg.waitForTimeout(400);
+    await pg.click('[data-act="awT"][data-k="F"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('h3:text("Runde Hochzeitstage")').count() === 0, nm + ': Auswertungen zeigen keine Ehrentage-Liste mehr');
+    // Einstellungen › App & Sicherung bietet die Kopie außerhalb von OneDrive
+    await pg.evaluate(() => { location.hash = 'einstellungen'; }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="stab"][data-t="app"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('.panel:has(h3:text("Sicherungskopien")) [data-act="bakExtern"]').count() === 1, nm + ': Kopie herunterladen steht in Einstellungen › App & Sicherung');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
