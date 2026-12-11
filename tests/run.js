@@ -1122,6 +1122,58 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('32. Volljährige Kinder: ab 18 erwachsen, bleiben im Haushalt der Eltern, eigener Haushalt mit Partner/in, Beziehung bleibt sichtbar');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Lina (erfunden) ist im März 2025 18 geworden und steht noch als „Kind“ im Haushalt Brandt
+    const r0 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S();
+      const kids0 = document.querySelectorAll('.st-kpi').length;
+      S.per.push({ id: 'P-T32', famId: 'F-001', anrede: 'Frau', vorname: 'Lina', nachname: 'Brandt', geburtstag: '2007-03-01', gebOJ: false, email: '', mobil: '+49 151 0000132', kategorie: 'Familie', beziehung: 'Kind', status: 'aktiv', geprueft: '', kreise: [], letzter: '', angelegt: '', tage: [], rel: [] });
+      const f = S.fam.find(f => f.id === 'F-001'); f.kreise = ['XMas Post'];
+      const neu = A.volljCheck().map(p => p.id); const nochmal = A.volljCheck().length; const p = S.per.find(x => x.id === 'P-T32');
+      return { neu, nochmal, vj: p.volljaehrig, bez: p.beziehung, rel: p.rel.map(r => r.label + ':' + r.ref).sort().join(','), mir: (S.per.find(x => x.id === 'P-001').rel || []).filter(r => r.ref === 'P-T32').map(r => r.label).join(','),
+        log: (S.log || []).some(l => /Lina Brandt ist volljährig \(seit 01\.03\.2025\) und wird jetzt als erwachsen geführt, bleibt im Haushalt Familie Brandt/.test(l.text)),
+        eltern: A.elternVon(p).map(x => x.id).sort().join(','), leo: A.elternVon(S.per.find(x => x.id === 'P-003')).length }; });
+    ok(r0.neu.join() === 'P-T32' && r0.nochmal === 0 && r0.vj === '2025-03-01' && r0.bez === 'Kind', nm + ': mit 18 automatisch erwachsen, nur einmal gemeldet, bleibt „Kind“ im Haushalt ' + JSON.stringify(r0));
+    ok(r0.rel === 'Mutter:P-001,Vater:P-002' && r0.mir === 'Tochter' && r0.log, nm + ': Beziehung zu den Eltern fest eingetragen (beide Richtungen), Protokoll');
+    // Haushalt: Lina wird mitgenannt und als erwachsen geführt, Leo bleibt Kind
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'F'; A.U().sel = 'F-001'; location.hash = 'kontakte'; A.render(); }); await pg.waitForTimeout(400);
+    const hh = await pg.locator('#main').innerText();
+    ok(/Miriam, Jonas und Lina/.test(hh) && /erwachsen · Kind von Miriam und Jonas Brandt/.test(hh) && /Leo Brandt\s*\n?\s*Kind/.test(hh), nm + ': Haushalt nennt Lina, Zeile „erwachsen · Kind von …“, Leo „Kind“');
+    // Personenansicht: „volljährig seit“, „Kind von“, Knopf für den eigenen Haushalt; Leo hat keinen
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'P'; A.U().sel = 'P-T32'; A.render(); }); await pg.waitForTimeout(300);
+    const pt = await pg.locator('#main').innerText();
+    ok(/volljährig seit 01\.03\.2025/.test(pt) && /Kind von\s*Miriam Brandt, Jonas Brandt/.test(pt) && !/Wie wir uns kennen/.test(pt), nm + ': Lina: „volljährig seit“, „Kind von Miriam Brandt, Jonas Brandt“');
+    ok(await pg.locator('[data-act="ownHH"][data-id="P-T32"]').count() === 1, nm + ': Knopf „eigenen Haushalt gründen“ bei Lina');
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().sel = 'P-003'; A.render(); }); await pg.waitForTimeout(200);
+    ok(await pg.locator('[data-act="ownHH"]').count() === 0, nm + ': kein Knopf bei Leo (minderjährig)');
+    // Eigenen Haushalt gründen mit neuem Partner und Adresse, Gruppe des Elternhaushalts mitnehmen
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().sel = 'P-T32'; A.render(); }); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="ownHH"][data-id="P-T32"]').first().click(); await pg.waitForTimeout(300);
+    ok(await pg.locator('#oh-n').inputValue() === 'Brandt' && /Kind von Miriam und Jonas Brandt/.test(await pg.locator('.modal').innerText()) && await pg.locator('#oh-gr').isChecked(), nm + ': Dialog: Name „Brandt“, Hinweis auf die Eltern, Gruppe vorausgewählt');
+    ok(await pg.$$eval('.modal input, .modal select, .modal button', es => es.every(e => { const r = e.getBoundingClientRect(); return r.width === 0 || r.right <= innerWidth + 0.5; })), nm + ': Dialog passt in die Breite');
+    await pg.locator('#oh-pn').fill('Tom Weiß'); await pg.locator('#oh-adr').fill('Am Markt 2, 04109 Leipzig');
+    await pg.locator('[data-act="ohSave"]').first().click(); await pg.waitForTimeout(400);
+    const r1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(x => x.id === 'P-T32'); const f = S.fam.find(x => x.id === p.famId); const t = S.per.find(x => x.vorname === 'Tom' && x.nachname === 'Weiß');
+      return { neu: f.id !== 'F-001', name: f.name, ms: S.per.filter(x => x.famId === f.id).map(x => x.vorname).sort().join(','), bez: p.beziehung, eltern: f.eltern, rel: p.rel.map(r => r.label).sort().join(','), trel: t ? t.rel.map(r => r.label + ':' + r.ref).join() : '',
+        adr: S.kw.filter(k => k.owner === f.id && k.status === 'aktiv').map(k => k.art + ':' + k.wert).join(), gr: (f.kreise || []).join(), mob: S.kw.filter(k => k.owner === 'P-T32').length >= 0,
+        alt: S.per.filter(x => x.famId === 'F-001').map(x => x.vorname).sort().join(','), sel: window.KB_TEST_API.U().sel === f.id,
+        log: (S.log || []).some(l => /Lina Brandt hat einen eigenen Haushalt gegründet: Familie Brandt, mit Tom Weiß; bisher im Haushalt Familie Brandt, Kind von Miriam und Jonas Brandt/.test(l.text)) }; });
+    ok(r1.neu && r1.name === 'Brandt' && r1.ms === 'Lina,Tom' && r1.bez === '' && r1.eltern === 'Lina und Tom' && r1.sel, nm + ': neuer Haushalt Brandt mit Lina und Tom ' + JSON.stringify(r1));
+    ok(r1.rel === 'Mutter,Partner/in,Vater' && r1.trel === 'Partner/in:P-T32' && r1.adr === 'Adresse:Am Markt 2, 04109 Leipzig' && r1.gr === 'XMas Post', nm + ': Eltern und Partner/in eingetragen, Adresse und Gruppe beim neuen Haushalt');
+    ok(r1.alt === 'Jonas,Leo,Miriam' && r1.log, nm + ': Elternhaushalt ohne Lina, Protokoll');
+    // Beziehung bleibt sichtbar: bei Lina „Kind von“, bei den Eltern „Kinder“, im Elternhaushalt „Kinder mit eigenem Haushalt“
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'P'; A.U().sel = 'P-T32'; A.render(); }); await pg.waitForTimeout(200);
+    ok(/Kind von\s*Miriam Brandt, Jonas Brandt/.test(await pg.locator('#main').innerText()), nm + ': Lina: „Kind von“ bleibt nach dem Auszug');
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().sel = 'P-001'; A.render(); }); await pg.waitForTimeout(200);
+    const mt = await pg.locator('#main').innerText();
+    ok(/Kinder\s*Leo Brandt \(Kind\), Lina Brandt \(erwachsen, eigener Haushalt\)/.test(mt) && !/\nTochter\n/.test(mt), nm + ': Miriam: „Kinder: Leo (Kind), Lina (erwachsen, eigener Haushalt)“ ' + (mt.match(/Kinder[^\n]*\n[^\n]*/) || [''])[0]);
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'F'; A.U().sel = 'F-001'; A.render(); }); await pg.waitForTimeout(200);
+    ok(/Kinder mit eigenem Haushalt\s*[\s\S]*Lina Brandt\s*Kind von Miriam und Jonas Brandt · Familie Brandt/.test(await pg.locator('#main').innerText()), nm + ': Elternhaushalt zeigt „Kinder mit eigenem Haushalt“');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
