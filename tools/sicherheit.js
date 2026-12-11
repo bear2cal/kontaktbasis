@@ -106,7 +106,7 @@ function pruefeRechte() {
 function pruefeSchluessel() {
   const muster = [[/AKIA[0-9A-Z]{16}/, 'AWS-Schlüssel'], [/ghp_[A-Za-z0-9]{36}/, 'GitHub-Token'], [/sk-[A-Za-z0-9]{32,}/, 'API-Schlüssel'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'privater Schlüssel'],
     [/client_secret\s*[:=]\s*['"][^'"]{8,}/i, 'Client-Secret'], [/eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\./, 'Anmelde-Token (JWT)']];
-  const dateien = ['index.html', 'store.js', 'config.js', 'sw.js', ...fs.readdirSync(path.join(ROOT, 'tools')).map(f => 'tools/' + f).filter(f => /\.(js|py|html)$/.test(f))];
+  const dateien = ['index.html', 'store.js', 'config.js', 'sw.js', 'i18n.js', 'i18n-en.js', ...fs.readdirSync(path.join(ROOT, 'tools')).map(f => 'tools/' + f).filter(f => /\.(js|py|html)$/.test(f))];
   let n = 0;
   for (const f of dateien) { const t = read(f); for (const [re, was] of muster) if (re.test(t)) { fund('kritisch', `${was} in ${f}`); n++; } }
   if (!n) console.log('  ✓ keine Schlüssel oder Tokens im Code');

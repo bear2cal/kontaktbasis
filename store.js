@@ -602,7 +602,7 @@
     },
     disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
-    setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
+    setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString(window.KB_I18N ? window.KB_I18N.locale() : 'de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
       if (this.hooks && this.hooks.offen) this.hooks.offen(this.offenInfo()); },
     // Hinweis „x Änderungen noch nicht gespeichert“: sofort bei Fehler oder ohne Netz, sonst nach 5 Sekunden
     offenInfo() { const n = this.offenN || 0; if (!n || this.mode !== 'graph') return null;

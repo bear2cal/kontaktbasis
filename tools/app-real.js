@@ -38,7 +38,7 @@ function kbWelcome(){let el=document.getElementById('kbWelcome');
   const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>ABC Kontakte</h1><div class="s muted">Eure Kontakte aus der Excel-Mappe in OneDrive</div></div></div>
    ${KBS?KBS.panelHtml(esc):''}
    <div class="s muted">Die App speichert keine Kontaktdaten auf einem fremden Server. Sie liest und schreibt nur eure Mappe.</div>
-   <div><button class="btn ghost sm" data-act="demoStart">Demo mit erfundenen Beispieldaten ansehen</button></div></div>`;
+   <div><button class="btn ghost sm" data-act="demoStart">Demo mit erfundenen Beispieldaten ansehen</button>${window.KB_I18N?` · <button class="btn ghost sm" data-act="langSet" data-l="${KB_I18N.lang==='en'?'de':'en'}" translate="no">${KB_I18N.lang==='en'?'Deutsch':'English'}</button>`:''}</div></div>`;
   if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}}
 ACT.demoStart=()=>{try{localStorage.setItem(DEMO_KEY,'1')}catch(e){}kbWelcome();render()};
 ACT.demoEnd=()=>{try{localStorage.removeItem(DEMO_KEY)}catch(e){}kbWelcome()};
