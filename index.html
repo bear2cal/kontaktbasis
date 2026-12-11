@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-PLsqC3Pw2szhQzd9eZOO/izYxSGWN5HR5sh+cqh+3mk=' 'sha256-UUpGsXY+SJoq+1gipdNpHjLC6NeGG2HIuX17U+yN860='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-RwLcRLc+9UrYigthlAUKQP6wSynvCr83ndJlFRm1fGk=' 'sha256-ujFN4zDfO1imh+0qr8ni4G+ylf9/eaucXCHtBG43XjU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -532,7 +532,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-11 11:58";</script>
+<script>window.KB_BUILD="2026-12-11 12:26";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -638,8 +638,8 @@ const fname=f=>f?'Familie '+f.name:'?';
 const members=f=>f?S.per.filter(p=>p.famId===f.id):[];
 // Firma einer Person: verknüpfter Firmenkontakt oder nur als Text (nicht jede Firma muss ein Kontakt sein)
 const firmOf=p=>(p&&p.orgId&&O(p.orgId)?O(p.orgId).name:'')||(p&&p.firma)||'';
-// Wer beim Haushalt genannt wird: Erwachsene; Kinder erst ab 18 (Alter aus dem Geburtstag). Kind ohne Geburtsjahr gilt als minderjährig.
-const minor=p=>{if(p.geburtstag&&!p.gebOJ&&!p.geburtstag.startsWith('1900'))return days(parse(p.geburtstag),TODAY)<18*365.25;return p.beziehung==='Kind'};
+// Wer beim Haushalt genannt wird: Erwachsene; Kinder erst ab 18 (Alter aus dem Geburtstag, ab dem 18. Geburtstag erwachsen). Kind ohne Geburtsjahr gilt als minderjährig.
+const minor=p=>{if(p.geburtstag&&!p.gebOJ&&!p.geburtstag.startsWith('1900'))return ageOf(p)<18;return p.beziehung==='Kind'};
 const hhNamed=f=>{const m=members(f);const a=m.filter(p=>!minor(p));return a.length?a:m};
 // Ansprache: „Hallo Anna und Bernd“, ohne Komma
 const hhAnrede=f=>{const v=hhVornamen(f);return v?'Hallo '+v:''};
@@ -2297,7 +2297,8 @@ const ST_H={einl:['Familienname','Erwachsene','Kinder','Personen gesamt','Priori
  tool:['Code','Familie','Erwachsene','Kinder','Priorität','Persönlicher Link','E-Mail-Empfänger','WhatsApp-Nummer','Sprache','Vorname 1','Vorname 2']};
 const ST_TITLE={einl:'Einladungsliste 2027 – 30 Jahre',kont:'Kontakte je Familie',tool:'Einladungstool – Daten für die Webseite 30 Jahre'};
 const ST_LINK='https://stoffels.name/30jahre/?c=';
-function isKid(p){if(p.beziehung==='Kind')return true;if(!p.geburtstag||p.gebOJ)return false;return days(parse(p.geburtstag),TODAY)<18*365.25}
+// Kind = unter 18 (ab dem 18. Geburtstag erwachsen, auch mit Beziehung „Kind“); ohne Geburtsjahr zählt die Beziehung
+function isKid(p){return minor(p)}
 function genCode(){const c='abcdefghijkmnpqrstuvwxyz23456789';let s;do{s='';for(let i=0;i<10;i++)s+=c[Math.floor(Math.random()*c.length)]}while(S.fam.some(f=>f.code===s));return s}
 function stHouses(){const a=auDef();const hits=auHits().filter(h=>!a.ex.includes(h.id));return [...new Set(hits.map(h=>h.id[0]==='F'?h.id:(P(h.id)||{}).famId).filter(Boolean))].map(F).filter(Boolean)}
 const gebTxt=p=>!p.geburtstag?'':p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag);
@@ -2848,6 +2849,7 @@ const RF={
  wo:{l:'Ort oder PLZ',t:'text',op0:'enth',g:p=>{const f=F(p.famId);return [f&&f.plz,f&&f.ort,f&&f.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(f?activeKw(f.id,'Adresse').map(k=>k.wert):[])].filter(Boolean).join(' ')}},
  firma:{l:'Firma',t:'text',g:p=>firmOf(p)||''},
  beziehung:{l:'Beziehung',t:'text',g:p=>p.beziehung||''},
+ kind:{l:'Kind',t:'enum',opts:()=>[['kind','unter 18'],['voll','volljährig, im Haushalt der Eltern'],['aus','eigener Haushalt, Eltern bekannt']],m:(p,v)=>v==='kind'?kindMinder(p):v==='voll'?kindVoll(p):p.beziehung!=='Kind'&&elternVon(p).length>0},
  alter:{l:'Alter (Jahre)',t:'num',g:ageOf},
  geb:{l:'Geburtstag',t:'enum',opts:()=>[['ja','bekannt'],['nein','unbekannt']],m:(p,v)=>!!p.geburtstag===(v==='ja')},
  gebmonat:{l:'Geburtsmonat',t:'enum',opts:()=>MON_L.map((m,i)=>[String(i+1),m]),g:p=>p.geburtstag?String(+p.geburtstag.slice(5,7)):''},
@@ -3226,9 +3228,9 @@ function newHousehold(p,name){const f={id:nextId(S.fam,'F-',3),name:name||p.nach
 // Leeren Haushalt auflösen: alte Werte bleiben im Archiv der Person
 function dropEmptyHH(fid,p){const f=F(fid);if(!f||members(f).length)return;S.kw.filter(k=>k.owner===fid).forEach(k=>{if(k.status==='aktiv'){k.status='archiviert';k.bis=T;k.bev=false}k.owner=p.id});S.teil.forEach(t=>{if(t.typ==='F'&&t.id===fid){t.typ='P';t.id=p.id}});S.fam=S.fam.filter(x=>x.id!==fid)}
 function moveToHH(p,fid,why){const old=p.famId;if(old===fid)return false;
-  if(!fid){if(!isHH(F(old)))return false;const f=newHousehold(p);p.famId=f.id;log(pname(p)+' wohnt jetzt in einem eigenen Haushalt'+(why?' ('+why+')':''));return true}
+  if(!fid){if(!isHH(F(old)))return false;kindAuszug(p);const f=newHousehold(p);p.famId=f.id;log(pname(p)+' wohnt jetzt in einem eigenen Haushalt'+(why?' ('+why+')':''));return true}
   {const nf=F(fid);if(nf&&nf.single){delete nf.single;log(fname(nf)+': '+HH_SINGLE+' aufgehoben, '+pname(p)+' wohnt jetzt mit dort')}}
-  p.famId=fid;const oldF=F(old);if(oldF&&!members(oldF).length){S.kw.filter(k=>k.owner===old&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false});dropEmptyHH(old,p)}
+  if(isHH(F(old)))kindAuszug(p);p.famId=fid;const oldF=F(old);if(oldF&&!members(oldF).length){S.kw.filter(k=>k.owner===old&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false});dropEmptyHH(old,p)}
   log(pname(p)+' gehört jetzt zum Haushalt '+fname(F(fid))+(why?' ('+why+')':''));return true}
 function edSave(id){
   const g=x=>{const e=$('#e-'+x);return e?e.value.trim():''};
@@ -3271,7 +3273,7 @@ function edHH(id){
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}<div class="s muted ed-landhint" id="h-landhint" style="grid-column:1/-1" hidden></div>
     <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div></fieldset>
    ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
-   <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}${p.beziehung==='Kind'?' <span class="muted">(Kind)</span>':''}</span>${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
+   <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}${p.beziehung==='Kind'?' <span class="muted">('+esc(kindMinder(p)?'Kind':'erwachsen')+')</span>':''}</span>${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
     <label class="ed-f"><span>Erwachsene hinzufügen</span><input type="text" id="h-erw" placeholder="z. B. Anna und Bernd"></label>${id?'':'<div class="s muted">Neue Personen mit diesen Vornamen und dem Familiennamen. Übernimmt die Vornamen von oben, solange du hier nichts änderst.</div>'}
     <label class="ed-f"><span>Kinder hinzufügen</span><input type="text" id="h-kinder" placeholder="z. B. Ida 2015, Mats 12.03.2018"></label>
     <label class="ed-f"><span>Person hinzufügen</span><select id="h-add"><option value="">…</option>${S.per.filter(p=>p.famId!==f.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}${isHH(F(p.famId))?' (jetzt bei '+esc(fname(F(p.famId)))+')':''}</option>`).join('')}</select></label>
@@ -3330,7 +3332,7 @@ function edHHSave(id){
   else{f={id:nextId(S.fam,'F-',3),strasse:'',plz:'',ort:'',email:'',festnetz:'',...v};S.fam.push(f);log(fname(f)+' als Haushalt angelegt')}
   const gsC=gsCfg('h-g');gsRead('h-g');const gsKeys={};if(gsC){gsC.src().forEach(x=>{if(/^p:/.test(x.key))gsKeys[x.key]=x.key.slice(2)})}const gsAll=grpRead('h-g');const plan=gsPlan(gsC,gsAll);
   const keepIds=new Set([...document.querySelectorAll('[data-list="mem"] .ed-row')].map(r=>r.dataset.pid));
-  members(f).forEach(p=>{if(!keepIds.has(p.id)){const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
+  members(f).forEach(p=>{if(!keepIds.has(p.id)){kindAuszug(p);const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'');gsKeys.add=add}
   vnTeile(g('erw')).forEach((x,i)=>{const w=x.split(/\s+/);const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:w[0],nachname:w.slice(1).join(' ')||f.name,geburtstag:'',gebOJ:false,email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',geprueft:T,kreise:[],letzter:'',angelegt:T,tage:[],rel:[]};S.per.push(np);gsKeys['e'+i]=np.id;log(pname(np)+' als Person im Haushalt '+fname(f)+' angelegt')});
   {const ks=hhKids(g('kinder'));const m0=members(f).find(p=>!Object.values(gsKeys).includes(p.id))||{};ks.forEach((k,i)=>{const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:k.vorname,nachname:k.nachname||f.name,geburtstag:k.geb||'',gebOJ:false,...(k.teil?{gebTeil:k.teil}:{}),email:'',mobil:'',kategorie:m0.kategorie||'',beziehung:'Kind',status:'aktiv',geprueft:T,kreise:(m0.kreise||[]).slice(),letzter:'',angelegt:T,tage:[],rel:[]};S.per.push(np);gsKeys['k'+i]=np.id;log(pname(np)+' als Kind im Haushalt '+fname(f)+' angelegt')})}
@@ -3386,14 +3388,14 @@ personDetail=function(p){
   return `<button class="btn ghost back" data-act="unsel">‹ Alle Personen</button>
   <div class="panel"><div class="detail-head">${avBtn(p.id,initials(pname(p)))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Person</div><h2>${esc([anrEff(p),p.titel,pname(p),p.suffix].filter(Boolean).join(' '))}${p.spitzname?` <span class="muted" style="font-size:.9rem;font-weight:400">„${esc(p.spitzname)}“</span>`:''}</h2>
     ${o||p.firma||p.funktion?`<div class="muted">${esc([p.funktion,p.abteilung].filter(Boolean).join(', '))}${o?(p.funktion||p.abteilung?' · ':'')+`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${o.id}">${esc(o.name)}</button>`:p.firma?(p.funktion||p.abteilung?' · ':'')+esc(p.firma):''}</div>`:''}
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||(hhGrp(F(p.famId)).length?'':'<span class="chip">keine Gruppe</span>')}${hhGrp(F(p.famId)).map(g=>`<span class="chip" title="Über den Haushalt ${esc(fname(F(p.famId)))}">⌂ ${esc(g)} <span class="muted">vom Haushalt</span></span>`).join('')}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}${!others.length&&hhLike(p)?'<span class="chip gold" title="Der Name klingt nach mehreren Personen oder einer Familie">sieht nach Haushalt aus</span>':''}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${grpChips(p)||(hhGrp(F(p.famId)).length?'':'<span class="chip">keine Gruppe</span>')}${hhGrp(F(p.famId)).map(g=>`<span class="chip" title="Über den Haushalt ${esc(fname(F(p.famId)))}">⌂ ${esc(g)} <span class="muted">vom Haushalt</span></span>`).join('')}${p.status!=='aktiv'?`<span class="chip bad">${esc(p.status)}</span>`:''}${ap?'<span class="chip ok" title="Telefon und E-Mail kommen aus Apple Kontakte">mit Apple verknüpft</span>':''}${!others.length&&hhLike(p)?'<span class="chip gold" title="Der Name klingt nach mehreren Personen oder einer Familie">sieht nach Haushalt aus</span>':''}${kindMinder(p)?'<span class="chip">Kind</span>':''}${kindVoll(p)?`<span class="chip ok" title="Ab dem 18. Geburtstag als erwachsen geführt, wohnt weiter im Haushalt der Eltern">volljährig${p.volljaehrig?' seit '+fmt(p.volljaehrig):''}</span>`:''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="vcard" data-id="${p.id}">vCard</button><button class="btn" data-act="archOne" data-id="${p.id}">Archivieren</button><button class="btn primary" data-act="editPerson" data-id="${p.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(own)}${fk.length?kvSub('Vom Haushalt',`<button class="btn ghost sm" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button>`)+kvRows(fk,true):''}${own.length||fk.length?kvSub(''):''}
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
-    ${(p.rel||[]).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
-    <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:hhSingle(f)?`${HH_SINGLE} <button class="btn ghost sm" data-act="hhSingle" data-id="${f.id}" data-on="">zurücknehmen</button>`:`<span class="muted">${HH_EINS}</span> <button class="btn ghost sm" data-act="hhSingle" data-id="${f?f.id:''}" data-on="1" title="Nur wählen, wenn sicher bekannt ist, dass die Person allein lebt">als Single-Haushalt bestätigen</button>`}${others.length?'':` <button class="btn ${hhLike(p)?'sm':'ghost sm'}" data-act="toHH" data-id="${p.id}" title="Weitere Personen und Kinder ergänzen, gemeinsame Angaben in den Haushalt übernehmen">in Haushalt umwandeln</button>`}</dd>
-    ${p.beziehung?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
+    ${famRelRows(p)}${relOhneFam(p).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
+    <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:hhSingle(f)?`${HH_SINGLE} <button class="btn ghost sm" data-act="hhSingle" data-id="${f.id}" data-on="">zurücknehmen</button>`:`<span class="muted">${HH_EINS}</span> <button class="btn ghost sm" data-act="hhSingle" data-id="${f?f.id:''}" data-on="1" title="Nur wählen, wenn sicher bekannt ist, dass die Person allein lebt">als Single-Haushalt bestätigen</button>`}${others.length?'':` <button class="btn ${hhLike(p)?'sm':'ghost sm'}" data-act="toHH" data-id="${p.id}" title="Weitere Personen und Kinder ergänzen, gemeinsame Angaben in den Haushalt übernehmen">in Haushalt umwandeln</button>`}${others.length&&!minor(p)?` <button class="btn ${kindVoll(p)?'sm':'ghost sm'}" data-act="ownHH" data-id="${p.id}" title="Aus diesem Haushalt herauslösen, allein oder mit Partner/in">eigenen Haushalt gründen</button>`:''}</dd>
+    ${p.beziehung&&p.beziehung!=='Kind'?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
     ${appleDl(p,['titel','spitzname','suffix','abteilung','notiz'])}
     ${p.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(p.notiz)}</dd>`:''}
     ${p.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(p.geaendert)}</dd>`:''}
@@ -3408,7 +3410,8 @@ famDetail=function(f){
   <div class="panel"><div class="detail-head">${avBtn(f.id,initials(f.name))}<div style="flex:1;min-width:0"><div class="s muted" style="text-transform:uppercase;letter-spacing:.05em;font-size:.7rem">Haushalt · ${m.length===1?(hhSingle(f)?'1 Person · '+HH_SINGLE:'bisher 1 Person bekannt'):m.length+' Personen'}</div><h2>${esc(fname(f))}</h2><div class="muted">${esc(hhVornamen(f)||f.eltern||'')}</div>${hhGrp(f).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${hhGrpChips(f)}</div>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-act="archOne" data-id="${f.id}">Archivieren</button><button class="btn primary" data-act="editFam" data-id="${f.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(fk)}${f.briefanrede||hhAnrede(f)?`<dt>Ansprache</dt><dd>${esc(f.briefanrede||hhAnrede(f))}${f.briefanrede?'':' <span class="muted">automatisch</span>'}</dd>`:''}${f.hochzeitstag?`<dt>Hochzeitstag</dt><dd>${fmt(f.hochzeitstag)}</dd>`:''}${f.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(f.notiz)}</dd>`:''}${f.geaendert?`<dt>Geändert in der Quelle</dt><dd>${revTxt(f.geaendert)}</dd>`:''}</dl>${archToggle([f.id])}</div>
   <div class="panel"><div class="panel-h"><h3>Wer wohnt hier</h3><button class="btn sm" data-act="newPerson" data-fam="${f.id}">Neue Person</button></div>
-   <div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[p.beziehung,p.geburtstag?'Geb. '+fmt(p.geburtstag):''].filter(Boolean).map(esc).join(' · ')}</div></div>${grpChips(p)}</div>`).join('')||'<div class="empty">Noch niemand.</div>'}</div></div>
+   <div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${[p.beziehung==='Kind'?hhRolle(p):p.beziehung,p.geburtstag?'Geb. '+fmt(p.geburtstag):''].filter(Boolean).map(esc).join(' · ')}</div></div>${grpChips(p)}</div>`).join('')||'<div class="empty">Noch niemand.</div>'}</div></div>
+  ${kinderAusser(f).length?`<div class="panel"><div class="panel-h"><h3>Kinder mit eigenem Haushalt</h3></div><div class="rows">${kinderAusser(f).map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(['Kind von '+vnListe(elternVon(p).filter(x=>x.famId===f.id)),F(p.famId)?fname(F(p.famId)):''].filter(Boolean).join(' · '))}</div></div></div>`).join('')}</div></div>`:''}
   ${histPanel(historyFor('F',f.id))}`;
 };
 // Filter in Kontakte: dieselben Gruppen und Bedingungen wie Gruppen › Auswählen (critOK), eigener Zustand
@@ -3794,6 +3797,77 @@ function toHHSave(id){const p=P(id);const th=U.th;if(!p||!th||th.id!==id)return 
   log(alt+' in Haushalt '+fname(f)+' umgewandelt'+(neu.length?', neu: '+neu.map(pname).join(', '):'')+(mv.length?'; in den Haushalt übernommen: '+mv.join(', '):''));
   U.th=null;save();return f.id}
 Object.assign(ACT,{toHH:d=>toHHDlg(d.id),toHHSave:d=>{const fid=toHHSave(d.id);if(!fid)return;closeModal();ACT.openRef({id:fid});toast('Haushalt angelegt. Bitte Anrede und Angaben kurz prüfen')}});
+/* Volljährige Kinder (PR 54): „Kind“ ist, wer die Beziehung „Kind“ hat und unter 18 ist (minor). Ab 18 automatisch erwachsen,
+   bleibt aber im elterlichen Haushalt. Die Eltern-Kind-Beziehung steht in p.rel (Mutter/Vater/Eltern ↔ Tochter/Sohn/Kind)
+   und bleibt sichtbar, auch wenn das Kind einen eigenen Haushalt gründet (allein oder mit Partner/in). */
+const REL_ELT=['Mutter','Vater','Eltern'],REL_KND=['Kind','Tochter','Sohn'];
+const kindMinder=p=>!!p&&p.beziehung==='Kind'&&minor(p);
+const kindVoll=p=>!!p&&p.beziehung==='Kind'&&!minor(p);
+// Eltern: Erwachsene im Haushalt eines Kindes, dazu eingetragene Beziehungen in beide Richtungen
+function elternVon(p){if(!p)return [];const s=new Set();
+  if(p.beziehung==='Kind')members(F(p.famId)).forEach(x=>{if(x.id!==p.id&&x.beziehung!=='Kind')s.add(x.id)});
+  (p.rel||[]).forEach(r=>{if(r.ref&&REL_ELT.includes(r.label))s.add(r.ref)});
+  S.per.forEach(x=>{if(x.id!==p.id&&(x.rel||[]).some(r=>r.ref===p.id&&REL_KND.includes(r.label)))s.add(x.id)});
+  return [...s].map(id=>S.per.find(x=>x.id===id)).filter(Boolean)}
+function kinderVon(p){if(!p)return [];const s=new Set();
+  if(p.beziehung!=='Kind')members(F(p.famId)).forEach(x=>{if(x.id!==p.id&&x.beziehung==='Kind')s.add(x.id)});
+  (p.rel||[]).forEach(r=>{if(r.ref&&REL_KND.includes(r.label))s.add(r.ref)});
+  S.per.forEach(x=>{if(x.id!==p.id&&(x.rel||[]).some(r=>r.ref===p.id&&REL_ELT.includes(r.label)))s.add(x.id)});
+  return [...s].map(id=>S.per.find(x=>x.id===id)).filter(Boolean)}
+const vnListe=ps=>{const n=ps.map(x=>x.vorname||pname(x));const nn=[...new Set(ps.map(x=>x.nachname))];return (n.length>1?n.slice(0,-1).join(', ')+' und '+n[n.length-1]:n.join(''))+(nn.length===1&&nn[0]?' '+nn[0]:'')};
+// Beziehung zu den Eltern fest eintragen (beide Richtungen), damit sie einen Umzug übersteht
+function elternFix(p){if(!p)return 0;let n=0;elternVon(p).forEach(e=>{p.rel=p.rel||[];e.rel=e.rel||[];
+  if(!p.rel.some(r=>r.ref===e.id)){p.rel.push({label:e.anrede==='Frau'?'Mutter':e.anrede==='Herr'?'Vater':'Eltern',ref:e.id});n++}
+  if(!e.rel.some(r=>r.ref===p.id)){e.rel.push({label:p.anrede==='Frau'?'Tochter':p.anrede==='Herr'?'Sohn':'Kind',ref:p.id});n++}});return n}
+// Kind verlässt den Haushalt der Eltern: Beziehung festhalten; erwachsen ist es danach kein „Kind im Haushalt“ mehr
+function kindAuszug(p){if(!p||p.beziehung!=='Kind')return;elternFix(p);if(!minor(p))p.beziehung=''}
+// Beim Start: wer 18 geworden ist, wird als erwachsen geführt (einmal im Protokoll), bleibt im Haushalt der Eltern
+function volljCheck(){if(isKind())return [];const neu=[];
+  S.per.forEach(p=>{if(p.beziehung!=='Kind'||p.volljaehrig||!p.geburtstag||p.gebOJ||p.geburtstag.startsWith('1900')||minor(p))return;
+    p.volljaehrig=(+p.geburtstag.slice(0,4)+18)+p.geburtstag.slice(4);elternFix(p);
+    log(pname(p)+' ist volljährig (seit '+fmt(p.volljaehrig)+') und wird jetzt als erwachsen geführt, bleibt im Haushalt '+fname(F(p.famId)));neu.push(p)});
+  return neu}
+// Personenansicht: Zeilen „Kind von“ und „Kinder“
+function famRelRows(p){const el=elternVon(p),ki=kinderVon(p);const lk=x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`;
+  const kTxt=x=>{const t=[kindMinder(x)?'Kind':'erwachsen',x.famId!==p.famId&&F(x.famId)?'eigener Haushalt':''].filter(Boolean);return ' <span class="muted">('+t.join(', ')+')</span>'};
+  return (el.length?`<dt>Kind von</dt><dd>${el.map(lk).join(', ')}</dd>`:'')+(ki.length?`<dt>Kinder</dt><dd>${ki.map(x=>lk(x)+kTxt(x)).join(', ')}</dd>`:'')}
+const relOhneFam=p=>{const ids=new Set([...elternVon(p),...kinderVon(p)].map(x=>x.id));return (p.rel||[]).filter(r=>!(r.ref&&ids.has(r.ref)&&(REL_ELT.includes(r.label)||REL_KND.includes(r.label))))};
+// Haushaltsansicht und Haushalt bearbeiten: Kind oder erwachsen, mit Eltern
+function hhRolle(p){if(kindMinder(p))return 'Kind';if(kindVoll(p)){const el=elternVon(p).filter(x=>x.famId===p.famId);return 'erwachsen'+(el.length?' · Kind von '+vnListe(el):'')}return ''}
+// Kinder der Erwachsenen dieses Haushalts, die woanders wohnen
+function kinderAusser(f){const ms=members(f);const s=new Map();ms.filter(m=>m.beziehung!=='Kind').forEach(m=>kinderVon(m).forEach(k=>{if(k.famId!==f.id)s.set(k.id,k)}));return [...s.values()]}
+// Eigenen Haushalt gründen: Person zieht aus, optional mit Partner/in, Adresse, Gruppen des bisherigen Haushalts
+function ohDlg(id){const p=P(id);if(!p)return;const f=F(p.famId);if(!f||members(f).length<2){toast('Lebt schon in einem eigenen Haushalt');return}
+  if(minor(p)){toast(pname(p)+' ist noch minderjährig');return}
+  const el=elternVon(p);const gr=hhGrp(f);U.oh={id};
+  const cand=S.per.filter(x=>x.id!==p.id&&(!x.status||x.status==='aktiv')&&!minor(x)&&!el.some(e=>e.id===x.id)).sort((a,b)=>(a.nachname||'').localeCompare(b.nachname||'','de')||(a.vorname||'').localeCompare(b.vorname||'','de'));
+  const body=`<div class="s muted" style="margin-bottom:8px">${esc(pname(p))} zieht aus dem Haushalt ${esc(fname(f))} aus und bekommt einen eigenen Haushalt.${el.length?' Die Beziehung bleibt sichtbar: Kind von '+esc(vnListe(el))+', bei den Eltern unter „Kinder“.':''}</div>
+   <div class="ed-grid"><label class="ed-f"><span>Name des neuen Haushalts</span><input type="text" id="oh-n" value="${esc(p.nachname||'')}" placeholder="z. B. Brandt"></label></div>
+   <fieldset class="ed-sec" style="margin-top:10px"><legend>Partner/in (optional)</legend>
+    <label class="ed-f"><span>Aus den Kontakten</span><select id="oh-pp"><option value="">– ohne Partner/in –</option>${cand.map(x=>`<option value="${x.id}">${esc(pname(x))}${isHH(F(x.famId))?' (jetzt bei '+esc(fname(F(x.famId)))+')':''}</option>`).join('')}</select></label>
+    <label class="ed-f"><span>Oder neu anlegen</span><input type="text" id="oh-pn" placeholder="Vorname Nachname"></label>
+    <div class="s muted">Wer mitzieht, verlässt seinen bisherigen Haushalt. Ein leerer Haushalt wird aufgelöst, seine Angaben bleiben im Archiv.</div></fieldset>
+   <fieldset class="ed-sec" style="margin-top:10px"><legend>Neuer Haushalt</legend>
+    <label class="ed-f"><span>Postadresse (optional)</span><input type="text" id="oh-adr" placeholder="Straße Nr., PLZ Ort"></label>
+    ${gr.length?`<label class="ed-chk" style="white-space:normal"><input type="checkbox" id="oh-gr" checked> <b>Gruppen</b> ${esc(gr.join(', '))}: auch für den neuen Haushalt (eigene Karte)</label>`:''}
+    <div class="s muted">Adresse, Festnetz und Gruppen von ${esc(fname(f))} bleiben dort. Mobil, E-Mail und Ehrentage von ${esc(p.vorname||pname(p))} ziehen mit.</div></fieldset>`;
+  modal('Eigenen Haushalt gründen',body,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="ohSave" data-id="${p.id}">Haushalt gründen</button>`)}
+function ohSave(id){const p=P(id);if(!p||!U.oh||U.oh.id!==id)return false;const val=x=>{const e=document.getElementById(x);return e?e.value.trim():''};
+  const old=F(p.famId);const el=elternVon(p);const name=val('oh-n')||p.nachname||p.vorname;
+  let q=null;const pn=val('oh-pn'),pid=val('oh-pp');
+  if(pn){const w=pn.split(/\s+/);if(!HH_VN.test(w[0])){toast('Bitte den Vornamen der Partnerin oder des Partners angeben');const e=document.getElementById('oh-pn');if(e)e.focus();return false}
+    q={id:nextId(S.per,'P-',3),famId:'',anrede:'',vorname:w[0],nachname:w.slice(1).join(' ')||name,geburtstag:'',gebOJ:false,email:'',mobil:'',kategorie:'',beziehung:'',status:'aktiv',geprueft:T,kreise:[],letzter:'',angelegt:T,tage:[],rel:[]};S.per.push(q)}
+  else if(pid)q=P(pid);
+  kindAuszug(p);const nf=newHousehold(p,name);p.famId=nf.id;
+  if(q){kindAuszug(q);
+    const of=q.famId;q.famId=nf.id;const oF=F(of);if(oF&&!members(oF).length){S.kw.filter(k=>k.owner===of&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false});dropEmptyHH(of,q)}
+    p.rel=p.rel||[];q.rel=q.rel||[];if(!p.rel.some(r=>r.ref===q.id))p.rel.push({label:'Partner/in',ref:q.id});if(!q.rel.some(r=>r.ref===p.id))q.rel.push({label:'Partner/in',ref:p.id});
+    nf.eltern=[p.vorname,q.vorname].filter(Boolean).join(' und ')}
+  const adr=val('oh-adr');if(adr){const r=adrMitLand([{art:'Adresse',typ:'privat',wert:adr}])[0];const k=addKw(nf.id,'Adresse','privat',r.wert);k.bev=true}
+  const gr=document.getElementById('oh-gr');if(gr&&gr.checked&&hhGrp(old).length)setHHGrp(nf,hhGrp(old));
+  log(pname(p)+' hat einen eigenen Haushalt gegründet: '+fname(nf)+(q?', mit '+pname(q):'')+'; bisher im Haushalt '+fname(old)+(el.length?', Kind von '+vnListe(el):''));
+  U.oh=null;syncLegacy();save();return nf.id}
+Object.assign(ACT,{ownHH:d=>ohDlg(d.id),ohSave:d=>{const fid=ohSave(d.id);if(!fid)return;closeModal();ACT.openRef({id:fid});toast('Eigener Haushalt gegründet')}});
 /* Fehlende Angaben im Eingang nachtragen: Telefon, E-Mail, Adresse, Ehrentage … vor dem Übernehmen ergänzen.
    Nachgetragenes ist ein Eintrag wie jeder andere (manuell:true): Typ wie am Kontakt, einzeln oder mit „Alle übernehmen“. */
 var NT_PH={'E-Mail':'name@beispiel.de','Mobil':'+49 170 1234567','Telefon':'+49 40 123456','Fax':'+49 40 123457','Adresse':'Straße Nr., PLZ Ort','Web':'www.beispiel.de','Social Media':'@name oder Link','Messenger':'Nummer oder @name','Geburtstag':'TT.MM.JJJJ oder TT.MM.','Hochzeitstag':'TT.MM.JJJJ','Namenstag':'TT.MM.'};
@@ -5275,7 +5349,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,render};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,render};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
@@ -5363,7 +5437,7 @@ ACT.nzAus=()=>{try{localStorage.setItem(NZ_AUS,'1')}catch(e){}toast('Nutzung wir
 ACT.nzAn=()=>{try{localStorage.removeItem(NZ_AUS)}catch(e){}toast('Nutzung wird wieder gezählt');render()};
 if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_NUTZUNG={NZ:()=>NZ,bericht:nzBericht,merge:nzMerge,monat:nzMonat};
 
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 };
 (window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});
