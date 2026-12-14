@@ -22,4 +22,5 @@ module.exports = [
   { name: 'Text: Eheleute', text: 'Eheleute Anna und Peter Probst\nLindenweg 3\n50667 Köln', soll: ['Probst: Anna, Peter'] },
   { name: 'Text: Signatur bleibt Person', text: 'Tim Becker\nOrbitlabs GmbH\ntim.becker@orbitlabs.example', soll: ['P Tim Becker'] },
   { name: 'Text: Kanzlei & Partner bleibt Firma', text: 'Herr Thomas Schmidt\nSchmidt & Partner\nHauptstr. 5\n12345 Musterstadt', soll: ['P Thomas Schmidt'] },
+  { name: 'Text: „*Birthday“ je Person ist keine weitere Person', text: 'Kai und Mira Probe\nKai *Birthday 03.04.1975\nMira *Birthday 05.06.1977\nLindenweg 3, 50667 Köln', soll: ['Probe: Kai, Mira'] },
 ];

@@ -1236,6 +1236,8 @@ function parseText(text){
   // Telefon (Fax wird nicht übernommen), Geburtstag
   seg.forEach((s,i)=>{if(data.has(i))return;const l=s.t;
     const g=l.match(/(?:geburtstag|geb\.|geboren)\s*:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/i);if(g){r.geburtstag=g[3]+'-'+z(g[2])+'-'+z(g[1]);mark(i);return}
+    // „*Birthday 12.03.1980“ nennt keine Person: Geburtstag der Person davor in der Zeile („Kai *Birthday …“), sonst des Kontakts
+    const bd=l.match(/^(.*?)\s*\*?\s*\b(?:birthday|bday)\b\s*:?\s*(.*)$/i);if(bd){const d=dateIn(bd[2]);if(d){const vn=bd[1].replace(/^[-•·*\s]+|[\s,:(*-]+$/g,'');if(vn)(r._gebs=r._gebs||[]).push({vn,d});else if(!r.geburtstag)r.geburtstag=d}mark(i);return}
     if(/\b(ust|umsatzsteuer|steuer|iban|bic|hrb|hra|amtsgericht|registergericht|konto|kto|blz|idnr|vat|swift)\b/i.test(l))return;
     const lab=(l.match(/^([A-Za-zÄÖÜäöü. ]{1,22}?)\s*[:.]?\s*(?=\+|\(?0\d)/)||[])[1]||'';
     const nums=l.replace(/^[^\d+(]*/,'').match(/\+?\(?\d[\d \/().-]{5,}\d/g);
@@ -1287,6 +1289,8 @@ function parseText(text){
   r.phones.forEach(p=>{if(!p.typ)p.typ=r.org?'geschäftlich':'privat'});
   r.adressen.forEach(a=>{if(!a.typ)a.typ=r.org?'geschäftlich':'privat'});
   if(!r.social.length)delete r.social;if(!r.abteilung)delete r.abteilung;
+  // Geburtstag mit Vornamen davor: gehört er zur genannten Person, ist es ihr eigener
+  if(r._gebs){const v0=fold(r.vorname.split(/\s+/)[0]||'');const g=r._gebs.find(x=>v0&&fold(x.vn.split(/\s+/)[0])===v0);if(g&&!r.geburtstag&&vnTeile(r.vorname).length<2)r.geburtstag=g.d}
   return r;
 }
 function parseVcard(txt){
@@ -1375,6 +1379,7 @@ function mkVorg(rec,quelle,text,von,datum){
   rec=Object.assign({vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},rec);
   const m=matchRec(rec);const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:datum||T,quelle,von:von||U.user,text,rec,ziel:m?m.id:'neu',grund:m?m.grund:'kein passender Kontakt gefunden',status:'offen',items:[]};
   const foto=rec.foto;delete rec.foto;if(rec._quelle){v.teile=rec._quelle;delete rec._quelle}
+  if(!rec.geburtstag&&/\b(?:birthday|bday)\b/i.test((rec.felder||{}).notiz||'')){const k=kidsFromNote(rec.felder.notiz,rec.nachname).self;if(k&&k.d){rec.geburtstag=k.d;if(k.d.startsWith('1900-'))rec.gebOJ=true}}
   if(!rec.famNo&&(rec.famForce||!m||(rec.uid&&S.fam.some(f=>f.appleUid===rec.uid)))&&famPrep(v)){S.vorg.push(v);return v}
   buildItems(v);if(foto){v.items.push({id:'i'+(++itN),status:'offen',kind:'foto',label:/^O-|neu-org/.test(v.ziel)?'Firmenlogo':'Profilbild',neu:'Bild aus '+quelle});vorgFoto(v,foto)}S.vorg.push(v);return v;
 }
@@ -3539,7 +3544,7 @@ const gebParse=t=>{t=String(t||'').trim();return t?dateIn(t):''};
 // Abschnitte wie "Kinder:" mit einem Kind je Zeile, auch mit Leerzeilen dazwischen und mehrfach (von Apple doppelt synchronisiert).
 // Abschnitt "Alt:" (frühere Adresse, Telefon, E-Mail) wird für das Archiv alter Werte erkannt.
 const EVENT_W='Trauung|Hochzeit|Heirat|Standesamt|Standesamtlich|Kirchlich|Verlobung|Silberhochzeit|Taufe|Kommunion|Erstkommunion|Konfirmation|Firmung|Jugendweihe|Einschulung|Abitur|Abschluss|Umzug|Einzug|Geburt|Tod|Todestag|Beerdigung|Trauerfeier|Jubiläum|Treffen|Besuch|Feier|Fest|Party|Urlaub|Weihnachten|Ostern|Silvester|Termin|Brief|Karte|Anruf|Geschenk';
-const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Hochzeitstag|Jahrestag|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez|Kinder|Kind|Kids|Nachwuchs|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Enkelkinder|Enkelkind|Enkelsohn|Enkeltochter|Stiefkinder|Stieftochter|Stiefsohn|Pflegekind|Pflegekinder|Zwillinge|Drillinge|Unsere|Ihre|Seine|Ca|Circa|Zirka|Etwa|Ungefähr|Anfang|Mitte|Ende|Frühjahr|Frühling|Sommer|Herbst|Winter|Jahre|Jahr|Monate|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Alt|Alte|Früher|Vorher|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
+const NOTE_STOP=new RegExp('^(Geburtstag|Geb|Geboren|Birthday|Bday|Birth|Born|Hochzeitstag|Jahrestag|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez|Kinder|Kind|Kids|Nachwuchs|Tochter|Sohn|Söhne|Töchter|Enkel|Enkelin|Enkelkinder|Enkelkind|Enkelsohn|Enkeltochter|Stiefkinder|Stieftochter|Stiefsohn|Pflegekind|Pflegekinder|Zwillinge|Drillinge|Unsere|Ihre|Seine|Ca|Circa|Zirka|Etwa|Ungefähr|Anfang|Mitte|Ende|Frühjahr|Frühling|Sommer|Herbst|Winter|Jahre|Jahr|Monate|Telefon|Handy|Mobil|Notiz|Stand|Seit|Bis|Namenstag|Adresse|Mail|Hund|Katze|Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Familie|Neue|Neu|Alt|Alte|Früher|Vorher|Am|Im|In|Nach|Von|Mit|'+EVENT_W+')$');
 const REL_W=/^(Opa|Oma|Mutter|Vater|Mama|Papa|Tante|Onkel|Cousin|Cousine|Nichte|Neffe|Schwester|Bruder|Schwager|Schwägerin|Pate|Patin|Freund|Freundin|Nachbar|Nachbarin|Kollege|Kollegin|Chef|Chefin|Hund|Katze|Herr|Frau)$/;
 const WED_RE=/\b(trauung|hochzeit(?:stag)?|heirat|standesamt\w*|kirchlich\w*|verheiratet|geheiratet)\b/i;
 const NW='[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+(?:-[A-ZÄÖÜ][a-zäöüßéèáàëïçñ]+)?';
@@ -3568,10 +3573,14 @@ const apx=s=>{let lbl='';const out=String(s).replace(APPROX_RE,m=>{if(!lbl){cons
 // Alter statt Datum: „Marietta (3)“, „Max 5 Jahre“, „Ida, 8 J.“, „Paul (7 Monate)“
 const AGE_RE=/(?:\(\s*(\d{1,2})\s*(j\.?|jahre?|monate?|mon\.?)?\s*\)|\b(\d{1,2})\s*(j\.|jahre?(?:\s+alt)?|jährig|monate?(?:\s+alt)?))\s*$/i;
 const ageTeil=m=>{const n=+(m[1]||m[3]);const mon=/^mon/i.test(m[2]||m[4]||'');const y=TODAY.getFullYear()-(mon?(n>TODAY.getMonth()?1:0)+Math.floor(n/12):n);return 'ca. '+y};
-function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='';out.alt=[];const nf=fold(nach||'');
+// „*Birthday“ (so in Apple-Notizen) steht vor einem Geburtstag und nennt keine Person: das Datum gehört zur zuvor genannten Person,
+// „Lotte *Birthday 12.03.2015“ in einer Zeile oder „Lotte“ und darunter „*Birthday 12.03.2015“. Ohne vorher genannte Person: der Kontakt selbst.
+const BDAY_RE=/\s*\*?\s*\b(?:birthday|bday)\b\s*:?\s*/gi;
+const BDAY_LINE=/^\s*[-•·]?\s*\*?\s*\b(?:birthday|bday)\b\s*:?\s*(.*)$/i;
+function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='';out.alt=[];out.self=null;const nf=fold(nach||'');let last='';
   // n: ein oder mehrere Vornamen; d: Datum; sure: ohne Zweifel erkannt; teil: unvollständiges oder ungefähres Datum als Text; ap: Datum laut Notiz nur ungefähr
   const add=(n,d,sure,teil,ap)=>{let w=String(n||'').trim().split(/\s+/).filter(Boolean);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();
-    if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return false;n=w.join(' ');
+    if(!w.length||w.length>4||w.some(x=>!new RegExp('^'+NW+'$').test(x)||NOTE_STOP.test(x)))return false;n=w.join(' ');last=n;
     const k=out.find(x=>x.vorname===n||x.vorname.split(' ')[0]===w[0]);
     if(k){if(w.length>k.vorname.split(' ').length)k.vorname=n;if(d&&!k.geb){k.geb=d;k.teil='';k.apx=!!ap}else if(d&&k.geb!==d&&!(k.gebAlt||[]).includes(d))(k.gebAlt=k.gebAlt||[]).push(d);if(!k.geb&&!k.teil&&teil)k.teil=teil;if(sure&&k.guess){k.guess=false;k.skip=false}return true}
     out.push({vorname:n,kind:true,geb:d||'',teil:d?'':teil||'',apx:!!(d&&ap),guess:!sure,skip:!sure});return true};
@@ -3614,7 +3623,17 @@ function kidsFromNote(note,nach){const out=[];out.hochzeit='';out.hochzeitTeil='
   const altEnd=()=>{if(alt&&alt.length)altVals(alt).forEach(a=>{if(!out.alt.some(b=>b.art===a.art&&normVal(a.art,b.wert)===normVal(a.art,a.wert)))out.alt.push(a)});alt=null};
   const wed=line=>{if(!WED_RE.test(line))return;const a=apx(line);const f=dateFind(a.s,true);if(f.d&&!f.d.startsWith('1900-')&&!a.lbl){if(!out.hochzeit)out.hochzeit=f.d;return}
     const tx=f.teil||(f.d?gebStr(f.d):'');if(tx&&!out.hochzeitTeil)out.hochzeitTeil=(a.lbl?a.lbl+' ':'')+tx};
-  lines.forEach(line=>{const t=line.trim();if(!t)return; // Leerzeilen beenden keinen Abschnitt
+  // „*Birthday 12.03.2015“ als eigene Zeile: Datum zur zuvor genannten Person, der Abschnitt läuft weiter
+  const bday=t=>{const m=t.match(BDAY_LINE);if(!m)return false;const a=apx(m[1]);const f=dateFind(a.s,true);if(f.i<0)return true;
+    if(a.s.slice(0,f.i).trim()||a.s.slice(f.i+f.len).replace(/^[\s).\]]+/,'').trim())return false; // „*Birthday 12.3.2015 Lotte“: Name steht dahinter
+    const teil=f.teil&&a.lbl&&!/^ca\./.test(f.teil)?a.lbl+' '+f.teil:f.teil;
+    if(!last){if(!out.self)out.self={d:f.d,teil,apx:!!a.lbl};return true}
+    const k=out.find(x=>x.vorname===last);add(last,f.d,k?!k.guess:blk==='kinder',teil,a.lbl);return true};
+  lines.forEach(line=>{const t0=line.trim();if(!t0)return; // Leerzeilen beenden keinen Abschnitt
+    if(bday(t0))return;
+    const t=t0.replace(BDAY_RE,' * ').trim();line=line.replace(BDAY_RE,' * ');last='';
+    // Zeile nur mit einem Namen („Kai“, „- Lotte“): Person für ein folgendes „*Birthday“ merken
+    {const nm=t.replace(/^\s*[-•*–·>]+\s*/,'').replace(/[\s:]+$/,'');const w=nm.split(/\s+/);if(nf&&w.length>1&&fold(w[w.length-1])===nf)w.pop();if(!KID_HEAD.test(t)&&w.length<=4&&w.every(x=>new RegExp('^'+NW+'$').test(x)&&!NOTE_STOP.test(x)))last=w.join(' ')}
     let m;
     if(KID_HEAD.test(t)){altEnd();blk='kinder';return}
     if((m=t.match(ALT_HEAD))){altEnd();blk='alt';alt=[];if(m[2].trim())m[2].split(/\s*[,;]\s*(?=\S)/).forEach(x=>alt.push(x));return}
@@ -3665,10 +3684,12 @@ function famSplit(r){
   const adults=vn.split(/\s*(?:,|&|\+|\/|\bund\b|\bu\.)\s*/i).map(x=>x.trim()).filter(Boolean);
   const okAdults=adults.length>=2&&adults.every(a=>NAME_RE.test(a));
   const kn=kidsFromNote((r.felder||{}).notiz,nn);const kids=kn.filter(k=>!adults.includes(k.vorname));
+  // Geburtstag eines Erwachsenen aus der Notiz („Kai *Birthday 3.4.1975“)
+  const ag=a=>{const k=kn.find(k=>k.vorname===a);return k&&(k.geb||k.teil)?{geb:k.geb||'',...(k.teil&&!k.geb?{teil:k.teil}:{}),...(k.apx?{apx:true}:{})}:{}};
   const famWord=/^familie\b/i.test((r.nachname||'')+' ')||/^familie$/i.test(r.vorname||'');
-  if(r.famForce){const ps=[...adults.map(a=>({vorname:a,kind:false,geb:'',guess:!NAME_RE.test(a)})),...kids];while(ps.length<2)ps.push({vorname:'',kind:false,geb:'',guess:true,leer:true});return {nach:nn||vn,persons:ps,hochzeit:kn.hochzeit,hochzeitTeil:kn.hochzeitTeil,alt:kn.alt,force:true}}
+  if(r.famForce){const ps=[...adults.map(a=>({vorname:a,kind:false,geb:'',guess:!NAME_RE.test(a),...ag(a)})),...kids];while(ps.length<2)ps.push({vorname:'',kind:false,geb:'',guess:true,leer:true});return {nach:nn||vn,persons:ps,hochzeit:kn.hochzeit,hochzeitTeil:kn.hochzeitTeil,alt:kn.alt,force:true}}
   if(!okAdults&&!(famWord)&&!(kids.some(k=>!k.guess)&&adults.length===1))return null;
-  const persons=[...(okAdults?adults:adults.length===1&&NAME_RE.test(adults[0])?adults:[]).map(a=>({vorname:a,kind:false,geb:''})),...kids];
+  const persons=[...(okAdults?adults:adults.length===1&&NAME_RE.test(adults[0])?adults:[]).map(a=>({vorname:a,kind:false,geb:'',...ag(a)})),...kids];
   if(!persons.length&&!famWord)return null;
   return {nach:nn,persons,hochzeit:kn.hochzeit,hochzeitTeil:kn.hochzeitTeil,alt:kn.alt}}
 function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,i)=>[p,i]).filter(([p])=>!p.kind).map(([,i])=>i);const multi=adults.length>1;
@@ -3679,7 +3700,8 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   r.adressen.forEach(a=>it({kind:'kw',art:'Adresse',typ:a.typ,wert:a.wert,to:a.typ==='privat'?'F':(adults[0]??'F'),guess:a.typ!=='privat'&&multi}));
   if(r.web)it({kind:'kw',art:'Web',typ:'privat',wert:r.web,to:'F'});
   [...(r.social||[]).map(x=>['Social Media',x]),...(r.im||[]).map(x=>['Messenger',x])].forEach(([art,x])=>{const i=hit(x.wert);it({kind:'kw',art,typ:'privat',wert:x.wert,dienst:x.dienst,to:i>=0?i:(adults[0]??'F'),guess:i<0&&multi})});
-  if(r.geburtstag)it({kind:'geb',label:'Geburtstag',wert:r.geburtstag,oj:!!r.gebOJ,to:adults[0]??0,guess:multi});
+  const gebs=(r._gebs||[]).map(g=>[g,hit(g.vn)]).filter(([,i])=>i>=0);gebs.forEach(([g,i])=>{if(!persons[i].geb)it({kind:'geb',label:'Geburtstag',wert:g.d,oj:g.d.startsWith('1900-'),to:i})});
+  if(r.geburtstag&&!gebs.some(([g])=>g.d===r.geburtstag))it({kind:'geb',label:'Geburtstag',wert:r.geburtstag,oj:!!r.gebOJ,to:adults[0]??0,guess:multi});
   (r.tage||[]).forEach(t=>{const fam=/hochzeit|jahrestag/i.test(t.art);it({kind:'tag',tag:t,wert:t.datum,to:fam?'F':(adults[0]??'F'),guess:!fam&&multi})});
   if(r.org)it({kind:'org',wert:r.org+(r.funktion?' · '+r.funktion:''),to:adults[0]??0,guess:multi});
   if(!(r.tage||[]).some(t=>/hochzeit/i.test(t.art))){if(r._hochzeit)it({kind:'tag',tag:{art:'Hochzeitstag',label:'aus der Notiz',datum:r._hochzeit},wert:r._hochzeit,to:'F',guess:true});
