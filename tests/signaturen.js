@@ -3,7 +3,7 @@
  * englischen Mustern; alle Namen, Firmen, Anschriften und Nummern sind erfunden (Domains .example, Nummern mit 0000).
  * Je Fall: text und erwartete Werte. Nur angegebene Werte werden verglichen.
  *   vn/nn/titel: Name, org: Organisation, funk: Funktion, abt: Abteilung, mail: alle E-Mails,
- *   tel: alle Nummern als „Art:Ziffern“ (Art M = Mobil, T = Telefon, Z = Zentrale), adr: erste Anschrift, web
+ *   geb: Geburtstag (JJJJ-MM-TT), tel: alle Nummern als „Art:Ziffern“ (Art M = Mobil, T = Telefon, Z = Zentrale), adr: erste Anschrift, web
  */
 module.exports = [
   { name: 'Name, Funktion, Organisation ohne Rechtsform (gemeldeter Fall, nachgebaut)',
@@ -101,4 +101,11 @@ module.exports = [
     vn: 'Gerd', nn: 'Altmann', funk: 'Kassenwart', org: 'TSV Lindenau 1890 e.V.' },
   { name: 'Englische Funktion mit „and“', text: 'Rachel Green\nDirector of Development and Philanthropy\nOpen Doors Fund\nrachel.green@opendoorsfund.example',
     vn: 'Rachel', nn: 'Green', funk: 'Director of Development and Philanthropy', org: 'Open Doors Fund' },
+  // „*Birthday“ steht vor einem Geburtstag und nennt keine Person (gemeldeter Fall, nachgebaut)
+  { name: '„*Birthday“ in eigener Zeile unter dem Namen', text: 'Kai Probe\n*Birthday 03.04.1975\nkai@probe.example',
+    vn: 'Kai', nn: 'Probe', geb: '1975-04-03', mail: ['kai@probe.example'] },
+  { name: '„*Birthday:“ mit Doppelpunkt und Adresse', text: 'Lotte Probe\n*Birthday: 12.03.2015\nLindenweg 3\n50667 Köln',
+    vn: 'Lotte', nn: 'Probe', geb: '2015-03-12', adr: 'Lindenweg 3, 50667 Köln' },
+  { name: '„Vorname *Birthday Datum“ hinter dem Namen', text: 'Kai Probe\nKai *Birthday 3.4.1975\n+49 170 0000 123',
+    vn: 'Kai', nn: 'Probe', geb: '1975-04-03', tel: ['M:491700000123'] },
 ];
