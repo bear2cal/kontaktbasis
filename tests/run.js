@@ -130,7 +130,7 @@ const server = http.createServer((req, res) => {
     ok(r.items.some(i => i === 'tag|Hochzeitstag|Juni 2007|F'), 'Hochzeit „Juni 2007“ als Hochzeitstag zum Ergänzen vorgeschlagen');
     ok(r.items.filter(i => i.startsWith('alt|')).join() === 'alt|Adresse|Am Beispielweg 18, 12345 Musterstadt|F', 'frühere Adresse einmal fürs Archiv, nicht als aktuelle Adresse ' + r.items.join(' / '));
     ok(r.items.filter(i => /^kw\|Adresse/.test(i)).length === 1, 'aktuelle Adresse bleibt die aus dem Adressfeld');
-    ok(r.notiz === 'Hochzeit Juni 2007\n\nKinder:\nLotte 8-12-2010\nAnton 22-8-2014\nGreta 27.04.2018\n\nAlt:\nAm Beispielweg 18\n12345 Musterstadt', 'Notiz ohne doppelte Abschnitte und Leerzeilen');
+    ok(r.notiz === '', 'Notiz ohne Doppeltes: Kinder, frühere Adresse und Hochzeit werden oben übernommen, nichts davon bleibt zusätzlich in der Notiz ' + JSON.stringify(r.notiz));
     // Übernahme per Freigabe im Eingang: Tag der Hochzeit ergänzen, dann übernehmen
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const tab = pg.locator('[data-act="ptab"][data-t="neu"]'); if (await tab.count()) { await tab.first().click(); await pg.waitForTimeout(300); }
@@ -1245,6 +1245,54 @@ const server = http.createServer((req, res) => {
     await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`); await pg.waitForTimeout(300);
     const e = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { n: S.per.find(p => p.id === 'P-001').notiz, mob: S.kw.some(k => k.owner === 'P-001' && k.art === 'Mobil' && k.status === 'aktiv' && /171 2345678/.test(k.wert)), arch: S.kw.some(k => k.owner === 'P-001' && k.art === 'Notiz' && k.status === 'archiviert' && /Handy 0171/.test(k.wert)) }; });
     ok(e.n === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org' && e.mob && e.arch, nm + ': verworfene E-Mail bleibt in der Notiz, Mobil im Feld, alte Notiz im Archiv ' + JSON.stringify(e));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34. Notizen: Redundanzen in vielen Schreibweisen, beim Einlesen nichts doppelt, jede Angabe von Hand korrigierbar');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const nm = 'Notizen 2';
+    // [Notiz, erwarteter Vorschlag] für Miriam Brandt (Demo): Haushalt mit Jonas und Leo, Telefon +49 351 000101, Adresse Lindenallee 7, 01099 Dresden
+    const FALLE = [
+      ['Kennen uns vom Chor. Kennen uns vom Chor.\nkennen uns  vom chor', 'Kennen uns vom Chor.'],
+      ['Johanna 08.12.2010\n08.12.2010 Johanna\nJohanna (geb. 8.12.10)', 'Johanna 08.12.2010'],
+      ['Kinder: Johanna, Emanuel\nKinder:\nJohanna 8-12-2010\nEmanuel 22-8-2014', 'Kinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014'],
+      ['Treffen im Sommer 2019 in Lyon, sehr nett gewesen\nTreffen im Sommer 2019 in Lyon, sehr nett.', 'Treffen im Sommer 2019 in Lyon, sehr nett gewesen'],
+      ['Tel 0351/000101\n+49 (351) 000101', ''],
+      ['Lindenallee 7, 01099 Dresden\nMiriam Brandt\nDresden', ''],
+      ['Hobbys: Tennis, Lesen\n\nHOBBYS:\nTennis, Lesen\nLesen', 'Hobbys: Tennis, Lesen'],
+      ['Kinder:\nLotte\n*Birthday 12.03.2015\nKinder:\nLotte *Birthday 12.3.2015\nKinder:\n- Lotte, geb. 12.03.2015', 'Kinder:\nLotte, geb. 12.03.2015'],
+      ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\n\nHat zwei Hunde.'],
+      ['Kinder: Anna 2015 und Ben 2016\nKinder: Anna 2015, Ben 2016', 'Kinder:\nAnna 2015\nBen 2016'],
+      ['Kinder:\nLeo 7.1.2015\nLeo', ''],
+      ['Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.', 'Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.'],
+    ];
+    const r = await pg.evaluate(FALLE => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); const bad = [];
+      FALLE.forEach(([n, w]) => { p.notiz = n; const got = A.noteSuggest(p.id).neu; if (got !== w) bad.push(JSON.stringify(n) + ' → ' + JSON.stringify(got)); });
+      // Zeilen, die schon in der Notiz des Haushalts stehen
+      const f = S.fam.find(x => x.id === p.famId); f.notiz = 'Ferienhaus in Prerow'; p.notiz = 'Ferienhaus in Prerow\nSingt im Chor'; const hh = A.noteSuggest(p.id).neu; f.notiz = ''; p.notiz = '';
+      return { bad, n: FALLE.length, hh }; }, FALLE);
+    ok(r.bad.length === 0, nm + ': ' + (r.n - r.bad.length) + ' von ' + r.n + ' Schreibweisen richtig ' + r.bad.join(' | '));
+    ok(r.hh === 'Singt im Chor', nm + ': Zeile aus der Notiz des Haushalts entfällt bei der Person ' + JSON.stringify(r.hh));
+    // Einlesen einer Apple-vCard (Notiz dreifach synchronisiert): Kinder, frühere Adresse, Hochzeit und Mail stehen nicht mehr doppelt in der Notiz
+    const VCF = 'BEGIN:VCARD\nVERSION:3.0\nN:Probe;Anna und Paul;;;\nFN:Anna und Paul Probe\nTEL;type=CELL:+49 170 1112223\nEMAIL;type=HOME:probe@example.org\nNOTE:Hochzeit Juni 2007\\n\\nKinder:\\n\\nJohanna 8-12-2010\\n\\nEmanuel 22-8-2014\\n\\n\\n\\nAlt:\\n\\nBeispielweg 18\\n\\n12345 Musterstadt\\n\\n\\n\\nKinder:\\nJohanna 8-12-2010\\nEmanuel 22-8-2014\\nTheresa 27.04.2018\\n\\nAlt:\\nBeispielweg 18\\n12345 Musterstadt\\n\\nMail: probe@example.org\\nTreffen 2019 in Lyon\\n\\nKinder:\\n\\nJohanna 8-12-2010\\n\\nEmanuel 22-8-2014\nEND:VCARD';
+    const v = await pg.evaluate(VCF => { const A = window.KB_TEST_API, S = A.S(); A.mkVorg(A.parseVcard(VCF)[0], 'Apple Kontakte', 'vCard: Probe'); const v = S.vorg[S.vorg.length - 1]; A.U().ptab = 'neu'; location.hash = 'pruefen'; A.render();
+      return { id: v.id, notiz: (v.fam.items.find(i => i.kind === 'notiz') || {}).wert, geb: v.fam.items.filter(i => i.kind === 'geb' || i.kind === 'tag' || i.kind === 'alt').length }; }, VCF);
+    ok(v.notiz === 'Treffen 2019 in Lyon', nm + ': beim Einlesen bleibt in der Notiz nur, was kein eigenes Feld hat ' + JSON.stringify(v.notiz));
+    await pg.waitForTimeout(300);
+    const ta = pg.locator(`#vorg-${v.id} textarea[id^="vf-e-"]`), alt = pg.locator(`#vorg-${v.id} input[id^="vf-e-"]`);
+    ok(await ta.count() === 1 && await alt.count() >= 1, nm + ': Notiz und frühere Adresse im Haushalts-Vorgang als Eingabefeld');
+    await ta.fill('Treffen 2019 in Lyon, sehr nett'); await ta.dispatchEvent('change');
+    await alt.first().fill('Beispielweg 18a, 12345 Musterstadt'); await alt.first().dispatchEvent('change');
+    await pg.evaluate(id => { const A = window.KB_TEST_API; A.famTake(A.S().vorg.find(x => x.id === id)); }, v.id); await pg.waitForTimeout(300);
+    const e = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(x => x.name === 'Probe'); return { notiz: f.notiz, arch: S.kw.filter(k => k.owner === f.id && k.status === 'archiviert').map(k => k.wert).join(), kids: S.per.filter(p => p.famId === f.id && p.beziehung === 'Kind').map(p => p.vorname).sort().join() }; });
+    ok(e.notiz === 'Treffen 2019 in Lyon, sehr nett' && e.arch === 'Beispielweg 18a, 12345 Musterstadt' && e.kids === 'Emanuel,Johanna,Theresa', nm + ': von Hand korrigierte Notiz und Adresse übernommen, Kinder angelegt ' + JSON.stringify(e));
+    // Person: vCard-Notiz wird mit der bisherigen Notiz ohne Doppeltes zusammengeführt und ist ein mehrzeiliges Feld
+    const pv = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-002'); p.notiz = 'Mag keine Anrufe vor 9 Uhr.';
+      const rec = A.parseVcard('BEGIN:VCARD\nVERSION:3.0\nN:' + p.nachname + ';' + p.vorname + ';;;\nFN:' + p.vorname + ' ' + p.nachname + '\nNOTE:Mag keine Anrufe vor 9 Uhr.\\nSpielt Cello\nEND:VCARD')[0]; A.mkVorg(rec, 'Apple Kontakte', 'vCard: Test'); const v = S.vorg[S.vorg.length - 1]; A.render();
+      const i = v.items.find(i => i.feld === 'notiz'); return { id: v.id, ziel: v.ziel, neu: i && i.neu, iid: i && i.id }; });
+    ok(pv.ziel === 'P-002' && pv.neu === 'Mag keine Anrufe vor 9 Uhr.\n\nSpielt Cello', nm + ': Person: bisherige und neue Notiz ohne Doppeltes ' + JSON.stringify(pv));
+    ok(await pg.locator(`textarea#vi-${pv.id}-${pv.iid}`).count() === 1, nm + ': Notiz im Personen-Vorgang als mehrzeiliges Feld');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
