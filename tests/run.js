@@ -1322,6 +1322,60 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('36. Logikprüfung Dez 2026: Zusammenführen ohne Verlust, Firmen in Gruppen, Verstorbene, vCard-Rundlauf, Ehrentage, Ansprache, Suche');
+  { const { ctx, pg, errs } = await page(); const nm = 'Logik';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Zusammenführen: Gruppen, Notiz, Spitzname, Ehrentage, Beziehungen und Apple-ID des zweiten Eintrags bleiben erhalten, Verweise zeigen auf den bleibenden
+    const m = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const P = id => S.per.find(p => p.id === id);
+      const b = P('P-013'); b.kreise = ['Chor-Test']; b.notiz = 'Notiz B'; b.spitzname = 'Mimi'; b.appleUid = 'UID-B'; b.tage = [{ id: 'tx', art: 'Namenstag', label: '', datum: '1900-03-02', ohneJahr: true }]; b.rel = [{ label: 'Schwester', name: 'Hanna' }];
+      P('P-004').rel = [{ label: 'Freundin', ref: 'P-013' }];
+      A.dupDlg('P-001', 'P-013'); const dlg = document.querySelector('.modal-b').innerText; A.doMerge('P-001', 'P-013'); const k = P('P-001');
+      return { dlg: /Chor-Test/.test(dlg) && !/\nGruppe\n/.test(dlg), kreise: k.kreise, notiz: k.notiz, spitz: k.spitzname, tage: (k.tage || []).length, uid: [k.appleUid].concat(k.appleUids || []), rel: (k.rel || []).some(r => r.name === 'Hanna'), ref: P('P-004').rel[0].ref,
+        match: A.matchRec({ uid: 'UID-B', vorname: 'X', nachname: 'Y', emails: [], phones: [], adressen: [] }).id }; });
+    ok(m.dlg, nm + ': Dialog zeigt die Gruppen beider Einträge, keine alte Zeile „Gruppe“');
+    ok(m.kreise.includes('Chor-Test') && m.notiz.includes('Notiz B') && m.spitz === 'Mimi' && m.tage >= 2 && m.rel, nm + ': Gruppen, Notiz, Spitzname, Ehrentage und Beziehungen bleiben ' + JSON.stringify(m));
+    ok(m.uid.includes('UID-B') && m.match === 'P-001', nm + ': Apple-ID des zweiten Eintrags bleibt, Apple-Import findet den bleibenden Kontakt');
+    ok(m.ref === 'P-001', nm + ': Beziehung einer anderen Person zeigt auf den bleibenden Kontakt');
+    // Firmen in Gruppen sind Empfänger
+    const fi = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const o = S.org.find(x => x.id === 'O-001'); A.setOrgGrp(o, ['Familie']);
+      U.au = { kats: ['Familie'], ring: '', dist: '', unit: 'fam', reach: '', aktiv: true, ex: [] }; const fam = A.auHits().map(h => h.id);
+      U.au.unit = 'org'; const nur = A.auHits().map(h => h.id); U.au.unit = 'fam'; U.au.reach = 'post'; const row = A.auRows().find(r => r.ID === 'O-001'); U.au.reach = '';
+      U.au.kats = []; const alle = A.auHits().some(h => h.id[0] === 'O'); return { fam, nur, row: row && row.Anschrift, typ: row && row.Typ, vcf: A.toVcard('O-001'), alle }; });
+    ok(fi.fam.includes('O-001') && fi.nur.join() === 'O-001', nm + ': Firma in der Gruppe steht in der Auswahl, „Nur Firmen“ zeigt nur sie ' + JSON.stringify(fi.fam));
+    ok(fi.typ === 'Firma' && /^Lenz Architekten GmbH\n/.test(fi.row), nm + ': Export-Zeile der Firma mit Firmenname in der Anschrift');
+    ok(/X-ABShowAs:COMPANY/.test(fi.vcf) && /CATEGORIES:Familie/.test(fi.vcf), nm + ': vCard der Firma als Firmenkarte mit Gruppe');
+    ok(!fi.alle, nm + ': ohne gewählte Gruppe kommen keine Firmen dazu');
+    // Verstorbene: nicht mehr in der Ansprache, Hochzeitstag ruht, Rückfrage nach dem Speichern
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.edPerson('P-002'); document.querySelector('#e-status').value = 'verstorben'; A.edSave('P-002'); });
+    await pg.waitForTimeout(200);
+    const vs = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(x => x.id === 'F-001'); const dlg = (document.querySelector('.modal-b') || {}).innerText || '';
+      const issue = A.anspracheIssues().some(x => x.f.id === 'F-001'); document.querySelector('[data-act="stFolgeDo"]').click();
+      return { dlg: /verstorben|Ansprache/.test(dlg), anr: A.hhAnrede(f), hz: A.ehrAll().some(e => e.id === 'F-001') || A.ehrentage(400).some(e => e.ref === 'F-001'), issue, br: f.briefanrede, grp: (S.per.find(p => p.id === 'P-002').kreise || []).length, after: A.anspracheIssues().some(x => x.f.id === 'F-001') }; });
+    ok(vs.dlg && vs.anr === 'Hallo Miriam', nm + ': nach „verstorben“ Rückfrage, Ansprache nur noch „Hallo Miriam“ ' + JSON.stringify(vs.anr));
+    ok(!vs.hz, nm + ': Hochzeitstag des Haushalts ruht, auf Start und unter Ehrentage');
+    ok(vs.issue && !vs.after && vs.br === '' && vs.grp === 0, nm + ': veraltete Ansprache als Prüfthema, nach „Übernehmen“ automatisch und aus den Gruppen ' + JSON.stringify(vs));
+    // vCard-Rundlauf: eigene Kennung, Haushaltskarte, Hochzeitstag nur bei Partnern, eine bevorzugte Angabe je Art, Gruppen als CATEGORIES
+    const vc = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.find(p => p.id === 'P-002').status = 'aktiv'; const kid = A.toVcard('P-003'), mum = A.toVcard('P-001');
+      const hh = A.parseVcard(A.toVcard('F-001'))[0]; const mHH = A.matchRec(hh); const mKid = A.matchRec(A.parseVcard(kid)[0]);
+      const cat = A.parseVcard('BEGIN:VCARD\nVERSION:3.0\nN:Neu;Nina;;;\nCATEGORIES:Freunde,Gibt es nicht\nEND:VCARD')[0].grp;
+      const pref = l => (mum.match(new RegExp('^' + l + '.*PREF', 'gm')) || []).length;
+      return { kidHz: /Anniversary/.test(kid), mumHz: /Anniversary/.test(mum), mHH: mHH.id, hhRel: hh.rel.length, mKid: mKid.grund, cat, mail: pref('EMAIL'), tel: pref('TEL'), cats: /CATEGORIES:Familie,Freunde/.test(mum) }; });
+    ok(!vc.kidHz && vc.mumHz, nm + ': Hochzeitstag des Haushalts nur bei den Partnern, nicht beim Kind');
+    ok(vc.mail === 1 && vc.tel === 1, nm + ': je Art nur eine bevorzugte Angabe ' + JSON.stringify([vc.mail, vc.tel]));
+    ok(vc.mHH[0] === 'P' && vc.hhRel === 0 && /eigene Kennung/.test(vc.mKid), nm + ': eigene vCards werden über die Kennung erkannt, Haushaltskarte ohne Schein-Beziehungen ' + JSON.stringify(vc));
+    ok(vc.cats && vc.cat.join() === 'Freunde', nm + ': Gruppen als CATEGORIES hin und zurück, nur bekannte Gruppen');
+    // Ehrentage: 29.2. in Nicht-Schaltjahren am 28.2., auf Start und unter Ehrentage gleich
+    const eh = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-005'); p.geburtstag = '1980-02-29'; p.gebOJ = false;
+      const st = A.ehrentage(400).find(e => e.ref === 'P-005'); return st && [st.date.getMonth(), st.date.getDate(), new Date(st.date.getFullYear(), 1, 29).getMonth()]; });
+    ok(eh && (eh[2] === 2 ? eh[0] === 1 && eh[1] === 28 : eh[1] === 29), nm + ': 29.2. auf dem Start im Nicht-Schaltjahr am 28.2. ' + JSON.stringify(eh));
+    // Schnellsuche findet auch Notiz und Geburtsname
+    const q = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.find(x => x.id === 'P-006').notiz = 'Trifft sich gern im Sommerhaus';
+      const t = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); return [t(A.quickRes('sommerhaus')), t(A.quickRes('kern'))]; });
+    ok(/Notiz: Trifft sich gern im Sommerhaus/.test(q[0]), nm + ': Suche findet Text in der Notiz ' + q[0].slice(0, 80));
+    ok(/Geburtsname: Kern/.test(q[1]), nm + ': Suche findet den Geburtsnamen');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('35. Beim Bearbeiten Adressen, E-Mails und Telefone ins Archiv verschieben (veraltet), zurückholen oder endgültig löschen');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt);
