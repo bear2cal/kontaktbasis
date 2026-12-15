@@ -2,6 +2,16 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Doch behalten": "Keep after all",
+  "Veraltet: kommt beim Speichern ins Archiv und bleibt dort durchsuchbar.": "Outdated: moves to the archive when you save and stays searchable there.",
+  "Veraltet: kommt beim Speichern ins Archiv und bleibt dort durchsuchbar": "Outdated: moves to the archive when you save and stays searchable there",
+  "Tippfehler oder falsch: wird beim Speichern endgültig gelöscht, nicht archiviert": "Typo or wrong: deleted for good when you save, not archived",
+  "Veraltet: ins Archiv verschieben, bleibt durchsuchbar": "Outdated: move to the archive, stays searchable",
+  "{0} ins Archiv": "{0} to archive",
+  "Im Archiv ({0})": "In the archive ({0})",
+  "Aus dem Archiv: wird beim Speichern wieder aktiv.": "From the archive: becomes active again when you save.",
+  "archiviert am {0}": "archived on {0}",
+  "archiviert": "archived",
   "Zeilen entfernt, die schon in der Notiz des Haushalts stehen": "removed lines already in the household's note",
   "Angaben entfernt, die oben als Feld übernommen werden": "removed details that are taken over as fields above",
   "Personen entfernt, die oben angelegt werden oder schon gespeichert sind": "removed people created above or already stored",
