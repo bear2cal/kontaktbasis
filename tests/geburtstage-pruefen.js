@@ -8,7 +8,7 @@ module.exports = async (pg, P) => {
     const S = A.S(); const n0 = S.vorg.length; const out = [];
     // Bezeichnungen, die nie ein Vorname sein dürfen
     const LBL = /^(\*?birthday|birthdate|bday|b-day|dob|born|geb|geboren|geburtstag|anniversary|anniversaire|cumpleaños|compleanno|verjaardag|urodziny|doğum|günü|födelsedag|fødselsdag|aniversário|syntymäpäivä|happy|children|kids)$/i;
-    const esc = t => t.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\;');
+    const esc = t => t.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
     faelle.forEach(f => {
       const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Probe;Kai;;;', 'FN:Kai Probe', 'NOTE:' + esc(f.note), 'END:VCARD'].join('\r\n');
       const v = A.mkVorg(A.parseVcard(card)[0], 'Apple Kontakte', 'Test');
