@@ -2,6 +2,16 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Vorgang {0} von {1}": "Item {0} of {1}",
+  "{0} Angaben offen": "{0} details open",
+  "1 Angabe offen": "1 detail open",
+  "Weitere Angabe …": "Another detail …",
+  "Angabe nachtragen …": "Add a detail …",
+  "Einlesen:": "Read in:",
+  "{0} Änderungen": "{0} changes",
+  "Diesen Vorgang offen lassen und zum nächsten": "Leave this item open and go to the next",
+  "{0} Angaben schon vorhanden, unverändert": "{0} details already present, unchanged",
+  "1 Angabe schon vorhanden, unverändert": "1 detail already present, unchanged",
   "Notizen": "Notes",
   "Notizprüfung": "Notes check",
   "Notizprüfung:": "Notes check:",
