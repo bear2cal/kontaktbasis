@@ -1,6 +1,6 @@
 # Regelmäßige Prüfungen von ABC Kontakte
 
-Drei Prüfungen halten die App aktuell, sicher und einfach. Jede hat einen eigenen Rhythmus und einen eigenen Agenten.
+Vier Prüfungen halten die App aktuell, sicher, stimmig und einfach. Jede hat einen eigenen Rhythmus und einen eigenen Agenten.
 Vorschläge kommen immer einzeln zum Übernehmen oder Ablehnen. Ohne Freigabe wird nichts in die App übernommen.
 
 | Prüfung | Rhythmus | Wer | Grundlage |
@@ -8,6 +8,7 @@ Vorschläge kommen immer einzeln zum Übernehmen oder Ablehnen. Ohne Freigabe wi
 | Workflow-Prüfung | monatlich, am 2. um 9 Uhr | Workflow-Agent | Monatsbericht aus der App (Blatt „Nutzung“) |
 | Sicherheit | laufend bei jeder Änderung, Agent jeden Montag | GitHub-Prüfungen + Sicherheits-Agent | `tools/sicherheit.js`, CodeQL, Dependabot, Secret-Scanning |
 | Externe Prüfung mit Benchmarks | vierteljährlich (Jan, Apr, Jul, Okt) | unabhängiger Agent | nur App, Demodaten und Vergleichsprodukte |
+| Logik- und Vollständigkeitsprüfung | monatlich, am 16. um 10:41 | Logik-Agent | App, Demo, Tests, getroffene Entscheidungen, Vergleichsprodukte |
 
 ## 1. Workflow-Prüfung (monatlich)
 
@@ -57,3 +58,17 @@ bisherigen Entscheidungen, sondern nur:
 
 Er schreibt einen Bericht mit Bewertung je Bereich und höchstens zehn Vorschlägen, die er als Karten einzeln zum
 Übernehmen oder Ablehnen vorlegt. Erst danach gleicht der Projekt-Thread ab, was davon schon entschieden war.
+
+## 4. Logik- und Vollständigkeitsprüfung (monatlich)
+
+**Abgrenzung:** Die Workflow-Prüfung am 2. wertet aus, wie die App genutzt wird. Die Quartalsprüfung schaut bewusst ohne
+Vorwissen auf die App. Diese Prüfung kennt die getroffenen Entscheidungen und sucht jeden Monat gezielt nach Logikbrüchen:
+gleiche Sache an zwei Stellen verschieden, Sackgassen, Daten, die beim Zusammenführen, Löschen oder beim Austausch mit
+Apple Kontakte und BusyContacts verloren gehen, Zählungen, die nicht stimmen, fehlende oder überflüssige Rückfragen.
+Dazu vergleicht sie den Funktionsumfang mit Apple Kontakte, BusyContacts, Cardhop, Contacts+, Covve und Google Kontakte.
+
+**Agent:** baut die App, lässt `tests/run.js` laufen, spielt alle Abläufe in der Demo durch, prüft besonders die seit dem
+letzten Lauf gemergten Änderungen und legt die Befunde priorisiert (hoch, mittel, niedrig) als Bericht
+`kontaktpflege/logik-pruefung/JJJJ-MM.md` vor. Die Person wählt aus, was umgesetzt wird; danach folgt ein Pull Request mit
+Tests für jeden behobenen Befund (Abschnitt „Logikprüfung“ in `tests/run.js`). Lief die Prüfung im selben Monat schon von
+Hand, entfällt der Lauf.
