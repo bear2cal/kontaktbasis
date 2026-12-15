@@ -2319,9 +2319,9 @@ function render(){
   if(isKind()&&!VIEWS_K.some(v=>v[0]===U.view))U.view='start';
   renderShell();
   // Ansicht nur aus der festen Liste (U.view kommt aus der Adresszeile, z. B. #constructor darf nichts aufrufen)
-  const views=new Map(isKind()?[['start',vKindStart],['kontakte',vKindKontakte],['einstellungen',vKindSettings]]:[['start',vStart],['kontakte',vKontakte],['pruefen',vEingang2],['gruppen',vGruppen],['ehrentage',vEhrentage],['auswertung',vAuswertung],['abgleich',vAbgleich],['protokoll',vProtokoll],['einstellungen',vSettings]]);
-  const fn=views.get(U.view)||vStart;
-  $('#main').innerHTML=fn();if(U.view==='kontakte'&&!isKind())fillKList();if(U.view==='auswertung'&&!isKind())awAfter();
+  const html=isKind()?(U.view==='kontakte'?vKindKontakte():U.view==='einstellungen'?vKindSettings():vKindStart())
+    :(()=>{switch(U.view){case 'kontakte':return vKontakte();case 'pruefen':return vEingang2();case 'gruppen':return vGruppen();case 'ehrentage':return vEhrentage();case 'auswertung':return vAuswertung();case 'abgleich':return vAbgleich();case 'protokoll':return vProtokoll();case 'einstellungen':return vSettings();default:return vStart()}})();
+  $('#main').innerHTML=html;if(U.view==='kontakte'&&!isKind())fillKList();if(U.view==='auswertung'&&!isKind())awAfter();
   if(U.vJump&&U.view==='pruefen'){const id=U.vJump;U.vJump=null;setTimeout(()=>{const e=document.getElementById('vorg-'+id);if(e&&e.classList.contains('vcur'))e.scrollIntoView({block:'start'})},0)}}
 function moreDlg(){const items=VIEWS.filter(([k])=>!['start','kontakte','pruefen','gruppen'].includes(k));
   modal('Mehr',`<div class="rows">${items.map(([k,l])=>`<div class="row clickable" data-act="goMore" data-v="${k}"><span class="micon">${ICON[k]||''}</span><div class="grow"><div class="t">${l}</div><div class="s">${{anlaesse2:'Einladungen, Karten, Teilnahme, Stoffels.name',protokoll:'Wer hat was geändert, Archiv alter Daten',einstellungen:'Personen und Rechte, Konten, Sicherung, Datenschutz, Archiv und Papierkorb'}[k]||''}</div></div></div>`).join('')}</div>`,'<button class="btn" data-act="close">Schließen</button>')}
