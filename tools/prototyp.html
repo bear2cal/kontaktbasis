@@ -470,7 +470,10 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
 .ed-row select{flex:0 0 auto;max-width:150px}
-.ed-row [data-act="edDel"]{margin-left:auto}
+.ed-row [data-act="edArch"]{margin-left:auto}.ed-row [data-act="edArch"]+[data-act="edDel"]{margin-left:0}.ed-row [data-act="edDel"]{margin-left:auto}
+.ed-row.ed-arch .ed-wert,.ed-row.ed-arch select{text-decoration:line-through;opacity:.6}.ed-archnote{flex:1 1 100%;order:9;font-size:.78rem;color:var(--muted)}
+.ed-archiv{font-size:.85rem}.ed-archiv>summary{cursor:pointer;color:var(--muted);padding:2px 0}.ed-archiv .row{padding:6px 0}
+.kwacts .btn.sm{height:28px;padding:0 8px;font-size:.78rem}
 .ed-chk{display:inline-flex;gap:5px;align-items:center;font-size:.85rem;white-space:nowrap}
 .ed-grp{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
 .ed-grp input[type=text]{flex:1 1 160px;min-width:0}
@@ -3273,13 +3276,16 @@ function edRow(kind,k,hh){k=k||{};const d=EDK[kind];const typ=k.typ||(kind==='we
    <input type="text" class="ed-wert" value="${esc(k.wert||'')}" placeholder="${d.ph}" aria-label="${d.t}">
    ${kind==='mail'?`<label class="ed-chk" title="für die Kontaktaufnahme und Exporte"><input type="radio" name="ed-prim-${hh?'F':'P'}" class="ed-prim" ${k.bev?'checked':''}> primär</label>`:''}
    ${hh?`<span class="chip" title="gilt für alle im Haushalt">Haushalt</span>`:''}
-   <button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`}
-function edSec(kind,rows,note){const d=EDK[kind];return `<fieldset class="ed-sec" data-kind="${kind}"><legend>${d.t}</legend><div class="ed-rows">${rows.join('')}</div>${note?`<div class="s muted">${note}</div>`:''}<button type="button" class="btn ghost sm" data-act="edAdd" data-k="${kind}">+ ${d.add}</button></fieldset>`}
+   ${k.id?`<button type="button" class="btn ghost sm" data-act="edArch" title="Veraltet: kommt beim Speichern ins Archiv und bleibt dort durchsuchbar">Ins Archiv</button>`:''}<button type="button" class="btn ghost sm danger" data-act="edDel"${k.id?' title="Tippfehler oder falsch: wird beim Speichern endgültig gelöscht, nicht archiviert"':''}>Löschen</button></div>`}
+// Frühere Werte eines Abschnitts im Bearbeiten-Dialog: aufklappbar, einzeln zurückholen
+function edArchBox(kind,ids,hhId){const l=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert'&&kindOf(k.art)===kind).sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!l.length)return '';
+  return `<details class="ed-archiv"><summary>Im Archiv (${l.length})</summary><div class="rows">${l.map(k=>`<div class="row" data-aid="${k.id}"><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(kwArtL(k.art))} · ${esc(k.typ||'')} · ${k.bis?'archiviert am '+fmt(k.bis):'archiviert'}${hhId&&k.owner===hhId?' · Haushalt':''}</div></div><button type="button" class="btn ghost sm" data-act="edRestore" data-id="${k.id}" data-k="${kind}">Zurückholen</button></div>`).join('')}</div></details>`}
+function edSec(kind,rows,note,arch){const d=EDK[kind];return `<fieldset class="ed-sec" data-kind="${kind}"><legend>${d.t}</legend><div class="ed-rows">${rows.join('')}</div>${note?`<div class="s muted">${note}</div>`:''}<button type="button" class="btn ghost sm" data-act="edAdd" data-k="${kind}">+ ${d.add}</button>${arch||''}</fieldset>`}
 const tagRow=t=>{t=t||{};return `<div class="ed-row" data-id="${t.id||''}"><select class="ed-tart" aria-label="Art">${optList(TAG_ART,t.art||'Namenstag')}</select><input type="text" class="ed-tlabel" value="${esc(t.label||'')}" placeholder="Bezeichnung (optional)"><input type="date" class="ed-tdat" value="${t.datum?(t.ohneJahr?'2000'+t.datum.slice(4):t.datum):''}" aria-label="Datum"><label class="ed-chk"><input type="checkbox" class="ed-toj" ${t.ohneJahr?'checked':''}> ohne Jahr</label><button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
 const relRow=r=>{r=r||{};return `<div class="ed-row"><select class="ed-rl" aria-label="Beziehung">${optList(REL_ART,r.label||'Partner/in')}</select><input type="text" class="ed-rn" list="ed-pers" value="${esc(r.ref?ownerName(r.ref):r.name||'')}" placeholder="Name"><button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
 function edPerson(id,famPre){
   const p=id?P(id):{id:'',anrede:'',titel:'',vorname:'',nachname:'',suffix:'',spitzname:'',geburtsname:'',phonVor:'',phonNach:'',orgId:'',abteilung:'',funktion:'',geburtstag:'',gebOJ:false,status:'aktiv',notiz:'',kreise:[],tage:[],rel:[],famId:famPre||''};
-  const own=id?activeKw(id):[];const f=id&&F(p.famId);const fk=f?activeKw(f.id):[];
+  const own=id?activeKw(id):[];const f=id&&F(p.famId);const fk=f?activeKw(f.id):[];const archIds=id?[id,...(f?[f.id]:[])]:[];U.edGone=[];
   const by=(list,kind)=>list.filter(k=>kindOf(k.art)===kind).sort((a,b)=>(b.bev-a.bev));
   const others=hhOthers(p);
   const hhOpts=S.fam.filter(x=>x.id!==p.famId||isHH(x)).filter(x=>members(x).length>(x.id===p.famId?1:0)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -3294,10 +3300,10 @@ function edPerson(id,famPre){
     ${inp('geburtsname','Geburtsname')}${inp('phonVor','Vorname (Aussprache)')}${inp('phonNach','Nachname (Aussprache)')}</div></fieldset>
    <fieldset class="ed-sec"><legend>Firma</legend><div class="ed-grid">
     <label class="ed-f"><span>Firma</span><input type="text" id="e-firma" list="ed-orgs" value="${esc(org?org.name:(p.firma||''))}" placeholder="leer lassen, wenn privat"></label><label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="e-orgneu"> auch als Firmenkontakt anlegen, falls es die Firma noch nicht gibt</label>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></fieldset>
-   ${edSec('tel',by(own,'tel').map(k=>edRow('tel',k)).concat(by(fk,'tel').map(k=>edRow('tel',k,true))))}
-   ${edSec('mail',by(own,'mail').map(k=>edRow('mail',k)).concat(by(fk,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.')}
-   ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')}
-   ${edSec('web',by(own,'web').map(k=>edRow('web',k)))}
+   ${edSec('tel',by(own,'tel').map(k=>edRow('tel',k)).concat(by(fk,'tel').map(k=>edRow('tel',k,true))),'',edArchBox('tel',archIds,f&&f.id))}
+   ${edSec('mail',by(own,'mail').map(k=>edRow('mail',k)).concat(by(fk,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.',edArchBox('mail',archIds,f&&f.id))}
+   ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.',edArchBox('adr',archIds,f&&f.id))}
+   ${edSec('web',by(own,'web').map(k=>edRow('web',k)),'',edArchBox('web',archIds,f&&f.id))}
    <fieldset class="ed-sec"><legend>Geburtstag und Ehrentage</legend><div class="ed-grid">
     <label class="ed-f"><span>Geburtstag</span><input type="date" id="e-geb" value="${p.geburtstag?(p.gebOJ?'2000'+p.geburtstag.slice(4):p.geburtstag):''}"></label>
     <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label>${p.gebTeil&&!p.geburtstag?`<div class="s muted" style="grid-column:1/-1">Bisher nur ungefähr: ${esc(p.gebTeil)}</div>`:''}</div>
@@ -3320,16 +3326,21 @@ function edPerson(id,famPre){
   modal(id?'Person bearbeiten':'Person anlegen',body,grpFoot('e-g',grpOf(p))+`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="edSave" data-id="${id||''}">Speichern</button>`);
   const m=document.querySelector('.modal');if(m)m.classList.add('wide');if(!id)gsSync('e-g');
 }
-function edRead(sel){return [...document.querySelectorAll(sel+' .ed-row')].map(r=>({id:r.dataset.id||'',art:(r.querySelector('.ed-art')||{}).value,typ:(r.querySelector('.ed-typ')||{}).value,dienst:(r.querySelector('.ed-dienst')||{}).value||'',wert:((r.querySelector('.ed-wert')||{}).value||'').trim(),prim:!!(r.querySelector('.ed-prim')||{}).checked}))}
-// Kontaktwege abgleichen: geänderter Wert -> alter ins Archiv, entfernter -> Archiv, neuer -> anlegen. Reihenfolge bestimmt "bevorzugt".
-function edApplyKw(name,rows,existing,ownerOf){let n=0;const keep=new Set();const order=[];
-  rows.forEach(r=>{if(!r.wert)return;const k=r.id&&existing.find(x=>x.id===r.id);const owner=ownerOf(r,k);
+function edRead(sel){return [...document.querySelectorAll(sel+' .ed-row')].map(r=>({id:r.dataset.id||'',art:(r.querySelector('.ed-art')||{}).value,typ:(r.querySelector('.ed-typ')||{}).value,dienst:(r.querySelector('.ed-dienst')||{}).value||'',wert:((r.querySelector('.ed-wert')||{}).value||'').trim(),prim:!!(r.querySelector('.ed-prim')||{}).checked,arch:r.classList.contains('ed-arch'),rest:r.dataset.rest==='1'}))}
+// Kontaktwege abgleichen: geänderter Wert -> alter ins Archiv, „Ins Archiv“ -> Archiv (veraltet), „Löschen“ -> endgültig weg,
+// zurückgeholter -> wieder aktiv, neuer -> anlegen. Reihenfolge bestimmt "bevorzugt".
+function edApplyKw(name,rows,existing,ownerOf){let n=0;const keep=new Set();const order=[];const veraltet=new Set();const gone=new Set(U.edGone||[]);
+  rows.forEach(r=>{if(r.arch){if(r.id)veraltet.add(r.id);return}
+    if(r.rest&&r.id){const a=S.kw.find(x=>x.id===r.id&&x.status==='archiviert');if(a){a.status='aktiv';a.bis='';log(name+': '+a.art+' '+a.wert+' aus dem Archiv zurückgeholt');n++;existing=existing.concat([a])}}
+    if(!r.wert)return;const k=r.id&&existing.find(x=>x.id===r.id);const owner=ownerOf(r,k);
     if(k){keep.add(k.id);
       if(k.wert!==r.wert||k.owner!==owner||k.art!==r.art){k.status='archiviert';k.bis=T;const nk=addKw(owner,r.art,r.typ,r.wert,{dienst:r.dienst});k.bev=false;nk._prim=r.prim;order.push(nk);log(name+': '+k.art+' '+k.wert+' → '+r.wert+' (alter Wert archiviert)');n++}
       else{const ch=[];if(k.typ!==r.typ){k.typ=r.typ;ch.push(r.typ)}if((k.dienst||'')!==r.dienst){k.dienst=r.dienst;ch.push(r.dienst||'ohne Dienst')}
         if(ch.length){log(name+': '+k.art+' '+k.wert+' jetzt '+ch.join(', '));n++}k._prim=r.prim;order.push(k)}}
     else{const nk=addKw(owner,r.art,r.typ,r.wert,{dienst:/Social|Messenger/.test(r.art)?r.dienst:''});nk._prim=r.prim;order.push(nk);log(name+': '+r.art+' '+r.typ+' '+r.wert+' hinzugefügt');n++}});
-  existing.forEach(k=>{if(!keep.has(k.id)&&k.status==='aktiv'){k.status='archiviert';k.bis=T;k.bev=false;log(name+': '+k.art+' '+k.wert+' entfernt (im Archiv)');n++}});
+  existing.forEach(k=>{if(keep.has(k.id)||k.status!=='aktiv')return;n++;
+    if(gone.has(k.id)&&!veraltet.has(k.id)){S.kw=S.kw.filter(x=>x!==k);log(name+': '+k.art+' '+k.wert+' gelöscht');return}
+    k.status='archiviert';k.bis=T;k.bev=false;log(name+': '+k.art+' '+k.wert+(veraltet.has(k.id)?' als veraltet ins Archiv verschoben':' entfernt (im Archiv)'))});
   // primär: die angekreuzte E-Mail, sonst die erste je Art
   const grp=new Map();order.forEach(k=>{const g=k.owner+'|'+k.art;if(!grp.has(g))grp.set(g,[]);grp.get(g).push(k)});
   grp.forEach(l=>{const c=l.find(k=>k._prim)||l[0];l.forEach(k=>{const b=k===c;if(k.bev!==b){n++;if(b&&k.art==='E-Mail'&&l.length>1&&!k.bev&&k.id)log(name+': '+k.wert+' ist jetzt die primäre E-Mail');k.bev=b}delete k._prim})});
@@ -3385,14 +3396,14 @@ function stFolgeDlg(p){const f=F(p.famId);const g=grpOf(p);const v=(p.vorname||'
    ${stale?`<label class="ed-chk" style="white-space:normal;align-items:flex-start"><input type="checkbox" id="sf-anr" checked> Ansprache des Haushalts anpassen: „${esc(f.briefanrede||f.eltern)}“ wird zu „${esc(hhAnrede(f)||'automatisch')}“</label>`:''}</div>`,
    `<button class="btn" data-act="close">Nichts weiter ändern</button><button class="btn primary" data-act="stFolgeDo" data-id="${p.id}">Übernehmen</button>`)}
 function edHH(id){
-  const f=id?F(id):{id:'',name:'',eltern:'',briefanrede:'',land:'Deutschland',hochzeitstag:''};const fk=id?activeKw(id):[];const ms=id?members(f):[];
+  const f=id?F(id):{id:'',name:'',eltern:'',briefanrede:'',land:'Deutschland',hochzeitstag:''};const fk=id?activeKw(id):[];const ms=id?members(f):[];U.edGone=[];
   const inp=(k,l,ph)=>`<label class="ed-f"><span>${l}</span><input type="text" id="h-${k}" value="${esc(f[k]||'')}" ${ph?`placeholder="${ph}"`:''}></label>`;
   const by=kind=>fk.filter(k=>kindOf(k.art)===kind).sort((a,b)=>(b.bev-a.bev)).map(k=>edRow(kind,k));
   const body=`<div class="ed">
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}<div class="s muted ed-landhint" id="h-landhint" style="grid-column:1/-1" hidden></div>
     <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div></fieldset>
-   ${edSec('adr',by('adr'))}${edSec('tel',by('tel'))}${edSec('mail',by('mail'))}${edSec('web',by('web'))}
+   ${['adr','tel','mail','web'].map(x=>edSec(x,by(x),'',id?edArchBox(x,[id]):'')).join('')}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}${p.beziehung==='Kind'?' <span class="muted">('+esc(kindMinder(p)?'Kind':'erwachsen')+')</span>':''}</span>${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
     <label class="ed-f"><span>Erwachsene hinzufügen</span><input type="text" id="h-erw" placeholder="z. B. Anna und Bernd"></label>${id?'':'<div class="s muted">Neue Personen mit diesen Vornamen und dem Familiennamen. Übernimmt die Vornamen von oben, solange du hier nichts änderst.</div>'}
     <label class="ed-f"><span>Kinder hinzufügen</span><input type="text" id="h-kinder" placeholder="z. B. Ida 2015, Mats 12.03.2018"></label>
@@ -3494,7 +3505,7 @@ const kwArtL=a=>a==='Web'?'Webseite':a;
 function kwRow(k,o){o=o||{};const prim=k.art==='E-Mail'?'primäre E-Mail':'bevorzugt';const meta=[k.quelle&&k.quelle!=='Bestand'?'Quelle: '+k.quelle:'',k.ab?'seit '+fmt(k.ab):''].filter(Boolean).join(' · ');
   const star=o.many&&k.bev?`<span class="mk-star" title="${prim}" aria-label="${prim}">${IC.star}</span>`:'';
   const flag=k.flag?`<span class="chip bad mk-flag" title="unzustellbar seit ${fmt(k.flagAm)}">unzustellbar</span>${o.edit?`<button class="btn ghost sm" data-act="kwUnflag" data-id="${k.id}">doch zustellbar</button>`:''}`:'';
-  const acts=o.edit?`<span class="kwacts">${o.many&&!k.bev?`<button class="ib" data-act="kwBev" data-id="${k.id}" title="Als ${prim} markieren" aria-label="Als ${prim} markieren">${IC.starO}</button>`:''}<button class="ib" data-act="kwEdit" data-id="${k.id}" title="Ändern" aria-label="${esc(k.art)} ändern">${IC.edit}</button><button class="ib" data-act="kwArch" data-id="${k.id}" title="Ins Archiv" aria-label="${esc(k.art)} ins Archiv">${IC.arch}</button></span>`:'';
+  const acts=o.edit?`<span class="kwacts">${o.many&&!k.bev?`<button class="ib" data-act="kwBev" data-id="${k.id}" title="Als ${prim} markieren" aria-label="Als ${prim} markieren">${IC.starO}</button>`:''}<button class="ib" data-act="kwEdit" data-id="${k.id}" title="Ändern" aria-label="${esc(k.art)} ändern">${IC.edit}</button><button class="btn ghost sm" data-act="kwArch" data-id="${k.id}" title="Veraltet: ins Archiv verschieben, bleibt durchsuchbar" aria-label="${esc(k.art)} ins Archiv">Ins Archiv</button></span>`:'';
   return `<dt><span class="kl-a">${esc(kwArtL(k.art))}</span>${k.typ?`<span class="kl-t">${esc(k.typ)}</span>`:''}</dt><dd class="kwdd${o.hh?' hh':''}"${o.hh?' title="Gehört zum Haushalt und wird dort gepflegt"':meta?` title="${esc(meta)}"`:''}><span class="v">${kwVal(k)}</span><span class="mk">${star}${flag}</span>${acts}</dd>`}
 function kvRows(list,hh,edit){const n={};list.forEach(k=>{n[k.art]=(n[k.art]||0)+1});return list.map(k=>kwRow(k,{hh,edit,many:n[k.art]>1})).join('')}
 const kvSub=(t,btn)=>`<div class="kv-sub"><span>${t}</span>${btn||''}</div>`;
@@ -3617,7 +3628,14 @@ function bulkQuick(add){const t0=bulkGrpTargets();let g=($('#bq-g')||{}).value||
   go()}
 const V15_ACT={
   edAdd:(d,el)=>{const sec=el.closest('fieldset');const box=sec.querySelector('.ed-rows');box.insertAdjacentHTML('beforeend',d.k==='tag'?tagRow():d.k==='rel'?relRow():edRow(d.k,null));const last=box.lastElementChild;const i=last&&last.querySelector('input:not([type=hidden]):not([type=checkbox]),select');if(i)i.focus()},
-  edDel:(d,el)=>{const r=el.closest('.ed-row');if(r)r.remove();if(r&&r.dataset.pid&&document.getElementById('h-g-gs'))gsSync('h-g')},
+  edArch:(d,el)=>{const r=el.closest('.ed-row');if(!r)return;const on=!r.classList.contains('ed-arch');r.classList.toggle('ed-arch',on);
+    r.querySelectorAll('input,select').forEach(x=>{x.disabled=on});const pr=r.querySelector('.ed-prim');if(on&&pr&&pr.checked)pr.checked=false;
+    el.textContent=on?'Doch behalten':'Ins Archiv';let nt=r.querySelector('.ed-archnote');if(on&&!nt)r.insertAdjacentHTML('beforeend','<span class="ed-archnote">Veraltet: kommt beim Speichern ins Archiv und bleibt dort durchsuchbar.</span>');if(!on&&nt)nt.remove()},
+  edRestore:(d,el)=>{const k=S.kw.find(x=>x.id===d.id);const sec=el.closest('fieldset');if(!k||!sec)return;const hh=k.owner[0]==='F'&&!!document.getElementById('e-vorname');
+    sec.querySelector('.ed-rows').insertAdjacentHTML('beforeend',edRow(d.k,k,hh));const nr=sec.querySelector('.ed-rows').lastElementChild;nr.dataset.rest='1';const pr=nr.querySelector('.ed-prim');if(pr)pr.checked=false;
+    nr.insertAdjacentHTML('beforeend','<span class="ed-archnote">Aus dem Archiv: wird beim Speichern wieder aktiv.</span>');const ab=nr.querySelector('[data-act="edArch"]');if(ab)ab.remove();
+    const row=el.closest('.row');const det=el.closest('details');if(row)row.remove();if(det){const c=det.querySelectorAll('.row').length;if(!c)det.remove();else det.querySelector('summary').textContent='Im Archiv ('+c+')'}},
+  edDel:(d,el)=>{const r=el.closest('.ed-row');if(r&&r.dataset.id&&r.dataset.rest!=='1'&&r.closest('.ed-sec[data-kind]'))(U.edGone=U.edGone||[]).push(r.dataset.id);if(r)r.remove();if(r&&r.dataset.pid&&document.getElementById('h-g-gs'))gsSync('h-g')},
   edSave:d=>edSave(d.id),edHHSave:d=>edHHSave(d.id),
   edDupGo:()=>{const pend=U.edPending;U.edPending=null;U.dupOk=true;edPerson(null);if(pend){document.querySelector('.modal-b').innerHTML=pend.snap;[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].forEach((e,i)=>{if(e.type==='checkbox')e.checked=pend.vals[i];else e.value=pend.vals[i]})}edSave(null)},
   newPerson:d=>edPerson(null,d.fam),editPerson:d=>edPerson(d.id),newFam:()=>edHH(null),editFam:d=>edHH(d.id),
