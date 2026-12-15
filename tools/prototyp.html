@@ -2319,8 +2319,8 @@ function render(){
   if(isKind()&&!VIEWS_K.some(v=>v[0]===U.view))U.view='start';
   renderShell();
   // Ansicht nur aus der festen Liste (U.view kommt aus der Adresszeile, z. B. #constructor darf nichts aufrufen)
-  const views=isKind()?{start:vKindStart,kontakte:vKindKontakte,einstellungen:vKindSettings}:{start:vStart,kontakte:vKontakte,pruefen:vEingang2,gruppen:vGruppen,ehrentage:vEhrentage,auswertung:vAuswertung,abgleich:vAbgleich,protokoll:vProtokoll,einstellungen:vSettings};
-  const fn=Object.prototype.hasOwnProperty.call(views,U.view)?views[U.view]:vStart;
+  const views=new Map(isKind()?[['start',vKindStart],['kontakte',vKindKontakte],['einstellungen',vKindSettings]]:[['start',vStart],['kontakte',vKontakte],['pruefen',vEingang2],['gruppen',vGruppen],['ehrentage',vEhrentage],['auswertung',vAuswertung],['abgleich',vAbgleich],['protokoll',vProtokoll],['einstellungen',vSettings]]);
+  const fn=views.get(U.view)||vStart;
   $('#main').innerHTML=fn();if(U.view==='kontakte'&&!isKind())fillKList();if(U.view==='auswertung'&&!isKind())awAfter();
   if(U.vJump&&U.view==='pruefen'){const id=U.vJump;U.vJump=null;setTimeout(()=>{const e=document.getElementById('vorg-'+id);if(e&&e.classList.contains('vcur'))e.scrollIntoView({block:'start'})},0)}}
 function moreDlg(){const items=VIEWS.filter(([k])=>!['start','kontakte','pruefen','gruppen'].includes(k));
