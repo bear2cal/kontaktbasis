@@ -1322,6 +1322,55 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('35. Beim Bearbeiten Adressen, E-Mails und Telefone ins Archiv verschieben (veraltet), zurückholen oder endgültig löschen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const sp = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const akt = (o, a) => S.kw.filter(k => k.owner === o && k.status === 'aktiv' && (!a || k.art === a));
+      const p = S.per.find(p => p.famId && akt(p.famId, 'Adresse').length && akt(p.id).some(k => /Mobil|Telefon/.test(k.art)));
+      return { p: p.id, f: p.famId, adr: akt(p.famId, 'Adresse')[0].id, tel: akt(p.id).find(k => /Mobil|Telefon/.test(k.art)).id }; });
+    const st = id => pg.evaluate(id => { const k = window.KB_TEST_API.S().kw.find(k => k.id === id); return k ? k.status + '|' + (k.bis || '') : 'weg'; }, id);
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), sp.p); await pg.waitForTimeout(300);
+    const row = pg.locator(`.modal .ed-row[data-id="${sp.adr}"]`);
+    const ab = row.locator('[data-act="edArch"]');
+    ok(await ab.count() === 1 && (await ab.textContent()).trim() === 'Ins Archiv', nm + ': gespeicherte Adresse hat den Knopf „Ins Archiv“');
+    const vw = await pg.evaluate(() => innerWidth); const bb = await ab.boundingBox();
+    ok(bb && bb.x + bb.width <= vw, nm + ': „Ins Archiv“ passt in die Breite');
+    ok(await pg.locator('.modal .ed-row[data-id=""] [data-act="edArch"]').count() === 0, nm + ': neue, leere Zeilen ohne „Ins Archiv“');
+    await ab.click(); await pg.waitForTimeout(100);
+    ok(await row.evaluate(r => r.classList.contains('ed-arch') && r.querySelector('.ed-wert').disabled && /Archiv/.test(r.textContent)), nm + ': Zeile als veraltet markiert, mit Hinweis');
+    ok((await ab.textContent()).trim() === 'Doch behalten', nm + ': Knopf wechselt zu „Doch behalten“');
+    await ab.click(); await pg.waitForTimeout(100);
+    ok(await row.evaluate(r => !r.classList.contains('ed-arch') && !r.querySelector('.ed-archnote')), nm + ': „Doch behalten“ nimmt die Markierung zurück');
+    await ab.click(); await pg.locator(`.modal .ed-row[data-id="${sp.tel}"] [data-act="edDel"]`).click(); await pg.waitForTimeout(100);
+    await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    const today = await pg.evaluate(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+    const sa = await st(sp.adr);
+    ok(sa.startsWith('archiviert|'), nm + ': Adresse nach dem Speichern im Archiv ' + sa);
+    ok(await st(sp.tel) === 'weg', nm + ': gelöschtes Telefon ist wirklich gelöscht, nicht archiviert');
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().log.slice(0, 5).some(l => / als veraltet ins Archiv verschoben/.test(l.text))), nm + ': im Verlauf vermerkt');
+    // Wieder öffnen: frühere Werte stehen im Abschnitt und lassen sich zurückholen
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), sp.p); await pg.waitForTimeout(300);
+    const box = pg.locator('.modal .ed-sec[data-kind="adr"] details.ed-archiv');
+    ok(await box.count() === 1 && /Im Archiv \(\d+\)/.test(await box.locator('summary').textContent()), nm + ': Abschnitt Adressen zeigt „Im Archiv (…)“');
+    await box.locator('summary').click(); await box.locator(`[data-act="edRestore"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(100);
+    ok(await pg.locator(`.modal .ed-sec[data-kind="adr"] .ed-row[data-id="${sp.adr}"]`).count() === 1, nm + ': „Zurückholen“ setzt die Adresse wieder in die Liste');
+    await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    ok((await st(sp.adr)) === 'aktiv|', nm + ': nach dem Speichern wieder aktiv');
+    // Haushalt: E-Mail oder Adresse ins Archiv
+    await pg.evaluate(id => window.KB_TEST_API.edHH(id), sp.f); await pg.waitForTimeout(300);
+    const hb = pg.locator(`.modal .ed-row[data-id="${sp.adr}"] [data-act="edArch"]`);
+    ok(await hb.count() === 1, nm + ': auch im Haushalt-Dialog „Ins Archiv“');
+    await hb.click(); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400);
+    ok((await st(sp.adr)).startsWith('archiviert|' + today), nm + ': Haushalt-Adresse mit heutigem Datum archiviert');
+    // Firma: Kontaktweg mit Wort-Knopf statt Symbol
+    const oid = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const o = S.org.find(o => S.kw.some(k => k.owner === o.id && k.status === 'aktiv')); return o && o.id; });
+    if (oid) { await pg.evaluate(id => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.evaluate(id => { const A = window.KB_TEST_API; A.U().kmode = 'O'; A.U().sel = id; A.render(); }, oid); await pg.waitForTimeout(300);
+      const fb = await pg.$$eval('[data-act="kwArch"]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), r: r.right }; }));
+      ok(fb.length > 0 && fb.every(b => b.t === 'Ins Archiv' && b.r <= vw + 0.5), nm + ': Firma: Kontaktwege mit „Ins Archiv“ als Wort ' + JSON.stringify(fb.slice(0, 2))); }
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
