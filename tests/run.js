@@ -8,6 +8,10 @@ const { MockWB, attach } = require('./mockgraph.js');
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// Im Eingang ist immer nur ein Vorgang aufgeklappt: diesen hier öffnen
+const oeffne = async (pg, vid) => { const b = pg.locator(`[data-act="vOpen"][data-v="${vid}"]`); if (await b.count()) { await b.first().click(); await pg.waitForTimeout(200); } };
+// „Weitere Angabe …“ aufklappen, falls die gesuchte Art dort steht
+const ntKnopf = async (card, act, k) => { const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) fails++; };
 
 const server = http.createServer((req, res) => {
@@ -511,7 +515,7 @@ const server = http.createServer((req, res) => {
     const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => ({ q: v.quelle, z: v.ziel, s: v.status, it: v.items.filter(i => i.status === 'offen').length })), n0);
     ok(vs.length === 2 && vs.every(v => v.q === 'Word' && v.it > 0), 'zwei Vorgänge aus Word im Eingang, Änderungen einzeln offen ' + JSON.stringify(vs));
     // Dublette: derselbe Brief noch einmal findet den Kontakt wieder, sobald er angelegt ist
-    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); });
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); const o = document.querySelector(`[data-act="vOpen"][data-v="${v.id}"]`); if (o) o.click(); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); });
     await pg.waitForTimeout(300);
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
     await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
@@ -752,7 +756,7 @@ const server = http.createServer((req, res) => {
     ok(pg1 === 'Verein|Chor', nm + ': neue Person mit gewählten Gruppen gespeichert ' + pg1);
     // Eingang: Visitenkarte als neue Firma mit Gruppen übernehmen
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
-    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'vArt'; b.dataset.v = 'V-004'; b.dataset.m = 'O'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'vArt'; b.dataset.v = 'V-004'; b.dataset.m = 'O'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(300); await oeffne(pg, 'V-004');
     ok(/sonst in „Beruf“/.test(await pg.locator('#vg-V-004 .grp-sum').innerText()), nm + ': neue Firma im Eingang hat eine Gruppenauswahl mit Hinweis');
     await pg.locator('#vg-V-004 .gchip', { hasText: 'Verein' }).click(); await pg.waitForTimeout(150);
     await pg.click('#vorg-V-004 [data-act="vTakeAll"]').catch(() => {}); await pg.waitForTimeout(300);
@@ -994,7 +998,7 @@ const server = http.createServer((req, res) => {
     await pg.waitForTimeout(300); const card = pg.locator('#vorg-' + vid).first();
     const fehlt = await card.locator('.nt-fehlt').allInnerTexts();
     ok(fehlt.join('|') === '+ Mobil|+ Adresse|+ Geburtstag', nm + ': Person: „Fehlt noch“ nennt, was fehlt ' + fehlt.join(', '));
-    const add = async (k, val, typ) => { await card.locator('[data-act="vAdd"][data-k="' + k + '"]').click(); await pg.waitForTimeout(150);
+    const add = async (k, val, typ) => { await ntKnopf(card, 'vAdd', k); await pg.waitForTimeout(150);
       if (typ) await card.locator('.nt-man select[aria-label="Kategorie"]').last().selectOption(typ);
       if (val) await card.locator('.nt-man input').last().fill(val); };
     await add('Mobil', '+49 171 5550123'); await add('Geburtstag', '03.04.1985'); await add('Telefon', '+49 40 5550999', 'geschäftlich'); await add('Adresse', '');
@@ -1007,14 +1011,14 @@ const server = http.createServer((req, res) => {
     const oid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const o = S.org[0]; const v = A.mkVorg({ org: o.name, firma: true, famNo: true }, 'Text', o.name); v.ziel = o.id; v.items = []; A.render(); return v.id; });
     await pg.waitForTimeout(300); const oc = pg.locator('#vorg-' + oid).first();
     ok(!(await oc.locator('[data-k="Geburtstag"]').count()), nm + ': Firma: keine Ehrentage zum Nachtragen');
-    await oc.locator('[data-act="vAdd"][data-k="Fax"]').click(); await pg.waitForTimeout(150);
+    await ntKnopf(oc, 'vAdd', 'Fax'); await pg.waitForTimeout(150);
     ok(await oc.locator('.nt-man select[aria-label="Kategorie"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
     await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.kw.some(k => k.owner === S.org[0].id && k.art === 'Fax' && k.typ === 'Zentrale' && k.wert === '+49 40 5550111'); }), nm + ': Firma: Fax der Zentrale übernommen');
     // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
     const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hausnachtrag', famForce: true }, 'Text', 'Lea und Tom Hausnachtrag'); A.render(); return v.id; });
     await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
-    const hadd = async (k, val) => { await hc.locator('[data-act="vfAdd"][data-k="' + k + '"]').click(); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input').last().fill(val); };
+    const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input').last().fill(val); };
     await hadd('Adresse', 'Lindenweg 3, 20095 Hamburg'); await hadd('Mobil', '+49 172 5550456'); await hadd('Hochzeitstag', '12.06.2010'); await hadd('E-Mail', '');
     ok(await hc.locator('.nt-man input').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
     await hc.locator('[data-act="famTake"]').click(); await pg.waitForTimeout(300);
@@ -1208,6 +1212,28 @@ const server = http.createServer((req, res) => {
     ok(/Kinder\s*Leo Brandt \(Kind\), Lina Brandt \(erwachsen, eigener Haushalt\)/.test(mt) && !/\nTochter\n/.test(mt), nm + ': Miriam: „Kinder: Leo (Kind), Lina (erwachsen, eigener Haushalt)“ ' + (mt.match(/Kinder[^\n]*\n[^\n]*/) || [''])[0]);
     await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'F'; A.U().sel = 'F-001'; A.render(); }); await pg.waitForTimeout(200);
     ok(/Kinder mit eigenem Haushalt\s*[\s\S]*Lina Brandt\s*Kind von Miriam und Jonas Brandt · Familie Brandt/.test(await pg.locator('#main').innerText()), nm + ': Elternhaushalt zeigt „Kinder mit eigenem Haushalt“');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34. Eingang Schritt für Schritt: ein Vorgang aufgeklappt, Freigabe in der Fußzeile immer sichtbar, danach der nächste');
+  for (const [nm, opts] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opts);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
+    const offen = await pg.evaluate(() => window.KB_TEST_API.S().vorg.filter(v => v.status === 'offen').map(v => v.id));
+    ok(await pg.locator('.vorg.vcur').count() === 1 && await pg.locator('.vorg.vmini').count() === offen.length - 1, nm + ': genau ein Vorgang aufgeklappt, die übrigen ' + (offen.length - 1) + ' als je eine Zeile');
+    ok(await pg.locator('.srcgrid.compact').count() === 1, nm + ': Einlesen als eine Zeile, solange Vorgänge offen sind');
+    await pg.click('[data-act="vOpen"][data-v="V-003"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('#vorg-V-003.vcur').count() === 1 && await pg.locator('#vorg-V-003 .vsame summary').count() === 1, nm + ': Zeile öffnet den Vorgang, Unverändertes eingeklappt');
+    await pg.evaluate(() => { const m = document.querySelector('.main'); const c = document.getElementById('vorg-V-003'); m.scrollTop = c.offsetTop + 200; }); await pg.waitForTimeout(200);
+    const fb = await pg.locator('#vorg-V-003 .vfoot [data-act="vTakeAll"]').boundingBox(); const vh = await pg.evaluate(() => innerHeight);
+    ok(fb && fb.y > 0 && fb.y + fb.height <= vh, nm + ': „Alle übernehmen“ mitten im Vorgang sichtbar, ohne hochzuscrollen');
+    const k = offen.indexOf('V-003');
+    await pg.click('#vorg-V-003 [data-act="vTakeAll"]'); await pg.waitForTimeout(400);
+    const nach = await pg.evaluate(() => (document.querySelector('.vorg.vcur') || {}).id || '');
+    ok(nach === 'vorg-' + offen[k + 1], nm + ': nach dem Freigeben klappt der nächste Vorgang auf (' + nach + ')');
+    await pg.click('.vorg.vcur [data-act="vNext"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => (document.querySelector('.vorg.vcur') || {}).id || '') !== nach, nm + ': „Später“ springt zum nächsten Vorgang');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
