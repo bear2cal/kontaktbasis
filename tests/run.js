@@ -764,6 +764,20 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('22a. Geburtstage und Vornamen aus aller Welt: „*Birthday“ und andere Bezeichnungen sind nie eine Person (Prüfsammlung)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const { n, fehler } = await require('./geburtstage-pruefen.js')(pg, require('./geburtstage.js'));
+    ok(fehler.length === 0, n + ' Notizen, Texte und Tabellen: Geburtstag bei der richtigen Person, keine Person „Birthday“' + (fehler.length ? '\n      ' + fehler.slice(0, 30).join('\n      ') + (fehler.length > 30 ? '\n      … ' + (fehler.length - 30) + ' weitere' : '') : ''));
+    // Bestand: eine früher angelegte Person „Birthday“ erscheint als Prüfthema
+    const nb = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam[0]; S.per.push({ id: 'P-990', vorname: 'Birthday', nachname: f.name, famId: f.id, beziehung: 'Kind', status: 'aktiv' });
+      location.hash = 'pruefen'; window.KB_TEST_API.render(); return true; });
+    await pg.waitForTimeout(300);
+    await pg.locator('[data-act="ptab"][data-t="bestand"]').first().click(); await pg.waitForTimeout(300);
+    ok(nb && await pg.locator('.pthema:has-text("wie eine Bezeichnung")').count() === 1, 'Im Bestand: Person „Birthday“ als Prüfthema „Namen“');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('23. Haushalte und Kinder: zwei Vornamen und Kinder erkennen, beim Import und beim Bearbeiten korrigieren');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
