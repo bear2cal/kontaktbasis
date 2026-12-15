@@ -1211,6 +1211,43 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('33. Notizen aufräumen: redundanzfreier Vorschlag je Kontakt, Feldvorschläge, nichts ohne Freigabe');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const nm = 'Notizen';
+    // Muster aus einer echten Apple-Notiz (Namen erfunden): Abschnitte dreifach synchronisiert, Leerzeilen, Liste in einer Fassung länger
+    const APPLE = 'Hochzeit Juni 2007\n\nKinder:\n\nJohanna 8-12-2010\n\nEmanuel 22-8-2014\n\n\n\nAlt:\n\nBeispielweg 18\n\n81825 München\n\n\n\n\nKinder:\nJohanna 8-12-2010\nEmanuel 22-8-2014\nTheresa 27.04.2018\n\nAlt:\nBeispielweg 18\n81825 München\n\n\nKinder:\n\nJohanna 8-12-2010\n\nEmanuel 22-8-2014\n\n\n\nAlt:\n\nBeispielweg 18\n\n81825 München\n\n\n\n';
+    const r = await pg.evaluate(APPLE => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); const res = {};
+      const t = n => { p.notiz = n; const r = A.noteSuggest(p.id); return { neu: r.neu, f: r.felder.map(f => f.kind + ':' + (f.art || f.feld) + ':' + f.neu).join(' | '), g: r.gruende.join(' · '), a: r.aenderung }; };
+      res.apple = t(APPLE);
+      res.feld = t('Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\nKennen uns vom Chor.\n\nKinder:\nLotte\n*Birthday 12.03.2015\nAnton *Birthday 4.5.2017\n\nHobbys: Tennis');
+      res.schon = t('Mail: miriam.brandt@example.org\nTel. privat +49 351 000101\nGeburtstag: 19.12.1983\nKinder:\nLeo 7.1.2015\n\nAlt:\nmiriam.b@altmail.example');
+      res.fremd = t('Kinder: Siobhán, Zoë und Björn\nKinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016');
+      res.social = t('LinkedIn: https://www.linkedin.com/in/miriam-b');
+      res.gut = t('Mag keine Anrufe vor 9 Uhr.');
+      p.notiz = ''; return res; }, APPLE);
+    ok(r.apple.neu === 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018' && r.apple.f === 'altkw:Adresse:Beispielweg 18, 81825 München' && /doppelte Abschnitte/.test(r.apple.g), nm + ': dreifach synchronisierte Apple-Notiz wird zu einem Abschnitt, Theresa bleibt, frühere Adresse als Archiv-Vorschlag ' + JSON.stringify(r.apple));
+    ok(r.feld.neu === 'Kennen uns vom Chor.\n\nHobbys: Tennis\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
+    ok(r.schon.neu === '' && r.schon.f === '' && /schon in Feldern/.test(r.schon.g) && /im Haushalt/.test(r.schon.g) && /im Archiv/.test(r.schon.g), nm + ': was schon in Feldern, im Haushalt oder im Archiv steht, entfällt ' + JSON.stringify(r.schon));
+    ok(r.fremd.neu === 'Kinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016', nm + ': ausländische Vornamen, kürzere Fassung derselben Angabe entfällt ' + JSON.stringify(r.fremd));
+    ok(r.social.f === 'kw:Social Media:https://www.linkedin.com/in/miriam-b' && r.gut.a === false, nm + ': LinkedIn als Social Media, saubere Notiz bleibt ohne Vorschlag');
+    // Ablauf im Eingang: E-Mail verwerfen, Mobil übernehmen, Notiz übernehmen → E-Mail-Zeile bleibt, alte Notiz im Archiv
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.forEach(p => { p.notiz = ''; }); S.fam.forEach(f => { f.notiz = ''; }); (S.org || []).forEach(o => { o.notiz = ''; });
+      S.per.find(p => p.id === 'P-001').notiz = 'Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\nKennen uns vom Chor.'; location.hash = 'pruefen'; A.render(); }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('[data-act="noteCheck"]').count() === 1, nm + ': Prüfthema „Notizen“ im Bestand');
+    await pg.click('[data-act="noteCheck"]'); await pg.waitForTimeout(400);
+    const v = await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen'); return { id: v.id, it: v.items.map(i => i.id + ':' + i.kind + ':' + (i.art || '')) }; });
+    const iid = k => v.it.find(x => x.includes(k)).split(':')[0];
+    ok(await pg.locator(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`).count() === 0 && await pg.locator(`#vorg-${v.id} select[data-chg="vZiel"]`).count() === 0, nm + ': Notiz erst nach den Feldvorschlägen, Kontakt fest');
+    await pg.click(`#vorg-${v.id} [data-act="vDrop"][data-i="${iid('E-Mail')}"]`); await pg.waitForTimeout(200);
+    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('Mobil')}"]`); await pg.waitForTimeout(200);
+    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`); await pg.waitForTimeout(300);
+    const e = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { n: S.per.find(p => p.id === 'P-001').notiz, mob: S.kw.some(k => k.owner === 'P-001' && k.art === 'Mobil' && k.status === 'aktiv' && /171 2345678/.test(k.wert)), arch: S.kw.some(k => k.owner === 'P-001' && k.art === 'Notiz' && k.status === 'archiviert' && /Handy 0171/.test(k.wert)) }; });
+    ok(e.n === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org' && e.mob && e.arch, nm + ': verworfene E-Mail bleibt in der Notiz, Mobil im Feld, alte Notiz im Archiv ' + JSON.stringify(e));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
