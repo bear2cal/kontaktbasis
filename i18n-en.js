@@ -2,6 +2,11 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Zeilen entfernt, die schon in der Notiz des Haushalts stehen": "removed lines already in the household's note",
+  "Angaben entfernt, die oben als Feld übernommen werden": "removed details that are taken over as fields above",
+  "Personen entfernt, die oben angelegt werden oder schon gespeichert sind": "removed people created above or already stored",
+  "frühere Angaben entfernt, die oben ins Archiv gehen": "removed old details that go to the archive above",
+  "(aufgeräumt, bitte prüfen)": "(tidied, please check)",
   "Vorgang {0} von {1}": "Item {0} of {1}",
   "{0} Angaben offen": "{0} details open",
   "1 Angabe offen": "1 detail open",
