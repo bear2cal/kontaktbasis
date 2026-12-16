@@ -14,6 +14,8 @@ const oeffne = async (pg, vid) => { const b = pg.locator(`[data-act="vOpen"][dat
 const ntKnopf = async (card, act, k) => { const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
 // Neuer Kontakt ohne Gruppe: die Nachfrage mit „Ohne Gruppe übernehmen“ beantworten, falls sie kommt
 const ohneGrp = async pg => { const b = pg.locator('[data-act="ngGo"][data-m="ohne"]'); if (await b.count() && await b.first().isVisible()) { await b.first().click(); await pg.waitForTimeout(150); } };
+// Aktionen hinter „Mehr …“ (details.dmore): Menü öffnen, dann klicken
+const mehr = async (pg, sel) => { await pg.locator(sel).first().evaluate(e => { const d = e.closest('details'); if (d) d.open = true; }); await pg.click(sel); };
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) fails++; };
 
 const server = http.createServer((req, res) => {
@@ -257,12 +259,12 @@ const server = http.createServer((req, res) => {
     // Bestehende Gruppe mit Einzelpersonen auf Haushalte umstellen
     const h3 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); if (!S.kats.includes('Karten')) S.kats.push('Karten'); const f = S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1)[2]; S.per.filter(p => p.famId === f.id).forEach(p => p.kreise = [...(p.kreise || []), 'Karten']); return f.id; });
     await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200);
-    await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.click('[data-act="gHH"][data-c="Karten"]'); await pg.click('[data-act="gHHDo"]'); await pg.waitForTimeout(200);
+    await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await mehr(pg, '[data-act="gHH"][data-c="Karten"]'); await pg.click('[data-act="gHHDo"]'); await pg.waitForTimeout(200);
     st = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); return { f: (S.fam.find(f => f.id === id).kreise || []).includes('Karten'), p: S.per.filter(p => p.famId === id && p.kreise.includes('Karten')).length }; }, h3);
     ok(st.f && st.p === 0, 'Gruppe auf Haushalte umgestellt ' + JSON.stringify(st));
     ok(await pg.locator('.kbox[data-drop="Karten"] .pchip.hh').count() === 1, 'Haushalt im Gruppen-Board sichtbar');
     // Gruppe umbenennen trifft auch Haushalte
-    await pg.click('[data-act="gRen"][data-c="XMas Post"]'); await pg.fill('#g-n', 'Weihnachtspost'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(200);
+    await mehr(pg, '[data-act="gRen"][data-c="XMas Post"]'); await pg.fill('#g-n', 'Weihnachtspost'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(id => (window.KB_TEST_API.S().fam.find(f => f.id === id).kreise || []).includes('Weihnachtspost'), hh[1].id), 'Umbenennen ändert die Gruppe auch am Haushalt');
     // Speichern: Gruppen des Haushalts überstehen den Excel-Rundlauf
     const rt = await pg.evaluate(id => { const { SCHEMA, headersOf } = window.KB_SCHEMA, T = window.KB_STORE_TEST, S = window.KB_TEST_API.S(); const f = S.fam.find(x => x.id === id);
@@ -455,8 +457,8 @@ const server = http.createServer((req, res) => {
     // Gruppen › Bearbeiten zeigt die Firma in jeder ihrer Gruppen; Umbenennen und Löschen
     await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
     ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip.org[data-id="${oid}"]`).count() === 1 && await pg.locator(`.kbox[data-drop="Beruf"] .pchip.org[data-id="${oid}"]`).count() === 1, 'Firma steht in beiden Gruppen');
-    await pg.click('[data-act="gRen"][data-c="Verein"]'); await pg.fill('#g-n', 'Vereine'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(150);
-    await pg.click('[data-act="gDel"][data-c="Weihnachtspost Firmen"]'); await pg.click('[data-act="gDelDo"]'); await pg.waitForTimeout(150);
+    await mehr(pg, '[data-act="gRen"][data-c="Verein"]'); await pg.fill('#g-n', 'Vereine'); await pg.click('[data-act="gRenDo"]'); await pg.waitForTimeout(150);
+    await mehr(pg, '[data-act="gDel"][data-c="Weihnachtspost Firmen"]'); await pg.click('[data-act="gDelDo"]'); await pg.waitForTimeout(150);
     const g2 = await pg.evaluate(id => window.KB_TEST_API.S().org.find(o => o.id === id).kategorie, oid);
     ok(g2 === 'Beruf; Vereine', 'Umbenennen und Löschen gelten auch für Firmen ' + g2);
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -883,8 +885,11 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('.modal .ed-row').count() === n0 - 1, nm + ': „Löschen“ entfernt die Zeile');
     await pg.click('.modal [data-act="close"]'); await pg.waitForTimeout(200);
     await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(300);
-    const gd = await pg.$$eval('[data-act="gDel"]', bs => bs.map(b => { const r = b.getBoundingClientRect(), k = b.closest('.kbox').getBoundingClientRect(); return { t: b.textContent.trim(), in: r.right <= k.right + 0.5 && r.width > 0 }; }));
-    ok(gd.length > 0 && gd.every(g => g.t === 'Löschen' && g.in), nm + ': Gruppe löschen mit „Löschen“ beschriftet und im Kasten');
+    // Aktionen je Gruppe stecken unter „Mehr …“ (eine Zeile statt drei auf dem iPhone)
+    ok(await pg.$$eval('.kbox .kbox-act', bs => bs.every(b => b.getBoundingClientRect().height < 40)), nm + ': Gruppenaktionen brauchen nur eine Zeile');
+    await pg.$$eval('.kbox details.dmore', ds => ds.forEach(d => { d.open = true; }));
+    const gd = await pg.$$eval('[data-act="gDel"]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.width > 0 }; }));
+    ok(gd.length > 0 && gd.every(g => g.t === 'Löschen' && g.in), nm + ': Gruppe löschen mit „Löschen“ beschriftet und ganz sichtbar');
     const html = await pg.evaluate(() => document.documentElement.innerHTML);
     ok(!/🗑/.test(html), nm + ': kein Mülleimer-Zeichen mehr');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -1707,6 +1712,26 @@ const server = http.createServer((req, res) => {
       a.status = 'inaktiv'; b.status = 'verzogen unbekannt'; const adr = S.kw.filter(k => k.owner === b.famId && k.status === 'aktiv' && k.art === 'Adresse').map(k => k.id); S.v12 = false; A.migrate12();
       return { a: A.isArch(a.id), b: b.status, adr: adr.every(id => S.kw.find(k => k.id === id).status === 'archiviert') }; });
     ok(mg.a && mg.b === 'aktiv' && mg.adr, nm + ': „inaktiv“ wird Archiv, „verzogen unbekannt“ wird veraltete Adresse ' + JSON.stringify(mg));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('42. Einheitliche Begriffe und Knöpfe: Haushalt statt Familie, Wörter statt Symbole, Knöpfe groß, keine alten Begriffe');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const bad = new Set();
+    const pruefe = async wo => { const r = await pg.evaluate(() => { const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }; const out = [];
+        document.querySelectorAll('button, [data-act]').forEach(e => { if (!vis(e) || e.closest('.leaflet-container')) return; const a = e.dataset.act || ''; if (/^(sel|openRef|openAnlass|awPick|vOpen|stGo|bildDlg|close|glTog|gPick|critKat|ruleDel)$/.test(a)) return;
+          const t = (e.innerText || '').replace(/\s+/g, ' ').trim(); if (!t) return;
+          if (!/[A-Za-zÄÖÜäöüß0-9]/.test(t)) out.push('nur Symbol: ' + t + ' (' + a + ')');
+          else if (/^[a-zäöü]/.test(t) && e.tagName === 'BUTTON' && !/btn\b/.test('') && !e.closest('.seg, .kmode, [role="group"]')) out.push('klein: ' + t + ' (' + a + ')'); });
+        const txt = document.body.innerText;
+        [/Familie öffnen/, /je Familie\b/, /Alle Familien/, /Datenpflege/, /Abgleich/, /Familien, wo vorhanden/, /Vermerk löschen/, /Heute geprüft/, /verzogen unbekannt/].forEach(re => { if (re.test(txt)) out.push('alter Begriff: ' + re.source); });
+        return out; }); r.forEach(x => bad.add(wo + ': ' + x)); };
+    for (const v of ['start', 'kontakte', 'pruefen', 'gruppen', 'ehrentage', 'einstellungen']) { await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(300); await pruefe(v); }
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.locator('[data-act="gtab"]', { hasText: 'Bearbeiten' }).click(); await pg.waitForTimeout(300); await pruefe('Gruppen bearbeiten');
+    for (const id of ['P-001', 'F-001', 'O-001']) { await pg.evaluate(id => { const A = window.KB_TEST_API, U = A.U(); U.view = 'kontakte'; U.kmode = id[0] === 'P' ? 'P' : id[0] === 'F' ? 'F' : 'O'; U.sel = id; A.render(); }, id); await pg.waitForTimeout(300); await pruefe('Ansicht ' + id); }
+    ok(bad.size === 0, nm + ': Knöpfe und Begriffe einheitlich ' + [...bad].slice(0, 6).join(' | '));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 

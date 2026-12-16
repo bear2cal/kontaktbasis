@@ -27,7 +27,7 @@ if(KBS&&KBS.restored)setTimeout(()=>toast(KBS.restored+(KBS.restored===1?' unges
 // Hinweis unten in der Seitenleiste
 function kbNote(){const el=document.getElementById('kbNote');if(!el)return;
   el.innerHTML=REAL?`Mappe: <b>${esc(KBS.file.name||'Kontaktbasis.xlsx')}</b><br><span id="kbStoreStatus">${esc(KBS.status)}</span>`
-   :`Demo mit erfundenen Beispieldaten. Änderungen bleiben nur in diesem Browser. <button class="btn ghost sm" data-act="demoEmpty" style="padding:2px 0">Beispieldaten entfernen</button> · <button class="btn ghost sm" data-act="reset" style="padding:2px 0">wiederherstellen</button> · <button class="btn ghost sm" data-act="demoEnd" style="padding:2px 0">Demo beenden</button>${KBS&&KBS.error?`<br><span style="color:var(--bad)">${esc(KBS.error)}</span>`:''}`}
+   :`Demo mit erfundenen Beispieldaten. Änderungen bleiben nur in diesem Browser. <button class="btn ghost sm" data-act="demoEmpty" style="padding:2px 0">Beispieldaten entfernen</button> · <button class="btn ghost sm" data-act="reset" style="padding:2px 0">Wiederherstellen</button> · <button class="btn ghost sm" data-act="demoEnd" style="padding:2px 0">Demo beenden</button>${KBS&&KBS.error?`<br><span style="color:var(--bad)">${esc(KBS.error)}</span>`:''}`}
 // Startseite: Anmeldung statt Beispieldaten. Die Demo gibt es nur auf Wunsch.
 const DEMO_KEY='kb-demo';
 try{if(/[?&]demo=1\b/.test(location.search))localStorage.setItem(DEMO_KEY,'1')}catch(e){}
