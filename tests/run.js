@@ -12,6 +12,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const oeffne = async (pg, vid) => { const b = pg.locator(`[data-act="vOpen"][data-v="${vid}"]`); if (await b.count()) { await b.first().click(); await pg.waitForTimeout(200); } };
 // „Weitere Angabe …“ aufklappen, falls die gesuchte Art dort steht
 const ntKnopf = async (card, act, k) => { const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
+// Neuer Kontakt ohne Gruppe: die Nachfrage mit „Ohne Gruppe übernehmen“ beantworten, falls sie kommt
+const ohneGrp = async pg => { const b = pg.locator('[data-act="ngGo"][data-m="ohne"]'); if (await b.count() && await b.first().isVisible()) { await b.first().click(); await pg.waitForTimeout(150); } };
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) fails++; };
 
 const server = http.createServer((req, res) => {
@@ -141,7 +143,7 @@ const server = http.createServer((req, res) => {
     const td = pg.locator('[id^="vf-td-' + r.id + '-"]');
     ok(await td.count() === 1, 'Eingabefeld für den fehlenden Tag der Hochzeit');
     if (await td.count()) await td.fill('16.06.2007');
-    await pg.click('[data-act="famTake"][data-v="' + r.id + '"]'); await pg.waitForTimeout(300);
+    await pg.click('[data-act="famTake"][data-v="' + r.id + '"]'); await ohneGrp(pg); await pg.waitForTimeout(300);
     const t = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Probe'); if (!f) return {};
       const ms = S.per.filter(p => p.famId === f.id); const kw = S.kw.filter(k => k.owner === f.id);
       return { hz: f.hochzeitstag, kids: ms.filter(p => p.beziehung === 'Kind').map(p => p.vorname + ':' + p.geburtstag).join(), arch: kw.filter(k => k.status === 'archiviert').map(k => k.wert).join(), akt: kw.filter(k => k.status === 'aktiv' && k.art === 'Adresse').map(k => k.wert).join() }; });
@@ -515,7 +517,7 @@ const server = http.createServer((req, res) => {
     const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => ({ q: v.quelle, z: v.ziel, s: v.status, it: v.items.filter(i => i.status === 'offen').length })), n0);
     ok(vs.length === 2 && vs.every(v => v.q === 'Word' && v.it > 0), 'zwei Vorgänge aus Word im Eingang, Änderungen einzeln offen ' + JSON.stringify(vs));
     // Dublette: derselbe Brief noch einmal findet den Kontakt wieder, sobald er angelegt ist
-    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); const o = document.querySelector(`[data-act="vOpen"][data-v="${v.id}"]`); if (o) o.click(); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); });
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); const o = document.querySelector(`[data-act="vOpen"][data-v="${v.id}"]`); if (o) o.click(); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); }); await ohneGrp(pg);
     await pg.waitForTimeout(300);
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
     await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); await pg.waitForTimeout(200);
@@ -597,7 +599,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === '', 'vor der Bestätigung noch nichts geändert');
     const vid = await pg.evaluate(() => KB_ANR_TEST.S().vorg.find(v => v.quelle === 'Anredeprüfung' && v.status === 'offen').id);
     const sel = pg.locator(`select[id^="vi-${vid}-"]`); ok(await sel.count() === 1, 'Anrede als Auswahl im Eingang');
-    await pg.locator(`[data-act="vTake"][data-v="${vid}"]`).click(); await pg.waitForTimeout(200);
+    await pg.locator(`[data-act="vTake"][data-v="${vid}"]`).click(); await ohneGrp(pg); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => KB_ANR_TEST.S().per.find(p => p.vorname === 'Paul').anrede) === 'Herr', 'nach Bestätigung gespeichert');
     const nv = await pg.evaluate(() => { const v = KB_ANR_TEST.mkVorg({ vorname: 'Bernadette', nachname: 'Probe', emails: [{ typ: 'privat', wert: 'b@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); const k = KB_ANR_TEST.mkVorg({ vorname: 'Mila', nachname: 'Probe', geburtstag: '2018-03-01', emails: [{ typ: 'privat', wert: 'm@probe.example' }], phones: [], adressen: [] }, 'Text', 't'); return [v.items.filter(i => i.feld === 'anrede').map(i => i.neu).join(), k.items.filter(i => i.feld === 'anrede').length]; });
     ok(nv[0] === 'Frau' && nv[1] === 0, 'Import: neue Person bekommt Vorschlag, Kind unter 16 keinen ' + JSON.stringify(nv));
@@ -759,7 +761,7 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'vArt'; b.dataset.v = 'V-004'; b.dataset.m = 'O'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.waitForTimeout(300); await oeffne(pg, 'V-004');
     ok(/sonst in „Beruf“/.test(await pg.locator('#vg-V-004 .grp-sum').innerText()), nm + ': neue Firma im Eingang hat eine Gruppenauswahl mit Hinweis');
     await pg.locator('#vg-V-004 .gchip', { hasText: 'Verein' }).click(); await pg.waitForTimeout(150);
-    await pg.click('#vorg-V-004 [data-act="vTakeAll"]').catch(() => {}); await pg.waitForTimeout(300);
+    await pg.click('#vorg-V-004 [data-act="vTakeAll"]').catch(() => {}); await ohneGrp(pg); await pg.waitForTimeout(300);
     const o1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(v => v.id === 'V-004'); const o = /^O-/.test(v.ziel) ? S.org.find(o => o.id === v.ziel) : null; return { ziel: v.ziel, kat: o ? o.kategorie : '' }; });
     ok(o1.kat === 'Verein', nm + ': neue Firma aus dem Eingang in Gruppe „Verein“ (statt „Beruf“) ' + JSON.stringify(o1));
     // Vorhandene Person im Eingang: bisherige Gruppen als „schon“ sichtbar
@@ -813,7 +815,7 @@ const server = http.createServer((req, res) => {
     ok(!v.fam && /Lena und Jonas und Kai/.test(v.rec.vorname), '„Nicht aufteilen“: zurück zur Einzelperson ' + v.rec.vorname);
     await pg.locator('[data-act="vArt"][data-v="' + vid + '"][data-m="F"]').first().click(); await pg.waitForTimeout(300);
     await pg.locator('#vf-add-' + vid).first().fill('Ida (2015)'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="1"]').first().click(); await pg.waitForTimeout(300);
-    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await pg.waitForTimeout(400);
+    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await ohneGrp(pg); await pg.waitForTimeout(400);
     const hh = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const ps = S.per.filter(p => p.nachname === 'Weber' && ['Lena', 'Jonas', 'Kai', 'Ida'].includes(p.vorname));
       return { n: ps.length, f: new Set(ps.map(p => p.famId)).size, kind: (ps.find(p => p.vorname === 'Ida') || {}).beziehung }; });
     ok(hh.n === 4 && hh.f === 1 && hh.kind === 'Kind', 'Übernehmen: vier Personen in einem Haushalt, Ida als Kind ' + JSON.stringify(hh));
@@ -1013,7 +1015,7 @@ const server = http.createServer((req, res) => {
     if (nm === 'Mac') { await pg.locator('#vorg-' + vid).first().scrollIntoViewIfNeeded(); await pg.locator('#vorg-' + vid).first().screenshot({ path: (process.env.SHOTS || '/tmp') + '/gs-eingang-mac.png' }); }
     const keep = await pg.evaluate(id => JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id).gs), vid);
     ok(/"Freunde":\{"m":"S","sel":\["k0"\]\}/.test(keep), nm + ': Eingang: Wahl am Vorgang gemerkt ' + keep);
-    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="famTake"][data-v="' + vid + '"]').first().click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r3 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Eingangtest'); return { hh: (f.kreise || []).join('|'), p: Object.fromEntries(S.per.filter(p => p.famId === f.id).map(p => [p.vorname, (p.kreise || []).join('|')])) }; });
     ok(r3.hh === 'Familie' && r3.p.Lena === 'Freunde' && r3.p.Jonas === '', nm + ': Eingang: Haushalt und Personen wie gewählt ' + JSON.stringify(r3));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -1035,7 +1037,7 @@ const server = http.createServer((req, res) => {
       if (val) await card.locator('.nt-man input').last().fill(val); };
     await add('Mobil', '+49 171 5550123'); await add('Geburtstag', '03.04.1985'); await add('Telefon', '+49 40 5550999', 'geschäftlich'); await add('Adresse', '');
     ok(await card.locator('.nt-man').count() === 4, nm + ': Person: vier Zeilen zum Nachtragen mit Typ wie am Kontakt');
-    await card.locator('[data-act="vTakeAll"]').click(); await pg.waitForTimeout(300);
+    await card.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.nachname === 'Nachtrag');
       return { geb: p.geburtstag, kw: S.kw.filter(k => k.owner === p.id || k.owner === p.famId).map(k => k.art + '/' + k.typ + '/' + k.wert).sort().join('; ') }; });
     ok(r.geb === '1985-04-03' && r.kw === 'E-Mail/privat/nora@beispiel.de; Mobil/privat/+49 171 5550123; Telefon/geschäftlich/+49 40 5550999', nm + ': Person: Nachgetragenes übernommen, leere Adresse nicht ' + JSON.stringify(r));
@@ -1045,7 +1047,7 @@ const server = http.createServer((req, res) => {
     ok(!(await oc.locator('[data-k="Geburtstag"]').count()), nm + ': Firma: keine Ehrentage zum Nachtragen');
     await ntKnopf(oc, 'vAdd', 'Fax'); await pg.waitForTimeout(150);
     ok(await oc.locator('.nt-man select[aria-label="Kategorie"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
-    await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await pg.waitForTimeout(300);
+    await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.kw.some(k => k.owner === S.org[0].id && k.art === 'Fax' && k.typ === 'Zentrale' && k.wert === '+49 40 5550111'); }), nm + ': Firma: Fax der Zentrale übernommen');
     // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
     const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hausnachtrag', famForce: true }, 'Text', 'Lea und Tom Hausnachtrag'); A.render(); return v.id; });
@@ -1053,7 +1055,7 @@ const server = http.createServer((req, res) => {
     const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input').last().fill(val); };
     await hadd('Adresse', 'Lindenweg 3, 20095 Hamburg'); await hadd('Mobil', '+49 172 5550456'); await hadd('Hochzeitstag', '12.06.2010'); await hadd('E-Mail', '');
     ok(await hc.locator('.nt-man input').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
-    await hc.locator('[data-act="famTake"]').click(); await pg.waitForTimeout(300);
+    await hc.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hausnachtrag'); const ps = S.per.filter(p => p.famId === f.id);
       return { hz: f.hochzeitstag, kw: S.kw.filter(k => k.owner === f.id || ps.some(p => p.id === k.owner)).map(k => (k.owner === f.id ? 'HH' : S.per.find(p => p.id === k.owner).vorname) + ':' + k.art + '/' + k.wert).sort().join('; ') }; });
     ok(r2.hz === '2010-06-12' && r2.kw === 'HH:Adresse/Lindenweg 3, 20095 Hamburg; Lea:Mobil/+49 172 5550456', nm + ': Haushalt: Adresse gemeinsam, Mobil bei Lea, Hochzeitstag ' + JSON.stringify(r2));
@@ -1178,8 +1180,8 @@ const server = http.createServer((req, res) => {
     ok(await card.locator('.vi-ziel:visible').count() === 1 && /Haushalt/.test(await card.locator('.vi-ziel:visible').innerText()), nm + ': Ziel passt sich der Kategorie an (private Adresse → Haushalt, Web jetzt bei der Person)');
     await card.locator('#vo-' + vid).uncheck();
     // einzelnes Übernehmen legt die Person mit an
-    await card.locator('.vi').filter({ hasText: 'E-Mail' }).locator('[data-act="vTake"]').click(); await pg.waitForTimeout(300);
-    await card.locator('[data-act="vTakeAll"]').click(); await pg.waitForTimeout(300);
+    await card.locator('.vi').filter({ hasText: 'E-Mail' }).locator('[data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    await card.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.nachname === 'Kategorie');
       return { p: !!p, org: S.org.some(o => o.name === 'Kategorie Werke GmbH'), kw: p ? S.kw.filter(k => k.owner === p.id || k.owner === p.famId).map(k => k.art + '/' + k.typ).sort().join('; ') : '' }; });
     ok(r.p && !r.org && r.kw === 'Adresse/privat; E-Mail/privat; Telefon/geschäftlich; Web/geschäftlich', nm + ': mit geänderten Kategorien übernommen, ohne Firmenkontakt ' + JSON.stringify(r));
@@ -1189,7 +1191,7 @@ const server = http.createServer((req, res) => {
     ok(await hc.locator('select[aria-label="Kategorie"]').count() === 2, nm + ': Haushalt: erkannte E-Mail und Adresse mit Kategorie');
     await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('select[aria-label="Kategorie"]').selectOption('geschäftlich');
     await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('input').fill('lea@hauskat.de');
-    await hc.locator('[data-act="famTake"]').click(); await pg.waitForTimeout(300);
+    await hc.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hauskat'); return S.kw.filter(k => k.owner === f.id).map(k => k.art + '/' + k.typ + '/' + k.wert).sort().join('; '); });
     ok(r2 === 'Adresse/privat/Lindenweg 3, 20095 Hamburg; E-Mail/geschäftlich/lea@hauskat.de', nm + ': Haushalt: geänderte Kategorie und Wert übernommen ' + r2);
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -1261,7 +1263,7 @@ const server = http.createServer((req, res) => {
     const fb = await pg.locator('#vorg-V-003 .vfoot [data-act="vTakeAll"]').boundingBox(); const vh = await pg.evaluate(() => innerHeight);
     ok(fb && fb.y > 0 && fb.y + fb.height <= vh, nm + ': „Alle übernehmen“ mitten im Vorgang sichtbar, ohne hochzuscrollen');
     const k = offen.indexOf('V-003');
-    await pg.click('#vorg-V-003 [data-act="vTakeAll"]'); await pg.waitForTimeout(400);
+    await pg.click('#vorg-V-003 [data-act="vTakeAll"]'); await ohneGrp(pg); await pg.waitForTimeout(400);
     const nach = await pg.evaluate(() => (document.querySelector('.vorg.vcur') || {}).id || '');
     ok(nach === 'vorg-' + offen[k + 1], nm + ': nach dem Freigeben klappt der nächste Vorgang auf (' + nach + ')');
     await pg.click('.vorg.vcur [data-act="vNext"]'); await pg.waitForTimeout(300);
@@ -1301,8 +1303,8 @@ const server = http.createServer((req, res) => {
     const iid = k => v.it.find(x => x.includes(k)).split(':')[0];
     ok(await pg.locator(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`).count() === 0 && await pg.locator(`#vorg-${v.id} select[data-chg="vZiel"]`).count() === 0, nm + ': Notiz erst nach den Feldvorschlägen, Kontakt fest');
     await pg.click(`#vorg-${v.id} [data-act="vDrop"][data-i="${iid('E-Mail')}"]`); await pg.waitForTimeout(200);
-    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('Mobil')}"]`); await pg.waitForTimeout(200);
-    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`); await pg.waitForTimeout(300);
+    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('Mobil')}"]`); await ohneGrp(pg); await pg.waitForTimeout(200);
+    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
     const e = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { n: S.per.find(p => p.id === 'P-001').notiz, mob: S.kw.some(k => k.owner === 'P-001' && k.art === 'Mobil' && k.status === 'aktiv' && /171 2345678/.test(k.wert)), arch: S.kw.some(k => k.owner === 'P-001' && k.art === 'Notiz' && k.status === 'archiviert' && /Handy 0171/.test(k.wert)) }; });
     ok(e.n === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org' && e.mob && e.arch, nm + ': verworfene E-Mail bleibt in der Notiz, Mobil im Feld, alte Notiz im Archiv ' + JSON.stringify(e));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -1457,6 +1459,54 @@ const server = http.createServer((req, res) => {
     if (oid) { await pg.evaluate(id => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.evaluate(id => { const A = window.KB_TEST_API; A.U().kmode = 'O'; A.U().sel = id; A.render(); }, oid); await pg.waitForTimeout(300);
       const fb = await pg.$$eval('[data-act="kwArch"]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), r: r.right }; }));
       ok(fb.length > 0 && fb.every(b => b.t === 'Ins Archiv' && b.r <= vw + 0.5), nm + ': Firma: Kontaktwege mit „Ins Archiv“ als Wort ' + JSON.stringify(fb.slice(0, 2))); }
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('37. Neue Kontakte ohne Gruppe: beim Übernehmen nachfragen, Gruppe gleich wählen oder bewusst ohne');
+  for (const [nm, opts] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opts);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const neu = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const r = (vn, nn, m) => A.mkVorg({ vorname: vn, nachname: nn, emails: [{ wert: m, typ: 'privat' }], famNo: true }, 'Mail', vn + ' ' + nn + ' ' + m, 'Test').id;
+      const ids = [r('Nora', 'Gruppentest', 'nora@example.org'), r('Ole', 'Gruppentest', 'ole@example.org'), r('Pia', 'Gruppentest', 'pia@example.org')];
+      const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Gruppenhaus;Ina und Udo;;;', 'EMAIL:haus@example.org', 'END:VCARD'].join('\r\n');
+      const f = A.mkVorg(A.parseVcard(card)[0], 'Apple Kontakte', 'Test'); A.syncLegacy(); return { ids, fam: f.fam ? f.id : '', g: S.kats[0] }; });
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
+    const vs = id => pg.evaluate(id => { const v = window.KB_TEST_API.S().vorg.find(x => x.id === id); return { st: v.status, grp: (v.grp || []).join(), ohne: !!v.ohneGrp }; }, id);
+    const frage = () => pg.locator('.modal [data-act="ngGo"][data-m="ohne"]').isVisible().catch(() => false);
+    const perN = () => pg.evaluate(() => window.KB_TEST_API.S().per.filter(p => p.nachname === 'Gruppentest').length);
+    // 1. „Alle übernehmen“ ohne Gruppe: Nachfrage, „Zurück“ legt nichts an
+    await oeffne(pg, neu.ids[0]); await pg.click(`#vorg-${neu.ids[0]} [data-act="vTakeAll"]`); await pg.waitForTimeout(250);
+    ok(await frage(), nm + ': „Alle übernehmen“ ohne Gruppe fragt nach');
+    ok(/hat noch keine Gruppe/.test(await pg.locator('.modal').textContent()) && await pg.locator('.modal #ng-g .gchip').count() > 0, nm + ': Nachfrage nennt den Kontakt und bietet die Gruppen gleich an');
+    await pg.click('.modal [data-act="close"]'); await pg.waitForTimeout(200);
+    ok((await vs(neu.ids[0])).st === 'offen' && await perN() === 0, nm + ': „Zurück“ legt nichts an');
+    // 2. In der Nachfrage eine Gruppe wählen
+    await pg.click(`#vorg-${neu.ids[0]} [data-act="vTakeAll"]`); await pg.waitForTimeout(250);
+    await pg.click('.modal [data-act="ngGo"][data-m="mit"]'); await pg.waitForTimeout(200);
+    ok(await frage(), nm + ': „Mit Gruppe“ ohne Auswahl bleibt in der Nachfrage');
+    await pg.locator('.modal #ng-g .gchip').filter({ hasText: neu.g }).first().click(); await pg.click('.modal [data-act="ngGo"][data-m="mit"]'); await pg.waitForTimeout(400);
+    const p1 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(p => p.vorname === 'Nora' && p.nachname === 'Gruppentest'); return p ? (p.kreise || []).join() : null; });
+    const s1 = await vs(neu.ids[0]);
+    ok(s1.st !== 'offen' && s1.grp === neu.g && p1 !== null && p1.split(',').includes(neu.g), nm + ': mit der gewählten Gruppe angelegt ' + JSON.stringify([s1, p1]));
+    // 3. Gruppe schon im Vorgang gewählt: keine Nachfrage
+    await oeffne(pg, neu.ids[1]); await pg.locator(`#vg-${neu.ids[1]} .gchip`).filter({ hasText: neu.g }).first().click(); await pg.waitForTimeout(150);
+    await pg.click(`#vorg-${neu.ids[1]} [data-act="vTakeAll"]`); await pg.waitForTimeout(300);
+    ok(!(await frage()) && (await vs(neu.ids[1])).st !== 'offen', nm + ': mit gewählter Gruppe keine Nachfrage');
+    // 4. Bewusst ohne Gruppe, auch bei einer einzelnen Angabe
+    await oeffne(pg, neu.ids[2]); await pg.locator(`#vorg-${neu.ids[2]} [data-act="vTake"]`).first().click(); await pg.waitForTimeout(250);
+    ok(await frage(), nm + ': auch eine einzelne Angabe eines neuen Kontakts fragt nach');
+    await pg.click('.modal [data-act="ngGo"][data-m="ohne"]'); await pg.waitForTimeout(300);
+    ok((await vs(neu.ids[2])).ohne && await pg.evaluate(() => window.KB_TEST_API.S().per.some(p => p.vorname === 'Pia' && p.nachname === 'Gruppentest')), nm + ': „Ohne Gruppe übernehmen“ legt den Kontakt an und merkt es sich');
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().log.slice(0, 8).some(l => /bewusst ohne Gruppe/.test(l.text))), nm + ': „ohne Gruppe“ steht im Verlauf');
+    // 5. Neuer Haushalt
+    if (neu.fam) { await oeffne(pg, neu.fam); await pg.click(`[data-act="famTake"][data-v="${neu.fam}"]`); await pg.waitForTimeout(250);
+      ok(await frage(), nm + ': neuer Haushalt ohne Gruppe fragt nach');
+      await pg.click('.modal [data-act="ngGo"][data-m="ohne"]'); await pg.waitForTimeout(300);
+      ok((await vs(neu.fam)).st !== 'offen', nm + ': Haushalt danach angelegt'); } else ok(false, nm + ': Haushalt-Vorgang angelegt');
+    // 6. Vorhandener Kontakt: keine Nachfrage
+    const alt = await pg.evaluate(() => (window.KB_TEST_API.S().vorg.find(v => v.status === 'offen' && /^P-/.test(v.ziel || '')) || {}).id);
+    await oeffne(pg, alt); await pg.click(`#vorg-${alt} [data-act="vTakeAll"]`); await pg.waitForTimeout(250);
+    ok(!(await frage()), nm + ': Änderungen an vorhandenen Kontakten ohne Nachfrage');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
