@@ -850,6 +850,17 @@ const server = http.createServer((req, res) => {
     v = await vg();
     const ps = v.fam.persons.filter(p => p.vorname).map(p => (p.kind ? 'K ' : '') + p.vorname + (p.nachname && p.nachname !== v.fam.nach ? ' / ' + p.nachname : ''));
     ok(ps.join(', ') === 'Juan, María, Ana Lucía, K Anna Maria, K Pablo', '„Fehlt jemand?“: Doppelvornamen bleiben Vornamen, „y“ trennt Kinder ' + ps.join(', '));
+    // Alter Vorgang (vor der Härtung eingelesen) mit Person „Birthday Margit“: beim Öffnen repariert, Datum bei Margit
+    const alt = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(), G = window.KB_SIG_TEST;
+      const t = 'Margit und Peter Rainer\nmargit.rainer@example.org\nLindenweg 3, 50667 Köln'; const v = A.mkVorg(G.parseText(t), 'Text', t); S.vorg.push(v);
+      v.fam.persons.push({ vorname: 'Birthday Margit', kind: true, geb: '1968-02-09', guess: true }, { vorname: '*Birthday Peter:', kind: true, geb: '1966-05-12', guess: true }, { vorname: 'Birthday', kind: true, geb: '1999-01-01', guess: true });
+      v.fam.items.push({ id: 'fx1', kind: 'kw', art: 'Mobil', typ: 'privat', wert: '+49 151 0000999', to: 1 });
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300); await oeffne(pg, alt);
+    const av = await pg.evaluate(id => JSON.parse(JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id))), alt);
+    const az = av.fam.persons.map(p => (p.kind ? 'K ' : '') + p.vorname + (p.geb ? ' ' + p.geb : '')).join(', ');
+    ok(az === 'Margit 1968-02-09, Peter 1966-05-12' && av.fam.items.find(i => i.id === 'fx1').to === 1, 'Alter Vorgang: „Birthday Margit“ wird kein Kind, Geburtstag bei Margit und Peter, Zuordnungen bleiben ' + az);
+    ok(!/Birthday/.test((await pg.locator('#vorg-' + alt).allInnerTexts()).join(' ')), 'Alter Vorgang: kein „Birthday“ mehr in der Karte');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-MbVj0hxlQ6VfBbSfdNIVeJO07pf0DZTufT1TfSZ5Mm0=' 'sha256-xwpcMqcREBmBinS425pl+M6S8F5uFc52C3WhrPL2TWU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-J+Hc2YF3qqP77Z3crskZx+MrI0cuWFFeCutZ2t4cMZ4=' 'sha256-qaJaNbNVb0kKKkOZO1nedAGficG1YxgPfYxz4xdr9aU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -550,7 +550,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-16 11:19";</script>
+<script>window.KB_BUILD="2026-12-16 11:45";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -4356,7 +4356,20 @@ Object.assign(CHG,{
   vfSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.fam&&v.fam.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;
     if(el.dataset.f==='roh'&&el.value.trim()&&!gebParse(el.value))toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');save()}
 });
-function famCard(v,ctx){const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
+/* Vorgänge, die vor der Härtung der Geburtstagserkennung eingelesen wurden, können noch eine Person „Birthday Margit“ enthalten.
+ * Beim Anzeigen reparieren: Datum zur genannten Person im Haushalt (Margit), Eintrag „Birthday …“ entfernen; ohne Namen zum Kontakt selbst. */
+function famBdayFix(v){const fm=v&&v.fam;if(!fm||!Array.isArray(fm.persons)||v.status!=='offen')return false;
+  const bad=p=>!p.pid&&p.vorname&&keinVorname(p.vorname);if(!fm.persons.some(bad))return false;
+  const restOf=p=>String(p.vorname).normalize('NFC').split(/[\s\-:,]+/).filter(w=>w&&!LBL_STOP.test(w.replace(/[^\p{L}'’]/gu,''))&&!/^\*+$/.test(w)).join(' ').replace(/^\*+|\*+$/g,'').trim();
+  const ok=fm.persons.filter(p=>!bad(p));const keep=[];const neu=[];
+  fm.persons.forEach((p,i)=>{if(!bad(p)){keep.push(i);neu.push(p);return}const rest=restOf(p);const w0=fold((rest.split(/\s+/)[0])||'');
+    const ziel=w0&&ok.find(q=>q.vorname&&fold(q.vorname.split(/\s+/)[0])===w0)||(!rest&&ok.find(q=>!q.kind&&q.vorname));
+    if(ziel){if(p.geb&&!ziel.geb){ziel.geb=p.geb;delete ziel.teil}else if(p.teil&&!ziel.geb&&!ziel.teil)ziel.teil=p.teil;return}
+    if(rest&&NW_RE.test(rest.split(/\s+/)[0])){p.vorname=rest;keep.push(i);neu.push(p)}});
+  // Zuordnungen der Kontaktwege auf die neuen Positionen umstellen
+  (fm.items||[]).forEach(it=>{if(typeof it.to==='number'){const k=keep.indexOf(it.to);it.to=k>=0?k:'F'}});
+  fm.persons=neu;return true}
+function famCard(v,ctx){if(famBdayFix(v))setTimeout(save,0);const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
   const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
   const acts=o?`<button class="btn sm" data-act="famDrop" data-v="${id}">Verwerfen</button><button class="btn sm" data-act="famAsOne" data-v="${id}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button><button class="btn sm primary" data-act="famTake" data-v="${id}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:'';
   return `<div class="panel vorg famv${ctx?' vcur':''}" id="vorg-${v.id}">${vHead(v)}
@@ -5539,7 +5552,7 @@ Object.assign(ACT,{
   _imDo(d)}}
 if(/[?&]test=1\b/.test(location.search))window.KB_TAB_TEST={tabPrep,tabAuto,tabRec,textTabelle,tabBeste,tabVorschau,pdfTabelle};
 if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
-if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName,nmSplit,hhParse,tabName,parseVcard},window.KB_ANR_TEST={trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
+if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName,nmSplit,hhParse,tabName,parseVcard,famBdayFix},window.KB_ANR_TEST={trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
