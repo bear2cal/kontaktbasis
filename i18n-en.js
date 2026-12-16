@@ -3125,5 +3125,17 @@ window.KB_I18N_EN = {
   "{0} Personen · {1} Haushalte · {2} Firmen": "{0} people · {1} households · {2} companies",
   "Bisher gespeichert": "Saved so far",
   "Weitere gespeicherte: 1 Adresse, E-Mail oder Telefon": "Other saved: 1 address, email or phone",
-  "Weitere gespeicherte: {0} Adressen, E-Mails und Telefone": "Other saved: {0} addresses, emails and phones"
+  "Weitere gespeicherte: {0} Adressen, E-Mails und Telefone": "Other saved: {0} addresses, emails and phones",
+  "Neu erkennen": "Re-detect",
+  "· neu erkannt am": "· re-detected on",
+  "neu erkannt am": "re-detected on",
+  "{0} · gemeldet von {1} · neu erkannt am {2}": "{0} · reported by {1} · re-detected on {2}",
+  "Diesen Vorgang mit der aktuellen Erkennung neu auswerten. Schon Entschiedenes und von Hand Geändertes bleibt.": "Evaluate this item again with the current detection. Anything already decided or changed by hand stays.",
+  "Für diesen Vorgang ist kein neues Erkennen möglich": "This item cannot be re-detected",
+  "Neu erkannt: keine Änderung": "Re-detected: no change",
+  "Neu erkannt: nichts mehr zu tun, Vorgang erledigt": "Re-detected: nothing left to do, item done",
+  "Neu erkannt. Schon Entschiedenes und von Hand Geändertes bleibt": "Re-detected. Anything already decided or changed by hand stays",
+  "Neu erkannt: Vorschläge aktualisiert": "Re-detected: suggestions updated",
+  "1 offener Vorgang im Eingang wurde mit der neuen Erkennung neu ausgewertet": "1 open inbox item was re-evaluated with the new detection",
+  "{0} offene Vorgänge im Eingang wurden mit der neuen Erkennung neu ausgewertet": "{0} open inbox items were re-evaluated with the new detection"
 };
