@@ -2,6 +2,18 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "TT.MM.JJJJ": "DD.MM.YYYY",
+  "TT.MM.JJJJ oder TT.MM.": "DD.MM.YYYY or DD.MM.",
+  "Im Kalender wählen": "Pick from calendar",
+  "Jahr unbekannt: einfach weglassen, z. B. 9.2.": "Year unknown: just leave it out, e.g. 9.2.",
+  "Jahr unbekannt oder egal: einfach weglassen, z. B. 9.2.": "Year unknown or irrelevant: just leave it out, e.g. 9.2.",
+  "Datum (ohne Jahr: einfach weglassen)": "Date (no year: just leave it out)",
+  "bitte mit Jahr eintragen, z. B. 09.02.1968": "please include the year, e.g. 09.02.1968",
+  "Datum bitte als TT.MM.JJJJ oder TT.MM. eintragen, z. B. 9.2.68 oder 9.2.": "Please enter the date as DD.MM.YYYY or DD.MM., e.g. 9.2.68 or 9.2.",
+  "Datum bitte als TT.MM.JJJJ eintragen, z. B. 9.2.68": "Please enter the date as DD.MM.YYYY, e.g. 9.2.68",
+  "Bitte ein Datum eintragen": "Please enter a date",
+  "Ehrentag": "Special day",
+  "Anlass-Datum": "Occasion date",
   "Nur Firmen": "Companies only",
   "Personen und Firmen": "People and companies",
   "Passt so": "Keep as is",

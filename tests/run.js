@@ -1555,6 +1555,69 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('39. Datumsfelder überall direkt per Tastatur: TT.MM.JJJJ, ohne Jahr, tolerant, Kalender nur auf Wunsch');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Lesen der Eingabe: viele Schreibweisen, Jahr darf beim Geburtstag fehlen, beim Hochzeitstag nicht
+    const faelle = [['9.2.68', 'geb', '1968-02-09'], ['09.02.1968', 'geb', '1968-02-09'], ['9,2,68', 'geb', '1968-02-09'], ['9/2/1968', 'geb', '1968-02-09'],
+      ['9-2-68', 'geb', '1968-02-09'], ['9 2 68', 'geb', '1968-02-09'], ['090268', 'geb', '1968-02-09'], ['09021968', 'geb', '1968-02-09'], ['1968-02-09', 'geb', '1968-02-09'],
+      ['9. 2. 1968', 'geb', '1968-02-09'], ['9. Februar 1968', 'geb', '1968-02-09'], ['9.2.', 'geb', '1900-02-09'], ['9.2', 'geb', '1900-02-09'], ['0902', 'geb', '1900-02-09'],
+      ['9,2,', 'geb', '1900-02-09'], ['29.2.', 'geb', '1900-02-29'], ['3.5.15', 'geb', '2015-05-03'], ['', 'geb', ''], ['31.2.68', 'geb', 'null'], ['13.13.13', 'geb', 'null'], ['abc', 'geb', 'null'],
+      ['12345', 'geb', 'null'], ['9.2.', 'jahr', 'fehlt'], ['14.6.1997', 'jahr', '1997-06-14'], ['1.3.30', 'anlass', '2030-03-01'], ['24.12.26', 'anlass', '2026-12-24']];
+    const r = await pg.evaluate(f => f.map(([s, a]) => { const x = window.KB_TEST_API.datParse(s, a); return x ? (x.fehlt ? 'fehlt' : x.d) : 'null'; }), faelle);
+    const bad = faelle.filter((f, i) => r[i] !== f[2]).map((f, i) => f[0] + ' (' + f[1] + ') → ' + r[faelle.indexOf(f)] + ' statt ' + f[2]);
+    ok(bad.length === 0, nm + ': ' + faelle.length + ' Schreibweisen richtig gelesen ' + bad.join('; '));
+    ok(await pg.evaluate(() => { const r = window.KB_TEST_API.datParse('5.1.', 'anlass'); return r && r.d && r.d.slice(5) === '01-05' && r.d >= new Date().toISOString().slice(0, 10).replace(/-\d\d-\d\d$/, '') ; }), nm + ': Anlass ohne Jahr bekommt das nächste Vorkommen');
+    // Person bearbeiten: Geburtstag ist ein Textfeld, kein Kalenderfenster; Eingabe wird beim Verlassen schön gemacht und gespeichert
+    const pid = await pg.evaluate(() => window.KB_TEST_API.S().per.find(p => p.famId && !p.verstorben).id);
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), pid); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal input[type="date"]:not(.dt-nat)').count() === 0, nm + ': im Bearbeiten-Fenster kein Datumsfeld mit Kalenderfenster');
+    ok(await pg.getAttribute('#e-geb', 'type') === 'text' && await pg.getAttribute('#e-geb', 'inputmode') === 'decimal', nm + ': Geburtstag als Textfeld mit Zifferntastatur');
+    ok(await pg.locator('#e-geboj').count() === 0, nm + ': kein Häkchen „Jahr unbekannt“ mehr nötig');
+    await pg.fill('#e-geb', '9,2,68'); await pg.locator('#e-vorname').focus(); await pg.waitForTimeout(100);
+    ok(await pg.inputValue('#e-geb') === '09.02.1968', nm + ': „9,2,68“ wird beim Verlassen zu 09.02.1968');
+    await pg.fill('#e-geb', '31.2.'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('#e-geb.dt-bad').count() === 1 && await pg.locator('.modal #e-geb').count() === 1, nm + ': ungültiges Datum wird markiert, Fenster bleibt offen');
+    await pg.fill('#e-geb', '9.2.'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    let p = await pg.evaluate(id => { const p = window.KB_TEST_API.S().per.find(x => x.id === id); return p.geburtstag + '|' + !!p.gebOJ; }, pid);
+    ok(p === '1900-02-09|true', nm + ': „9.2.“ gespeichert als Geburtstag ohne Jahr ' + p);
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), pid); await pg.waitForTimeout(300);
+    ok(await pg.inputValue('#e-geb') === '09.02.', nm + ': Geburtstag ohne Jahr wird als 09.02. gezeigt');
+    // Ehrentag-Zeile im Bearbeiten
+    await pg.click('.modal [data-act="edAdd"][data-k="tag"]'); await pg.waitForTimeout(150);
+    const tr = pg.locator('.modal [data-list="tage"] .ed-row').last();
+    if (await tr.count()) { await tr.locator('.ed-tdat').fill('1.4.'); await tr.locator('.ed-tart').selectOption({ index: 0 }); }
+    await pg.fill('#e-geb', '090268'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    p = await pg.evaluate(id => { const p = window.KB_TEST_API.S().per.find(x => x.id === id); return [p.geburtstag, !!p.gebOJ, (p.tage || []).map(t => t.datum + (t.ohneJahr ? '*' : '')).join(',')]; }, pid);
+    ok(p[0] === '1968-02-09' && !p[1], nm + ': „090268“ gespeichert als 09.02.1968 ' + p);
+    ok(/1900-04-01\*/.test(p[2]), nm + ': Ehrentag „1.4.“ ohne Jahr gespeichert ' + p[2]);
+    // Haushalt: Hochzeitstag braucht ein Jahr
+    const fid = await pg.evaluate(id => window.KB_TEST_API.S().per.find(x => x.id === id).famId, pid);
+    await pg.evaluate(id => window.KB_TEST_API.edHH(id), fid); await pg.waitForTimeout(300);
+    ok(await pg.getAttribute('#h-hochzeitstag', 'type') === 'text', nm + ': Hochzeitstag als Textfeld');
+    await pg.fill('#h-hochzeitstag', '14.6.'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal #h-hochzeitstag.dt-bad').count() === 1, nm + ': Hochzeitstag ohne Jahr wird nicht gespeichert, Hinweis erscheint');
+    await pg.fill('#h-hochzeitstag', '14.6.97'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(id => window.KB_TEST_API.S().fam.find(f => f.id === id).hochzeitstag, fid) === '1997-06-14', nm + ': Hochzeitstag „14.6.97“ gespeichert als 14.06.1997');
+    // Ehrentag-Fenster
+    await pg.evaluate(id => window.KB_TEST_API.tagForm(id, null), pid); await pg.waitForTimeout(250);
+    ok(await pg.getAttribute('#tg-d', 'type') === 'text' && await pg.locator('#tg-oj').count() === 0, nm + ': Ehrentag-Fenster mit Textfeld, ohne Häkchen');
+    await pg.fill('#tg-d', '24 12'); await pg.click('[data-act="tagSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(id => (window.KB_TEST_API.S().per.find(x => x.id === id).tage || []).some(t => t.datum === '1900-12-24' && t.ohneJahr), pid), nm + ': Ehrentag „24 12“ ohne Jahr gespeichert');
+    // Kalender bleibt auf Wunsch erreichbar: kleines Symbol neben dem Feld, Auswahl landet als TT.MM.JJJJ im Feld
+    await pg.evaluate(id => window.KB_TEST_API.edPerson(id), pid); await pg.waitForTimeout(300);
+    ok(await pg.locator('#e-geb + .dt-cal .dt-nat').count() === 1, nm + ': Kalender-Symbol neben dem Feld');
+    await pg.locator('#e-geb + .dt-cal .dt-nat').evaluate(el => { el.value = '1970-03-05'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    ok(await pg.inputValue('#e-geb') === '05.03.1970', nm + ': Auswahl im Kalender erscheint als 05.03.1970');
+    const vw = await pg.evaluate(() => innerWidth), bb = await pg.locator('#e-geb + .dt-cal').boundingBox();
+    ok(bb && bb.x + bb.width <= vw, nm + ': Feld und Symbol passen in die Breite');
+    await pg.click('[data-act="close"]').catch(() => {});
+    // Sonst nirgends mehr ein reines Kalenderfeld im Quelltext
+    ok(await pg.evaluate(() => [...document.scripts].map(s => s.textContent).join('').split('type="date"').length - 1) === 1, nm + ': im Code nur noch das optionale Kalenderfeld');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
