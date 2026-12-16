@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-SrQISb0yryb4R2LFKIl+3qWQws9WzbxaK91viEb9szE=' 'sha256-haSZAb8XQUU0DwAafE6NRNplEoAnitD7SSapwv8oiKg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-J1T5R0f4qXTzWAcM4VoayVTdULiZlWwafLhE3wPAn1Y=' 'sha256-fMjsz4I/hqdZMSKuEXq4a0tjfRYbBAZDgC7x1Y8yBlo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -353,6 +353,7 @@ body.phone-preview .exit-preview{display:inline-flex;position:fixed;top:calc(14p
 .vmini-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vmini-o{color:var(--accent);font-size:.85rem;font-weight:600}
 #app.mobile .vmini-b{flex-wrap:wrap}#app.mobile .vmini-t{flex-basis:100%;order:5;white-space:normal}#app.mobile .vmini-d{flex:1}
 .vorg.vcur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.vbis{border-bottom:1px solid var(--line);padding:8px 0}.vbis>summary{cursor:pointer}.vbis .vbis-h{margin:4px 0 2px}.vbis .row{padding:6px 0}
 .vsame{border-bottom:1px solid var(--line);padding:8px 0}.vsame>summary{cursor:pointer}.vsame .vi:last-child{border-bottom:0}
 .vfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 -16px -16px;padding:10px 16px;border-top:1px solid var(--line);background:var(--surface);border-radius:0 0 12px 12px}
 .vfoot.sticky{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(0,0,0,.06)}
@@ -551,7 +552,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-16 12:12";</script>
+<script>window.KB_BUILD="2026-12-16 14:30";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1494,6 +1495,9 @@ function takeItem(v,i,quiet){
   else if(i.kind==='anyfeld'){const o=anyObj(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(ownerName(v.ziel)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='orgfeld'){const o=O(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(o.name+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='famfeld'){if(!stTake(v,i,neu))return false}
+  else if(i.kind==='kw'&&mode==='archiv'){const owner=ownerFor(v.ziel,{art:i.art,typ});if(!owner)return false;
+    addKw(owner,i.art,typ,neu,{status:'archiviert',bev:false,ab:'',bis:T,quelle:v.quelle,dienst:i.dienst||''});i.insArchiv=true;
+    log(ownerName(owner)+': '+i.art+' '+typ+' '+neu+' als veraltet ins Archiv übernommen ('+src+')')}
   else if(i.kind==='kw'){const owner=ownerFor(v.ziel,{art:i.art,typ});if(!owner)return false;
     const alt=i.altId&&S.kw.find(k=>k.id===i.altId&&k.status==='aktiv');let bev=!prefKw(owner,i.art);
     if(alt&&mode==='ersetzen'){alt.status='archiviert';alt.bis=T;bev=bev||alt.bev;alt.bev=false}
@@ -1614,8 +1618,25 @@ function vorgCard(v,ctx){if(v.fam)return famCard(v,ctx);
    <details ${v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>${trHtml(v)}
    <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)||v.quelle==='Notizprüfung'&&/^[PFO]-/.test(v.ziel||'')&&anyObj(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(ownerName(v.ziel))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${v.id}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${v.id}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Firma</button><button data-act="vArt" data-v="${v.id}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&v.quelle!=='Notizprüfung'&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Firma kommt sonst in „Beruf“':'')}`:''}</div>
    ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${v.id}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${v.ziel}">Wieder aktivieren</button></div>`:''}
-   <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}</div>${ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
+   <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}</div>${vBisHtml(v)}${ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
 }
+/* Bisher gespeicherte Adressen, E-Mails und Telefone des Kontakts (und seines Haushalts) im Eingang:
+   je Zeile „Ins Archiv“, wenn sie veraltet ist, etwa weil eine neue Adresse die alte ablöst (gleiche Logik wie beim Bearbeiten).
+   Gerade Archiviertes steht darunter mit „Zurückholen“. Aufgeklappt, sobald der Vorgang eine dieser Angaben neu bringt. */
+const VBIS_ART=['Adresse','E-Mail','Mobil','Telefon'];
+function vBisOwners(v){const z=v.ziel||'';if(!/^[PO]-/.test(z)||!anyObj(z)||isArch(z))return [];const p=z[0]==='P'?P(z):null;return [z].concat(p&&p.famId?[p.famId]:[])}
+function vBisHtml(v){if(v.status!=='offen'||v.quelle==='Notizprüfung')return '';const ow=vBisOwners(v);if(!ow.length)return '';
+  const act=S.kw.filter(k=>ow.includes(k.owner)&&k.status==='aktiv'&&VBIS_ART.includes(k.art)).sort((a,b)=>VBIS_ART.indexOf(a.art)-VBIS_ART.indexOf(b.art)||(b.bev-a.bev));
+  const arch=(v.kwArch||[]).map(id=>S.kw.find(k=>k.id===id&&k.status==='archiviert')).filter(Boolean);if(!act.length&&!arch.length)return '';
+  const offen=v.items.filter(i=>i.status==='offen'&&i.kind==='kw'&&VBIS_ART.includes(i.art));
+  const wirdErs=k=>offen.some(i=>i.altId===k.id&&(i.mode||'ersetzen')==='ersetzen');
+  const hh=k=>k.owner!==v.ziel?' · Haushalt':'';
+  const row=(k,btn)=>`<div class="row" data-kid="${k.id}"><div class="kwart">${esc(kwArtL(k.art))}</div><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(k.typ||'')}${hh(k)}${k.bis?' · ins Archiv am '+fmt(k.bis):''}${!k.bis&&wirdErs(k)?' · <span class="chip gold">wird durch die neue Angabe ersetzt</span>':''}</div></div>${btn}</div>`;
+  const opn=offen.length||U.vBisOpen===v.id;
+  return `<details class="vbis"${opn?' open':''} data-v="${v.id}"><summary class="s muted">Bisher gespeichert: ${act.length===1?'1 Adresse, E-Mail oder Telefon':act.length+' Adressen, E-Mails und Telefone'}${arch.length?' · '+arch.length+' gerade ins Archiv':''}</summary>
+   <div class="s muted vbis-h">Veraltet? „Ins Archiv“ legt die Angabe sofort ins Archiv. Sie bleibt dort durchsuchbar und lässt sich zurückholen.</div>
+   <div class="rows">${act.map(k=>row(k,`<button type="button" class="btn ghost sm" data-act="vKwArch" data-v="${v.id}" data-id="${k.id}" title="Veraltet: ins Archiv verschieben, bleibt durchsuchbar">Ins Archiv</button>`)).join('')}</div>
+   ${arch.length?`<div class="rows archlist">${arch.map(k=>row(k,`<button type="button" class="btn ghost sm" data-act="vKwBack" data-v="${v.id}" data-id="${k.id}">Zurückholen</button>`)).join('')}</div>`:''}</details>`}
 /* Eingang Schritt für Schritt: immer nur ein Vorgang aufgeklappt, die übrigen als je eine Zeile.
    Die Knöpfe zum Freigeben stehen in einer Fußzeile, die beim Durcharbeiten unten am Bildschirm stehen bleibt.
    Ist ein Vorgang erledigt, klappt der nächste auf; neu Eingelesenes klappt als Erstes auf. */
@@ -1654,8 +1675,10 @@ function vItem(v,i){
     return `<div class="vi ${st}">${head}<div class="vi-v">${cur?`<div class="vi-alt"><span class="muted">bisher</span> ${im(cur,'bisheriges Bild')}</div>`:''}<div class="vi-n">${v.foto?im(v.foto,'neues Bild'):'<span class="muted">wird vorbereitet …</span>'}</div></div><div class="vi-a">${st==='offen'?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip">${esc(st)}</span>`}</div></div>`}
   if(i.kind==='kwdup')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div><div class="s muted">kommt beim selben Kontakt zweimal vor. Übernehmen legt den doppelten Eintrag ins Archiv, einer bleibt.</div></div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
   if(i.kind==='bounce')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div>${st==='offen'?`<select id="vm-${v.id}-${i.id}" class="sm-sel" aria-label="Was tun"><option value="markieren">als unzustellbar markieren, zur Klärung in die Pflegeliste</option><option value="archivieren">gleich ins Archiv verschieben</option></select>`:''}</div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
-  const modeEl=st==='offen'&&i.kind==='kw'&&i.alt?`<select id="vm-${v.id}-${i.id}" class="sm-sel" aria-label="Wie übernehmen"><option value="ersetzen" ${i.mode==='ersetzen'?'selected':''}>ersetzt bisherigen (Archiv)</option><option value="zusätzlich" ${i.mode==='zusätzlich'?'selected':''}>zusätzlich speichern</option></select>`:'';
-  const actions=man?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`)+`<button class="btn sm" data-act="vAddDel" data-v="${v.id}" data-i="${i.id}">Entfernen</button>`:st==='offen'?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`;
+  // Wie übernehmen: ersetzt bisherigen, zusätzlich, oder die Angabe ist selbst schon veraltet und kommt nur ins Archiv
+  const mOpt=(m,l)=>`<option value="${m}" ${i.mode===m?'selected':''}>${l}</option>`;
+  const modeEl=st==='offen'&&i.kind==='kw'?`<select id="vm-${v.id}-${i.id}" class="sm-sel vi-mode" aria-label="Wie übernehmen" data-chg="vMode" data-v="${v.id}" data-i="${i.id}">${i.alt?mOpt('ersetzen','ersetzt bisherigen (Archiv)')+mOpt('zusätzlich','zusätzlich speichern'):mOpt('neu','als aktuell speichern')}${mOpt('archiv','ist veraltet: nur ins Archiv')}</select>`:'';
+  const actions=man?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`)+`<button class="btn sm" data-act="vAddDel" data-v="${v.id}" data-i="${i.id}">Entfernen</button>`:st==='offen'?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.insArchiv?' · im Archiv':''}${i.von?' · '+esc(i.von):''}</span>`;
   if(i.kind==='notizneu')return nzItemHtml(v,i,head,actions);
   const orgMit=i.kind==='orglink'&&st==='offen'?vOrgItem(v):null;
   const mitEl=orgMit?`<label class="ed-chk s"><input type="checkbox" id="vo-${v.id}" data-chg="vOrgMit" data-v="${v.id}" ${orgMit.mit===false?'':'checked'}> auch als Firmenkontakt anlegen</label>`:'';
@@ -1739,6 +1762,14 @@ const IMP_ACT={
     syncLegacy();save();closeModal();render();const other=S.kw.find(x=>x.status==='aktiv'&&x.wert!==''&&normVal(x.art,x.wert)===normVal(x.art,wert)&&x.owner!==(d.o||(S.kw.find(y=>y.id===d.id)||{}).owner));toast(other?'Gespeichert. Hinweis: derselbe Wert steht auch bei '+ownerName(other.owner):'Gespeichert')},
   kwBev:d=>{const k=S.kw.find(x=>x.id===d.id);activeKw(k.owner,k.art).forEach(x=>x.bev=false);k.bev=true;log(ownerName(k.owner)+': '+k.wert+(k.art==='E-Mail'?' ist jetzt die primäre E-Mail':' ist jetzt bevorzugt'));syncLegacy();save();render()},
   kwArch:d=>{const k=S.kw.find(x=>x.id===d.id);k.status='archiviert';k.bis=T;if(k.bev){k.bev=false;const n=activeKw(k.owner,k.art)[0];if(n)n.bev=true}log(ownerName(k.owner)+': '+k.art+' '+k.wert+' archiviert');syncLegacy();save();render();toast('Ins Archiv verschoben')},
+  vKwArch:d=>{const v=S.vorg.find(x=>x.id===d.v);const k=S.kw.find(x=>x.id===d.id&&x.status==='aktiv');if(!v||!k)return;
+    k.status='archiviert';k.bis=T;if(k.bev){k.bev=false;const n=activeKw(k.owner,k.art)[0];if(n)n.bev=true}
+    (v.kwArch=v.kwArch||[]).push(k.id);U.vBisOpen=v.id;
+    v.items.forEach(i=>{if(i.status==='offen'&&i.altId===k.id&&i.mode==='ersetzen')i.mode='zusätzlich'});
+    log(ownerName(k.owner)+': '+k.art+' '+k.wert+' als veraltet ins Archiv verschoben (Eingang, Vorgang '+v.id+')');syncLegacy();save();render();toast('Ins Archiv verschoben')},
+  vKwBack:d=>{const v=S.vorg.find(x=>x.id===d.v);const k=S.kw.find(x=>x.id===d.id&&x.status==='archiviert');if(!v||!k)return;
+    k.status='aktiv';k.bis='';if(activeKw(k.owner,k.art).length===1)k.bev=true;v.kwArch=(v.kwArch||[]).filter(x=>x!==k.id);U.vBisOpen=v.id;
+    log(ownerName(k.owner)+': '+k.art+' '+k.wert+' aus dem Archiv zurückgeholt (Eingang, Vorgang '+v.id+')');syncLegacy();save();render();toast('Zurückgeholt')},
   kwRestore:d=>{const k=S.kw.find(x=>x.id===d.id);k.status='aktiv';k.bis='';if(!prefKw(k.owner,k.art)||activeKw(k.owner,k.art).length===1)k.bev=true;log(ownerName(k.owner)+': '+k.art+' '+k.wert+' aus dem Archiv zurückgeholt');syncLegacy();save();render()},
   kwUnflag:d=>{const k=S.kw.find(x=>x.id===d.id);delete k.flag;delete k.flagAm;log(ownerName(k.owner)+': '+k.wert+' wieder als zustellbar markiert');syncLegacy();save();render()},
   kwShowArch:d=>{U.arch=U.arch||{};U.arch[d.o]=!U.arch[d.o];render()},
@@ -4352,6 +4383,7 @@ Object.assign(CHG,{
   // Kategorie eines Kontaktwegs im Eingang ändern; das Ziel (z. B. Zentrale → Firma) wird sofort angepasst
   vTyp:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.typ=el.value;
     const sp=el.closest('.vi')&&el.closest('.vi').querySelector('.vi-ziel');if(sp){const zl=trItemZiel(v,i);sp.textContent='→ '+zl;sp.hidden=zl===vZielMain(v)}save()},
+  vMode:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.mode=el.value;save()},
   vOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const o=v&&vOrgItem(v);if(!o)return;o.mit=el.checked;save()},
   vSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;if(el.dataset.f==='dienst')i.label=i.art+' · '+el.value;save()},
   vfSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.fam&&v.fam.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;
