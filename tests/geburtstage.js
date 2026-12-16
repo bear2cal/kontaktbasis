@@ -80,7 +80,7 @@ const texte = [
   { name: 'Glückwunsch ist kein Name', text: 'Happy Birthday Lotte! 🎂\nLiebe Grüße\nKai Probe\n0170 1234567', vn: 'Kai', nn: 'Probe', geb: '' },
   { name: 'Geburtstag des Kindes nicht beim Kontakt', text: 'Kai Probe\nSøren\n*Birthday 12.03.2015\nkai@probe.example', vn: 'Kai', nn: 'Probe', geb: '' },
   { name: 'Haushalt mit unbekannten Vornamen und Kinderzeile', text: 'Søren und Åsa Lindqvist\nKinder: Bjørn, Ingrid\nStorgatan 5\n11122 Stockholm\nSchweden', hh: 'Lindqvist: Søren, Åsa, K Bjørn, K Ingrid' },
-  { name: 'Kinderzeile mit *Birthday je Kind', text: 'Kai Probe\nGeburtstag: 3.4.1975\nKinder: Lotte *Birthday 12.03.2015, Søren *Birthday 4.5.2017', hh: 'Probe: Kai, K Lotte [2015-03-12], K Søren [2017-05-04]' },
+  { name: 'Kinderzeile mit *Birthday je Kind', text: 'Kai Probe\nGeburtstag: 3.4.1975\nKinder: Lotte *Birthday 12.03.2015, Søren *Birthday 4.5.2017', hh: 'Probe: Kai [1975-04-03], K Lotte [2015-03-12], K Søren [2017-05-04]' },
   { name: 'Kinderzeile mit Datum in Klammern ist keine Telefonnummer', text: 'Kai und Mira Probe\nKinder: Zoë (12.03.2015), Noé\nLindenweg 3, 50667 Köln', hh: 'Probe: Kai, Mira, K Zoë [2015-03-12], K Noé' },
 ];
 const tabellen = [
@@ -94,4 +94,44 @@ const tabellen = [
     rows: [['Name', 'Geburtstag', 'Kinder'], ["Siobhán O'Brien", '12.03.1985', 'Aoife (2015), Ciarán']],
     soll: ["O'Brien: Siobhán [1985-03-12], K Aoife [Jahrgang 2015], K Ciarán"] },
 ];
-module.exports = { vornamen, schreibweisen, ueberschriften, texte, tabellen };
+// Notizen und vCard-Felder einer Karte von „Kai Probe“ (16.12.2026: Geburtstage und Kinder weiter nicht durchgehend erkannt).
+// soll: „Kai, K Kind [Datum]“ (Haushalt) oder „P Kai [Datum]“ (Einzelperson); Partner/in ohne K.
+const N = s => ['NOTE:' + s.replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\;')];
+const karten = [
+  { name: 'Kind mit Komma vor geb.', z: N('Tochter Anna, geb. 12.3.2010'), soll: 'Kai, K Anna [2010-03-12]' },
+  { name: 'Kinder untereinander, Datum je in der Zeile darunter', z: N('Kinder\nAnna\n12.03.2010\nMax\n04.05.2012'), soll: 'Kai, K Anna [2010-03-12], K Max [2012-05-04]' },
+  { name: 'Doppelvorname mit Monatsnamen (Jan)', z: N('Kinder: Anna-Lena (2010), Jan Philipp (2012)'), soll: 'Kai, K Anna-Lena [2010], K Jan Philipp [2012]' },
+  { name: 'Juli und August sind Vornamen', z: N('Kinder: Juli 12.03.2010, August 04.05.2012'), soll: 'Kai, K Juli [2010-03-12], K August [2012-05-04]' },
+  { name: 'Erwachsene nach Alter, nicht als Kind', z: N('Kai 03.04.1975, Mira 05.06.1977, Anna 12.03.2010'), soll: 'Kai [1975-04-03], Mira [1977-06-05], K Anna [2010-03-12]' },
+  { name: 'Ehefrau ist kein Name und kein Kind', z: N('Ehefrau Mira *05.06.1977\nTochter Anna *12.03.2010'), soll: 'Kai, Mira [1977-06-05], K Anna [2010-03-12]' },
+  { name: 'Frau: als Partnerin', z: N('Frau: Mira\nKinder: Anna, Max'), soll: 'Kai, Mira, K Anna, K Max' },
+  { name: 'Jg. ist kein Kind', z: N('Kinder: Anna, Jg. 2010'), soll: 'Kai, K Anna [2010]' },
+  { name: '(Tochter) hinter dem Namen', z: N('Anna (Tochter) 12.03.2010\nMax (Sohn), *04.05.2012'), soll: 'Kai, K Anna [2010-03-12], K Max [2012-05-04]' },
+  { name: 'eigener Vorname mit Geburtstag', z: N('Kai\n*Birthday 03.04.1975'), soll: 'P Kai [1975-04-03]' },
+  { name: 'geb. am', z: N('Kinder: Anna geb. am 12.03.2010'), soll: 'Kai, K Anna [2010-03-12]' },
+  { name: 'vCard 4 ohne Jahr', z: ['BDAY:--0403'], soll: 'P Kai [1900-04-03]' },
+  { name: 'vCard Geburtstag als TT.MM.JJJJ', z: ['BDAY:03.04.1975'], soll: 'P Kai [1975-04-03]' },
+  { name: 'Apple: verwandter Name „Kind“', z: ['item1.X-ABRELATEDNAMES:Anna', 'item1.X-ABLabel:_$!<Child>!$_'], soll: 'Kai, K Anna' },
+  { name: 'Apple: Tochter, Sohn und Ehepartner', z: ['item1.X-ABRELATEDNAMES:Mira', 'item1.X-ABLabel:_$!<Spouse>!$_', 'item2.X-ABRELATEDNAMES:Anna Probe', 'item2.X-ABLabel:_$!<Daughter>!$_', 'item3.X-ABRELATEDNAMES:Max', 'item3.X-ABLabel:_$!<Son>!$_'], soll: 'Kai, Mira, K Anna, K Max' },
+  { name: 'vCard 4 RELATED child', z: ['RELATED;TYPE=child;VALUE=text:Anna'], soll: 'Kai, K Anna' },
+  { name: 'Apple: Datum „Geburtstag Anna“ beim Kind', z: ['item1.X-ABRELATEDNAMES:Anna', 'item1.X-ABLabel:_$!<Daughter>!$_', 'item2.X-ABDATE:2010-03-12', 'item2.X-ABLabel:Geburtstag Anna'], soll: 'Kai, K Anna [2010-03-12]' },
+];
+texte.push(
+  { name: 'Tochter mit geb. nicht beim Kontakt', text: 'Kai Probe\nGeburtstag 3.4.1975\nTochter Anna, geb. 12.3.2010\nkai@probe.example', hh: 'Probe: Kai [1975-04-03], K Anna [2010-03-12]' },
+  { name: 'Kinderabschnitt mit einem Kind je Zeile', text: 'Kai und Mira Probe\nKinder:\nAnna 12.03.2010\nMax 04.05.2012\nLindenweg 3, 50667 Köln', hh: 'Probe: Kai, Mira, K Anna [2010-03-12], K Max [2012-05-04]' },
+  { name: 'Datum mit Stern unter dem Namen', text: 'Kai Probe\n*03.04.1975\nkai@probe.example', vn: 'Kai', nn: 'Probe', geb: '1975-04-03' },
+  { name: 'Geburtstag in Klammern hinter dem Namen', text: 'Kai Probe (geb. 3.4.1975)\nkai@probe.example', vn: 'Kai', nn: 'Probe', geb: '1975-04-03' },
+  { name: 'Stern-Datum hinter dem Namen', text: 'Kai Probe *3.4.1975\nkai@probe.example', vn: 'Kai', nn: 'Probe', geb: '1975-04-03' },
+  { name: 'Familie mit Geburtstagen je Person', text: 'Familie Probe\nKai *3.4.1975, Mira *5.6.1977\nAnna *12.3.2010, Max *4.5.2012\nLindenweg 3, 50667 Köln', hh: 'Probe: Kai [1975-04-03], Mira [1977-06-05], K Anna [2010-03-12], K Max [2012-05-04]' },
+  { name: 'mit Kindern und Daten in der Namenszeile', text: 'Kai und Mira Probe mit Anna (12.03.2010) und Max (04.05.2012)\nLindenweg 3, 50667 Köln', hh: 'Probe: Kai, Mira, K Anna [2010-03-12], K Max [2012-05-04]' },
+  { name: 'Geb.-Datum', text: 'Kai Probe\nGeb.-Datum: 03.04.1975', vn: 'Kai', nn: 'Probe', geb: '1975-04-03' },
+  { name: 'geb. am', text: 'Kai Probe\ngeb. am 03.04.1975', vn: 'Kai', nn: 'Probe', geb: '1975-04-03' },
+);
+tabellen.push(
+  { name: 'Kind 1, Geburtstag Kind 1, Kind 2 …', rows: [['Vorname', 'Nachname', 'Geburtstag', 'Kind 1', 'Geburtstag Kind 1', 'Kind 2', 'Geburtstag Kind 2'], ['Kai', 'Probe', '03.04.1975', 'Anna', '12.03.2010', 'Max', '04.05.2012']], soll: ['Probe: Kai [1975-04-03], K Anna [2010-03-12], K Max [2012-05-04]'] },
+  { name: 'Spalte „Geburtstage Kinder“ neben „Kinder“', rows: [['Vorname', 'Nachname', 'Kinder', 'Geburtstage Kinder'], ['Kai', 'Probe', 'Anna, Max', '12.03.2010, 04.05.2012']], soll: ['Probe: Kai, K Anna [2010-03-12], K Max [2012-05-04]'] },
+  { name: 'Partner mit eigenem Geburtstag', rows: [['Vorname', 'Nachname', 'Partner', 'Geburtstag Partner', 'Kinder'], ['Kai', 'Probe', 'Mira', '05.06.1977', 'Anna']], soll: ['Probe: Kai, Mira [1977-06-05], K Anna'] },
+  { name: 'Geburtstag ohne Jahr', rows: [['Vorname', 'Nachname', 'Geburtstag'], ['Kai', 'Probe', '03.04.']], soll: ['P Kai Probe'], geb: '1900-04-03' },
+  { name: 'Tag, Monat, Jahr in eigenen Spalten', rows: [['Vorname', 'Nachname', 'Tag', 'Monat', 'Jahr'], ['Kai', 'Probe', '3', 'April', '1975']], soll: ['P Kai Probe'], geb: '1975-04-03' },
+);
+module.exports = { vornamen, schreibweisen, ueberschriften, texte, tabellen, karten };

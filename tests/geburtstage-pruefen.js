@@ -3,7 +3,7 @@
 module.exports = async (pg, P) => {
   const faelle = [];
   P.vornamen.forEach(n => P.schreibweisen.forEach((s, si) => P.ueberschriften.forEach(h => faelle.push({ n, si, note: (h ? h + '\n' : '') + s.f(n), soll: s.soll }))));
-  const res = await pg.evaluate(({ faelle, texte, tabellen }) => {
+  const res = await pg.evaluate(({ faelle, texte, tabellen, karten }) => {
     const A = window.KB_TEST_API, X = window.KB_ANR_TEST, T = window.KB_TAB_TEST, parseText = window.KB_SIG_TEST.parseText;
     const S = A.S(); const n0 = S.vorg.length; const out = [];
     // Bezeichnungen, die nie ein Vorname sein dürfen
@@ -30,8 +30,13 @@ module.exports = async (pg, P) => {
       if (got !== soll) out.push('Text ' + t.name + ': soll ' + soll + ', ist ' + got); });
     tabellen.forEach(t => { const rows = T.tabPrep(t.rows); const au = T.tabAuto(rows);
       const got = rows.slice(1).map(x => { const v = X.mkVorg(T.tabRec(x, au.map), 'Excel', 'x'); return v.fam ? v.fam.nach + ': ' + v.fam.persons.map(p => (p.kind ? 'K ' : '') + p.vorname + (p.geb || p.teil ? ' [' + (p.geb || p.teil) + ']' : '')).join(', ') : 'P ' + v.rec.vorname + ' ' + v.rec.nachname; });
-      if (JSON.stringify(got) !== JSON.stringify(t.soll)) out.push('Tabelle ' + t.name + ': soll ' + JSON.stringify(t.soll) + ', ist ' + JSON.stringify(got)); });
+      if (JSON.stringify(got) !== JSON.stringify(t.soll)) out.push('Tabelle ' + t.name + ': soll ' + JSON.stringify(t.soll) + ', ist ' + JSON.stringify(got));
+      if (t.geb) { const g = T.tabRec(rows[1], au.map).geburtstag; if (g !== t.geb) out.push('Tabelle ' + t.name + ': Geburtstag soll ' + t.geb + ', ist ' + g); } });
+    karten.forEach(k => { const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Probe;Kai;;;', 'FN:Kai Probe', ...k.z, 'END:VCARD'].join('\r\n');
+      const v = A.mkVorg(A.parseVcard(card)[0], 'Apple Kontakte', 'Test');
+      const got = v.fam ? v.fam.persons.map(p => (p.kind ? 'K ' : '') + p.vorname + (p.geb || p.teil ? ' [' + (p.geb || p.teil) + ']' : '')).join(', ') : 'P ' + v.rec.vorname + (v.rec.geburtstag ? ' [' + v.rec.geburtstag + ']' : '');
+      if (got !== k.soll) out.push('Karte ' + k.name + ': soll ' + k.soll + ', ist ' + got); });
     S.vorg.splice(n0); return out;
-  }, { faelle, texte: P.texte, tabellen: P.tabellen });
-  return { n: faelle.length + P.texte.length + P.tabellen.length, fehler: res };
+  }, { faelle, texte: P.texte, tabellen: P.tabellen, karten: P.karten || [] });
+  return { n: faelle.length + P.texte.length + P.tabellen.length + (P.karten || []).length, fehler: res };
 };
