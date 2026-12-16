@@ -2,6 +2,21 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Mehr …": "More …",
+  "Als vCard teilen": "Share as vCard",
+  "Im Haushalt ändern": "Change in household",
+  "ohne Verstorbene": "without deceased",
+  "auch Verstorbene": "including deceased",
+  "aufgelöst": "dissolved",
+  "Aus dem Netz": "From the web",
+  "Weitere Namensfelder: Titel, Spitzname, Geburtsname …": "More name fields: title, nickname, birth name …",
+  "Firma, Abteilung, Funktion": "Company, department, job title",
+  "Gilt für {0}.": "Applies to {0}.",
+  "Firma angelegt": "Company created",
+  "Noch keine Telefonnummer, E-Mail oder Adresse. Unter „Bearbeiten“ ergänzen.": "No phone number, email or address yet. Add them under “Edit”.",
+  ", sichern und über das Bild oben hinzufügen.": ", save it and add it via the picture above.",
+  "GmbH, AG, e. V. …": "Ltd, Inc, association …",
+  "z. B. Lenz Architekten GmbH": "e.g. Lenz Architekten GmbH",
   "TT.MM.JJJJ": "DD.MM.YYYY",
   "TT.MM.JJJJ oder TT.MM.": "DD.MM.YYYY or DD.MM.",
   "Im Kalender wählen": "Pick from calendar",
