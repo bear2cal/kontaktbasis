@@ -131,7 +131,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 {const HK='kb-hinweis-wartet';let q=null;try{const p=new URLSearchParams(location.search);if(p.get('hinweis')){q={t:p.get('hinweis'),k:p.get('kanal')||'Kurzbefehl'};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
   try{if(!q&&REAL){const w=localStorage.getItem(HK);if(w)q=JSON.parse(w)}}catch(e){}
   if(q)setTimeout(()=>{if(!REAL&&window.KB_CONFIG&&window.KB_CONFIG.clientId){try{localStorage.setItem(HK,JSON.stringify(q))}catch(e){}setTimeout(()=>toast('Hinweis wartet: bitte zuerst anmelden und die Mappe verbinden'),600)}
-  else{const t=q.t.trim();const rec=/^BEGIN:VCARD/i.test(t)?(parseVcard(t)[0]||parseText(t)):parseText(t);mkVorg(rec,q.k,t,U.user);log('Hinweis aus '+q.k+' im Eingang');save();try{localStorage.removeItem(HK)}catch(e){}go('eingang');toast('Im Eingang: bitte freigeben')}},0)}
+  else{const t=q.t.trim();const rec=/^BEGIN:VCARD/i.test(t)?(parseVcard(t)[0]||parseText(t)):parseText(t);rec._roh=/^BEGIN:VCARD/i.test(t)?{art:'vcard',t:vcBloecke(t)[0]||t}:{art:'text'};mkVorg(rec,q.k,t,U.user);log('Hinweis aus '+q.k+' im Eingang');save();try{localStorage.removeItem(HK)}catch(e){}go('eingang');toast('Im Eingang: bitte freigeben')}},0)}
 /* ---------- Nutzermanagement: Rolle aus Anmeldung und Dateibesitz, Freigaben, Auszug für das Kind, Sperre ---------- */
 const ROLE=REAL?KBS.role:'demo';
 const KID=()=>USERS[2]||'Kind';
