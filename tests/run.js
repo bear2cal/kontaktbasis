@@ -1875,6 +1875,59 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('45. Namen im Eingang korrigieren: Vor-/Nachname, Firmenname, vorhandene Person, Haushalt; bleibt bei „Neu erkennen“');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const ids = await pg.evaluate(() => { const A = window.KB_ANR_TEST, G = window.KB_SIG_TEST, S = A.S(); S.vorg.forEach(v => { if (v.status === 'offen') v.status = 'erledigt'; });
+      const mk = t => A.mkVorg(G.parseText(t), 'Mail', t, 'Test').id;
+      const p = S.per.find(p => p.status === 'aktiv' && p.vorname && p.nachname && !S.per.some(q => q !== p && q.nachname === p.nachname && q.vorname[0] === p.vorname[0]));
+      return { a: mk('Maria Probefrau\nmaria.probe@example.org'), o: mk('Probe Werkzug GmbH\ninfo@probe-werkzeug.example\nwww.probe-werkzeug.example'), h: mk('Anna und Peter Probeweg\nHauptstr. 1\n10115 Berlin'),
+        e: mk(p.vorname + 'ne ' + p.nachname + '\n' + 'neu.probe@example.org'), pid: p.id, pvn: p.vorname }; });
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    const vg = id => pg.evaluate(id => JSON.parse(JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id))), id);
+    // A: neue Person, erkannt „Maria“, richtig „Marianne“
+    await oeffne(pg, ids.a);
+    const vn = pg.locator(`#vorg-${ids.a} input[id$="-vn"]`), nn = pg.locator(`#vorg-${ids.a} input[id$="-nn"]`);
+    ok(await vn.inputValue() === 'Maria' && await nn.inputValue() === 'Probefrau', 'neue Person: Vor- und Nachname als zwei Felder');
+    await vn.fill('Marianne'); await nn.click(); await pg.waitForTimeout(150);
+    ok(/Marianne Probefrau/.test(await pg.locator(`#vorg-${ids.a} .vh-t`).innerText()), 'Überschrift folgt dem korrigierten Namen');
+    await pg.click(`#vorg-${ids.a} [data-act="vErk"]`); await pg.waitForTimeout(300); await oeffne(pg, ids.a);
+    ok(await pg.locator(`#vorg-${ids.a} input[id$="-vn"]`).inputValue() === 'Marianne', 'korrigierter Vorname bleibt bei „Neu erkennen“');
+    await pg.evaluate(id => { const A = window.KB_ANR_TEST; const v = A.S().vorg.find(x => x.id === id); delete v.erk; A.erkAuto(); }, ids.a);
+    ok((await vg(ids.a)).rec.vorname === 'Marianne', 'und beim automatischen Neu-Erkennen');
+    await pg.evaluate(() => window.KB_TEST_API.render()); await pg.waitForTimeout(200); await oeffne(pg, ids.a);
+    await pg.click(`#vorg-${ids.a} [data-act="vTake"]`); await pg.waitForTimeout(300); await ohneGrp(pg);
+    const pa = await pg.evaluate(() => window.KB_TEST_API.S().per.filter(p => p.nachname === 'Probefrau').map(p => p.vorname + '|' + p.nachname).join());
+    ok(pa === 'Marianne|Probefrau', 'angelegt als Marianne Probefrau: ' + pa);
+    // O: Firmenname korrigieren
+    await oeffne(pg, ids.o);
+    const on = pg.locator(`#vorg-${ids.o} [data-chg="vName"][data-f="org"]`);
+    await on.fill('Probe Werkzeug GmbH'); await on.press('Tab'); await pg.waitForTimeout(150);
+    await pg.click(`#vorg-${ids.o} [data-act="vErk"]`); await pg.waitForTimeout(300); await oeffne(pg, ids.o);
+    ok(await pg.locator(`#vorg-${ids.o} [data-chg="vName"][data-f="org"]`).inputValue() === 'Probe Werkzeug GmbH' && /Probe Werkzeug GmbH/.test(await pg.locator(`#vorg-${ids.o} .vh-t`).innerText()), 'Firmenname korrigiert, bleibt bei „Neu erkennen“');
+    // E: vorhandene Person, Quelle nennt einen anderen Vornamen
+    await oeffne(pg, ids.e);
+    const ev = pg.locator(`#vorg-${ids.e} input[id$="-vn"]`);
+    ok(await ev.count() === 1 && /bisher/.test(await pg.locator(`#vorg-${ids.e} .vi`).filter({ has: pg.locator(`input[id$="-vn"]`) }).innerText()), 'vorhandene Person: Angabe „Name“ mit bisherigem Namen');
+    await ev.fill(ids.pvn + 'a'); await ev.press('Tab'); await pg.waitForTimeout(100);
+    await pg.locator(`#vorg-${ids.e} .vi`).filter({ has: pg.locator(`input[id$="-vn"]`) }).locator('[data-act="vTake"]').click(); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).vorname, ids.pid) === ids.pvn + 'a', 'Name der vorhandenen Person geändert');
+    // H: Haushalt, Vorname eines Mitglieds korrigieren
+    await oeffne(pg, ids.h);
+    const hv = pg.locator(`#vf-pv-${ids.h}-0`); await hv.fill('Annemarie'); await hv.press('Tab'); await pg.waitForTimeout(150);
+    ok((await vg(ids.h)).fam.persons[0].vorname === 'Annemarie', 'Haushalt: Vorname wird sofort am Vorgang gesichert');
+    await pg.click(`#vorg-${ids.h} [data-act="vErk"]`); await pg.waitForTimeout(300); await oeffne(pg, ids.h);
+    ok(await pg.locator(`#vf-pv-${ids.h}-0`).inputValue() === 'Annemarie', 'Haushalt: bleibt bei „Neu erkennen“');
+    // Bearbeiten: Namen der Personen gleich im Haushalt ändern
+    const fid = await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).famId, ids.pid);
+    await pg.evaluate(f => window.KB_TEST_API.edHH(f), fid); await pg.waitForTimeout(200);
+    const row = pg.locator(`[data-list="mem"] .ed-row[data-pid="${ids.pid}"]`);
+    ok(await row.locator('.ed-mvn').count() === 1, 'Haushalt bearbeiten: Vor- und Nachname je Person änderbar');
+    await row.locator('.ed-mvn').fill('Marianne'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).vorname, ids.pid) === 'Marianne', 'nach dem Speichern heißt die Person Marianne');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
