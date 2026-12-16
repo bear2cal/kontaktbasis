@@ -1290,7 +1290,7 @@ const server = http.createServer((req, res) => {
       p.notiz = ''; return res; }, APPLE);
     ok(r.apple.neu === 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018' && r.apple.f === 'altkw:Adresse:Beispielweg 18, 81825 München' && /doppelte Abschnitte/.test(r.apple.g), nm + ': dreifach synchronisierte Apple-Notiz wird zu einem Abschnitt, Theresa bleibt, frühere Adresse als Archiv-Vorschlag ' + JSON.stringify(r.apple));
     ok(r.feld.neu === 'Kennen uns vom Chor.\nHobbys: Tennis\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
-    ok(r.schon.neu === '' && r.schon.f === '' && /schon in Feldern/.test(r.schon.g) && /im Haushalt/.test(r.schon.g) && /im Archiv/.test(r.schon.g), nm + ': was schon in Feldern, im Haushalt oder im Archiv steht, entfällt ' + JSON.stringify(r.schon));
+    ok(r.schon.neu === '' && r.schon.f === '' && /schon in Feldern/.test(r.schon.g) && /im Haushalt/.test(r.schon.g) && /veraltete Angaben entfernt/.test(r.schon.g), nm + ': was schon in Feldern, im Haushalt oder als veraltet gespeichert ist, entfällt ' + JSON.stringify(r.schon));
     ok(r.fremd.neu === 'Kinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016', nm + ': ausländische Vornamen, kürzere Fassung derselben Angabe entfällt ' + JSON.stringify(r.fremd));
     ok(r.social.f === 'kw:Social Media:https://www.linkedin.com/in/miriam-b' && r.gut.a === false, nm + ': LinkedIn als Social Media, saubere Notiz bleibt ohne Vorschlag');
     // Ablauf im Eingang: E-Mail verwerfen, Mobil übernehmen, Notiz übernehmen → E-Mail-Zeile bleibt, alte Notiz im Archiv
@@ -1424,7 +1424,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('35. Beim Bearbeiten Adressen, E-Mails und Telefone ins Archiv verschieben (veraltet), zurückholen oder endgültig löschen');
+  console.log('35. Beim Bearbeiten Adressen, E-Mails und Telefone per Häkchen „veraltet“ markieren, wieder aktuell machen oder endgültig löschen');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt);
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
@@ -1434,42 +1434,52 @@ const server = http.createServer((req, res) => {
     const st = id => pg.evaluate(id => { const k = window.KB_TEST_API.S().kw.find(k => k.id === id); return k ? k.status + '|' + (k.bis || '') : 'weg'; }, id);
     await pg.evaluate(id => window.KB_TEST_API.edPerson(id), sp.p); await pg.waitForTimeout(300);
     const row = pg.locator(`.modal .ed-row[data-id="${sp.adr}"]`);
-    const ab = row.locator('[data-act="edArch"]');
-    ok(await ab.count() === 1 && (await ab.textContent()).trim() === 'Ins Archiv', nm + ': gespeicherte Adresse hat den Knopf „Ins Archiv“');
-    const vw = await pg.evaluate(() => innerWidth); const bb = await ab.boundingBox();
-    ok(bb && bb.x + bb.width <= vw, nm + ': „Ins Archiv“ passt in die Breite');
-    ok(await pg.locator('.modal .ed-row[data-id=""] [data-act="edArch"]').count() === 0, nm + ': neue, leere Zeilen ohne „Ins Archiv“');
-    await ab.click(); await pg.waitForTimeout(100);
-    ok(await row.evaluate(r => r.classList.contains('ed-arch') && r.querySelector('.ed-wert').disabled && /Archiv/.test(r.textContent)), nm + ': Zeile als veraltet markiert, mit Hinweis');
-    ok((await ab.textContent()).trim() === 'Doch behalten', nm + ': Knopf wechselt zu „Doch behalten“');
-    await ab.click(); await pg.waitForTimeout(100);
-    ok(await row.evaluate(r => !r.classList.contains('ed-arch') && !r.querySelector('.ed-archnote')), nm + ': „Doch behalten“ nimmt die Markierung zurück');
-    await ab.click(); await pg.locator(`.modal .ed-row[data-id="${sp.tel}"] [data-act="edDel"]`).click(); await pg.waitForTimeout(100);
+    const lab = row.locator('label.alt-chk'); const cb = row.locator('input[data-chg="edAlt"]');
+    ok(await cb.count() === 1 && (await lab.textContent()).trim() === 'veraltet', nm + ': gespeicherte Adresse hat das Häkchen „veraltet“');
+    const vw = await pg.evaluate(() => innerWidth); const bb = await lab.boundingBox();
+    ok(bb && bb.x + bb.width <= vw && bb.width < 100, nm + ': Häkchen ist schmal und passt in die Breite ' + (bb && Math.round(bb.width)));
+    ok(await pg.locator('.modal .ed-row[data-id=""] .alt-chk').count() === 0, nm + ': neue, leere Zeilen ohne Häkchen');
+    ok(await pg.locator('.modal').evaluate(m => !/Ins Archiv|Doch behalten|Zurückholen/.test(m.textContent)), nm + ': keine alten Wörter „Ins Archiv“, „Doch behalten“, „Zurückholen“');
+    await cb.check(); await pg.waitForTimeout(100);
+    ok(await row.evaluate(r => r.classList.contains('ed-arch') && r.querySelector('.ed-wert').disabled && !r.querySelector('.alt-chk input').disabled), nm + ': Zeile durchgestrichen, Häkchen bleibt bedienbar');
+    await cb.uncheck(); await pg.waitForTimeout(100);
+    ok(await row.evaluate(r => !r.classList.contains('ed-arch') && !r.querySelector('.ed-wert').disabled), nm + ': Häkchen weg nimmt die Markierung zurück');
+    await cb.check(); await pg.locator(`.modal .ed-row[data-id="${sp.tel}"] [data-act="edDel"]`).click(); await pg.waitForTimeout(100);
     await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
     const today = await pg.evaluate(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
     const sa = await st(sp.adr);
-    ok(sa.startsWith('archiviert|'), nm + ': Adresse nach dem Speichern im Archiv ' + sa);
-    ok(await st(sp.tel) === 'weg', nm + ': gelöschtes Telefon ist wirklich gelöscht, nicht archiviert');
-    ok(await pg.evaluate(() => window.KB_TEST_API.S().log.slice(0, 5).some(l => / als veraltet ins Archiv verschoben/.test(l.text))), nm + ': im Verlauf vermerkt');
-    // Wieder öffnen: frühere Werte stehen im Abschnitt und lassen sich zurückholen
+    ok(sa.startsWith('archiviert|'), nm + ': Adresse nach dem Speichern veraltet ' + sa);
+    ok(await st(sp.tel) === 'weg', nm + ': gelöschtes Telefon ist wirklich gelöscht, nicht nur veraltet');
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().log.slice(0, 5).some(l => / als veraltet markiert/.test(l.text))), nm + ': im Verlauf vermerkt');
+    // Wieder öffnen: veraltete Werte stehen im Abschnitt „Veraltet (n)“, Häkchen weg macht sie wieder aktuell
     await pg.evaluate(id => window.KB_TEST_API.edPerson(id), sp.p); await pg.waitForTimeout(300);
     const box = pg.locator('.modal .ed-sec[data-kind="adr"] details.ed-archiv');
-    ok(await box.count() === 1 && /Im Archiv \(\d+\)/.test(await box.locator('summary').textContent()), nm + ': Abschnitt Adressen zeigt „Im Archiv (…)“');
-    await box.locator('summary').click(); await box.locator(`[data-act="edRestore"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(100);
-    ok(await pg.locator(`.modal .ed-sec[data-kind="adr"] .ed-row[data-id="${sp.adr}"]`).count() === 1, nm + ': „Zurückholen“ setzt die Adresse wieder in die Liste');
+    ok(await box.count() === 1 && /^Veraltet \(\d+\)$/.test((await box.locator('summary').textContent()).trim()), nm + ': Abschnitt Adressen zeigt „Veraltet (…)“');
+    await box.locator('summary').click(); const bcb = box.locator(`[data-chg="edAltBack"][data-id="${sp.adr}"]`);
+    ok(await bcb.isChecked(), nm + ': veraltete Adresse mit gesetztem Häkchen');
+    await bcb.click(); await pg.waitForTimeout(100);
+    ok(await pg.locator(`.modal .ed-sec[data-kind="adr"] .ed-row[data-id="${sp.adr}"]`).count() === 1, nm + ': Häkchen weg setzt die Adresse wieder in die Liste');
     await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
-    ok((await st(sp.adr)) === 'aktiv|', nm + ': nach dem Speichern wieder aktiv');
-    // Haushalt: E-Mail oder Adresse ins Archiv
+    ok((await st(sp.adr)) === 'aktiv|', nm + ': nach dem Speichern wieder aktuell');
+    // Haushalt: dasselbe Häkchen
     await pg.evaluate(id => window.KB_TEST_API.edHH(id), sp.f); await pg.waitForTimeout(300);
-    const hb = pg.locator(`.modal .ed-row[data-id="${sp.adr}"] [data-act="edArch"]`);
-    ok(await hb.count() === 1, nm + ': auch im Haushalt-Dialog „Ins Archiv“');
-    await hb.click(); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400);
-    ok((await st(sp.adr)).startsWith('archiviert|' + today), nm + ': Haushalt-Adresse mit heutigem Datum archiviert');
-    // Firma: Kontaktweg mit Wort-Knopf statt Symbol
+    const hb = pg.locator(`.modal .ed-row[data-id="${sp.adr}"] input[data-chg="edAlt"]`);
+    ok(await hb.count() === 1, nm + ': auch im Haushalt-Dialog das Häkchen „veraltet“');
+    await hb.check(); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400);
+    ok((await st(sp.adr)).startsWith('archiviert|' + today), nm + ': Haushalt-Adresse mit heutigem Datum veraltet');
+    // Firma: Kontaktwege mit demselben Häkchen
     const oid = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const o = S.org.find(o => S.kw.some(k => k.owner === o.id && k.status === 'aktiv')); return o && o.id; });
     if (oid) { await pg.evaluate(id => { location.hash = 'kontakte'; }); await pg.waitForTimeout(200); await pg.evaluate(id => { const A = window.KB_TEST_API; A.U().kmode = 'O'; A.U().sel = id; A.render(); }, oid); await pg.waitForTimeout(300);
-      const fb = await pg.$$eval('[data-act="kwArch"]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), r: r.right }; }));
-      ok(fb.length > 0 && fb.every(b => b.t === 'Ins Archiv' && b.r <= vw + 0.5), nm + ': Firma: Kontaktwege mit „Ins Archiv“ als Wort ' + JSON.stringify(fb.slice(0, 2))); }
+      const fb = await pg.$$eval('.kwacts label.alt-chk', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), r: r.right }; }));
+      ok(fb.length > 0 && fb.every(b => b.t === 'veraltet' && b.r <= vw + 0.5), nm + ': Firma: Kontaktwege mit Häkchen „veraltet“ ' + JSON.stringify(fb.slice(0, 2)));
+      const fk = await pg.evaluate(id => window.KB_TEST_API.S().kw.find(k => k.owner === id && k.status === 'aktiv').id, oid);
+      await pg.locator(`.kwacts input[data-chg="kwAlt"][data-id="${fk}"]`).click(); await pg.waitForTimeout(300);
+      ok((await st(fk)).startsWith('archiviert|'), nm + ': Firma: Häkchen markiert sofort als veraltet');
+      const fl = pg.locator('details.altlist').first();
+      ok(/^Veraltet \(\d+\)$/.test((await fl.locator('summary').textContent()).trim()), nm + ': Firma: Liste „Veraltet (…)“');
+      if (!(await fl.evaluate(d => d.open))) await fl.locator('summary').click();
+      await fl.locator(`input[data-chg="kwAlt"][data-id="${fk}"]`).click(); await pg.waitForTimeout(300);
+      ok((await st(fk)) === 'aktiv|', nm + ': Firma: Häkchen weg macht die Angabe wieder aktuell'); }
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
@@ -1521,7 +1531,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('38. Im Eingang Adressen, E-Mails und Telefone als veraltet ins Archiv legen: bisherige sofort, neue statt Übernahme');
+  console.log('38. Im Eingang Adressen, E-Mails und Telefone per Häkchen „veraltet“ markieren: bisherige sofort, neue statt Übernahme');
   for (const [nm, opts] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opts);
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
@@ -1537,32 +1547,40 @@ const server = http.createServer((req, res) => {
     const bis = card.locator('details.vbis');
     ok(await bis.count() === 1 && await bis.evaluate(d => d.open), nm + ': „Bisher gespeichert“ steht im Vorgang und ist aufgeklappt');
     ok(/wird durch die neue Angabe ersetzt/.test(await bis.locator(`[data-kid="${sp.adr}"]`).textContent()), nm + ': bisherige Adresse zeigt, dass die neue sie ersetzt');
-    const ab = bis.locator(`[data-act="vKwArch"][data-id="${sp.weg}"]`);
-    ok(await ab.count() === 1 && (await ab.textContent()).trim() === 'Ins Archiv', nm + ': bisherige Angabe hat „Ins Archiv“');
-    const vw = await pg.evaluate(() => innerWidth); const bb = await ab.boundingBox(); ok(bb && bb.x + bb.width <= vw + 0.5, nm + ': Knopf passt in die Breite');
-    await ab.click(); await pg.waitForTimeout(250);
-    ok(await st(sp.weg) === 'archiviert', nm + ': „Ins Archiv“ archiviert sofort');
-    const back = pg.locator(`#vorg-${sp.v} details.vbis [data-act="vKwBack"][data-id="${sp.weg}"]`);
-    ok(await back.count() === 1 && await pg.locator(`#vorg-${sp.v} details.vbis`).evaluate(d => d.open), nm + ': darunter mit „Zurückholen“, Abschnitt bleibt offen');
+    ok(await bis.evaluate(d => !/Ins Archiv|Zurückholen/.test(d.textContent)), nm + ': keine alten Wörter „Ins Archiv“, „Zurückholen“');
+    const cb = bis.locator(`input[data-chg="vKwAlt"][data-id="${sp.weg}"]`);
+    ok(await cb.count() === 1 && !(await cb.isChecked()), nm + ': bisherige Angabe hat das Häkchen „veraltet“');
+    const vw = await pg.evaluate(() => innerWidth); const bb = await bis.locator(`[data-kid="${sp.weg}"] label.alt-chk`).boundingBox(); ok(bb && bb.x + bb.width <= vw + 0.5 && bb.width < 100, nm + ': Häkchen passt in die Breite');
+    await cb.click(); await pg.waitForTimeout(250);
+    ok(await st(sp.weg) === 'archiviert', nm + ': Häkchen markiert sofort als veraltet');
+    const back = pg.locator(`#vorg-${sp.v} details.vbis [data-kid="${sp.weg}"].is-alt input[data-chg="vKwAlt"]`);
+    ok(await back.count() === 1 && await back.isChecked() && await pg.locator(`#vorg-${sp.v} details.vbis`).evaluate(d => d.open), nm + ': bleibt mit Häkchen in der Liste, Abschnitt bleibt offen');
     await back.click(); await pg.waitForTimeout(250);
-    ok(await st(sp.weg) === 'aktiv', nm + ': „Zurückholen“ macht sie wieder aktiv');
-    // Neue Angabe selbst ist veraltet: nur ins Archiv
+    ok(await st(sp.weg) === 'aktiv', nm + ': Häkchen weg macht sie wieder aktuell');
+    // Neue Angabe selbst ist schon veraltet
     const items = await pg.evaluate(id => window.KB_TEST_API.S().vorg.find(v => v.id === id).items.filter(i => i.kind === 'kw').map(i => ({ id: i.id, typ: i.typ, alt: !!i.alt })), sp.v);
     const ip = items.find(i => i.typ === 'privat'), ig = items.find(i => i.typ === 'geschäftlich');
     const opts1 = await pg.$$eval(`#vm-${sp.v}-${ip.id} option`, o => o.map(x => x.value));
     const opts2 = await pg.$$eval(`#vm-${sp.v}-${ig.id} option`, o => o.map(x => x.value));
-    ok(opts1.join() === 'ersetzen,zusätzlich,archiv' && opts2.join() === 'neu,archiv', nm + ': Auswahl mit „ist veraltet: nur ins Archiv“, auch ohne bisherigen Wert ' + JSON.stringify([opts1, opts2]));
+    ok(opts1.join() === 'ersetzen,zusätzlich,archiv' && opts2.join() === 'neu,archiv', nm + ': Auswahl mit „ist schon veraltet“, auch ohne bisherigen Wert ' + JSON.stringify([opts1, opts2]));
+    ok(/ist schon veraltet/.test(await pg.locator(`#vm-${sp.v}-${ig.id}`).textContent()), nm + ': Wortlaut „ist schon veraltet“');
     await pg.selectOption(`#vm-${sp.v}-${ig.id}`, 'archiv'); await pg.waitForTimeout(100);
     await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ig.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
-    const r = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Hafenstraße 2, 20457 Hamburg'); return { st: k && k.status, bis: k && k.bis, adr: S.kw.find(k => k.id === sp.adr).status, log: S.log.slice(0, 4).some(l => /als veraltet ins Archiv übernommen/.test(l.text)) }; }, sp);
-    ok(r.st === 'archiviert' && r.bis && r.adr === 'aktiv', nm + ': neue Angabe landet nur im Archiv, Bestand unverändert ' + JSON.stringify(r));
+    const r = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Hafenstraße 2, 20457 Hamburg'); return { st: k && k.status, bis: k && k.bis, adr: S.kw.find(k => k.id === sp.adr).status, log: S.log.slice(0, 4).some(l => /als veraltet übernommen/.test(l.text)) }; }, sp);
+    ok(r.st === 'archiviert' && r.bis && r.adr === 'aktiv', nm + ': neue Angabe nur als veraltet gespeichert, Bestand unverändert ' + JSON.stringify(r));
     ok(r.log, nm + ': im Verlauf vermerkt');
-    ok(/im Archiv/.test(await pg.locator(`#vorg-${sp.v} .vi`).filter({ hasText: 'Hafenstraße' }).textContent()), nm + ': Zeile zeigt „übernommen · im Archiv“');
-    // Bisherige ins Archiv, die neue ersetzt sie nicht mehr doppelt
-    await pg.locator(`#vorg-${sp.v} details.vbis [data-act="vKwArch"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(250);
+    ok(/übernommen · veraltet/.test(await pg.locator(`#vorg-${sp.v} .vi`).filter({ hasText: 'Hafenstraße' }).textContent()), nm + ': Zeile zeigt „übernommen · veraltet“');
+    // Bisherige als veraltet markieren, die neue ersetzt sie nicht mehr doppelt
+    await pg.locator(`#vorg-${sp.v} details.vbis input[data-chg="vKwAlt"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(250);
     await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ip.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
     const r2 = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Lindenallee 7, 50667 Köln'); return { neu: k && k.status, alt: S.kw.find(k => k.id === sp.adr).status }; }, sp);
-    ok(r2.neu === 'aktiv' && r2.alt === 'archiviert', nm + ': alte Adresse im Archiv, neue aktuell ' + JSON.stringify(r2));
+    ok(r2.neu === 'aktiv' && r2.alt === 'archiviert', nm + ': alte Adresse veraltet, neue aktuell ' + JSON.stringify(r2));
+    // Personenansicht: dieselbe Liste „Veraltet (n)“, Häkchen weg macht wieder aktuell; nirgends „Frühere Werte“ oder „Archiv zeigen“
+    await pg.evaluate(id => { location.hash = 'kontakte'; const A = window.KB_TEST_API; A.U().kmode = 'P'; A.U().sel = id; A.render(); }, sp.p); await pg.waitForTimeout(300);
+    const pv = await pg.locator('.view').textContent();
+    ok(!/Frühere Werte|Archiv zeigen|Zurückholen|Ins Archiv/.test(pv), nm + ': Personenansicht ohne alte Wörter');
+    const al = pg.locator('details.altlist').first();
+    ok(await al.count() === 1 && /^Veraltet \(\d+\)$/.test((await al.locator('summary').textContent()).trim()), nm + ': Personenansicht zeigt „Veraltet (…)“');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
