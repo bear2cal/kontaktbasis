@@ -55,7 +55,7 @@ if(REAL){
   bakExternDl=()=>KBS.download().then(buf=>fileSave((KBS.file.name||'Kontaktbasis.xlsx').replace(/\.xlsx$/i,'')+' Kopie '+T+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})));
 }
 // Nutzer umbenennen (Personen-Tab der Einstellungen)
-function usersPanel(){return `<div class="panel"><div class="panel-h"><h3>Namen in der App</h3></div><div class="s muted">Erscheinen bei „Ich bearbeite als“ und in „bearbeitet von“. Die dritte Person sieht die Kinder-Ansicht.</div><div class="form">${USERS.map((u,i)=>`<label for="usr-${i}">${i<2?'Elternteil '+(i+1):'Kind'}</label><input type="text" id="usr-${i}" value="${esc(u)}">`).join('')}</div><div class="toolbar end"><button class="btn primary" data-act="usersSave">Speichern</button></div></div>`}
+function usersPanel(){return `<div class="panel"><div class="panel-h"><h3>Namen in der App</h3></div><div class="s muted">Erscheinen in „bearbeitet von“; wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung. Die dritte Person sieht die Kinder-Ansicht.</div><div class="form">${USERS.map((u,i)=>`<label for="usr-${i}">${i<2?'Elternteil '+(i+1):'Kind'}</label><input type="text" id="usr-${i}" value="${esc(u)}">`).join('')}</div><div class="toolbar end"><button class="btn primary" data-act="usersSave">Speichern</button></div></div>`}
 ACT.usersSave=()=>{const n=[0,1,2].map(i=>($('#usr-'+i).value||'').trim());if(n.some(x=>!x)||new Set(n).size<3){toast('Bitte drei verschiedene Namen');return}const old=USERS.slice();S.users=n;USERS.splice(0,3,...n);if(old.includes(U.user))U.user=n[old.indexOf(U.user)];try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}log('Namen in der App: '+n.join(', '));save();renderShell();render();toast('Gespeichert')};
 // Firmendaten aus Wikidata (öffentlich, ohne Anmeldung)
 const WD={};const WD_API='https://www.wikidata.org/w/api.php?format=json&origin=*&';
@@ -138,18 +138,16 @@ const KID=()=>USERS[2]||'Kind';
 const AUSZUG_NAME=()=>'ABC Kontakte Familie für '+KID()+' (nur lesen).xlsx';
 const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
 const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
-// Wer bearbeitet: nur noch zwischen den Eltern wählbar. Kind und Nur-lesen sehen ihren Namen fest.
+// Wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung; Umschalten gibt es nur in der Demo.
 {const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
-  const opts=(ROLE==='eltern'?USERS.slice(0,2):[ROLE==='kind'?KID():(KBS.user||'Gast')]).map(u=>`<option ${u===U.user?'selected':''}>${esc(u)}</option>`).join('');
-  ['userSel','userSel2'].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML=opts;el.disabled=ROLE!=='eltern'}});
-  const lb=document.querySelector('label[for="userSel"]');if(lb)lb.textContent=ROLE==='eltern'?'Ich bearbeite als':'Angemeldet als';
+  const ub=document.getElementById('userBox');if(ub)ub.hidden=true;
   if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
 if(REAL){
-  if(ROLE==='eltern'&&!USERS.slice(0,2).includes(U.user))U.user=USERS[0];
+  if(ROLE==='eltern')U.user=KBS.user||USERS[0];
   if(ROLE==='kind')U.user=KID();
   if(ROLE==='lesen')U.user=KBS.user||'Gast';
   ACT.asParent=()=>toast('Nicht möglich: Die Rolle kommt aus der Microsoft-Anmeldung');
-  CHG.user=el=>{if(ROLE!=='eltern'||!USERS.slice(0,2).includes(el.value))return;U.user=el.value;try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}render()};
+  CHG.user=()=>{};
 }
 /* Excel-Datei im Browser schreiben und lesen (SheetJS) */
 function xlsxBytes(sheets){const wb=XLSX.utils.book_new();sheets.forEach(([n,aoa])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n.slice(0,31)));return new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
