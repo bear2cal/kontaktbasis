@@ -447,6 +447,16 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .ed-f{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-width:0}
 .ed-f input,.ed-f select,.ed-f textarea{font-size:.95rem;color:var(--ink)}
 .ed-rows{display:flex;flex-direction:column;gap:6px}
+/* Datumsfeld: direkte Eingabe, Kalender nur über das kleine Symbol */
+.dt-w{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.form .dt-w,.ed-f .dt-w{display:flex;width:100%}
+.dt-w .dt-in{flex:1 1 auto;width:auto!important;min-width:0;max-width:170px;font-variant-numeric:tabular-nums}
+.ed-row .dt-w{flex:0 1 190px}
+.dt-cal{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;color:var(--muted);cursor:pointer}
+.dt-cal:hover{background:var(--line);color:var(--ink)}
+.dt-cal .dt-nat{position:absolute;inset:0;width:100%!important;height:100%;opacity:0;padding:0;border:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.dt-cal .dt-nat::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.dt-in.dt-bad{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad-soft)}
 .hhpick{display:flex;flex-direction:column;gap:6px}
 .hhpick-l{max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .hhpick-o{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer;min-width:0}
@@ -868,7 +878,7 @@ const FF=[['name','Familienname'],['eltern','Vornamen der Eltern'],['briefanrede
 function formHtml(defs,obj){
   return `<div class="form">${defs.map(([k,l,t])=>{
     const v=obj[k]??'';let inp;
-    if(t==='date')inp=`<input type="date" id="f-${k}" value="${esc(v)}">`;
+    if(t==='date')inp=datFeld({id:'f-'+k,art:k==='geburtstag'?'geb':'jahr',v});
     else if(t==='fam')inp=`<select id="f-${k}"><option value="__neu">Neuer Haushalt (eigene Adresse)</option>${S.fam.map(f=>`<option value="${f.id}" ${f.id===v?'selected':''}>${esc(fname(f))} · ${esc(f.ort)}</option>`).join('')}</select>`;
     else if(t==='org')inp=`<select id="f-${k}"><option value="">keine</option>${S.org.map(o=>`<option value="${o.id}" ${o.id===v?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`;
     else if(Array.isArray(t))inp=`<select id="f-${k}">${t.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
@@ -876,7 +886,8 @@ function formHtml(defs,obj){
     else inp=`<input type="text" id="f-${k}" value="${esc(v)}">`;
     return `<label for="f-${k}">${l}</label>${inp}`}).join('')}</div>`;
 }
-const readForm=defs=>Object.fromEntries(defs.map(([k])=>[k,($('#f-'+k)||{}).value?.trim()??'']));
+// Datumsfelder liefern JJJJ-MM-TT; ist eines ungültig, gibt readForm null zurück (Hinweis erscheint schon)
+const readForm=defs=>{const o=Object.fromEntries(defs.map(([k,l,t])=>{const el=$('#f-'+k);return [k,t==='date'&&el?datVal(el,l):(el||{}).value?.trim()??'']}));return Object.values(o).includes(null)?null:o};
 // Neue IDs zählen Archiv und Papierkorb mit, damit eine wiederhergestellte ID nie doppelt vergeben ist
 const nextId=(arr,pre,w)=>{const ex=pre==='P-'?S.archP:pre==='F-'?S.archF:pre==='O-'?S.archO:[];const kb=(S.korb||[]).map(e=>e.daten&&e.daten.obj).filter(o=>o&&o.id&&String(o.id).startsWith(pre));
   return pre+String(Math.max(0,...arr.concat(ex||[],kb).map(x=>+String(x.id).split('-').pop()||0))+1).padStart(w,'0')};
@@ -887,7 +898,7 @@ function editPerson(id,famPre){
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="savePerson" data-id="${id||''}">Speichern</button>`);
 }
 function savePerson(id){
-  const v=readForm(PF);if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
+  const v=readForm(PF);if(!v)return;if(v.geburtstag!==undefined)v.gebOJ=v.geburtstag.startsWith('1900-');if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
   if(!id&&!U.dupOk){const g0=[...document.querySelectorAll('.pf-g-c:checked')].map(x=>x.value),n0=($('.pf-g-n')||{}).value||'';closeModal();return dupCheckNew(v,()=>{U.dupOk=true;U.pfG=g0;editPerson(null);U.pfG=null;if($('.pf-g-n'))$('.pf-g-n').value=n0;PF.forEach(([k])=>{const el=$('#f-'+k);if(el)el.value=v[k]??''});savePerson(null);U.dupOk=false})}
   if(v.famId==='__neu'){const f={id:nextId(S.fam,'F-',3),name:v.nachname||v.vorname,eltern:v.vorname,briefanrede:'Hallo '+v.vorname,strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);v.famId=f.id;log('Familie „'+f.name+'“ angelegt')}
   const g=grpRead('pf-g');
@@ -900,7 +911,7 @@ function editFam(id){
   modal(id?'Familie bearbeiten':'Familie anlegen',formHtml(FF,f)+'<div class="s muted">Postadresse, gemeinsame E-Mail und Festnetz pflegst du danach unter „Adresse und gemeinsame Kontaktwege“. Alte Werte wandern dabei ins Archiv.</div>',`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="saveFam" data-id="${id||''}">Speichern</button>`);
 }
 function saveFam(id){
-  const v=readForm(FF);if(!v.name){toast('Bitte Familiennamen eintragen');return}
+  const v=readForm(FF);if(!v)return;if(!v.name){toast('Bitte Familiennamen eintragen');return}
   if(id){const f=F(id);const n=diffLog(fname(f),FF,f,v);Object.assign(f,v);toast(n?'Gespeichert, im Verlauf vermerkt':'Keine Änderung')}
   else{const f={id:nextId(S.fam,'F-',3),...v};S.fam.push(f);log(fname(f)+' angelegt');U.kmode='F';U.sel=f.id;U.view='kontakte';toast('Familie angelegt')}
   save();closeModal();render();
@@ -958,7 +969,7 @@ function wizard(srcId){
   const src=srcId&&A(srcId);
   modal('Neuer Anlass',`<div class="form">
     <label for="w-name">Name</label><input type="text" id="w-name" value="${src?esc(src.name.replace(/\d{4}/,y=>+y+1)):''}" placeholder="z. B. Geburtstagsfeier 60">
-    <label for="w-datum">Datum</label><input type="date" id="w-datum" value="${rel(30)}">
+    <label for="w-datum">Datum</label>${datFeld({id:'w-datum',art:'anlass',v:rel(30)})}
     <label for="w-art">Art</label><select id="w-art">${ART.map(x=>`<option ${src&&src.art===x?'selected':''}>${x}</option>`).join('')}</select>
     <label for="w-kanal">Kanal</label><select id="w-kanal" data-chg="wiz">${KANAL.map(x=>`<option>${x}</option>`).join('')}</select>
     <label>Adressieren</label><div class="seg" role="group"><button type="button" data-act="wEbene" data-e="F" aria-pressed="${!src||src.ebene==='F'}">je Familie</button><button type="button" data-act="wEbene" data-e="P" aria-pressed="${src&&src.ebene==='P'}">je Person</button></div>
@@ -977,8 +988,8 @@ function wizOpt(){const mode=(document.querySelector('input[name="w-mode"]:check
   return{eb,o:{mode,kat:[],aktiv:true,src:$('#w-src').value,skip:$('#w-skip').checked,saved:($('#w-saved')||{}).value}}}
 function wizUpdate(){const {eb,o}=wizOpt();$('#w-filter').hidden=o.mode!=='filter';$('#w-copy').hidden=o.mode!=='copy';$('#w-savedbox').hidden=o.mode!=='saved';const c=candidates(eb,o);$('#w-res').textContent=c.length+(eb==='F'?(c.length===1?' Familie':' Familien'):(c.length===1?' Person':' Personen'))+' ausgewählt'+(c.length?': '+c.slice(0,4).map(id=>label(eb,id)).join(', ')+(c.length>4?' …':''):'')}
 function createAnlass(){
-  const {eb,o}=wizOpt();const name=$('#w-name').value.trim();const datum=$('#w-datum').value||T;
-  if(!name){toast('Bitte einen Namen eintragen');return}
+  const {eb,o}=wizOpt();const name=$('#w-name').value.trim();
+  if(!name){toast('Bitte einen Namen eintragen');return}const dv=datVal('#w-datum');if(dv===null)return;const datum=dv||T;
   let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
   const ids=candidates(eb,o);const kanal=$('#w-kanal').value;
   S.anl.push({id,name,datum,art:$('#w-art').value,ebene:eb,status:'in Vorbereitung',von:U.user});
@@ -1472,7 +1483,7 @@ function takeItem(v,i,quiet){
   else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
   else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}
   else if(i.kind==='uid'){const p=anyObj(v.ziel);if(!p)return false;p.appleUid=neu;log(ownerName(v.ziel)+': mit Apple Kontakte verknüpft ('+src+')')}
-  else if(i.kind==='feld'){const p=P(v.ziel);const m=neu.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/);if(!m){toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}const old=p.geburtstag;p.geburtstag=(m[3]||'1900')+'-'+z(m[2])+'-'+z(m[1]);p.gebOJ=!m[3];log(pname(p)+': Geburtstag '+(old?fmt(old):'–')+' → '+neu+' ('+src+')')}
+  else if(i.kind==='feld'){const p=P(v.ziel);const gd=gebParse(neu);if(!gd){toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}const old=p.geburtstag;p.geburtstag=gd;p.gebOJ=gd.startsWith('1900-');log(pname(p)+': Geburtstag '+(old?fmt(old):'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='adr'){const alt=S.kw.find(k=>k.id===i.altId&&k.status==='aktiv');if(alt){alt.status='archiviert';alt.bis=T;const nk=addKw(alt.owner,'Adresse',alt.typ,neu,{bev:alt.bev,quelle:v.quelle,dienst:alt.dienst||''});alt.bev=false;log(ownerName(alt.owner)+': Adresse '+alt.wert+' → '+neu+' (alter Wert archiviert, '+src+')')}syncLegacy()}
   else if(i.kind==='anyfeld'){const o=anyObj(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(ownerName(v.ziel)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='orgfeld'){const o=O(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(o.name+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
@@ -1652,7 +1663,7 @@ function vItem(v,i){
   if(st==='gleich')return `<div class="vi same">${head}<div class="vi-v"><div class="vi-kat">${isKw?typChip(i.typ):''}<span class="muted">${esc(i.neu)}</span></div></div><div class="vi-a"><span class="chip">schon vorhanden</span></div></div>`;
   const altTxt=i.alt?`<div class="vi-alt"><span class="muted">bisher</span> <s>${esc(i.alt)}</s></div>`:i.manuell||/^neu/.test(v.ziel||'')?'':i.kind==='kw'?'<div class="vi-alt"><span class="chip ok">neu</span></div>':'';
 
-  const valEl=st==='offen'&&i.feld==='notiz'?`<textarea id="vi-${v.id}-${i.id}" rows="${Math.min(14,Math.max(3,String(i.neu||'').split('\n').length+1))}" aria-label="Notiz" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="neu">${esc(i.neu)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}`:st==='offen'?(i.feld==='anrede'?`<select id="vi-${v.id}-${i.id}" aria-label="Anrede">${['Frau','Herr','Divers'].map(o=>`<option ${o===i.neu?'selected':''}>${o}</option>`).join('')}</select>`:`<input type="text" id="vi-${v.id}-${i.id}" value="${esc(i.neu)}" aria-label="${man?esc(i.art||i.label)+': Wert':'Neuer Wert'}"${man?` placeholder="${esc(NT_PH[i.art||i.label]||'')}"`:''}${chg('neu')}>`):`<span>${esc(i.neu)}</span>`;
+  const valEl=st==='offen'&&i.feld==='notiz'?`<textarea id="vi-${v.id}-${i.id}" rows="${Math.min(14,Math.max(3,String(i.neu||'').split('\n').length+1))}" aria-label="Notiz" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="neu">${esc(i.neu)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}`:st==='offen'?(i.feld==='anrede'?`<select id="vi-${v.id}-${i.id}" aria-label="Anrede">${['Frau','Herr','Divers'].map(o=>`<option ${o===i.neu?'selected':''}>${o}</option>`).join('')}</select>`:`<input type="text" id="vi-${v.id}-${i.id}" value="${esc(i.neu)}" aria-label="${man?esc(i.art||i.label)+': Wert':'Neuer Wert'}"${man?` placeholder="${esc(NT_PH[i.art||i.label]||'')}"`:''}${i.kind==='tag'||i.kind==='feld'&&i.feld==='geburtstag'?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off"':''}${chg('neu')}>`):`<span>${esc(i.neu)}</span>`;
   if(i.kind==='foto'){const cur=/^[PO]-/.test(v.ziel||'')?bildOf(v.ziel):'';const im=(u,l)=>`<img class="vi-foto ${v.ziel&&v.ziel[0]==='O'?'org':''}" src="${u}" alt="${l}">`;
     return `<div class="vi ${st}">${head}<div class="vi-v">${cur?`<div class="vi-alt"><span class="muted">bisher</span> ${im(cur,'bisheriges Bild')}</div>`:''}<div class="vi-n">${v.foto?im(v.foto,'neues Bild'):'<span class="muted">wird vorbereitet …</span>'}</div></div><div class="vi-a">${st==='offen'?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip">${esc(st)}</span>`}</div></div>`}
   if(i.kind==='kwdup')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div><div class="s muted">kommt beim selben Kontakt zweimal vor. Übernehmen legt den doppelten Eintrag ins Archiv, einer bleibt.</div></div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
@@ -2090,8 +2101,8 @@ function tagForm(owner,t){
   modal(t?'Ehrentag ändern':'Ehrentag hinzufügen',`<div class="form">
    <label for="tg-art">Art</label><select id="tg-art">${TAG_ART.map(a=>`<option ${t&&t.art===a?'selected':''}>${a}</option>`).join('')}</select>
    <label for="tg-label">Bezeichnung</label><input type="text" id="tg-label" value="${esc(t?t.label:'')}" placeholder="z. B. Kennenlerntag, Todestag der Mutter">
-   <label for="tg-d">Datum</label><input type="date" id="tg-d" value="${t?(t.ohneJahr?'2000'+t.datum.slice(4):t.datum):''}">
-   <label>Jahr</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tg-oj" ${t&&t.ohneJahr?'checked':''}> Jahr unbekannt oder egal</label></div>`,
+   <label for="tg-d">Datum</label>${datFeld({id:'tg-d',art:'geb',v:t?(t.ohneJahr?'1900'+t.datum.slice(4):t.datum):''})}
+   <span></span><span class="s muted">Jahr unbekannt oder egal: einfach weglassen, z. B. 9.2.</span></div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="tagSave" data-o="${owner}" data-id="${t?t.id:''}">Speichern</button>`);
 }
 function relPanel(p){
@@ -2151,8 +2162,8 @@ function migrate4(){
 }
 const APPLE_ACT={
   tagNew:d=>tagForm(d.o,null),tagEdit:d=>tagForm(d.o,(recOf(d.o).tage||[]).find(t=>t.id===d.id)),
-  tagSave:d=>{const o=recOf(d.o);const art=$('#tg-art').value,label=$('#tg-label').value.trim(),dv=$('#tg-d').value,oj=$('#tg-oj').checked;if(!dv){toast('Bitte ein Datum wählen');return}
-    const datum=oj?'1900'+dv.slice(4):dv;o.tage=o.tage||[];
+  tagSave:d=>{const o=recOf(d.o);const art=$('#tg-art').value,label=$('#tg-label').value.trim(),dv=datVal('#tg-d','Datum');if(dv===null)return;if(!dv){toast('Bitte ein Datum eintragen');$('#tg-d').focus();return}
+    const datum=dv,oj=dv.startsWith('1900-');o.tage=o.tage||[];
     if(d.id){Object.assign(o.tage.find(t=>t.id===d.id),{art,label,datum,ohneJahr:oj})}else o.tage.push({id:'t'+Date.now().toString(36),art,label,datum,ohneJahr:oj});
     log(ownerName(d.o)+': '+tagTxt({art,label})+' '+(oj?datum.slice(8)+'.'+datum.slice(5,7)+'.':fmt(datum))+(d.id?' geändert':' eingetragen'));save();closeModal();render();toast('Gespeichert')},
   tagDel:d=>{const o=recOf(d.o);const t=o.tage.find(x=>x.id===d.id);o.tage=o.tage.filter(x=>x!==t);log(ownerName(d.o)+': '+tagTxt(t)+' gelöscht');save();render()},
@@ -2376,9 +2387,9 @@ const MENU_ACT={
   auCopy:d=>{try{navigator.clipboard.writeText(d.t).then(()=>toast('Kopiert'),()=>toast('Bitte markieren und kopieren'))}catch(e){toast('Bitte markieren und kopieren')}},
   auAnlass:()=>{const a=auDef();const hits=auHits().filter(h=>!a.ex.includes(h.id));const fam=hits.filter(h=>h.id[0]==='F').length;
     const eb=fam&&fam<hits.length?'F':fam?'F':'P';const ids=eb==='F'?[...new Set(hits.map(h=>h.id[0]==='F'||h.id[0]==='O'?h.id:P(h.id).famId))]:hits.map(h=>h.id);
-    modal('Anlass aus der Auswahl',`<div class="form"><label for="aa-n">Name</label><input type="text" id="aa-n" placeholder="z. B. Sommerfest 2027"><label for="aa-d">Datum</label><input type="date" id="aa-d" value="${rel(30)}"><label for="aa-k">Kanal</label><select id="aa-k">${KANAL.map(k=>`<option ${a.reach==='post'&&k==='Post'||/mail|rund/.test(a.reach)&&k==='E-Mail'?'selected':''}>${k}</option>`).join('')}</select></div><div class="s muted">${ids.length} Empfänger, adressiert ${eb==='F'?'je Haushalt (Einzelpersonen über ihren eigenen Haushalt)':'je Person'}.</div>`,
+    modal('Anlass aus der Auswahl',`<div class="form"><label for="aa-n">Name</label><input type="text" id="aa-n" placeholder="z. B. Sommerfest 2027"><label for="aa-d">Datum</label>${datFeld({id:'aa-d',art:'anlass',v:rel(30)})}<label for="aa-k">Kanal</label><select id="aa-k">${KANAL.map(k=>`<option ${a.reach==='post'&&k==='Post'||/mail|rund/.test(a.reach)&&k==='E-Mail'?'selected':''}>${k}</option>`).join('')}</select></div><div class="s muted">${ids.length} Empfänger, adressiert ${eb==='F'?'je Haushalt (Einzelpersonen über ihren eigenen Haushalt)':'je Person'}.</div>`,
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="auAnlassDo" data-e="${eb}" data-ids="${ids.join(',')}">Anlegen</button>`)},
-  auAnlassDo:d=>{const name=$('#aa-n').value.trim();if(!name){toast('Bitte einen Namen eintragen');return}const datum=$('#aa-d').value||T;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
+  auAnlassDo:d=>{const name=$('#aa-n').value.trim();if(!name){toast('Bitte einen Namen eintragen');return}const dv=datVal('#aa-d');if(dv===null)return;const datum=dv||T;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
     const ids=d.ids.split(',').filter(Boolean);S.anl.push({id,name,datum,art:'Einladung',ebene:d.e,status:'in Vorbereitung',von:U.user});ids.forEach(x=>S.teil.push({a:id,typ:x[0]==='O'?'O':d.e,id:x,kanal:$('#aa-k').value,datum:'',rueck:'offen'}));
     log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;U.atab='anlaesse';go('anlaesse');toast('Anlass angelegt')},
   imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
@@ -2472,7 +2483,7 @@ function stExportDlg(){const d=stData(stHouses());save();U.stSh=U.stSh||'kont';c
    <div class="s muted">${sh==='tool'?'Dieses Blatt rechnet eure Mappe selbst aus den Blättern 1 und 2. In der Excel-Datei unten ist es fertig ausgefüllt, damit ihr sie direkt auf der Webseite unter „Aus Excel abgleichen“ hochladen könnt.':'Für eure bestehende Mappe: Zeilen kopieren und im Blatt „'+ST_SHEETS.find(s=>s[0]===sh)[1]+'“ in die erste freie Zeile ab Zeile 5 einfügen.'+(sh==='einl'?' Spalte D enthält dort eine Formel; sie wird beim Einfügen durch den Wert ersetzt.':'')} Die persönlichen Codes bleiben gespeichert, damit Rückmeldungen wieder zugeordnet werden.</div>`,
    `<button class="btn" data-act="close">Schließen</button>${sh!=='tool'?`<button class="btn" data-act="stCopy">Zeilen kopieren</button>`:''}<button class="btn primary" data-act="stXlsx">Excel-Datei mit 3 Blättern</button>`)}
 function xlDate(v){if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return fmt(isoOf(d))}const s=String(v||'').trim();return /^\d{4}-\d\d-\d\d/.test(s)?fmt(s.slice(0,10)):s}
-function toIsoGeb(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(m)return{d:m[3]+'-'+z(m[2])+'-'+z(m[1]),oj:false};m=s.match(/^(\d{1,2})\.(\d{1,2})\.?$/);if(m)return{d:'1900-'+z(m[2])+'-'+z(m[1]),oj:true};m=s.match(/(\d{1,2})\/(\d{4})/);if(m)return{d:m[2]+'-'+z(m[1])+'-01',oj:false,ca:true};return null}
+function toIsoGeb(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(m)return{d:m[3]+'-'+z(m[2])+'-'+z(m[1]),oj:false};m=s.match(/^(\d{1,2})\.(\d{1,2})\.?$/);if(m)return{d:'1900-'+z(m[2])+'-'+z(m[1]),oj:true};m=s.match(/(\d{1,2})\/(\d{4})/);if(m)return{d:m[2]+'-'+z(m[1])+'-01',oj:false,ca:true};const r=datParse(s,'geb');return r&&r.d?{d:r.d,oj:!!r.oj}:null}
 function hdrIdx(rows,first){return rows?rows.findIndex(r=>String(r[0]||'').trim()===first):-1}
 function stFind(key,code){key=String(key||'').trim().toLowerCase();code=String(code||'').trim();
   return code&&S.fam.find(f=>f.code===code)||S.fam.find(f=>(f.stoffKey||'').toLowerCase()===key)||S.fam.find(f=>f.name.toLowerCase()===key)||S.fam.find(f=>members(f).some(p=>(f.name+' '+p.vorname).toLowerCase()===key))}
@@ -2634,7 +2645,7 @@ function vKindSettings(){return `<section class="view"><div class="view-head"><d
     <div class="row"><div class="grow"><div class="t">Familienkontakte</div><div class="s">Du siehst: ${esc(S.rechte.kats.join(', ')||'nichts')}. Änderungen gehen als Vorschlag an die Eltern.</div></div></div>
     <div class="row"><div class="grow"><div class="t">Nicht verfügbar</div><div class="s">Eingang, Gruppen, Anlässe, Exporte, Stoffels.name, Einstellungen der Familie.</div></div></div></div>
     <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="asParent">Zurück zur Elternansicht</button></div></div>${langPanel()}</section>`}
-function kidForm(c){c=c||{};modal(c.id?'Kontakt bearbeiten':'Kontakt anlegen',`<div class="form"><label for="kc-v">Vorname</label><input type="text" id="kc-v" value="${esc(c.vorname||'')}"><label for="kc-n">Nachname</label><input type="text" id="kc-n" value="${esc(c.nachname||'')}"><label for="kc-m">Mobil</label><input type="tel" id="kc-m" value="${esc(c.mobil||'')}"><label for="kc-e">E-Mail</label><input type="email" id="kc-e" value="${esc(c.email||'')}"><label for="kc-g">Geburtstag</label><input type="date" id="kc-g" value="${esc(c.geburtstag||'')}"><label for="kc-x">Notiz</label><input type="text" id="kc-x" value="${esc(c.notiz||'')}"></div>`,
+function kidForm(c){c=c||{};modal(c.id?'Kontakt bearbeiten':'Kontakt anlegen',`<div class="form"><label for="kc-v">Vorname</label><input type="text" id="kc-v" value="${esc(c.vorname||'')}"><label for="kc-n">Nachname</label><input type="text" id="kc-n" value="${esc(c.nachname||'')}"><label for="kc-m">Mobil</label><input type="tel" id="kc-m" value="${esc(c.mobil||'')}"><label for="kc-e">E-Mail</label><input type="email" id="kc-e" value="${esc(c.email||'')}"><label for="kc-g">Geburtstag</label>${datFeld({id:'kc-g',art:'jahr',v:c.geburtstag||''})}<label for="kc-x">Notiz</label><input type="text" id="kc-x" value="${esc(c.notiz||'')}"></div>`,
   `${c.id?`<button class="btn" data-act="kidDel" data-id="${c.id}">Löschen</button>`:''}<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="kidSave" data-id="${c.id||''}">Speichern</button>`)}
 const V7_ACT={
   vtab:d=>{U.vtab=d.t;if(U.view!=='verteiler')go('verteiler');else render()},
@@ -2648,7 +2659,7 @@ const V7_ACT={
   bakDo:d=>{const b=bakGet()[+d.i];if(!b)return;S=JSON.parse(b.data);log('Backup vom '+fmt(b.ts.slice(0,10))+' wiederhergestellt');save();closeModal();render();toast('Wiederhergestellt')},
   asParent:()=>{U.user='Elternteil 1';try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}U.view='einstellungen';render();toast('Elternansicht')},
   kidEdit:d=>kidForm(S.kind.find(c=>c.id===d.id)),
-  kidSave:d=>{const v={vorname:$('#kc-v').value.trim(),nachname:$('#kc-n').value.trim(),mobil:$('#kc-m').value.trim(),email:$('#kc-e').value.trim(),geburtstag:$('#kc-g').value,notiz:$('#kc-x').value.trim()};if(!v.vorname&&!v.nachname){toast('Bitte einen Namen eintragen');return}
+  kidSave:d=>{const v={vorname:$('#kc-v').value.trim(),nachname:$('#kc-n').value.trim(),mobil:$('#kc-m').value.trim(),email:$('#kc-e').value.trim(),geburtstag:datVal('#kc-g','Geburtstag'),notiz:$('#kc-x').value.trim()};if(v.geburtstag===null)return;if(!v.vorname&&!v.nachname){toast('Bitte einen Namen eintragen');return}
     const dup=S.kind.find(c=>c.id!==d.id&&(c.vorname+' '+c.nachname).toLowerCase()===(v.vorname+' '+v.nachname).toLowerCase());
     if(d.id)Object.assign(S.kind.find(c=>c.id===d.id),v);else S.kind.push({id:'C-'+String(S.kind.length?Math.max(...S.kind.map(c=>+c.id.slice(2)))+1:1).padStart(3,'0'),...v});save();closeModal();render();toast(dup?'Gespeichert. Achtung: gleicher Name gibt es schon.':'Gespeichert')},
   kidDel:d=>{S.kind=S.kind.filter(c=>c.id!==d.id);save();closeModal();render();toast('Gelöscht')},
@@ -3315,7 +3326,7 @@ function edRow(kind,k,hh){k=k||{};const d=EDK[kind];const typ=k.typ||(kind==='we
 function edArchBox(kind,ids,hhId){const l=S.kw.filter(k=>ids.includes(k.owner)&&k.status==='archiviert'&&kindOf(k.art)===kind).sort((a,b)=>(b.bis||'').localeCompare(a.bis||''));if(!l.length)return '';
   return `<details class="ed-archiv"><summary>Im Archiv (${l.length})</summary><div class="rows">${l.map(k=>`<div class="row" data-aid="${k.id}"><div class="grow"><div class="t" style="white-space:normal">${esc(k.wert)}</div><div class="s">${esc(kwArtL(k.art))} · ${esc(k.typ||'')} · ${k.bis?'archiviert am '+fmt(k.bis):'archiviert'}${hhId&&k.owner===hhId?' · Haushalt':''}</div></div><button type="button" class="btn ghost sm" data-act="edRestore" data-id="${k.id}" data-k="${kind}">Zurückholen</button></div>`).join('')}</div></details>`}
 function edSec(kind,rows,note,arch){const d=EDK[kind];return `<fieldset class="ed-sec" data-kind="${kind}"><legend>${d.t}</legend><div class="ed-rows">${rows.join('')}</div>${note?`<div class="s muted">${note}</div>`:''}<button type="button" class="btn ghost sm" data-act="edAdd" data-k="${kind}">+ ${d.add}</button>${arch||''}</fieldset>`}
-const tagRow=t=>{t=t||{};return `<div class="ed-row" data-id="${t.id||''}"><select class="ed-tart" aria-label="Art">${optList(TAG_ART,t.art||'Namenstag')}</select><input type="text" class="ed-tlabel" value="${esc(t.label||'')}" placeholder="Bezeichnung (optional)"><input type="date" class="ed-tdat" value="${t.datum?(t.ohneJahr?'2000'+t.datum.slice(4):t.datum):''}" aria-label="Datum"><label class="ed-chk"><input type="checkbox" class="ed-toj" ${t.ohneJahr?'checked':''}> ohne Jahr</label><button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
+const tagRow=t=>{t=t||{};return `<div class="ed-row" data-id="${t.id||''}"><select class="ed-tart" aria-label="Art">${optList(TAG_ART,t.art||'Namenstag')}</select><input type="text" class="ed-tlabel" value="${esc(t.label||'')}" placeholder="Bezeichnung (optional)">${datFeld({cls:'ed-tdat',art:'geb',v:t.datum?(t.ohneJahr?'1900'+t.datum.slice(4):t.datum):'',lbl:'Datum (ohne Jahr: einfach weglassen)'})}<button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
 const relRow=r=>{r=r||{};return `<div class="ed-row"><select class="ed-rl" aria-label="Beziehung">${optList(REL_ART,r.label||'Partner/in')}</select><input type="text" class="ed-rn" list="ed-pers" value="${esc(r.ref?ownerName(r.ref):r.name||'')}" placeholder="Name"><button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
 function edPerson(id,famPre){
   const p=id?P(id):{id:'',anrede:'',titel:'',vorname:'',nachname:'',suffix:'',spitzname:'',geburtsname:'',phonVor:'',phonNach:'',orgId:'',abteilung:'',funktion:'',geburtstag:'',gebOJ:false,status:'aktiv',notiz:'',kreise:[],tage:[],rel:[],famId:famPre||''};
@@ -3339,8 +3350,8 @@ function edPerson(id,famPre){
    ${edSec('adr',by(fk,'adr').map(k=>edRow('adr',k,true)).concat(by(own,'adr').map(k=>edRow('adr',k))),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.',edArchBox('adr',archIds,f&&f.id))}
    ${edSec('web',by(own,'web').map(k=>edRow('web',k)),'',edArchBox('web',archIds,f&&f.id))}
    <fieldset class="ed-sec"><legend>Geburtstag und Ehrentage</legend><div class="ed-grid">
-    <label class="ed-f"><span>Geburtstag</span><input type="date" id="e-geb" value="${p.geburtstag?(p.gebOJ?'2000'+p.geburtstag.slice(4):p.geburtstag):''}"></label>
-    <label class="ed-chk" style="align-self:end"><input type="checkbox" id="e-geboj" ${p.gebOJ?'checked':''}> Jahr unbekannt</label>${p.gebTeil&&!p.geburtstag?`<div class="s muted" style="grid-column:1/-1">Bisher nur ungefähr: ${esc(p.gebTeil)}</div>`:''}</div>
+    <label class="ed-f"><span>Geburtstag</span>${datFeld({id:'e-geb',art:'geb',v:p.geburtstag?(p.gebOJ?'1900'+p.geburtstag.slice(4):p.geburtstag):''})}</label>
+    <div class="s muted" style="align-self:end">Jahr unbekannt: einfach weglassen, z. B. 9.2.</div>${p.gebTeil&&!p.geburtstag?`<div class="s muted" style="grid-column:1/-1">Bisher nur ungefähr: ${esc(p.gebTeil)}</div>`:''}</div>
     <div class="ed-rows" data-list="tage">${(p.tage||[]).map(tagRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="tag">+ Ehrentag</button></fieldset>
    <fieldset class="ed-sec"><legend>Verwandte und Beziehungen</legend><div class="ed-rows" data-list="rel">${(p.rel||[]).map(relRow).join('')}</div><button type="button" class="btn ghost sm" data-act="edAdd" data-k="rel">+ Beziehung</button></fieldset>
    <fieldset class="ed-sec"><legend>Gruppen</legend>${grpPick('e-g',grpOf(p))}${id?'':gsBox('e-g')}</fieldset>
@@ -3391,10 +3402,10 @@ function edSave(id){
   const g=x=>{const e=$('#e-'+x);return e?e.value.trim():''};
   const v={anrede:g('anrede'),titel:g('titel'),vorname:g('vorname'),nachname:g('nachname'),suffix:g('suffix'),spitzname:g('spitzname'),geburtsname:g('geburtsname'),phonVor:g('phonVor'),phonNach:g('phonNach'),abteilung:g('abteilung'),funktion:g('funktion'),status:g('status'),beziehung:g('beziehung'),notiz:($('#e-notiz')||{}).value||''};
   if(!v.vorname&&!v.nachname){toast('Bitte Vor- oder Nachnamen eintragen');return}
-  const gd=g('geb'),oj=!!($('#e-geboj')||{}).checked;v.geburtstag=gd?(oj?'1900'+gd.slice(4):gd):'';v.gebOJ=!!(gd&&oj);if(v.geburtstag)v.gebTeil=undefined;
+  const gd=datVal('#e-geb','Geburtstag');if(gd===null)return;const oj=gd.startsWith('1900-');v.geburtstag=gd;v.gebOJ=!!(gd&&oj);if(v.geburtstag)v.gebTeil=undefined;
   const firma=g('firma');let orgId='';v.firma='';if(firma){let o=S.org.find(o=>o.name.toLowerCase()===firma.toLowerCase());if(!o&&!($('#e-orgneu')||{}).checked){v.firma=firma}else if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Firma „'+firma+'“ angelegt')}if(o)orgId=o.id}v.orgId=orgId;
   const gsC=!id&&gsCfg('e-g');if(gsC)gsRead('e-g');const grp=grpRead('e-g');const gsP=gsC&&gsC.src().length?gsPlan(gsC,grp):null;
-  const tage=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=r.querySelector('.ed-tdat').value;const oj2=r.querySelector('.ed-toj').checked;return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:oj2?'1900'+d.slice(4):d,ohneJahr:oj2}:null}).filter(Boolean);
+  const tageR=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=datVal(r.querySelector('.ed-tdat'),'Ehrentag');if(d===null)return null;const oj2=d.startsWith('1900-');return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:d,ohneJahr:oj2}:false});if(tageR.includes(null))return;const tage=tageR.filter(Boolean);
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
   const hh=($('#e-hh')||{}).value||'';
   const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="web"]')];
@@ -3436,7 +3447,7 @@ function edHH(id){
   const body=`<div class="ed">
    <div class="ed-kind"><span class="chip gold">Haushalt</span><span class="s muted">Mehrere Personen, die zusammen wohnen: gemeinsame Postadresse, Festnetz und Hochzeitstag. Für Karten und Einladungen an alle zusammen.</span></div>
    <fieldset class="ed-sec"><legend>Haushalt</legend><div class="ed-grid">${inp('name','Familienname')}${inp('eltern','Vornamen (z. B. der Eltern)','Anna und Bernd')}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}${inp('land','Land')}<div class="s muted ed-landhint" id="h-landhint" style="grid-column:1/-1" hidden></div>
-    <label class="ed-f"><span>Hochzeitstag</span><input type="date" id="h-hochzeitstag" value="${esc(f.hochzeitstag||'')}"></label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div></fieldset>
+    <label class="ed-f"><span>Hochzeitstag</span>${datFeld({id:'h-hochzeitstag',art:'jahr',v:f.hochzeitstag||''})}</label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div></fieldset>
    ${['adr','tel','mail','web'].map(x=>edSec(x,by(x),'',id?edArchBox(x,[id]):'')).join('')}
    <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><span class="grow">${esc(pname(p))}${p.beziehung==='Kind'?' <span class="muted">('+esc(kindMinder(p)?'Kind':'erwachsen')+')</span>':''}</span>${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
     <label class="ed-f"><span>Erwachsene hinzufügen</span><input type="text" id="h-erw" placeholder="z. B. Anna und Bernd"></label>${id?'':'<div class="s muted">Neue Personen mit diesen Vornamen und dem Familiennamen. Übernimmt die Vornamen von oben, solange du hier nichts änderst.</div>'}
@@ -3491,7 +3502,7 @@ ACT.hhPick=(d,el)=>{const h=U.hhPick;if(!h)return;h.cur=h.opts.includes(d.id)?d.
 document.addEventListener('input',ev=>{const el=ev.target;if(!el||el.id!=='e-hhq')return;const q=String(el.value||'').toLowerCase().trim();let n=0;
   document.querySelectorAll('#e-hhl .hhpick-o').forEach(b=>{const show=!q||b.dataset.q.includes(q);b.hidden=!show;if(show&&b.dataset.id)n++});const e=$('#e-hhl .hhpick-leer');if(e)e.hidden=!(q&&!n)});
 function edHHSave(id){
-  const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:g('hochzeitstag'),notiz:g('notiz')};if(v.hochzeitstag)v.hochzeitTeil=undefined;
+  const g=x=>{const e=$('#h-'+x);return e?e.value.trim():''};const v={name:g('name'),eltern:g('eltern'),briefanrede:g('briefanrede'),land:g('land')||'Deutschland',hochzeitstag:datVal('#h-hochzeitstag','Hochzeitstag'),notiz:g('notiz')};if(v.hochzeitstag===null)return;if(v.hochzeitstag)v.hochzeitTeil=undefined;
   if(!v.name){toast('Bitte einen Familiennamen eintragen');return}
   let f;if(id){f=F(id);diffLog(fname(f),[['name','Familienname'],['eltern','Vornamen'],['briefanrede','Briefanrede'],['land','Land'],['hochzeitstag','Hochzeitstag'],['notiz','Notiz']],f,v);Object.assign(f,v)}
   else{f={id:nextId(S.fam,'F-',3),strasse:'',plz:'',ort:'',email:'',festnetz:'',...v};S.fam.push(f);log(fname(f)+' als Haushalt angelegt')}
@@ -3704,6 +3715,37 @@ const MON_RE='(?:października|październik|septiembre|diciembre|listopada|sette
 const monNum=s=>MON_N[String(s).toLowerCase().replace(/\.$/,'')]||0;
 const yFull=y=>{y=String(y);return y.length===2?(+y>(TODAY.getFullYear()%100)?'19':'20')+y:y};
 const dOk=(y,m,d)=>{if(m<1||m>12||d<1||d>31)return false;const t=new Date(Date.UTC(+y,m-1,d));return t.getUTCMonth()===m-1};
+// Datumsfelder: überall direkte Eingabe per Tastatur (TT.MM.JJJJ), Kalender nur auf Wunsch über das kleine Symbol daneben.
+// art: 'geb' (Geburtstag/Ehrentag, Jahr darf fehlen → 1900-MM-TT), 'jahr' (Hochzeitstag: Jahr nötig), 'anlass' (zweistellig = 20JJ, ohne Jahr = nächstes Vorkommen)
+// Versteht 9.2.68, 09.02.1968, 9,2,68 (iPhone-Zifferntastatur), 9/2/1968, 9-2-68, 9 2 68, 090268, 09021968, 0902 (ohne Jahr), 9.2., 1968-02-09, 9. Februar 1968
+function datParse(s,art){s=String(s==null?'':s).trim();if(!s)return {d:''};let y='',mo=0,d=0,m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){y=m[1];mo=+m[2];d=+m[3]}
+  else if(/^\d+$/.test(s)){if(s.length===4){d=+s.slice(0,2);mo=+s.slice(2)}else if(s.length===6||s.length===8){d=+s.slice(0,2);mo=+s.slice(2,4);y=s.slice(4)}else return null}
+  else if((m=s.match(/^(\d{1,2})\s*[.,\/\- ]\s*(\d{1,2})(?:\s*[.,\/\- ]\s*(\d{4}|\d{2})?)?\s*[.,]?$/))){d=+m[1];mo=+m[2];y=m[3]||''}
+  else{const r=dateFind(s);if(!r||!r.d)return null;if(r.d.startsWith('1900-'))return art==='geb'?{d:r.d,oj:true}:datParse(r.d.slice(8)+'.'+r.d.slice(5,7)+'.',art);y=r.d.slice(0,4);mo=+r.d.slice(5,7);d=+r.d.slice(8)}
+  if(y.length===2)y=art==='anlass'?'20'+y:yFull(y);
+  if(y&&(+y<1800||+y>2200))return null;
+  if(!dOk(y||2000,mo,d))return null;
+  if(!y){if(art==='geb')return {d:'1900-'+z(mo)+'-'+z(d),oj:true};if(art==='jahr')return {fehlt:1};
+    let yy=TODAY.getFullYear();if(isoOf(new Date(yy,mo-1,d))<T)yy++;if(!dOk(yy,mo,d))yy+=4-yy%4;y=String(yy)}
+  return {d:y+'-'+z(mo)+'-'+z(d),oj:false}}
+const datShow=iso=>!iso?'':String(iso).startsWith('1900-')?iso.slice(8,10)+'.'+iso.slice(5,7)+'.':fmt(String(iso).slice(0,10));
+const DT_PH={geb:'TT.MM.JJJJ oder TT.MM.',jahr:'TT.MM.JJJJ',anlass:'TT.MM.JJJJ'};
+// Eingabefeld: o={id,cls,art,v (ISO),lbl,attr}
+function datFeld(o){const art=o.art||'geb';return `<span class="dt-w"><input type="text" ${o.id?`id="${o.id}" `:''}class="dt-in${o.cls?' '+o.cls:''}" data-dt="${art}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(datShow(o.v))}" placeholder="${DT_PH[art]}"${o.lbl?` aria-label="${esc(o.lbl)}"`:''}${o.attr?' '+o.attr:''}><span class="dt-cal" title="Im Kalender wählen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.4" fill="none"/></svg><input type="date" class="dt-nat" tabindex="-1" aria-label="Im Kalender wählen"></span></span>`}
+// Wert lesen: ISO ('' wenn leer); bei ungültiger Eingabe null, Feld wird markiert und ein Hinweis erscheint
+function datVal(el,name){if(typeof el==='string')el=$(el);if(!el)return '';const art=el.dataset.dt||'geb';const r=datParse(el.value,art);
+  if(r&&r.d!==undefined){el.classList.remove('dt-bad');return r.d}
+  el.classList.add('dt-bad');try{el.focus()}catch(x){}
+  toast((name?name+': ':'')+(r&&r.fehlt?'bitte mit Jahr eintragen, z. B. 09.02.1968':'Datum bitte als '+DT_PH[art]+' eintragen, z. B. '+(art==='geb'?'9.2.68 oder 9.2.':'9.2.68')));return null}
+document.addEventListener('focusout',ev=>{const el=ev.target;if(!el||!el.classList||!el.classList.contains('dt-in'))return;const r=datParse(el.value,el.dataset.dt||'geb');
+  if(r&&r.d!==undefined){el.classList.remove('dt-bad');const s=datShow(r.d);if(s!==el.value){el.value=s;el.dispatchEvent(new Event('change',{bubbles:true}))}}else if(el.value.trim())el.classList.add('dt-bad')});
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.classList)return;if(el.classList.contains('dt-in')){el.classList.remove('dt-bad');return}
+  if(!el.classList.contains('dt-nat')||!el.value)return;const t=el.closest('.dt-w').querySelector('.dt-in');const keepOJ=t.dataset.dt==='geb'&&/^\d{1,2}\.\d{1,2}\.$/.test(t.value.trim());
+  t.value=keepOJ?el.value.slice(8)+'.'+el.value.slice(5,7)+'.':fmt(el.value);t.classList.remove('dt-bad');t.dispatchEvent(new Event('change',{bubbles:true}))});
+// Kalender öffnen: mit dem bisherigen Datum vorbelegt
+document.addEventListener('click',ev=>{const el=ev.target;if(!el||!el.classList||!el.classList.contains('dt-nat'))return;const t=el.closest('.dt-w').querySelector('.dt-in');const r=datParse(t.value,t.dataset.dt||'geb');
+  el.value=r&&r.d?(r.d.startsWith('1900-')?TODAY.getFullYear()+r.d.slice(4):r.d):'';try{if(el.showPicker){ev.preventDefault();el.showPicker()}}catch(x){}});
 // vollständige Daten (mit Tag) für reguläre Ausdrücke, ohne Gruppen
 const DT='\\d{4}-\\d{1,2}-\\d{1,2}(?!\\d)|\\d{1,2}\\s?[./-]\\s?\\d{1,2}\\s?[./-]\\s?(?:\\d{4}|\\d{2})(?!\\d)|\\d{1,2}(?:st|nd|rd|th)?\\.?\\s*(?:of\\s+|de\\s+|di\\s+)?'+MON_RE+'(?:\\s*,?\\s*(?:de\\s+)?\\d{4})?(?!\\d)|\\d{1,2}\\.\\s?\\d{1,2}\\.(?!\\s?\\d)|'+MON_RE+'\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*,?\\s*\\d{4})?(?!\\d)';
 // dazu Teildaten: Monat und Jahr, nur Jahr
@@ -3727,7 +3769,7 @@ function dateFind(s,teile){s=String(s||'');const hits=[];const pat=[
   return {d:h.y+'-'+z(h.mo)+'-'+z(h.d),teil:'',i:h.i,len:h.len}}
 function dateIn(s){return dateFind(s).d}
 const gebStr=d=>!d?'':d.startsWith('1900-')?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
-const gebParse=t=>{t=String(t||'').trim();return t?dateIn(t):''};
+const gebParse=t=>{t=String(t||'').trim();if(!t)return '';const r=datParse(t,'geb');return r&&r.d?r.d:dateIn(t)};
 // Kinder aus der Notiz: "Kinder: Lena (12.03.2015), Max", "Tochter Lena", "Sohn Max geb. 2016-04-02",
 // "28.07.2021 Jonathan Clemens Emmanuel und Benjamin Konstantin Samuel" (Datum vorn, Zwillinge, mehrere Vornamen),
 // Abschnitte wie "Kinder:" mit einem Kind je Zeile, auch mit Leerzeilen dazwischen und mehrfach (von Apple doppelt synchronisiert).
@@ -4145,7 +4187,7 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
 function famEd(v,i){const id='vf-e-'+v.id+'-'+i.id,lbl=esc(famLbl(i)),dt=i.kind==='geb'||i.kind==='tag';const chg=`data-chg="vfSet" data-v="${v.id}" data-i="${i.id}" data-f="${dt?'roh':'wert'}"`;
   if(i.kind==='notiz')return `<textarea id="${id}" rows="${Math.min(14,Math.max(3,String(i.wert||'').split('\n').length+1))}" aria-label="${lbl}" style="width:100%" ${chg}>${esc(i.wert)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}`;
   const val=dt?(i.roh!=null?i.roh:famVal(i)):i.wert;
-  return `<input type="text" id="${id}" value="${esc(val)}" aria-label="${lbl}" ${chg}${dt?' placeholder="TT.MM.JJJJ" style="max-width:160px"':''}>`}
+  return `<input type="text" id="${id}" value="${esc(val)}" aria-label="${lbl}" ${chg}${dt?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" placeholder="TT.MM.JJJJ" style="max-width:160px"':''}>`}
 // liest die korrigierte Angabe; false = leer oder kein Datum, dann nicht übernehmen
 function famEdRead(v,i){const e=document.getElementById('vf-e-'+v.id+'-'+i.id);if(!e)return true;const t=String(e.value).trim();
   if(i.kind==='geb'||i.kind==='tag'){if(!t)return false;const d=gebParse(t);if(!d){toast(famLbl(i)+': Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}i.wert=d;if(i.kind==='geb')i.oj=d.startsWith('1900-');else i.tag=Object.assign({},i.tag,{datum:d,ohneJahr:d.startsWith('1900-')});return true}
@@ -4342,7 +4384,7 @@ function ntFamArten(v){const fm=v.fam;const f=fm.fid&&F(fm.fid);const its=fm.ite
 // Eine Zeilenform für erkannte und von Hand nachgetragene Angaben im Haushalt: Art | Kategorie + Wert | Gehört zu
 function ntFamItem(v,i,opts){const id=v.id,c=x=>`data-chg="vfSet" data-v="${id}" data-i="${i.id}" data-f="${x}"`;const tag=i.kind==='tag';const man=!!i.manuell;
   return `<div class="vi${man?' nt-man':''}${i.guess?' guess':''}"><div class="vi-l"><b>${esc(tag?i.tag.art:i.art)}</b>${!man&&i.dienst?`<span class="s muted">${esc(i.dienst)}</span>`:''}${man?'<span class="chip ok">von Hand</span>':''}${i.guess?'<span class="chip gold">bitte prüfen</span>':''}</div>
-   <div class="vi-v"><div class="vi-n vi-kat">${tag?'':`<select id="vf-ty-${id}-${i.id}" class="sm-sel vi-katsel" aria-label="Kategorie" ${c('typ')}>${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>${man?ntDienstSel('vf-di-'+id+'-'+i.id,i,c('dienst')):''}`}<input type="text" id="vf-w-${id}-${i.id}" value="${esc(tag?i.roh||'':i.wert)}" placeholder="${esc(NT_PH[tag?i.tag.art:i.art]||'')}" aria-label="${esc(tag?i.tag.art:i.art)}: Wert" ${c(tag?'roh':'wert')}></div></div>
+   <div class="vi-v"><div class="vi-n vi-kat">${tag?'':`<select id="vf-ty-${id}-${i.id}" class="sm-sel vi-katsel" aria-label="Kategorie" ${c('typ')}>${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>${man?ntDienstSel('vf-di-'+id+'-'+i.id,i,c('dienst')):''}`}<input type="text" id="vf-w-${id}-${i.id}" value="${esc(tag?i.roh||'':i.wert)}" placeholder="${esc(NT_PH[tag?i.tag.art:i.art]||'')}" aria-label="${esc(tag?i.tag.art:i.art)}: Wert"${tag?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off"':''} ${c(tag?'roh':'wert')}></div></div>
    <div class="vi-a"><select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>${man?`<button class="btn sm" data-act="vfDel" data-v="${id}" data-i="${i.id}">Entfernen</button>`:''}</div></div>`}
 // Liest einen nachgetragenen Haushalts-Eintrag aus der Maske; false = leer oder unlesbar, nicht übernehmen
 function ntFamRead(v,i){const id=v.id,g=x=>document.getElementById(x+'-'+id+'-'+i.id);if(g('vf-w')){if(i.kind==='tag')i.roh=g('vf-w').value;else i.wert=g('vf-w').value}if(g('vf-ty'))i.typ=g('vf-ty').value;if(g('vf-di'))i.dienst=g('vf-di').value;
@@ -4391,8 +4433,8 @@ function famCard(v,ctx){if(famBdayFix(v))setTimeout(save,0);const fm=v.fam;const
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>${trHtml(v)}
    <div class="s">${fm.persons.some(p=>p.leer)?'<b>Vornamen fehlen in der Liste.</b> Bitte unten eintragen, sonst wird nur der Haushalt angelegt. ':''}Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
    <div class="form" style="grid-template-columns:110px minmax(0,1fr)">${o?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span><div>${grpPick('vg-'+id,v.grp,['vGrp',id])}${(famGsCfg(v),gsBox('vg-'+id).replace('></div>','>'+gsInner('vg-'+id,v.grp||[])+'</div>'))}</div>`:''}<label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Familienname">`}</div>
-   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label>${p.pid?'':`<select id="vf-pa-${id}-${k}" aria-label="Anrede" title="Anrede, aus dem Vornamen vorgeschlagen. Kinder unter 16: keine Anrede, Ansprache mit Vornamen" style="flex:0 0 auto">${[['','–'],['Frau','Frau'],['Herr','Herr'],['Divers','Divers']].map(([o,l])=>`<option value="${o}" ${o===famAnr(p)?'selected':''}>${l}</option>`).join('')}</select>`}<input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(p.nachname||fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag laut Notiz nur „${esc(p.teil)}“: wird so als ungefähr gespeichert, genaues Datum gern eintragen</span>`:''}${p.apx&&p.geb?'<span class="chip gold">laut Notiz nur ungefähr: bitte prüfen</span>':''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}>${p.pid?'':`<select id="vf-pk-${id}-${k}" aria-label="Erwachsen oder Kind" style="flex:0 0 auto"><option value="0" ${p.kind?'':'selected'}>Erwachsen</option><option value="1" ${p.kind?'selected':''}>Kind</option></select>${vnTeile(p.vorname).length>1?`<button class="btn sm" data-act="famPSplit" data-v="${id}" data-k="${k}" title="Mehrere Vornamen in diesem Feld: in einzelne Personen aufteilen">In ${vnTeile(p.vorname).length} Personen aufteilen</button>`:''}`}</div>`).join('')}</div>${o?`<div class="row famadd" style="flex-wrap:wrap;gap:6px;margin-top:4px"><input type="text" id="vf-add-${id}" placeholder="Fehlt jemand? z. B. Ida 2015, Mats" aria-label="Weitere Personen oder Kinder" style="flex:1 1 200px;min-width:0"><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="1">+ Kind(er)</button><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="0">+ Erwachsene Person</button></div>`:''}
-   <div class="vitems">${fm.items.map(i=>o&&(i.manuell||i.kind==='kw')?ntFamItem(v,i,opts):`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v">${o&&!i.teil?famEd(v,i):`<span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>`}${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div>${o?ntBox(v,'vfAdd',ntFamArten(v)):''}${vFoot(v,ctx,0,acts)}</div>`}
+   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label>${p.pid?'':`<select id="vf-pa-${id}-${k}" aria-label="Anrede" title="Anrede, aus dem Vornamen vorgeschlagen. Kinder unter 16: keine Anrede, Ansprache mit Vornamen" style="flex:0 0 auto">${[['','–'],['Frau','Frau'],['Herr','Herr'],['Divers','Divers']].map(([o,l])=>`<option value="${o}" ${o===famAnr(p)?'selected':''}>${l}</option>`).join('')}</select>`}<input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}><input type="text" id="vf-pn-${id}-${k}" value="${esc(p.nachname||fm.nach)}" placeholder="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':''}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag laut Notiz nur „${esc(p.teil)}“: wird so als ungefähr gespeichert, genaues Datum gern eintragen</span>`:''}${p.apx&&p.geb?'<span class="chip gold">laut Notiz nur ungefähr: bitte prüfen</span>':''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}>${p.pid?'':`<select id="vf-pk-${id}-${k}" aria-label="Erwachsen oder Kind" style="flex:0 0 auto"><option value="0" ${p.kind?'':'selected'}>Erwachsen</option><option value="1" ${p.kind?'selected':''}>Kind</option></select>${vnTeile(p.vorname).length>1?`<button class="btn sm" data-act="famPSplit" data-v="${id}" data-k="${k}" title="Mehrere Vornamen in diesem Feld: in einzelne Personen aufteilen">In ${vnTeile(p.vorname).length} Personen aufteilen</button>`:''}`}</div>`).join('')}</div>${o?`<div class="row famadd" style="flex-wrap:wrap;gap:6px;margin-top:4px"><input type="text" id="vf-add-${id}" placeholder="Fehlt jemand? z. B. Ida 2015, Mats" aria-label="Weitere Personen oder Kinder" style="flex:1 1 200px;min-width:0"><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="1">+ Kind(er)</button><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="0">+ Erwachsene Person</button></div>`:''}
+   <div class="vitems">${fm.items.map(i=>o&&(i.manuell||i.kind==='kw')?ntFamItem(v,i,opts):`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v">${o&&!i.teil?famEd(v,i):`<span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>`}${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div>${o?ntBox(v,'vfAdd',ntFamArten(v)):''}${vFoot(v,ctx,0,acts)}</div>`}
 // „Wem zuordnen?“ im Eingang: Personen der Karte (nur die angelegt werden), Wahl bleibt am Vorgang (v.gs)
 function famGsCfg(v){const fm=v.fam,id=v.id;const el=x=>document.getElementById(x);v.gs=v.gs||{};
   return gsSetup('vg-'+id,{store:v.gs,onChg:()=>save(),dflt:g=>({m:gsDef(g,'A'),sel:null}),
@@ -4616,14 +4658,14 @@ function awAfter(){const el=document.getElementById('awMap');if(!el)return;const
 /* ---------- Anlässe gehen in Gruppen auf: beim Export Anlass und Datum mitspeichern ---------- */
 function anlBox(){const v=U.av||(U.av={on:false,n:'',d:T});
   // beim Wechsel des Formats steht der alte Dialog noch im DOM: Eingaben übernehmen
-  if($('#av-on')){v.on=$('#av-on').checked;v.n=$('#av-n').value;v.d=$('#av-d').value||v.d}
+  if($('#av-on')){v.on=$('#av-on').checked;v.n=$('#av-n').value;v.d=(datParse($('#av-d').value,'anlass')||{}).d||v.d}
   return `<div class="fieldset anl-box" style="margin-top:10px"><label class="checks" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="av-on" data-chg="avOn" ${v.on?'checked':''}> <span>Als Anlass vermerken, damit bei jedem Kontakt steht, was er bekommen hat</span></label>
-   <div class="form au-form" id="av-f" ${v.on?'':'hidden'}><label for="av-n">Anlass</label><input type="text" id="av-n" data-chg="avN" value="${esc(v.n)}" placeholder="z. B. Weihnachtskarten 2026"><label for="av-d">Datum</label><input type="date" id="av-d" data-chg="avD" value="${esc(v.d||T)}"></div></div>`}
+   <div class="form au-form" id="av-f" ${v.on?'':'hidden'}><label for="av-n">Anlass</label><input type="text" id="av-n" data-chg="avN" value="${esc(v.n)}" placeholder="z. B. Weihnachtskarten 2026"><label for="av-d">Datum</label>${datFeld({id:'av-d',art:'anlass',v:v.d||T,attr:'data-chg="avD"'})}</div></div>`}
 CHG.avOn=el=>{U.av=U.av||{};U.av.on=el.checked;const f=$('#av-f');if(f)f.hidden=!el.checked;if(el.checked&&$('#av-n'))$('#av-n').focus()};
-CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};U.av.d=el.value};
+CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};const r=datParse(el.value,'anlass');if(r&&r.d)U.av.d=r.d};
 // legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
 function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
-  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const datum=(($('#av-d')||{}).value||v.d||T);if(S.anl.some(a=>a.name===name&&a.datum===datum))return null;
+  if(!name){toast('Kein Anlass vermerkt: bitte einen Namen eintragen');return null}const dv=$('#av-d')?datVal('#av-d','Anlass-Datum'):'';if(dv===null)return null;const datum=dv||v.d||T;if(S.anl.some(a=>a.name===name&&a.datum===datum))return null;
   let rows=auRows();if(U.auFmt==='post')rows=rows.filter(x=>x.Anschrift);if(U.auFmt==='mail')rows=rows.filter(x=>x['E-Mail']);
   const kanal=U.auFmt==='mail'?'E-Mail':'Post';const ids=[...new Set(rows.map(r=>r.ID))];if(!ids.length)return null;
   const nF=ids.filter(x=>x[0]==='F').length;let id='A-'+datum.slice(0,7);let k=2;while(A(id))id='A-'+datum.slice(0,7)+'-'+(k++);
