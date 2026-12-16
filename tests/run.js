@@ -1510,6 +1510,51 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('38. Im Eingang Adressen, E-Mails und Telefone als veraltet ins Archiv legen: bisherige sofort, neue statt Übernahme');
+  for (const [nm, opts] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opts);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const sp = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const akt = (o, a) => S.kw.filter(k => k.owner === o && k.status === 'aktiv' && (!a || k.art === a));
+      const p = S.per.find(p => p.famId && akt(p.famId, 'Adresse').some(k => k.typ === 'privat') && akt(p.id).some(k => /Mobil|Telefon|E-Mail/.test(k.art)));
+      const v = A.mkVorg({ vorname: p.vorname, nachname: p.nachname, adressen: [{ wert: 'Lindenallee 7, 50667 Köln', typ: 'privat' }, { wert: 'Hafenstraße 2, 20457 Hamburg', typ: 'geschäftlich' }], famNo: true }, 'Mail', 'neue Adresse', 'Test');
+      A.syncLegacy();
+      return { v: v.id, p: p.id, adr: akt(p.famId, 'Adresse').find(k => k.typ === 'privat').id, weg: akt(p.id).find(k => /Mobil|Telefon|E-Mail/.test(k.art)).id, ziel: v.ziel }; });
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400); await oeffne(pg, sp.v);
+    const card = pg.locator('#vorg-' + sp.v);
+    const st = id => pg.evaluate(id => { const k = window.KB_TEST_API.S().kw.find(k => k.id === id); return k ? k.status : 'weg'; }, id);
+    ok(sp.ziel === sp.p, nm + ': Vorgang betrifft die bestehende Person ' + sp.ziel);
+    const bis = card.locator('details.vbis');
+    ok(await bis.count() === 1 && await bis.evaluate(d => d.open), nm + ': „Bisher gespeichert“ steht im Vorgang und ist aufgeklappt');
+    ok(/wird durch die neue Angabe ersetzt/.test(await bis.locator(`[data-kid="${sp.adr}"]`).textContent()), nm + ': bisherige Adresse zeigt, dass die neue sie ersetzt');
+    const ab = bis.locator(`[data-act="vKwArch"][data-id="${sp.weg}"]`);
+    ok(await ab.count() === 1 && (await ab.textContent()).trim() === 'Ins Archiv', nm + ': bisherige Angabe hat „Ins Archiv“');
+    const vw = await pg.evaluate(() => innerWidth); const bb = await ab.boundingBox(); ok(bb && bb.x + bb.width <= vw + 0.5, nm + ': Knopf passt in die Breite');
+    await ab.click(); await pg.waitForTimeout(250);
+    ok(await st(sp.weg) === 'archiviert', nm + ': „Ins Archiv“ archiviert sofort');
+    const back = pg.locator(`#vorg-${sp.v} details.vbis [data-act="vKwBack"][data-id="${sp.weg}"]`);
+    ok(await back.count() === 1 && await pg.locator(`#vorg-${sp.v} details.vbis`).evaluate(d => d.open), nm + ': darunter mit „Zurückholen“, Abschnitt bleibt offen');
+    await back.click(); await pg.waitForTimeout(250);
+    ok(await st(sp.weg) === 'aktiv', nm + ': „Zurückholen“ macht sie wieder aktiv');
+    // Neue Angabe selbst ist veraltet: nur ins Archiv
+    const items = await pg.evaluate(id => window.KB_TEST_API.S().vorg.find(v => v.id === id).items.filter(i => i.kind === 'kw').map(i => ({ id: i.id, typ: i.typ, alt: !!i.alt })), sp.v);
+    const ip = items.find(i => i.typ === 'privat'), ig = items.find(i => i.typ === 'geschäftlich');
+    const opts1 = await pg.$$eval(`#vm-${sp.v}-${ip.id} option`, o => o.map(x => x.value));
+    const opts2 = await pg.$$eval(`#vm-${sp.v}-${ig.id} option`, o => o.map(x => x.value));
+    ok(opts1.join() === 'ersetzen,zusätzlich,archiv' && opts2.join() === 'neu,archiv', nm + ': Auswahl mit „ist veraltet: nur ins Archiv“, auch ohne bisherigen Wert ' + JSON.stringify([opts1, opts2]));
+    await pg.selectOption(`#vm-${sp.v}-${ig.id}`, 'archiv'); await pg.waitForTimeout(100);
+    await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ig.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
+    const r = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Hafenstraße 2, 20457 Hamburg'); return { st: k && k.status, bis: k && k.bis, adr: S.kw.find(k => k.id === sp.adr).status, log: S.log.slice(0, 4).some(l => /als veraltet ins Archiv übernommen/.test(l.text)) }; }, sp);
+    ok(r.st === 'archiviert' && r.bis && r.adr === 'aktiv', nm + ': neue Angabe landet nur im Archiv, Bestand unverändert ' + JSON.stringify(r));
+    ok(r.log, nm + ': im Verlauf vermerkt');
+    ok(/im Archiv/.test(await pg.locator(`#vorg-${sp.v} .vi`).filter({ hasText: 'Hafenstraße' }).textContent()), nm + ': Zeile zeigt „übernommen · im Archiv“');
+    // Bisherige ins Archiv, die neue ersetzt sie nicht mehr doppelt
+    await pg.locator(`#vorg-${sp.v} details.vbis [data-act="vKwArch"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(250);
+    await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ip.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
+    const r2 = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Lindenallee 7, 50667 Köln'); return { neu: k && k.status, alt: S.kw.find(k => k.id === sp.adr).status }; }, sp);
+    ok(r2.neu === 'aktiv' && r2.alt === 'archiviert', nm + ': alte Adresse im Archiv, neue aktuell ' + JSON.stringify(r2));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);

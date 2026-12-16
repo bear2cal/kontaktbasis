@@ -3022,5 +3022,14 @@ window.KB_I18N_EN = {
   "Mit Gruppe übernehmen": "Apply with group",
   "Ohne Gruppe anlegen": "Create without group",
   "Mit Gruppe anlegen": "Create with group",
-  "Bitte eine Gruppe antippen oder „Ohne Gruppe“ wählen": "Please tap a group or choose “Without group”"
+  "Bitte eine Gruppe antippen oder „Ohne Gruppe“ wählen": "Please tap a group or choose “Without group”",
+  "als aktuell speichern": "save as current",
+  "ist veraltet: nur ins Archiv": "is outdated: archive only",
+  "Bisher gespeichert: 1 Adresse, E-Mail oder Telefon": "Saved so far: 1 address, email or phone",
+  "Bisher gespeichert: {0} Adressen, E-Mails und Telefone": "Saved so far: {0} addresses, emails and phones",
+  "{0} gerade ins Archiv": "{0} just archived",
+  "Veraltet? „Ins Archiv“ legt die Angabe sofort ins Archiv. Sie bleibt dort durchsuchbar und lässt sich zurückholen.": "Outdated? “To archive” moves the entry to the archive right away. It stays searchable there and can be restored.",
+  "wird durch die neue Angabe ersetzt": "will be replaced by the new entry",
+  "ins Archiv am {0}": "archived on {0}",
+  "Zurückgeholt": "Restored"
 };
