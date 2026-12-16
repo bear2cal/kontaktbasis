@@ -788,6 +788,22 @@ const server = http.createServer((req, res) => {
     await pg.waitForTimeout(300);
     await pg.locator('[data-act="ptab"][data-t="bestand"]').first().click(); await pg.waitForTimeout(300);
     ok(nb && await pg.locator('.pthema:has-text("wie eine Bezeichnung")').count() === 1, 'Im Bestand: Person „Birthday“ als Prüfthema „Namen“');
+    // Bestand: Kinder und Geburtstage, die nur in einer Notiz stehen → Vorschlag je Haushalt, einzeln übernehmen
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam[0]; const m = S.per.find(p => p.famId === f.id); m.notiz = 'Kinder:\nLotte\n12.03.2015\nTochter Wiebke, geb. 4.5.2017'; window.KB_TEST_API.render(); });
+    await pg.waitForTimeout(300);
+    ok(await pg.locator('.pthema:has-text("nur in einer Notiz")').count() === 1, 'Im Bestand: Prüfthema „Kinder“ für Kinder aus der Notiz');
+    await pg.locator('[data-act="kidNoteCheck"]').first().click(); await pg.waitForTimeout(300);
+    const kb = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam[0]; const v = S.vorg.filter(v => v.quelle === 'Bestandsprüfung' && v.fam && v.fam.fid === f.id).pop();
+      const neu = v ? v.fam.persons.filter(p => !p.pid).map(p => p.vorname + ' ' + p.geb) : []; if (v) A.famTake(v, true);
+      return { neu, jetzt: S.per.filter(p => p.famId === f.id).map(p => p.vorname + ' ' + (p.geburtstag || '')), wieder: A.S().vorg.length }; });
+    ok(JSON.stringify(kb.neu) === JSON.stringify(['Lotte 2015-03-12', 'Wiebke 2017-05-04']) && kb.jetzt.includes('Lotte 2015-03-12') && kb.jetzt.includes('Wiebke 2017-05-04'), 'Vorschlag legt Lotte und Wiebke mit Geburtstag im Haushalt an ' + JSON.stringify(kb));
+    await pg.evaluate(() => window.KB_TEST_API.render()); await pg.waitForTimeout(200);
+    ok(await pg.locator('.pthema:has-text("nur in einer Notiz")').count() === 0, 'danach kein Prüfthema „Kinder“ mehr');
+    // Alter Vorgang (Import vor dieser Erkennung): Kinder aus der Notiz werden beim Anzeigen nachgetragen
+    const alt = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U();
+      S.vorg.push({ id: 'V-950', datum: '2026-12-01', quelle: 'Apple Kontakte', von: 'Test', text: 'Kai Probezwei', rec: { vorname: 'Kai', nachname: 'Probezwei', emails: [], phones: [], adressen: [], felder: { notiz: 'Kinder\nAnna\n12.03.2010\nMax\n04.05.2012' }, rel: [], tage: [] }, ziel: 'neu', grund: '', status: 'offen', items: [{ id: 'i950', status: 'offen', kind: 'person', label: 'Neue Person anlegen', neu: 'Kai Probezwei' }] });
+      U.ptab = 'neu'; location.hash = 'pruefen'; A.render(); const v = S.vorg.find(x => x.id === 'V-950'); return v.fam ? v.fam.persons.map(p => (p.kind ? 'K ' : '') + p.vorname + (p.geb ? ' ' + p.geb : '')).join(', ') : 'keine Familie'; });
+    ok(alt === 'Kai, K Anna 2010-03-12, K Max 2012-05-04', 'alter Vorgang: Kinder aus der Notiz nachgetragen ' + alt);
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
