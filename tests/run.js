@@ -226,7 +226,7 @@ const server = http.createServer((req, res) => {
     wed.forEach(([n, d, t], i) => ok(gw[i] === d + '|' + t, 'Hochzeit „' + n + '“ → ' + gw[i]));
     const alt = await pg.evaluate(() => ['Alt: Musterweg 1, 12345 Beispielstadt', 'Frühere Adresse:\nAm Bach 3\n54321 Ort\nTel. 0711 123456\nalt@example.org\n\nSonst nichts'].map(n => window.KB_TEST_API.kidsFromNote(n, '').alt.map(a => a.art + ':' + a.wert).join(' / ')));
     ok(alt[0] === 'Adresse:Musterweg 1, 12345 Beispielstadt', 'Alt-Adresse in einer Zeile ' + alt[0]);
-    ok(alt[1] === 'Telefon:0711 123456 / E-Mail:alt@example.org / Adresse:Am Bach 3, 54321 Ort', 'Alt-Abschnitt mit Telefon und E-Mail ' + alt[1]);
+    ok(alt[1] === 'Adresse:Am Bach 3, 54321 Ort / Telefon:0711 123456 / E-Mail:alt@example.org', 'Alt-Abschnitt mit Telefon und E-Mail ' + alt[1]);
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
@@ -1310,7 +1310,7 @@ const server = http.createServer((req, res) => {
       res.gut = t('Mag keine Anrufe vor 9 Uhr.');
       p.notiz = ''; return res; }, APPLE);
     ok(r.apple.neu === 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018' && r.apple.f === 'altkw:Adresse:Beispielweg 18, 81825 München' && /doppelte Abschnitte/.test(r.apple.g), nm + ': dreifach synchronisierte Apple-Notiz wird zu einem Abschnitt, Theresa bleibt, frühere Adresse als Archiv-Vorschlag ' + JSON.stringify(r.apple));
-    ok(r.feld.neu === 'Kennen uns vom Chor.\n\nHobbys: Tennis\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
+    ok(r.feld.neu === 'Kennen uns vom Chor.\nHobbys: Tennis\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
     ok(r.schon.neu === '' && r.schon.f === '' && /schon in Feldern/.test(r.schon.g) && /im Haushalt/.test(r.schon.g) && /veraltete Angaben entfernt/.test(r.schon.g), nm + ': was schon in Feldern, im Haushalt oder als veraltet gespeichert ist, entfällt ' + JSON.stringify(r.schon));
     ok(r.fremd.neu === 'Kinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016', nm + ': ausländische Vornamen, kürzere Fassung derselben Angabe entfällt ' + JSON.stringify(r.fremd));
     ok(r.social.f === 'kw:Social Media:https://www.linkedin.com/in/miriam-b' && r.gut.a === false, nm + ': LinkedIn als Social Media, saubere Notiz bleibt ohne Vorschlag');
@@ -1345,7 +1345,7 @@ const server = http.createServer((req, res) => {
       ['Lindenallee 7, 01099 Dresden\nMiriam Brandt\nDresden', ''],
       ['Hobbys: Tennis, Lesen\n\nHOBBYS:\nTennis, Lesen\nLesen', 'Hobbys: Tennis, Lesen'],
       ['Kinder:\nLotte\n*Birthday 12.03.2015\nKinder:\nLotte *Birthday 12.3.2015\nKinder:\n- Lotte, geb. 12.03.2015', 'Kinder:\nLotte, geb. 12.03.2015'],
-      ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\n\nHat zwei Hunde.'],
+      ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\nHat zwei Hunde.'],
       ['Kinder: Anna 2015 und Ben 2016\nKinder: Anna 2015, Ben 2016', 'Kinder:\nAnna 2015\nBen 2016'],
       ['Kinder:\nLeo {LEO}\nLeo', ''],
       ['Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.', 'Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.'],
@@ -1375,8 +1375,19 @@ const server = http.createServer((req, res) => {
     const pv = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-002'); p.notiz = 'Mag keine Anrufe vor 9 Uhr.';
       const rec = A.parseVcard('BEGIN:VCARD\nVERSION:3.0\nN:' + p.nachname + ';' + p.vorname + ';;;\nFN:' + p.vorname + ' ' + p.nachname + '\nNOTE:Mag keine Anrufe vor 9 Uhr.\\nSpielt Cello\nEND:VCARD')[0]; A.mkVorg(rec, 'Apple Kontakte', 'vCard: Test'); const v = S.vorg[S.vorg.length - 1]; A.render();
       const i = v.items.find(i => i.feld === 'notiz'); return { id: v.id, ziel: v.ziel, neu: i && i.neu, iid: i && i.id }; });
-    ok(pv.ziel === 'P-002' && pv.neu === 'Mag keine Anrufe vor 9 Uhr.\n\nSpielt Cello', nm + ': Person: bisherige und neue Notiz ohne Doppeltes ' + JSON.stringify(pv));
+    ok(pv.ziel === 'P-002' && pv.neu === 'Mag keine Anrufe vor 9 Uhr.\nSpielt Cello', nm + ': Person: bisherige und neue Notiz ohne Doppeltes ' + JSON.stringify(pv));
     ok(await pg.locator(`textarea#vi-${pv.id}-${pv.iid}`).count() === 1, nm + ': Notiz im Personen-Vorgang als mehrzeiliges Feld');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34b. Notizen redundanzfrei (Prüfsammlung): Varianten zusammengeführt, nichts doppelt zu Feldern und Personen, eine Trennzeile');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./notizen.js'); const fehler = await require('./notizen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, (faelle.length - fehler.length) + ' von ' + faelle.length + ' Notizen redundanzfrei' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    // Übernehmen in eine bestehende Notiz und Zusammenführen: nichts doppelt, Gespeichertes entfällt
+    const mg = await pg.evaluate(() => window.KB_TEST_API.nzVereinen('P-001', 'Spielt Cello\n\nKinder:\nLeo', 'spielt cello.\n\n\nMag Jazz\nTel 0351/000101'));
+    ok(mg === 'Spielt Cello\nMag Jazz', 'Notizen zusammenführen ohne Doppeltes ' + JSON.stringify(mg));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
