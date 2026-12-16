@@ -96,7 +96,8 @@ const tabellen = [
 ];
 // Notizen und vCard-Felder einer Karte von „Kai Probe“ (16.12.2026: Geburtstage und Kinder weiter nicht durchgehend erkannt).
 // soll: „Kai, K Kind [Datum]“ (Haushalt) oder „P Kai [Datum]“ (Einzelperson); Partner/in ohne K.
-const N = s => ['NOTE:' + s.replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\;')];
+// vCard-Notiz: erst Backslash, dann Zeilenumbruch, Komma, Semikolon maskieren
+const N = s => ['NOTE:' + s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')];
 const karten = [
   { name: 'Kind mit Komma vor geb.', z: N('Tochter Anna, geb. 12.3.2010'), soll: 'Kai, K Anna [2010-03-12]' },
   { name: 'Kinder untereinander, Datum je in der Zeile darunter', z: N('Kinder\nAnna\n12.03.2010\nMax\n04.05.2012'), soll: 'Kai, K Anna [2010-03-12], K Max [2012-05-04]' },
