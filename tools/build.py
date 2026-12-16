@@ -61,7 +61,7 @@ s = s.replace("Prototyp mit erfundenen Beispieldaten", "Demo mit erfundenen Beis
 s = s.replace('Familie · Prototyp', 'Familie')
 s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD||'');", s)
 # Anbindung vor dem Start einfügen
-boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();syncLegacy();save();'
+boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();syncLegacy();save();'
 nutzung = open(ROOT / 'tools' / 'nutzung.js', encoding='utf-8').read()
 s = rep(s, boot, real + '\n' + nutzung + '\n' + boot)
 # Einstellungen › App & Sicherung: Nutzung der Abläufe (Monatsbericht für die Workflow-Prüfung)
