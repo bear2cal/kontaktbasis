@@ -832,6 +832,27 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('23b. Namen und Haushalte international: Doppelvornamen, zusammengesetzte Nachnamen, „y/and/et/e“, Mr & Mrs, Famiglia (Prüfsammlung)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./namen.js'); const fehler = await require('./namen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Namen und Haushalte aus Text, Tabellen und vCard richtig zerlegt' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    // Eingang: „Fehlt jemand?“ mit Doppelvornamen legt eine Person an, nicht Vorname + Nachname
+    const vid = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(), G = window.KB_SIG_TEST;
+      const t = 'Juan y María García López\nCalle Mayor 5\n28013 Madrid'; const v = A.mkVorg(G.parseText(t), 'Text', t); S.vorg.push(v);
+      U.view = 'pruefen'; location.hash = 'pruefen'; A.render(); return v.id; });
+    await pg.waitForTimeout(300); await oeffne(pg, vid);
+    const vg = () => pg.evaluate(id => JSON.parse(JSON.stringify(window.KB_TEST_API.S().vorg.find(x => x.id === id))), vid);
+    let v = await vg();
+    ok(v.fam && v.fam.nach === 'García López' && v.fam.persons.map(p => p.vorname).join(',') === 'Juan,María', 'Eingang: „Juan y María García López“ als Haushalt García López mit Juan und María ' + JSON.stringify(v.fam && [v.fam.nach, v.fam.persons.map(p => p.vorname)]));
+    await pg.locator('#vf-add-' + vid).first().fill('Ana Lucía'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="0"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('#vf-add-' + vid).first().fill('Anna Maria (2016) y Pablo'); await pg.locator('[data-act="famPAdd"][data-v="' + vid + '"][data-kind="1"]').first().click(); await pg.waitForTimeout(300);
+    v = await vg();
+    const ps = v.fam.persons.filter(p => p.vorname).map(p => (p.kind ? 'K ' : '') + p.vorname + (p.nachname && p.nachname !== v.fam.nach ? ' / ' + p.nachname : ''));
+    ok(ps.join(', ') === 'Juan, María, Ana Lucía, K Anna Maria, K Pablo', '„Fehlt jemand?“: Doppelvornamen bleiben Vornamen, „y“ trennt Kinder ' + ps.join(', '));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('24. Löschen steht als Wort auf dem Knopf, nicht als kleines Kreuz');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt);
