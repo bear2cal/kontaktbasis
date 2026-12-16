@@ -3137,5 +3137,11 @@ window.KB_I18N_EN = {
   "Neu erkannt. Schon Entschiedenes und von Hand Geändertes bleibt": "Re-detected. Anything already decided or changed by hand stays",
   "Neu erkannt: Vorschläge aktualisiert": "Re-detected: suggestions updated",
   "1 offener Vorgang im Eingang wurde mit der neuen Erkennung neu ausgewertet": "1 open inbox item was re-evaluated with the new detection",
-  "{0} offene Vorgänge im Eingang wurden mit der neuen Erkennung neu ausgewertet": "{0} open inbox items were re-evaluated with the new detection"
+  "{0} offene Vorgänge im Eingang wurden mit der neuen Erkennung neu ausgewertet": "{0} open inbox items were re-evaluated with the new detection",
+  "Bitte bei jeder Person Vor- oder Nachnamen eintragen": "Please enter a first or last name for every person",
+  "Bitte den Namen der Firma eintragen": "Please enter the company name",
+  "Name der Firma": "Company name",
+  "Vorname von {0}": "First name of {0}",
+  "Nachname von {0}": "Last name of {0}",
+  "„{0}“ gibt es schon: bei „Betrifft“ zuordnen, wenn es dieselbe ist": "“{0}” already exists: assign it under “Concerns” if it is the same"
 };
