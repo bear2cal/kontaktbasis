@@ -3124,6 +3124,8 @@ window.KB_I18N_EN = {
   "Eingang leer, Prüfung vermerkt": "Inbox empty, review noted",
   "{0} Personen · {1} Haushalte · {2} Firmen": "{0} people · {1} households · {2} companies",
   "Bisher gespeichert": "Saved so far",
+  "Weitere gespeicherte: 1 Adresse, E-Mail oder Telefon": "Other saved: 1 address, email or phone",
+  "Weitere gespeicherte: {0} Adressen, E-Mails und Telefone": "Other saved: {0} addresses, emails and phones",
   "Neu erkennen": "Re-detect",
   "· neu erkannt am": "· re-detected on",
   "neu erkannt am": "re-detected on",

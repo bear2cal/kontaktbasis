@@ -1060,7 +1060,7 @@ const server = http.createServer((req, res) => {
     ok(fehlt.join('|') === '+ Mobil|+ Adresse|+ Geburtstag', nm + ': Person: „Fehlt noch“ nennt, was fehlt ' + fehlt.join(', '));
     const add = async (k, val, typ) => { await ntKnopf(card, 'vAdd', k); await pg.waitForTimeout(150);
       if (typ) await card.locator('.nt-man select[aria-label="Kategorie"]').last().selectOption(typ);
-      if (val) await card.locator('.nt-man input').last().fill(val); };
+      if (val) await card.locator('.nt-man input[type=text]').last().fill(val); };
     await add('Mobil', '+49 171 5550123'); await add('Geburtstag', '03.04.1985'); await add('Telefon', '+49 40 5550999', 'geschäftlich'); await add('Adresse', '');
     ok(await card.locator('.nt-man').count() === 4, nm + ': Person: vier Zeilen zum Nachtragen mit Typ wie am Kontakt');
     await card.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
@@ -1073,14 +1073,14 @@ const server = http.createServer((req, res) => {
     ok(!(await oc.locator('[data-k="Geburtstag"]').count()), nm + ': Firma: keine Ehrentage zum Nachtragen');
     await ntKnopf(oc, 'vAdd', 'Fax'); await pg.waitForTimeout(150);
     ok(await oc.locator('.nt-man select[aria-label="Kategorie"]').inputValue() === 'Zentrale', nm + ': Firma: Typ „Zentrale“ vorgewählt');
-    await oc.locator('.nt-man input').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    await oc.locator('.nt-man input[type=text]').fill('+49 40 5550111'); await oc.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return S.kw.some(k => k.owner === S.org[0].id && k.art === 'Fax' && k.typ === 'Zentrale' && k.wert === '+49 40 5550111'); }), nm + ': Firma: Fax der Zentrale übernommen');
     // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
     const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hausnachtrag', famForce: true }, 'Text', 'Lea und Tom Hausnachtrag'); A.render(); return v.id; });
     await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
-    const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input').last().fill(val); };
+    const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input[type=text]').last().fill(val); };
     await hadd('Adresse', 'Lindenweg 3, 20095 Hamburg'); await hadd('Mobil', '+49 172 5550456'); await hadd('Hochzeitstag', '12.06.2010'); await hadd('E-Mail', '');
-    ok(await hc.locator('.nt-man input').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
+    ok(await hc.locator('.nt-man input[type=text]').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
     await hc.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hausnachtrag'); const ps = S.per.filter(p => p.famId === f.id);
       return { hz: f.hochzeitstag, kw: S.kw.filter(k => k.owner === f.id || ps.some(p => p.id === k.owner)).map(k => (k.owner === f.id ? 'HH' : S.per.find(p => p.id === k.owner).vorname) + ':' + k.art + '/' + k.wert).sort().join('; ') }; });
@@ -1216,7 +1216,7 @@ const server = http.createServer((req, res) => {
     await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
     ok(await hc.locator('select[aria-label="Kategorie"]').count() === 2, nm + ': Haushalt: erkannte E-Mail und Adresse mit Kategorie');
     await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('select[aria-label="Kategorie"]').selectOption('geschäftlich');
-    await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('input').fill('lea@hauskat.de');
+    await hc.locator('.vi').filter({ hasText: 'E-Mail' }).locator('input[type=text]').fill('lea@hauskat.de');
     await hc.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => f.name === 'Hauskat'); return S.kw.filter(k => k.owner === f.id).map(k => k.art + '/' + k.typ + '/' + k.wert).sort().join('; '); });
     ok(r2 === 'Adresse/privat/Lindenweg 3, 20095 Hamburg; E-Mail/geschäftlich/lea@hauskat.de', nm + ': Haushalt: geänderte Kategorie und Wert übernommen ' + r2);
@@ -1560,7 +1560,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('38. Im Eingang Adressen, E-Mails und Telefone per Häkchen „veraltet“ markieren: bisherige sofort, neue statt Übernahme');
+  console.log('38. Im Eingang Aktualität nur per Häkchen „veraltet“: bisheriger Wert, neuer Wert, weitere gespeicherte; bei Personen, Haushalten und Firmen gleich');
   for (const [nm, opts] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opts);
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
@@ -1573,43 +1573,55 @@ const server = http.createServer((req, res) => {
     const card = pg.locator('#vorg-' + sp.v);
     const st = id => pg.evaluate(id => { const k = window.KB_TEST_API.S().kw.find(k => k.id === id); return k ? k.status : 'weg'; }, id);
     ok(sp.ziel === sp.p, nm + ': Vorgang betrifft die bestehende Person ' + sp.ziel);
+    ok(await card.locator('select.vi-mode, select[id^="vm-"]').count() === 0, nm + ': keine Auswahlliste „Wie übernehmen“ mehr');
+    ok(await card.evaluate(d => !/Ins Archiv|Zurückholen|ersetzt bisherigen|zusätzlich speichern/.test(d.textContent)), nm + ': keine alten Wörter');
+    const items = await pg.evaluate(id => window.KB_TEST_API.S().vorg.find(v => v.id === id).items.filter(i => i.kind === 'kw').map(i => ({ id: i.id, typ: i.typ })), sp.v);
+    const ip = items.find(i => i.typ === 'privat'), ig = items.find(i => i.typ === 'geschäftlich');
+    const old = card.locator(`input[data-chg="vAltOld"][data-i="${ip.id}"]`);
+    ok(await old.count() === 1 && await old.isChecked() && await old.evaluate(e => e.closest('.vi-alt').classList.contains('is-alt')), nm + ': bisherige Adresse in derselben Zeile mit gesetztem Häkchen „veraltet“ (wird ersetzt)');
+    ok(await card.locator(`input[data-chg="vAltNew"]`).count() === 2, nm + ': jeder neue Wert hat das Häkchen „veraltet“');
+    const vw = await pg.evaluate(() => innerWidth); const bxs = await card.locator('label.alt-chk').evaluateAll(ls => ls.map(l => { const r = l.getBoundingClientRect(); return { r: r.right, w: r.width }; }));
+    ok(bxs.length && bxs.every(b => b.r <= vw + 0.5 && b.w < 100), nm + ': Häkchen schmal und in der Breite ' + JSON.stringify(bxs.slice(0, 3)));
+    // Weitere gespeicherte: eingeklappt, ohne die schon in der Zeile gezeigte Adresse
     const bis = card.locator('details.vbis');
-    ok(await bis.count() === 1 && await bis.evaluate(d => d.open), nm + ': „Bisher gespeichert“ steht im Vorgang und ist aufgeklappt');
-    ok(/wird durch die neue Angabe ersetzt/.test(await bis.locator(`[data-kid="${sp.adr}"]`).textContent()), nm + ': bisherige Adresse zeigt, dass die neue sie ersetzt');
-    ok(await bis.evaluate(d => !/Ins Archiv|Zurückholen/.test(d.textContent)), nm + ': keine alten Wörter „Ins Archiv“, „Zurückholen“');
-    const cb = bis.locator(`input[data-chg="vKwAlt"][data-id="${sp.weg}"]`);
-    ok(await cb.count() === 1 && !(await cb.isChecked()), nm + ': bisherige Angabe hat das Häkchen „veraltet“');
-    const vw = await pg.evaluate(() => innerWidth); const bb = await bis.locator(`[data-kid="${sp.weg}"] label.alt-chk`).boundingBox(); ok(bb && bb.x + bb.width <= vw + 0.5 && bb.width < 100, nm + ': Häkchen passt in die Breite');
-    await cb.click(); await pg.waitForTimeout(250);
-    ok(await st(sp.weg) === 'archiviert', nm + ': Häkchen markiert sofort als veraltet');
+    ok(await bis.count() === 1 && !(await bis.evaluate(d => d.open)) && await bis.locator(`[data-kid="${sp.adr}"]`).count() === 0, nm + ': „Weitere gespeicherte“ eingeklappt, ohne Doppelung');
+    await bis.locator('summary').click(); await pg.waitForTimeout(100);
+    await bis.locator(`input[data-chg="vKwAlt"][data-id="${sp.weg}"]`).click(); await pg.waitForTimeout(250);
+    ok(await st(sp.weg) === 'archiviert', nm + ': Häkchen bei weiteren gespeicherten markiert sofort als veraltet');
     const back = pg.locator(`#vorg-${sp.v} details.vbis [data-kid="${sp.weg}"].is-alt input[data-chg="vKwAlt"]`);
     ok(await back.count() === 1 && await back.isChecked() && await pg.locator(`#vorg-${sp.v} details.vbis`).evaluate(d => d.open), nm + ': bleibt mit Häkchen in der Liste, Abschnitt bleibt offen');
     await back.click(); await pg.waitForTimeout(250);
     ok(await st(sp.weg) === 'aktiv', nm + ': Häkchen weg macht sie wieder aktuell');
-    // Neue Angabe selbst ist schon veraltet
-    const items = await pg.evaluate(id => window.KB_TEST_API.S().vorg.find(v => v.id === id).items.filter(i => i.kind === 'kw').map(i => ({ id: i.id, typ: i.typ, alt: !!i.alt })), sp.v);
-    const ip = items.find(i => i.typ === 'privat'), ig = items.find(i => i.typ === 'geschäftlich');
-    const opts1 = await pg.$$eval(`#vm-${sp.v}-${ip.id} option`, o => o.map(x => x.value));
-    const opts2 = await pg.$$eval(`#vm-${sp.v}-${ig.id} option`, o => o.map(x => x.value));
-    ok(opts1.join() === 'ersetzen,zusätzlich,archiv' && opts2.join() === 'neu,archiv', nm + ': Auswahl mit „ist schon veraltet“, auch ohne bisherigen Wert ' + JSON.stringify([opts1, opts2]));
-    ok(/ist schon veraltet/.test(await pg.locator(`#vm-${sp.v}-${ig.id}`).textContent()), nm + ': Wortlaut „ist schon veraltet“');
-    await pg.selectOption(`#vm-${sp.v}-${ig.id}`, 'archiv'); await pg.waitForTimeout(100);
+    // Neuer Wert ist selbst schon veraltet
+    await pg.locator(`#vorg-${sp.v} input[data-chg="vAltNew"][data-i="${ig.id}"]`).click(); await pg.waitForTimeout(100);
     await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ig.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
     const r = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Hafenstraße 2, 20457 Hamburg'); return { st: k && k.status, bis: k && k.bis, adr: S.kw.find(k => k.id === sp.adr).status, log: S.log.slice(0, 4).some(l => /als veraltet übernommen/.test(l.text)) }; }, sp);
-    ok(r.st === 'archiviert' && r.bis && r.adr === 'aktiv', nm + ': neue Angabe nur als veraltet gespeichert, Bestand unverändert ' + JSON.stringify(r));
+    ok(r.st === 'archiviert' && r.bis && r.adr === 'aktiv', nm + ': neuer Wert nur als veraltet gespeichert, Bestand unverändert ' + JSON.stringify(r));
     ok(r.log, nm + ': im Verlauf vermerkt');
     ok(/übernommen · veraltet/.test(await pg.locator(`#vorg-${sp.v} .vi`).filter({ hasText: 'Hafenstraße' }).textContent()), nm + ': Zeile zeigt „übernommen · veraltet“');
-    // Bisherige als veraltet markieren, die neue ersetzt sie nicht mehr doppelt
-    await pg.locator(`#vorg-${sp.v} details.vbis input[data-chg="vKwAlt"][data-id="${sp.adr}"]`).click(); await pg.waitForTimeout(250);
+    // Häkchen beim bisherigen Wert weg: bleibt aktuell, neue kommt dazu
+    await pg.locator(`#vorg-${sp.v} input[data-chg="vAltOld"][data-i="${ip.id}"]`).click(); await pg.waitForTimeout(100);
     await pg.click(`#vorg-${sp.v} [data-act="vTake"][data-i="${ip.id}"]`); await pg.waitForTimeout(250); await ohneGrp(pg);
     const r2 = await pg.evaluate(sp => { const S = window.KB_TEST_API.S(); const k = S.kw.find(k => k.wert === 'Lindenallee 7, 50667 Köln'); return { neu: k && k.status, alt: S.kw.find(k => k.id === sp.adr).status }; }, sp);
-    ok(r2.neu === 'aktiv' && r2.alt === 'archiviert', nm + ': alte Adresse veraltet, neue aktuell ' + JSON.stringify(r2));
-    // Personenansicht: dieselbe Liste „Veraltet (n)“, Häkchen weg macht wieder aktuell; nirgends „Frühere Werte“ oder „Archiv zeigen“
+    ok(r2.neu === 'aktiv' && r2.alt === 'aktiv', nm + ': ohne Häkchen beim bisherigen bleiben beide aktuell ' + JSON.stringify(r2));
+    // Haushalt im Eingang: dieselben Häkchen
+    const hv = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length >= 2 && S.kw.some(k => k.owner === f.id && k.status === 'aktiv'));
+      const ms = S.per.filter(p => p.famId === f.id); const v = A.mkVorg({ vorname: ms.slice(0, 2).map(p => p.vorname).join(' und '), nachname: f.name, emails: [{ wert: 'alt.haushalt@example.org', typ: 'privat' }], famForce: true }, 'Text', 'x', 'Test');
+      if (!S.vorg.includes(v)) S.vorg.push(v); A.syncLegacy(); return { v: v.id, f: f.id, fid: v.fam && v.fam.fid, hk: S.kw.find(k => k.owner === f.id && k.status === 'aktiv' && /Adresse|E-Mail|Mobil|Telefon/.test(k.art)).id }; });
+    ok(hv.fid === hv.f, nm + ': Haushalt-Vorgang zum vorhandenen Haushalt');
+    await pg.evaluate(() => { window.KB_TEST_API.render(); }); await pg.waitForTimeout(200); await oeffne(pg, hv.v);
+    const hc = pg.locator('#vorg-' + hv.v);
+    ok(await hc.locator('input[data-chg="vfAlt"]').count() === 1, nm + ': Haushalt: neuer Wert mit Häkchen „veraltet“');
+    const hb = hc.locator('details.vbis');
+    ok(await hb.count() === 1, nm + ': Haushalt: weitere gespeicherte Angaben mit Häkchen');
+    await hb.locator('summary').click(); await pg.waitForTimeout(100); await hb.locator(`input[data-chg="vKwAlt"][data-id="${hv.hk}"]`).click(); await pg.waitForTimeout(250);
+    ok(await st(hv.hk) === 'archiviert', nm + ': Haushalt: bisherige Angabe sofort veraltet');
+    await pg.locator(`#vorg-${hv.v} input[data-chg="vfAlt"]`).click(); await pg.waitForTimeout(100);
+    await pg.locator(`[data-act="famTake"][data-v="${hv.v}"]`).first().click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const k = window.KB_TEST_API.S().kw.find(k => k.wert === 'alt.haushalt@example.org'); return k && k.status === 'archiviert'; }), nm + ': Haushalt: neuer Wert als veraltet übernommen');
+    // Personenansicht: dieselbe Liste „Veraltet (n)“
     await pg.evaluate(id => { location.hash = 'kontakte'; const A = window.KB_TEST_API; A.U().kmode = 'P'; A.U().sel = id; A.render(); }, sp.p); await pg.waitForTimeout(300);
-    const pv = await pg.locator('.view').textContent();
-    ok(!/Frühere Werte|Archiv zeigen|Zurückholen|Ins Archiv/.test(pv), nm + ': Personenansicht ohne alte Wörter');
-    const al = pg.locator('details.altlist').first();
-    ok(await al.count() === 1 && /^Veraltet \(\d+\)$/.test((await al.locator('summary').textContent()).trim()), nm + ': Personenansicht zeigt „Veraltet (…)“');
+    ok(!/Frühere Werte|Archiv zeigen|Zurückholen|Ins Archiv/.test(await pg.locator('.view').textContent()), nm + ': Personenansicht ohne alte Wörter');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
