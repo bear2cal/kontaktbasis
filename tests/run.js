@@ -1158,7 +1158,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('.panel:has(h3:text-is("Ehrentage")) .row').count() > 0 && await pg.locator('.panel:has(h3:text-is("Vollständigkeit")) .st-q').count() === 5, nm + ': Ehrentage und Vollständigkeit sichtbar');
     // Prüfthema öffnet Eingang › Im Bestand mit dem Thema aufgeklappt
     await pg.click('.st-todo [data-act="stGo"][data-o="dup"]'); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => { const U = window.KB_TEST_API.U(); return U.view === 'pruefen' && U.ptab === 'bestand' && U.pOpen === 'dup'; }), nm + ': „Ansehen“ öffnet das Prüfthema im Bestand');
+    ok(await pg.evaluate(() => { const U = window.KB_TEST_API.U(); return U.view === 'pruefen' && U.ptab === 'bestand' && U.pOpen === 'dup'; }), nm + ': Zeile öffnet das Prüfthema im Bestand');
     // Kachel öffnet Kontakte › Firmen
     await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
     await pg.click('.st-kpi[data-m="O"]'); await pg.waitForTimeout(300);
@@ -1649,6 +1649,38 @@ const server = http.createServer((req, res) => {
     await pg.click('[data-act="close"]').catch(() => {});
     // Sonst nirgends mehr ein reines Kalenderfeld im Quelltext
     ok(await pg.evaluate(() => [...document.scripts].map(s => s.textContent).join('').split('type="date"').length - 1) === 1, nm + ': im Code nur noch das optionale Kalenderfeld');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('40. Start › Zu erledigen: jeder Eintrag ist ein Link zu den betroffenen Kontakten, mit Rückweg');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
+    const rows = await pg.$$eval('.st-todo .rows > .row', e => e.map(x => ({ link: x.classList.contains('st-link') && !!x.dataset.act, chev: !!x.querySelector('.st-chev') })));
+    ok(rows.length > 5 && rows.every(r => r.link && r.chev), nm + ': alle ' + rows.length + ' Zeilen unter Zu erledigen sind Links mit ›');
+    const offen = await pg.evaluate(() => [...document.querySelectorAll('.st-todo [data-o]')].map(e => e.dataset.o));
+    ok(offen.includes('adr') && offen.includes('firm') && offen.includes('old'), nm + ': jedes offene Prüfthema hat eine eigene Zeile (' + offen.join(', ') + ')');
+    // Adressen: Klick auf die Zeile (nicht nur auf einen Knopf) öffnet die Liste der betroffenen Kontakte
+    await pg.click('.st-todo .st-link[data-o="adr"] .st-lt'); await pg.waitForTimeout(400);
+    const items = pg.locator('#pt-adr + .pt-items .row');
+    ok(await pg.locator('#pt-adr.on').count() === 1 && await items.count() >= 2, nm + ': Adressen öffnet die Liste mit ' + await items.count() + ' Kontakten');
+    // Einzeln: Vorschlag nur für diesen Kontakt, öffnet im Eingang, dann zurück zur Liste
+    const vor = await pg.evaluate(() => window.KB_TEST_API.S().vorg.filter(v => v.quelle === 'Adressprüfung' && v.status === 'offen').length);
+    await items.first().locator('[data-act="ptOne"]').click(); await pg.waitForTimeout(400);
+    const st = await pg.evaluate(() => { const U = window.KB_TEST_API.U(), S = window.KB_TEST_API.S(); return { n: S.vorg.filter(v => v.quelle === 'Adressprüfung' && v.status === 'offen').length, ptab: U.ptab, open: (S.vorg.find(v => v.id === U.vOpen) || {}).quelle }; });
+    ok(st.n === vor + 1 && st.ptab === 'neu' && st.open === 'Adressprüfung', nm + ': „Vorschlag“ erstellt genau einen Vorgang und öffnet ihn im Eingang');
+    await pg.click('[data-act="retGo"]'); await pg.waitForTimeout(400);
+    ok(await pg.locator('#pt-adr.on').count() === 1 && await items.first().locator('[data-act="ptVorg"]').count() === 1, nm + ': „Zurück zu Adressen“ zeigt die Liste wieder, der Kontakt steht als „Im Eingang“');
+    // Name als Link öffnet den Kontakt, mit Rückweg
+    await items.nth(1).locator('.lnk').click(); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => window.KB_TEST_API.U().view === 'kontakte') && /Zurück zu Adressen/.test(await pg.locator('.ret-bar').innerText()), nm + ': Name öffnet den Kontakt, oben „Zurück zu Adressen“');
+    // Telefonformat einzeln angleichen
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300);
+    const tel = pg.locator('.st-todo .st-link[data-o="tel"]');
+    if (await tel.count()) { await tel.click(); await pg.waitForTimeout(300); const n0 = await pg.locator('#pt-tel + .pt-items [data-act="telOne"]').count();
+      await pg.locator('#pt-tel + .pt-items [data-act="telOne"]').first().click(); await pg.waitForTimeout(300);
+      ok(await pg.evaluate(() => window.KB_TEST_API.U().view === 'pruefen') && await pg.locator('#pt-tel + .pt-items [data-act="telOne"]').count() === n0 - 1, nm + ': Telefonnummer einzeln angeglichen'); }
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
