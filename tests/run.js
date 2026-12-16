@@ -1268,7 +1268,9 @@ const server = http.createServer((req, res) => {
       const t = n => { p.notiz = n; const r = A.noteSuggest(p.id); return { neu: r.neu, f: r.felder.map(f => f.kind + ':' + (f.art || f.feld) + ':' + f.neu).join(' | '), g: r.gruende.join(' · '), a: r.aenderung }; };
       res.apple = t(APPLE);
       res.feld = t('Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\nKennen uns vom Chor.\n\nKinder:\nLotte\n*Birthday 12.03.2015\nAnton *Birthday 4.5.2017\n\nHobbys: Tennis');
-      res.schon = t('Mail: miriam.brandt@example.org\nTel. privat +49 351 000101\nGeburtstag: 19.12.1983\nKinder:\nLeo 7.1.2015\n\nAlt:\nmiriam.b@altmail.example');
+      // Demo-Geburtstage hängen vom heutigen Datum ab: aus den Demodaten lesen
+      const tm = id => { const g = (S.per.find(x => x.id === id).geburtstag || '').split('-'); return +g[2] + '.' + (+g[1]) + '.' + g[0]; };
+      res.schon = t('Mail: miriam.brandt@example.org\nTel. privat +49 351 000101\nGeburtstag: ' + tm('P-001') + '\nKinder:\nLeo ' + tm('P-003') + '\n\nAlt:\nmiriam.b@altmail.example');
       res.fremd = t('Kinder: Siobhán, Zoë und Björn\nKinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016');
       res.social = t('LinkedIn: https://www.linkedin.com/in/miriam-b');
       res.gut = t('Mag keine Anrufe vor 9 Uhr.');
@@ -1311,11 +1313,12 @@ const server = http.createServer((req, res) => {
       ['Kinder:\nLotte\n*Birthday 12.03.2015\nKinder:\nLotte *Birthday 12.3.2015\nKinder:\n- Lotte, geb. 12.03.2015', 'Kinder:\nLotte, geb. 12.03.2015'],
       ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\n\nHat zwei Hunde.'],
       ['Kinder: Anna 2015 und Ben 2016\nKinder: Anna 2015, Ben 2016', 'Kinder:\nAnna 2015\nBen 2016'],
-      ['Kinder:\nLeo 7.1.2015\nLeo', ''],
+      ['Kinder:\nLeo {LEO}\nLeo', ''],
       ['Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.', 'Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.'],
     ];
     const r = await pg.evaluate(FALLE => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); const bad = [];
-      FALLE.forEach(([n, w]) => { p.notiz = n; const got = A.noteSuggest(p.id).neu; if (got !== w) bad.push(JSON.stringify(n) + ' → ' + JSON.stringify(got)); });
+      const g = (S.per.find(x => x.id === 'P-003').geburtstag || '').split('-'); const leo = +g[2] + '.' + (+g[1]) + '.' + g[0];
+      FALLE.forEach(([n, w]) => { n = n.replace('{LEO}', leo); p.notiz = n; const got = A.noteSuggest(p.id).neu; if (got !== w) bad.push(JSON.stringify(n) + ' → ' + JSON.stringify(got)); });
       // Zeilen, die schon in der Notiz des Haushalts stehen
       const f = S.fam.find(x => x.id === p.famId); f.notiz = 'Ferienhaus in Prerow'; p.notiz = 'Ferienhaus in Prerow\nSingt im Chor'; const hh = A.noteSuggest(p.id).neu; f.notiz = ''; p.notiz = '';
       return { bad, n: FALLE.length, hh }; }, FALLE);
