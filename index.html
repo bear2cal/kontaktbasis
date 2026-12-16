@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-J+Hc2YF3qqP77Z3crskZx+MrI0cuWFFeCutZ2t4cMZ4=' 'sha256-qaJaNbNVb0kKKkOZO1nedAGficG1YxgPfYxz4xdr9aU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-SrQISb0yryb4R2LFKIl+3qWQws9WzbxaK91viEb9szE=' 'sha256-haSZAb8XQUU0DwAafE6NRNplEoAnitD7SSapwv8oiKg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -509,7 +509,8 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 @media (max-width:700px){.gs-m{display:grid;grid-template-columns:repeat(3,1fr);flex:1 1 100%}.gs-o{text-align:center;padding:5px 4px}}
 .grp-foot b{flex:none}.grp-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grp-foot .none{color:var(--muted)}
 .grp-flash{animation:grpFlash 1.2s ease-out}@keyframes grpFlash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
-@media (max-width:700px){.modal-f:has(.grp-foot){flex-wrap:wrap}.grp-foot{flex:1 1 100%;max-width:none;margin-right:0}}
+@media (max-width:700px){.modal-f:has(.grp-foot){flex-wrap:wrap}
+.modal-f:has([data-act="ngGo"]){flex-wrap:wrap}.modal-f [data-act="ngGo"]{white-space:nowrap}.grp-foot{flex:1 1 100%;max-width:none;margin-right:0}}
 
 /* Startbildschirm: nur das Logo, Reiter A, B, C leuchten nacheinander, bis die Daten geladen sind */
 .kb-splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity .28s ease,visibility 0s linear .28s}
@@ -550,7 +551,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-16 11:45";</script>
+<script>window.KB_BUILD="2026-12-16 12:12";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -4801,6 +4802,22 @@ ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Woc
   return h.replace('<div class="quick">','<div class="quick"><button class="btn primary" data-act="wrStart">'+lbl+'</button>')}}
 /*V20-END*/
 ACT.adrCheck=()=>{const n=adrCheck();if(n){U.ptab='neu';render()}};ACT.firmPflege=()=>{const r=firmPflege(false);const go=n=>{if(n){U.ptab='neu';render()}else render()};if(r&&r.then)r.then(go);else go(r)};ACT.kwDupCheck=()=>{const n=kwDupCheck();if(n){U.ptab='neu';render()}};ACT.trNotiz=d=>{const v=S.vorg.find(x=>x.id===d.v);if(v&&trNotiz(v)){save();render();toast('Als Notiz vorgemerkt, bitte noch übernehmen')}};ACT.impBerichtZu=()=>{U.impBericht=null;render()};ACT.trZeig=d=>{if(U.vOpen!==d.v){U.vOpen=d.v;render()}const e=document.getElementById('vorg-'+d.v);if(e){const t=e.querySelector('.trbox');if(t)t.open=true;e.scrollIntoView({block:'start',behavior:'smooth'})}};ACT.imMapNotiz=()=>{U.impMap=U.impMap.map((k,i)=>k||(U.impRows.slice(1).some(r=>String(r[i]||'').trim())?'notiz':''));U.impMapTouched=true;const o=$('#im-map');if(o)o.innerHTML=mapHtml()};ACT.anrCheck=()=>{const n=anrCheck();if(n){U.ptab='neu';render()}};ACT.noteCheck=()=>{const n=noteCheck();if(n){U.ptab='neu';render()}};ACT.howTo=d=>{const h=HOWTO[d.k];modal(h[0],h[1],`<button class="btn primary" data-act="close">Verstanden</button>`)};Object.assign(ACT,V33_ACT,NETZ_ACT,IMP_ACT,PFL_ACT,APPLE_ACT,BENCH_ACT,MENU_ACT,V7_ACT,V10_ACT,V11_ACT,V13_ACT,V15_ACT,G_ACT);Object.assign(CHG,IMP_CHG,BENCH_CHG,MENU_CHG,V7_CHG,V10_CHG,V11_CHG,V15_CHG);{const _io=ACT.importOpen;ACT.importOpen=d=>{if(isKind()){kidForm();return}if(U.view!=='pruefen'){U.ptab='neu';go('pruefen')}_io(d)};ACT.eingImp=d=>{U.ptab='neu';go('pruefen');U.impRows=null;U.impMap=null;U.impImg=null;fotoReset();importDlg(d.k)};ACT.stab=d=>{U.stab=d.t;render()};const _so=ACT.saveOrg;ACT.saveOrg=d=>{const n=S.org.length;_so(d);if(S.org.length>n){const o=S.org[S.org.length-1];if(U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+': Firma → '+o.name)}U.assignFor=null}const v=S.firmAuto&&firmCheck(o,true);save();render();if(v)toast('Firmendaten gefunden: bitte im Eingang prüfen')}};ACT.kExcel0=ACT.kExcel;ACT.kExcel=d=>{const m=U.kmode;if(d&&d.m)U.kmode=d.m;const q=U.q,k=U.fl;if(d&&d.m){U.q='';U.fl=null}ACT.kExcel0();U.kmode=m;U.q=q;U.fl=k}}
+/* ---------- Neue Kontakte ohne Gruppe: vor dem Anlegen einmal nachfragen (Wunsch 16.12.2026) ----------
+ * Gilt im Eingang für neue Personen, Firmen und Haushalte (einzelne Angabe, „Alle übernehmen“, „Haushalt und Personen anlegen“)
+ * und für „Neue Kontakte übernehmen“. Die Nachfrage bietet die Gruppenauswahl gleich mit an; „Ohne Gruppe übernehmen“ legt
+ * den Kontakt wie bisher an und wird am Vorgang gemerkt (v.ohneGrp), damit nicht zweimal gefragt wird. */
+function vIstNeu(v){if(!v||v.status!=='offen'||v.ohneGrp)return false;if(v.fam)return !(v.fam.fid&&F(v.fam.fid));return (v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')}
+function vGrpJetzt(v){if(document.getElementById('vg-'+v.id))v.grp=grpRead('vg-'+v.id);return v.grp||[]}
+function ngFrage(titel,text,knopf,weiter){U.ngWeiter=weiter;
+  modal(titel,`<div>${text}</div><div class="s muted" style="margin-top:6px">Ohne Gruppe erscheint der Kontakt in keiner Auswahl für Karten, Einladungen oder Verteiler. Später zu finden unter Gruppen › Bearbeiten › „Ohne Gruppe“.</div><div class="eyebrow" style="margin-top:12px">Gruppe gleich hier wählen</div>${grpPick('ng-g',[],null,[],'Noch keine Gruppe gewählt')}`,
+    `<button class="btn" data-act="close">Zurück</button><button class="btn" data-act="ngGo" data-m="ohne">Ohne Gruppe ${esc(knopf)}</button><button class="btn primary" data-act="ngGo" data-m="mit">Mit Gruppe ${esc(knopf)}</button>`)}
+{const frag=(act)=>{const alt=ACT[act];ACT[act]=d=>{const v=S.vorg.find(x=>x.id===d.v);if(!vIstNeu(v)||vGrpJetzt(v).length){alt(d);return}
+    ngFrage('Ohne Gruppe übernehmen?',`<b>${esc(vTitle(v))}</b> hat noch keine Gruppe.`,'übernehmen',g=>{if(g.length){v.grp=g;log('Vorgang '+v.id+': Gruppen beim Übernehmen gewählt: '+g.join(', '))}else{v.ohneGrp=true;log('Vorgang '+v.id+': bewusst ohne Gruppe übernommen')}alt(d)})}};
+  ['vTake','vTakeAll','famTake'].forEach(frag);
+  const nAlt=ACT.newAllDo;ACT.newAllDo=d=>{const allG=document.getElementById('na-g')?grpRead('na-g'):[];const ohne=allG.length?[]:newVorgs().filter(v=>!(v.grp||[]).length&&!v.ohneGrp);
+    if(!ohne.length){nAlt(d);return}
+    ngFrage('Ohne Gruppe anlegen?',ohne.length===1?'1 neuer Kontakt hat noch keine Gruppe.':`${ohne.length} neue Kontakte haben noch keine Gruppe.`,'anlegen',g=>{if(g.length)newVorgs().forEach(v=>{v.grp=[...new Set([...(v.grp||[]),...g])]});else{ohne.forEach(v=>{v.ohneGrp=true});log(ohne.length+' neue Kontakte bewusst ohne Gruppe angelegt')}nAlt(d)})};
+  ACT.ngGo=d=>{const w=U.ngWeiter;if(!w)return;const g=d.m==='mit'?grpRead('ng-g'):[];if(d.m==='mit'&&!g.length){toast('Bitte eine Gruppe antippen oder „Ohne Gruppe“ wählen');return}U.ngWeiter=null;closeModal();w(g)}}
 /* ---------- Archiv (ganze Kontakte) und Papierkorb ---------- */
 // Archivieren: Kontakt wird nicht mehr gebraucht, bleibt aber vollständig erhalten (S.archP/S.archF/S.archO, Kontaktwege in S.archKw).
 // In der Mappe stehen archivierte Kontakte weiter in ihren Blättern, mit Vermerk „archiv“ in „Weitere Daten“.

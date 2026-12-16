@@ -3010,5 +3010,17 @@ window.KB_I18N_EN = {
   "eigener Haushalt, Eltern bekannt": "own household, parents known",
   "(erwachsen)": "(adult)",
   "(Kind, eigener Haushalt)": "(child, own household)",
-  "(erwachsen, eigener Haushalt)": "(adult, own household)"
+  "(erwachsen, eigener Haushalt)": "(adult, own household)",
+  "Ohne Gruppe übernehmen?": "Apply without a group?",
+  "Ohne Gruppe anlegen?": "Create without a group?",
+  "hat noch keine Gruppe.": "has no group yet.",
+  "1 neuer Kontakt hat noch keine Gruppe.": "1 new contact has no group yet.",
+  "{0} neue Kontakte haben noch keine Gruppe.": "{0} new contacts have no group yet.",
+  "Ohne Gruppe erscheint der Kontakt in keiner Auswahl für Karten, Einladungen oder Verteiler. Später zu finden unter Gruppen › Bearbeiten › „Ohne Gruppe“.": "Without a group, the contact appears in no selection for cards, invitations or mailing lists. You can find it later under Groups › Edit › “No group”.",
+  "Gruppe gleich hier wählen": "Choose a group right here",
+  "Ohne Gruppe übernehmen": "Apply without group",
+  "Mit Gruppe übernehmen": "Apply with group",
+  "Ohne Gruppe anlegen": "Create without group",
+  "Mit Gruppe anlegen": "Create with group",
+  "Bitte eine Gruppe antippen oder „Ohne Gruppe“ wählen": "Please tap a group or choose “Without group”"
 };
