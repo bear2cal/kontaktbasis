@@ -1813,6 +1813,56 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('44. Neu erkennen: offene Vorgänge im Eingang mit der aktuellen Erkennung auswerten, Entschiedenes bleibt');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(() => { const A = window.KB_ANR_TEST, S = A.S(), out = {};
+      out.seedErk = S.vorg.filter(v => v.status === 'offen').every(v => v.erk === A.ERK());
+      // A: alter, unberührter Vorgang aus einem Text: früher als eine Person „Ana y Luis“ erkannt
+      const tA = 'Familie Ana y Luis Ferrández\nCalle Mayor 5\n28013 Madrid\nana.ferrandez@example.es';
+      const a = A.mkVorg({ vorname: 'Ana y Luis', nachname: 'Ferrández', famNo: false }, 'Mail', tA, 'Test');
+      delete a.erk; delete a.roh; delete a.fam; a.rec = { vorname: 'Ana y Luis', nachname: 'Ferrández', titel: '', org: '', funktion: '', emails: [{ typ: 'privat', wert: 'ana.ferrandez@example.es' }], phones: [], adressen: [], web: '', geburtstag: '' };
+      a.ziel = 'neu'; a.items = [{ id: 'iA1', status: 'offen', kind: 'person', label: 'Neue Person anlegen', neu: 'Ana y Luis Ferrández' }];
+      // B: alter, angefangener Vorgang: E-Mail verworfen, eine Zeile von Hand nachgetragen, Mobil fehlte damals
+      const tB = 'Tobias Krausewitz\nMobil: 0151 0000 337\nt.krausewitz@example.net';
+      const b = A.mkVorg({ vorname: 'Tobias', nachname: 'Krausewitz', emails: [{ typ: 'privat', wert: 't.krausewitz@example.net' }] }, 'Mail', tB, 'Test');
+      delete b.erk; delete b.roh; b.items = b.items.filter(i => i.art !== 'Mobil');
+      const em = b.items.find(i => i.art === 'E-Mail'); em.status = 'verworfen';
+      b.items.push({ id: 'iB9', status: 'offen', kind: 'kw', manuell: true, art: 'Telefon', typ: 'privat', neu: '030 0000 111', label: 'Telefon' });
+      out.n = A.erkAuto();
+      out.a = { fam: !!a.fam, pers: a.fam ? a.fam.persons.map(p => p.vorname).join(',') : '', erk: a.erk, am: !!a.erkAm };
+      out.b = { email: (b.items.find(i => i.art === 'E-Mail') || {}).status, man: b.items.some(i => i.id === 'iB9'), mobil: b.items.some(i => i.art === 'Mobil' && i.status === 'offen'), n: b.items.filter(i => i.art === 'E-Mail').length };
+      // zweiter Lauf ändert nichts mehr
+      out.n2 = A.erkAuto();
+      const r2 = A.vorgNeu(b); out.again = r2 && !r2.changed;
+      // Vorschläge der Anredeprüfung o. ä. haben kein Original
+      out.intern = A.vorgNeu({ status: 'offen', quelle: 'Anredeprüfung', rec: {}, items: [] }) === null;
+      out.ids = [a.id, b.id];
+      return out; });
+    ok(r.seedErk, 'offene Beispielvorgänge tragen den aktuellen Erkennungsstand');
+    ok(r.n === 2 && r.a.fam && /Ana/.test(r.a.pers) && /Luis/.test(r.a.pers) && r.a.erk === 1 && r.a.am, 'unberührter alter Vorgang wird beim Start neu erkannt: Haushalt ' + r.a.pers);
+    ok(r.b.email === 'verworfen' && r.b.n === 1 && r.b.man, 'Verworfenes und von Hand Nachgetragenes bleibt');
+    ok(r.b.mobil, 'neu Erkanntes (Mobil) kommt als offene Angabe dazu');
+    ok(r.n2 === 0 && r.again, 'zweiter Lauf und erneutes „Neu erkennen“ ändern nichts');
+    ok(r.intern, 'Vorschläge der Bestandsprüfungen ohne Original: kein „Neu erkennen“');
+    // Knopf im Eingang
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    await oeffne(pg, r.ids[1]);
+    const knopf = pg.locator(`#vorg-${r.ids[1]} [data-act="vErk"]`);
+    ok(await knopf.isVisible(), 'Knopf „Neu erkennen“ am offenen Vorgang');
+    ok(/neu erkannt am/.test(await pg.locator(`#vorg-${r.ids[1]} .vhead`).innerText()), 'Vorgang zeigt „neu erkannt am …“');
+    await knopf.click(); await pg.waitForTimeout(300);
+    ok(/keine Änderung|Entschiedenes/.test(await pg.locator('#toast, .toast').last().innerText().catch(() => '')), 'Rückmeldung nach „Neu erkennen“');
+    // Notizprüfung: alter Vorschlag wird aus der aktuellen Notiz neu berechnet
+    const nz = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(p => p.status !== 'archiviert' && !S.vorg.some(v => v.status === 'offen' && v.ziel === p.id && v.quelle === 'Notizprüfung'));
+      p.notiz = 'Anna: anna.test@example.org\nMobil 0170 0000 444\nAnna: anna.test@example.org\nmag Jazz'; A.noteCheck(true, p.id);
+      const v = S.vorg.find(v => v.status === 'offen' && v.ziel === p.id && v.quelle === 'Notizprüfung'); if (!v) return { none: true };
+      const it = v.items.find(i => i.kind === 'notizneu'); const soll = it.neu; it.neu = 'ALT'; delete v.erk; window.KB_ANR_TEST.erkAuto();
+      return { neu: (v.items.find(i => i.kind === 'notizneu') || {}).neu, soll }; });
+    ok(!nz.none && nz.neu === nz.soll, 'Notiz-Vorschlag im Eingang wird neu berechnet');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
