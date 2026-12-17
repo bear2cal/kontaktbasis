@@ -140,7 +140,7 @@ const server = http.createServer((req, res) => {
     ok(r.items.some(i => i === 'tag|Hochzeitstag|Juni 2007|F'), 'Hochzeit „Juni 2007“ als Hochzeitstag zum Ergänzen vorgeschlagen');
     ok(r.items.filter(i => i.startsWith('alt|')).join() === 'alt|Adresse|Am Beispielweg 18, 12345 Musterstadt|F', 'frühere Adresse einmal fürs Archiv, nicht als aktuelle Adresse ' + r.items.join(' / '));
     ok(r.items.filter(i => /^kw\|Adresse/.test(i)).length === 1, 'aktuelle Adresse bleibt die aus dem Adressfeld');
-    ok(r.notiz === '', 'Notiz ohne Doppeltes: Kinder, frühere Adresse und Hochzeit werden oben übernommen, nichts davon bleibt zusätzlich in der Notiz ' + JSON.stringify(r.notiz));
+    ok(r.notiz === 'Hochzeit Juni 2007\n\nKinder:\nLotte 08.12.2010\nAnton 22.08.2014\nGreta 27.04.2018\n\nAlt:\nAm Beispielweg 18\n12345 Musterstadt', 'Notiz ohne Wiederholungen, Kinder, frühere Adresse und Hochzeit bleiben zusätzlich in der Notiz ' + JSON.stringify(r.notiz));
     // Übernahme per Freigabe im Eingang: Tag der Hochzeit ergänzen, dann übernehmen
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const tab = pg.locator('[data-act="ptab"][data-t="neu"]'); if (await tab.count()) { await tab.first().click(); await pg.waitForTimeout(300); }
@@ -393,7 +393,7 @@ const server = http.createServer((req, res) => {
     ok(PA.es === 'Paseo Taulat 202 / 08005 BARCELONA / SPANIEN', 'Spanien: Ort groß, Land deutsch groß ' + PA.es);
     ok(PA.it === 'Via del Corso 1 / 00186 ROMA / ITALIEN', 'Ortsname in Landessprache (Rom → ROMA) ' + PA.it);
     ok(PA.nl === 'Keizersgracht 1 / 1015 CJ AMSTERDAM / NIEDERLANDE', 'Niederlande mit Buchstaben der PLZ ' + PA.nl);
-    ok(PA.us === '1 Main Street / BOSTON / MA 02110 / USA', 'freies Format bleibt, Land am Ende ' + PA.us);
+    ok(PA.us === '1 Main Street / BOSTON MA 02110 / USA', 'USA: Ort, Bundesstaat und ZIP in einer Zeile, Land am Ende ' + PA.us);
     ok(PA.gb === '10 Downing Street / LONDON / SW1A 2AA / VEREINIGTES KÖNIGREICH', 'GB: Postcode in eigener Zeile nach dem Ort ' + PA.gb);
     const ex = await pg.evaluate(id => { const r = window.KB_TEST_API.auRows().find(r => r.ID === id); return r ? r.Anschrift : 'fehlt (' + id + ')'; }, fid);
     ok(/BARCELONA\nSPANIEN$/.test(ex) || /fehlt/.test(ex), 'Export-Spalte Anschrift im Format des Ziellandes ' + JSON.stringify(ex));
@@ -857,6 +857,28 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('23c. Initialen im Namen („J.C. Brenner“): Einzelperson, kein Haushalt; Bestand trennt Vor- und Nachname');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_ANR_TEST, S = A.S(); const out = {};
+      const f = { id: 'F-901', name: 'J.C. Brenner', eltern: '', briefanrede: '', strasse: '', plz: '', ort: '', land: 'Deutschland', email: '', festnetz: '', hochzeitstag: '' }; S.fam.push(f);
+      const p = { id: 'P-901', famId: 'F-901', anrede: '', titel: '', vorname: '', nachname: 'J.C. Brenner', geburtstag: '', email: '', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', geprueft: '2026-12-01', kreise: [], letzter: '2026-12-01' }; S.per.push(p);
+      S.kw.push({ id: 'K-901', owner: 'P-901', art: 'Adresse', typ: 'geschäftlich', wert: 'Lindenallee 7, 80999 München', status: 'aktiv', bev: true, ab: '', bis: '', quelle: 'Test' });
+      out.vorher = A.hhLike(p); out.issue = A.nmNachIssues().some(x => x.id === 'P-901');
+      out.thema = A.pflegeThemen().some(t => t.k === 'nmnach' && t.n >= 1);
+      // nur Nachname ohne Vornamen, aber mit geschäftlicher Adresse: kein Haushalt
+      out.nurNach = A.hhLike({ id: 'P-901', vorname: '', nachname: 'Brenner' });
+      out.familie = A.hhLike({ vorname: '', nachname: 'Familie Brenner' }) && A.hhLike({ vorname: '', nachname: 'Brenner' });
+      A.nmNachCheck(true, 'P-901'); const v = S.vorg.find(x => x.quelle === 'Namensprüfung' && x.ziel === 'P-901');
+      out.vorg = !!v; v.items.forEach(i => A.takeItem(v, i, true));
+      out.name = [p.vorname, p.nachname].join('|'); out.nachher = A.hhLike(p); out.adr = S.kw.filter(k => k.owner === 'P-901' && k.art === 'Adresse').map(k => k.typ).join(',');
+      return out; });
+    ok(r.vorher === false && r.issue && r.thema, 'Name ganz im Nachnamen: kein Hinweis „sieht nach Haushalt aus“, Prüfthema „Vor- und Nachname“ ' + JSON.stringify(r));
+    ok(r.nurNach === false && r.familie === true, 'Nur Nachname mit geschäftlicher Adresse ist kein Haushalt, „Familie Brenner“ und „Brenner“ ohne Angaben schon ' + JSON.stringify(r));
+    ok(r.vorg && r.name === 'J.C.|Brenner' && r.nachher === false && r.adr === 'geschäftlich', 'Vorschlag trennt in Vorname „J.C.“ und Nachname „Brenner“, Geschäftsadresse bleibt bei der Person ' + JSON.stringify(r));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('23b. Namen und Haushalte international: Doppelvornamen, zusammengesetzte Nachnamen, „y/and/et/e“, Mr & Mrs, Famiglia (Prüfsammlung)');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
@@ -1305,19 +1327,20 @@ const server = http.createServer((req, res) => {
     // Muster aus einer echten Apple-Notiz (Namen erfunden): Abschnitte dreifach synchronisiert, Leerzeilen, Liste in einer Fassung länger
     const APPLE = 'Hochzeit Juni 2007\n\nKinder:\n\nJohanna 8-12-2010\n\nEmanuel 22-8-2014\n\n\n\nAlt:\n\nBeispielweg 18\n\n81825 München\n\n\n\n\nKinder:\nJohanna 8-12-2010\nEmanuel 22-8-2014\nTheresa 27.04.2018\n\nAlt:\nBeispielweg 18\n81825 München\n\n\nKinder:\n\nJohanna 8-12-2010\n\nEmanuel 22-8-2014\n\n\n\nAlt:\n\nBeispielweg 18\n\n81825 München\n\n\n\n';
     const r = await pg.evaluate(APPLE => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); const res = {};
-      const t = n => { p.notiz = n; const r = A.noteSuggest(p.id); return { neu: r.neu, f: r.felder.map(f => f.kind + ':' + (f.art || f.feld) + ':' + f.neu).join(' | '), g: r.gruende.join(' · '), a: r.aenderung }; };
+      const t = n => { p.notiz = n; const r = A.noteSuggest(p.id); return { alt: n, neu: r.neu, f: r.felder.map(f => f.kind + ':' + (f.art || f.feld) + ':' + f.neu).join(' | '), g: r.gruende.join(' · '), a: r.aenderung }; };
       res.apple = t(APPLE);
       res.feld = t('Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\nKennen uns vom Chor.\n\nKinder:\nLotte\n*Birthday 12.03.2015\nAnton *Birthday 4.5.2017\n\nHobbys: Tennis');
       // Demo-Geburtstage hängen vom heutigen Datum ab: aus den Demodaten lesen
       const tm = id => { const g = (S.per.find(x => x.id === id).geburtstag || '').split('-'); return +g[2] + '.' + (+g[1]) + '.' + g[0]; };
-      res.schon = t('Mail: miriam.brandt@example.org\nTel. privat +49 351 000101\nGeburtstag: ' + tm('P-001') + '\nKinder:\nLeo ' + tm('P-003') + '\n\nAlt:\nmiriam.b@altmail.example');
+      const gs = id => { const g = (S.per.find(x => x.id === id).geburtstag || '').split('-'); return g[2] + '.' + g[1] + '.' + g[0]; };
+      res.schon = t('Mail: miriam.brandt@example.org\nTel. privat +49 351 000101\nGeburtstag: ' + gs('P-001') + '\n\nKinder:\nLeo ' + gs('P-003') + '\n\nAlt:\nmiriam.b@altmail.example');
       res.fremd = t('Kinder: Siobhán, Zoë und Björn\nKinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016');
       res.social = t('LinkedIn: https://www.linkedin.com/in/miriam-b');
       res.gut = t('Mag keine Anrufe vor 9 Uhr.');
       p.notiz = ''; return res; }, APPLE);
-    ok(r.apple.neu === 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018' && r.apple.f === 'altkw:Adresse:Beispielweg 18, 81825 München' && /doppelte Abschnitte/.test(r.apple.g), nm + ': dreifach synchronisierte Apple-Notiz wird zu einem Abschnitt, Theresa bleibt, frühere Adresse als Archiv-Vorschlag ' + JSON.stringify(r.apple));
-    ok(r.feld.neu === 'Kennen uns vom Chor.\nHobbys: Tennis\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
-    ok(r.schon.neu === '' && r.schon.f === '' && /schon in Feldern/.test(r.schon.g) && /im Haushalt/.test(r.schon.g) && /veraltete Angaben entfernt/.test(r.schon.g), nm + ': was schon in Feldern, im Haushalt oder als veraltet gespeichert ist, entfällt ' + JSON.stringify(r.schon));
+    ok(r.apple.neu === 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018\n\nAlt:\nBeispielweg 18\n81825 München' && r.apple.f === 'altkw:Adresse:Beispielweg 18, 81825 München' && /doppelte Abschnitte/.test(r.apple.g), nm + ': dreifach synchronisierte Apple-Notiz wird zu einem Abschnitt, Theresa bleibt, frühere Adresse als Archiv-Vorschlag ' + JSON.stringify(r.apple));
+    ok(r.feld.neu === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\n\nKinder:\nLotte, geb. 12.03.2015\nAnton, geb. 04.05.2017\n\nHobbys: Tennis' && r.feld.f === 'kw:E-Mail:neu.adresse@example.org | kw:Mobil:0171 2345678', nm + ': E-Mail und Mobil als Feldvorschlag, „*Birthday“ zur Person, Hobbys nicht bei den Kindern ' + JSON.stringify(r.feld));
+    ok(r.schon.neu === r.schon.alt && r.schon.f === '' && r.schon.a === false, nm + ': was auch in Feldern, im Haushalt oder als veraltet gespeichert ist, bleibt in der Notiz, kein Vorschlag ' + JSON.stringify(r.schon));
     ok(r.fremd.neu === 'Kinder:\nSiobhán 01.02.2012\nZoë\nBjörn 2016', nm + ': ausländische Vornamen, kürzere Fassung derselben Angabe entfällt ' + JSON.stringify(r.fremd));
     ok(r.social.f === 'kw:Social Media:https://www.linkedin.com/in/miriam-b' && r.gut.a === false, nm + ': LinkedIn als Social Media, saubere Notiz bleibt ohne Vorschlag');
     // Ablauf im Eingang: E-Mail verwerfen, Mobil übernehmen, Notiz übernehmen → E-Mail-Zeile bleibt, alte Notiz im Archiv
@@ -1333,7 +1356,7 @@ const server = http.createServer((req, res) => {
     await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('Mobil')}"]`); await ohneGrp(pg); await pg.waitForTimeout(200);
     await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${iid('notizneu')}"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
     const e = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { n: S.per.find(p => p.id === 'P-001').notiz, mob: S.kw.some(k => k.owner === 'P-001' && k.art === 'Mobil' && k.status === 'aktiv' && /171 2345678/.test(k.wert)), arch: S.kw.some(k => k.owner === 'P-001' && k.art === 'Notiz' && k.status === 'archiviert' && /Handy 0171/.test(k.wert)) }; });
-    ok(e.n === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org' && e.mob && e.arch, nm + ': verworfene E-Mail bleibt in der Notiz, Mobil im Feld, alte Notiz im Archiv ' + JSON.stringify(e));
+    ok(e.n === 'Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678' && e.mob && e.arch, nm + ': Wiederholung entfernt, E-Mail und Mobil bleiben in der Notiz, Mobil zusätzlich im Feld, alte Notiz im Archiv ' + JSON.stringify(e));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
@@ -1347,28 +1370,30 @@ const server = http.createServer((req, res) => {
       ['Johanna 08.12.2010\n08.12.2010 Johanna\nJohanna (geb. 8.12.10)', 'Johanna 08.12.2010'],
       ['Kinder: Johanna, Emanuel\nKinder:\nJohanna 8-12-2010\nEmanuel 22-8-2014', 'Kinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014'],
       ['Treffen im Sommer 2019 in Lyon, sehr nett gewesen\nTreffen im Sommer 2019 in Lyon, sehr nett.', 'Treffen im Sommer 2019 in Lyon, sehr nett gewesen'],
-      ['Tel 0351/000101\n+49 (351) 000101', ''],
-      ['Lindenallee 7, 01099 Dresden\nMiriam Brandt\nDresden', ''],
+      ['Tel 0351/000101\n+49 (351) 000101', 'Tel 0351/000101'],
+      ['Lindenallee 7, 01099 Dresden\nMiriam Brandt\nDresden', 'Lindenallee 7, 01099 Dresden\nMiriam Brandt'],
       ['Hobbys: Tennis, Lesen\n\nHOBBYS:\nTennis, Lesen\nLesen', 'Hobbys: Tennis, Lesen'],
       ['Kinder:\nLotte\n*Birthday 12.03.2015\nKinder:\nLotte *Birthday 12.3.2015\nKinder:\n- Lotte, geb. 12.03.2015', 'Kinder:\nLotte, geb. 12.03.2015'],
-      ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\nHat zwei Hunde.'],
+      ['Arbeitet bei Siemens als Ingenieurin.\n\nArbeitet bei Siemens als Ingenieurin\n\nHat zwei Hunde.', 'Arbeitet bei Siemens als Ingenieurin.\n\nHat zwei Hunde.'],
       ['Kinder: Anna 2015 und Ben 2016\nKinder: Anna 2015, Ben 2016', 'Kinder:\nAnna 2015\nBen 2016'],
-      ['Kinder:\nLeo {LEO}\nLeo', ''],
+      ['Kinder:\nLeo {LEO}\nLeo', 'Kinder:\nLeo {LEOT}'],
       ['Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.', 'Mag keine Anrufe vor 9 Uhr.\nMag keine Anrufe vor 10 Uhr.'],
     ];
     const r = await pg.evaluate(FALLE => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); const bad = [];
       const g = (S.per.find(x => x.id === 'P-003').geburtstag || '').split('-'); const leo = +g[2] + '.' + (+g[1]) + '.' + g[0];
-      FALLE.forEach(([n, w]) => { n = n.replace('{LEO}', leo); p.notiz = n; const got = A.noteSuggest(p.id).neu; if (got !== w) bad.push(JSON.stringify(n) + ' → ' + JSON.stringify(got)); });
+      const leot = g[2] + '.' + g[1] + '.' + g[0];
+      FALLE.forEach(([n, w]) => { n = n.replace('{LEO}', leo); w = w.replace('{LEOT}', leot); p.notiz = n; const got = A.noteSuggest(p.id).neu; if (got !== w) bad.push(JSON.stringify(n) + ' → ' + JSON.stringify(got)); });
       // Zeilen, die schon in der Notiz des Haushalts stehen
       const f = S.fam.find(x => x.id === p.famId); f.notiz = 'Ferienhaus in Prerow'; p.notiz = 'Ferienhaus in Prerow\nSingt im Chor'; const hh = A.noteSuggest(p.id).neu; f.notiz = ''; p.notiz = '';
       return { bad, n: FALLE.length, hh }; }, FALLE);
     ok(r.bad.length === 0, nm + ': ' + (r.n - r.bad.length) + ' von ' + r.n + ' Schreibweisen richtig ' + r.bad.join(' | '));
-    ok(r.hh === 'Singt im Chor', nm + ': Zeile aus der Notiz des Haushalts entfällt bei der Person ' + JSON.stringify(r.hh));
+    ok(r.hh === 'Ferienhaus in Prerow\nSingt im Chor', nm + ': Zeile aus der Notiz des Haushalts bleibt bei der Person stehen ' + JSON.stringify(r.hh));
     // Einlesen einer Apple-vCard (Notiz dreifach synchronisiert): Kinder, frühere Adresse, Hochzeit und Mail stehen nicht mehr doppelt in der Notiz
+    const V_NOTIZ = 'Hochzeit Juni 2007\n\nKinder:\nJohanna 08.12.2010\nEmanuel 22.08.2014\nTheresa 27.04.2018\n\nAlt:\nBeispielweg 18\n12345 Musterstadt\n\nMail: probe@example.org\nTreffen 2019 in Lyon';
     const VCF = 'BEGIN:VCARD\nVERSION:3.0\nN:Probe;Anna und Paul;;;\nFN:Anna und Paul Probe\nTEL;type=CELL:+49 170 1112223\nEMAIL;type=HOME:probe@example.org\nNOTE:Hochzeit Juni 2007\\n\\nKinder:\\n\\nJohanna 8-12-2010\\n\\nEmanuel 22-8-2014\\n\\n\\n\\nAlt:\\n\\nBeispielweg 18\\n\\n12345 Musterstadt\\n\\n\\n\\nKinder:\\nJohanna 8-12-2010\\nEmanuel 22-8-2014\\nTheresa 27.04.2018\\n\\nAlt:\\nBeispielweg 18\\n12345 Musterstadt\\n\\nMail: probe@example.org\\nTreffen 2019 in Lyon\\n\\nKinder:\\n\\nJohanna 8-12-2010\\n\\nEmanuel 22-8-2014\nEND:VCARD';
     const v = await pg.evaluate(VCF => { const A = window.KB_TEST_API, S = A.S(); A.mkVorg(A.parseVcard(VCF)[0], 'Apple Kontakte', 'vCard: Probe'); const v = S.vorg[S.vorg.length - 1]; A.U().ptab = 'neu'; location.hash = 'pruefen'; A.render();
       return { id: v.id, notiz: (v.fam.items.find(i => i.kind === 'notiz') || {}).wert, geb: v.fam.items.filter(i => i.kind === 'geb' || i.kind === 'tag' || i.kind === 'alt').length }; }, VCF);
-    ok(v.notiz === 'Treffen 2019 in Lyon', nm + ': beim Einlesen bleibt in der Notiz nur, was kein eigenes Feld hat ' + JSON.stringify(v.notiz));
+    ok(v.notiz === V_NOTIZ, nm + ': beim Einlesen entfallen nur Wiederholungen innerhalb der Notiz ' + JSON.stringify(v.notiz));
     await pg.waitForTimeout(300);
     const ta = pg.locator(`#vorg-${v.id} textarea[id^="vf-e-"]`), alt = pg.locator(`#vorg-${v.id} input[id^="vf-e-"]`);
     ok(await ta.count() === 1 && await alt.count() >= 1, nm + ': Notiz und frühere Adresse im Haushalts-Vorgang als Eingabefeld');
@@ -1381,19 +1406,53 @@ const server = http.createServer((req, res) => {
     const pv = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-002'); p.notiz = 'Mag keine Anrufe vor 9 Uhr.';
       const rec = A.parseVcard('BEGIN:VCARD\nVERSION:3.0\nN:' + p.nachname + ';' + p.vorname + ';;;\nFN:' + p.vorname + ' ' + p.nachname + '\nNOTE:Mag keine Anrufe vor 9 Uhr.\\nSpielt Cello\nEND:VCARD')[0]; A.mkVorg(rec, 'Apple Kontakte', 'vCard: Test'); const v = S.vorg[S.vorg.length - 1]; A.render();
       const i = v.items.find(i => i.feld === 'notiz'); return { id: v.id, ziel: v.ziel, neu: i && i.neu, iid: i && i.id }; });
-    ok(pv.ziel === 'P-002' && pv.neu === 'Mag keine Anrufe vor 9 Uhr.\nSpielt Cello', nm + ': Person: bisherige und neue Notiz ohne Doppeltes ' + JSON.stringify(pv));
+    ok(pv.ziel === 'P-002' && pv.neu === 'Mag keine Anrufe vor 9 Uhr.\n\nSpielt Cello', nm + ': Person: bisherige und neue Notiz ohne Doppeltes, als eigene Absätze ' + JSON.stringify(pv));
     ok(await pg.locator(`textarea#vi-${pv.id}-${pv.iid}`).count() === 1, nm + ': Notiz im Personen-Vorgang als mehrzeiliges Feld');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('34b. Notizen redundanzfrei (Prüfsammlung): Varianten zusammengeführt, nichts doppelt zu Feldern und Personen, eine Trennzeile');
+  console.log('34b. Notizen redundanzfrei (Prüfsammlung): Varianten zusammengeführt, nur innerhalb der Notiz, Absätze mit einer Leerzeile');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const faelle = require('./notizen.js'); const fehler = await require('./notizen-pruefen.js')(pg, faelle);
     ok(fehler.length === 0, (faelle.length - fehler.length) + ' von ' + faelle.length + ' Notizen redundanzfrei' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
     // Übernehmen in eine bestehende Notiz und Zusammenführen: nichts doppelt, Gespeichertes entfällt
     const mg = await pg.evaluate(() => window.KB_TEST_API.nzVereinen('P-001', 'Spielt Cello\n\nKinder:\nLeo', 'spielt cello.\n\n\nMag Jazz\nTel 0351/000101'));
-    ok(mg === 'Spielt Cello\nMag Jazz', 'Notizen zusammenführen ohne Doppeltes ' + JSON.stringify(mg));
+    ok(mg === 'Spielt Cello\n\nKinder:\nLeo\n\nMag Jazz\nTel 0351/000101', 'Notizen zusammenführen ohne Doppeltes, Gespeichertes bleibt ' + JSON.stringify(mg));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34c. Notizen: Gegenüberstellung bisher/Vorschlag, schon aufgeräumte Notizen erneut angeboten');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    // Miriam: Notiz wurde früher aufgeräumt (Telefon und Kind entfernt), danach von Hand „Mag Jazz“ ergänzt
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.forEach(p => { p.notiz = ''; }); S.fam.forEach(f => { f.notiz = ''; }); (S.org || []).forEach(o => { o.notiz = ''; });
+      S.kw.push({ id: 'K-T901', owner: 'P-001', art: 'Notiz', typ: 'bisher', wert: 'Kennen uns vom Chor.\nTel 0351/000101\n\nKinder:\nLeo\nLeo', status: 'archiviert', bev: false, ab: '', bis: '2026-12-15', quelle: 'Notiz vor dem Aufräumen' });
+      S.per.find(p => p.id === 'P-001').notiz = 'Kennen uns vom Chor.\nMag Jazz';
+      S.per.find(p => p.id === 'P-002').notiz = 'Spielt Cello\n\n\n\nSpielt Cello.\nKocht gern'; location.hash = 'pruefen'; A.render(); }); await pg.waitForTimeout(300);
+    await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(300);
+    ok(/schon aufgeräumte Notiz/.test(await pg.locator('.pthema:has([data-act="noteCheck"])').textContent()), nm + ': Bestand nennt die schon aufgeräumte Notiz, die erneut angeboten wird');
+    await pg.click('[data-act="noteCheck"]'); await pg.waitForTimeout(400);
+    const v = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-001'); const w = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-002');
+      return { id: v.id, re: v.nzRe, i: v.items.find(i => i.kind === 'notizneu').id, neu: v.items.find(i => i.kind === 'notizneu').neu, w: w && w.id, wneu: w && w.items.find(i => i.kind === 'notizneu').neu }; });
+    ok(v.re === 1 && v.neu === 'Kennen uns vom Chor.\nTel 0351/000101\n\nKinder:\nLeo\n\nMag Jazz', nm + ': erneuter Vorschlag aus der Notiz vor dem ersten Aufräumen und der heutigen Notiz ' + JSON.stringify(v.neu));
+    ok(v.wneu === 'Spielt Cello\n\nKocht gern', nm + ': erste Prüfung: nur die Wiederholung entfällt, Absätze bleiben ' + JSON.stringify(v.wneu));
+    await oeffne(pg, v.id);
+    const card = pg.locator(`#vorg-${v.id}`);
+    ok(await card.locator('.nz-cmp .nz-col').count() === 2 && await card.locator('.nz-cmp .nz-zurück').count() === 3 && /wieder aufgenommen/.test(await card.locator('.nz-leg').innerText()), nm + ': Gegenüberstellung bisher/Vorschlag, wieder aufgenommene Zeilen markiert');
+    if (process.env.SHOTS) await card.screenshot({ path: process.env.SHOTS + '/notiz-erneut-' + (nm === 'Mac' ? 'mac' : 'iphone') + '.png' });
+    // Vorschlag von Hand ändern: Gegenüberstellung folgt
+    await card.locator('details.nz-edit > summary').click(); const ta = card.locator(`textarea#vi-${v.id}-${v.i}`);
+    await ta.fill('Kennen uns vom Chor.\nTel 0351/000101\n\nMag Jazz'); await ta.dispatchEvent('change'); await pg.waitForTimeout(150);
+    ok(await card.locator('.nz-cmp .nz-zurück').count() === 1, nm + ': nach dem Ändern zeigt die Gegenüberstellung den geänderten Vorschlag');
+    await pg.click(`#vorg-${v.id} [data-act="vTake"][data-i="${v.i}"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const e = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-001'); return { n: p.notiz, rev: p.nzRev, again: A.noteIssues().some(x => x.id === 'P-001') }; });
+    ok(e.n === 'Kennen uns vom Chor.\nTel 0351/000101\n\nMag Jazz' && e.rev === 2 && !e.again, nm + ': übernommen, danach nicht noch einmal angeboten ' + JSON.stringify(e));
+    // Einlesen: aufklappbar, was an der Notiz geändert wurde
+    await pg.evaluate(w => { const A = window.KB_TEST_API; A.U().vOpen = w; A.render(); }, v.w); await oeffne(pg, v.w);
+    ok(await pg.locator(`#vorg-${v.w} .nz-weg`).count() >= 1, nm + ': entfallende Zeile links rot markiert');
+    if (process.env.SHOTS) await pg.locator(`#vorg-${v.w}`).screenshot({ path: process.env.SHOTS + '/notiz-vergleich-' + (nm === 'Mac' ? 'mac' : 'iphone') + '.png' });
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
@@ -1787,9 +1846,10 @@ const server = http.createServer((req, res) => {
     // Start: Zahlen wie in den Listen, keine Suche und kein „Ich bearbeite als“ im Kopf
     const z = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const kp = [...document.querySelectorAll('.st-kpi')].map(k => k.querySelector('b').textContent.trim());
       return { kp, per: S.per.length, hh: S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1).length, quick: document.querySelectorAll('#main [data-act="quick"]').length,
-        bearb: /Ich bearbeite als/.test(document.body.innerText), sel2: !!document.getElementById('userSel2') }; });
+        bearb: /Ich bearbeite als/.test(document.body.innerText), sel2: !!document.getElementById('userSel2'), demoAls: !!document.getElementById('userBox') || /Demo ansehen als/.test(document.body.innerText) }; });
     ok(+z.kp[0] === z.per && +z.kp[1] === z.hh, nm + ': Start zählt ' + z.kp.slice(0, 2).join('/') + ' wie die Listen ' + z.per + '/' + z.hh);
     ok(z.quick === 0 && !z.bearb && !z.sel2, nm + ': Start ohne eigenen Suchknopf, kein „Ich bearbeite als“');
+    ok(!z.demoAls, nm + ': kein Umschalter „Demo ansehen als“ unten in der Seitenleiste');
     await pg.locator('.st-kpi[data-m="F"]').click(); await pg.waitForTimeout(300);
     const li = await pg.locator('#klist .item').allInnerTexts();
     ok(li.length === z.hh, nm + ': Kennzahl Haushalte führt zu ' + li.length + ' Einträgen');
@@ -2019,6 +2079,42 @@ const server = http.createServer((req, res) => {
     ok(a2.ziel === 'neu' && a2.dub === null, '„Andere Person, neu anlegen“ hebt die Dublette auf');
     await pg.click('[data-act="dubLeer"]'); await pg.waitForTimeout(250);
     ok(await pg.evaluate(id => window.KB_ANR_TEST.S().vorg.find(v => v.id === id).status === 'erledigt', r.ids.d), '„Dubletten ohne Neues abschließen“ erledigt den leeren Vorgang');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('48. Adressen im Ausland: GB, Irland, USA, Kanada, Australien (Ort vor der PLZ), PLZ mit Leerzeichen; Listen, Haushalt, Adressencheck (Prüfsammlung)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./adressen.js'); const fehler = await require('./adressen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Adressen aus Text, Tabelle und vCard erkannt, einheitlich geschrieben und als Anschrift aufbereitet' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    // Haushalte mit Auslandsadressen (erfunden): Spalte „Adresse“ in der Liste nie leer, Haushalt zeigt die Anschrift
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const fs = S.fam.filter(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')).slice(0, 4);
+      const w = ['12 Example Road, OX1 2AB Oxford, Vereinigtes Königreich', '2814 N Example Street, El Paso, TX 79902', 'Chemin sans numéro, lieu-dit Exemple', '5 Sample Lane, Dublin D02 X285'];
+      fs.forEach((f, i) => { const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = w[i]; f.land = 'Deutschland'; });
+      A.syncLegacy(); const div = document.createElement('div'); div.innerHTML = A.famTable(fs, () => '');
+      const zellen = [...div.querySelectorAll('tbody tr')].map(tr => tr.children[3].textContent);
+      return { ids: fs.map(f => f.id), zellen, strasse: fs.map(f => f.strasse), ort: fs.map(f => f.ort), land: fs.map(f => f.land) }; });
+    ok(r.zellen.length === 4 && r.zellen.every(Boolean) && r.zellen[0].includes('Oxford') && r.zellen[2].includes('lieu-dit'), 'Liste der Haushalte: Adresse auch bei GB, USA, Irland und nicht lesbarem Format ' + JSON.stringify(r.zellen));
+    ok(r.ort[0] === 'Oxford' && r.ort[1] === 'El Paso' && r.ort[3] === 'Dublin' && r.strasse[2] === 'Chemin sans numéro, lieu-dit Exemple', 'Haushalt: Ort aus der Adresse, nicht lesbare Adresse bleibt sichtbar ' + JSON.stringify(r.ort));
+    await pg.evaluate(id => { const A = window.KB_TEST_API; const p = A.S().per.find(p => p.famId === id); A.U().kmode = 'P'; A.U().sel = p.id; location.hash = 'kontakte'; A.render(); }, r.ids[0]); await pg.waitForTimeout(300);
+    ok(/12 Example Road, OX1 2AB Oxford/.test(await pg.locator('body').innerText()), 'Person zeigt die Adresse ihres Haushalts');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#klist [data-id]')].filter(e => /Oxford ·/.test(e.innerText)).length) >= 2, 'Liste der Personen: Ort Oxford aus der GB-Adresse');
+    // Adressencheck: Land passt zur Adresse, Reihenfolge wie im Land, nicht lesbar nur als Hinweis
+    const iss = await pg.evaluate(ids => window.KB_TEST_API.adrIssues().filter(x => ids.includes(x.owner)).map(x => (x.feld ? 'land:' + x.neu : 'adr:' + x.neu) + ' (' + x.why + ')'), r.ids);
+    ok(iss.some(x => x.startsWith('adr:12 Example Road, Oxford OX1 2AB, Vereinigtes Königreich') && /wie in Vereinigtes Königreich üblich/.test(x)), 'Adressencheck: GB-Adresse im britischen Format ' + iss.join(' / '));
+    ok(r.land[0] === 'Vereinigtes Königreich' && iss.some(x => /^land:USA \(Land passt nicht zur Adresse \(Bundesstaat TX/.test(x)) && iss.some(x => /^land:Irland/.test(x)), 'Land des Haushalts folgt der Adresse: GB sofort, USA und Irland als Vorschlag');
+    ok(iss.some(x => /^adr: \(nicht lesbar/.test(x)), 'Adressencheck: nicht lesbare Adresse wird genannt, ohne Vorschlag');
+    // Land aus der Telefonvorwahl, wenn die PLZ nicht nach Deutschland passt (4-stellig, Ort unbekannt)
+    const tel = await pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); const k = S.kw.find(k => k.owner === id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = 'Rue de l’Exemple 3, 4000 Exempleville';
+      S.kw.filter(k => k.owner === id && (k.art === 'Telefon' || k.art === 'Mobil')).forEach(k => { k.status = 'archiviert'; });
+      S.kw.push({ id: 'K-T48T', owner: id, art: 'Telefon', typ: 'privat', wert: '+32 4 000 00 00', status: 'aktiv', ab: '', quelle: 'Test', von: '' }); A.syncLegacy();
+      return A.adrIssues().filter(x => x.owner === id && !x.feld).map(x => x.neu + ' (' + x.why + ')'); }, r.ids[2]);
+    ok(tel.length === 1 && tel[0].startsWith('Rue de l’Exemple 3, 4000 Exempleville, Belgien') && /Telefonvorwahl/.test(tel[0]), 'Adressencheck: Land aus der Vorwahl +32 vorgeschlagen ' + tel.join(' / '));
+    // vCard-Rundlauf: Region und Format bleiben erhalten
+    const rund = await pg.evaluate(() => { const A = window.KB_TEST_API, G = window.KB_SIG_TEST; const v = 'BEGIN:VCARD\nVERSION:3.0\nN:Beispiel;Eva;;;\nFN:Eva Beispiel\nADR;TYPE=HOME:;;2814 N Example Street;El Paso;TX;79902;USA\nEND:VCARD';
+      const w = G.parseVcard(v)[0].adressen[0].wert; const S = A.S(); const f = S.fam[0]; const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = w; A.syncLegacy();
+      const out = A.toVcard(f.id); return { w, adr: (out.match(/ADR[^\n]*/) || [''])[0], zurueck: G.parseVcard(out)[0].adressen.map(a => a.wert).join() }; });
+    ok(/;El Paso;TX;79902;USA/.test(rund.adr) && rund.zurueck === rund.w, 'vCard: Bundesstaat geht hin und zurück mit ' + JSON.stringify(rund));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 

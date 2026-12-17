@@ -1,4 +1,5 @@
-/* Prüft tests/notizen.js im Browser: Vorschlag im Bestand (noteSuggest) und Notiz nach dem Einlesen einer vCard (mkVorg) */
+/* Prüft tests/notizen.js im Browser: Vorschlag im Bestand (noteSuggest) und Notiz nach dem Einlesen einer vCard (mkVorg).
+ * Platzhalter wie {LEO} gelten in Notiz und Soll. */
 module.exports = async (pg, faelle) => {
   const ist = await pg.evaluate(faelle => { const A = window.KB_TEST_API, S = A.S();
     const tm = id => { const g = (S.per.find(x => x.id === id).geburtstag || '').split('-'); return g[2] + '.' + g[1] + '.' + g[0]; };
@@ -12,8 +13,8 @@ module.exports = async (pg, faelle) => {
       if (hh) { n = n.slice(hh[0].length); fam.notiz = hh[1]; }
       o.notiz = n; const r = A.noteSuggest(o.id).neu; o.notiz = ''; if (fam) fam.notiz = ''; return r;
     } catch (e) { return 'Fehler: ' + e.message; } });
-    S.vorg.splice(n0); return out; }, faelle);
+    S.vorg.splice(n0); return { out, soll: faelle.map(f => ers(f.soll)) }; }, faelle);
   const fehler = [];
-  faelle.forEach((f, i) => { if (f.soll !== ist[i]) fehler.push(f.name + ': soll ' + JSON.stringify(f.soll) + ', ist ' + JSON.stringify(ist[i])); });
+  faelle.forEach((f, i) => { if (ist.soll[i] !== ist.out[i]) fehler.push(f.name + ': soll ' + JSON.stringify(ist.soll[i]) + ', ist ' + JSON.stringify(ist.out[i])); });
   return fehler;
 };
