@@ -3142,6 +3142,8 @@ window.KB_I18N_EN = {
   "Bitte bei jeder Person Vor- oder Nachnamen eintragen": "Please enter a first or last name for every person",
   "Bitte den Namen der Firma eintragen": "Please enter the company name",
   "Name der Firma": "Company name",
+  "Name ändern": "Change name",
+  "Vor- oder Nachnamen dieses Kontakts korrigieren": "Correct this contact's first or last name",
   "Vorname von {0}": "First name of {0}",
   "Nachname von {0}": "Last name of {0}",
   "„{0}“ gibt es schon: bei „Betrifft“ zuordnen, wenn es dieselbe ist": "“{0}” already exists: assign it under “Concerns” if it is the same"
