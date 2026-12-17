@@ -857,6 +857,28 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('23c. Initialen im Namen („J.C. Brenner“): Einzelperson, kein Haushalt; Bestand trennt Vor- und Nachname');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_ANR_TEST, S = A.S(); const out = {};
+      const f = { id: 'F-901', name: 'J.C. Brenner', eltern: '', briefanrede: '', strasse: '', plz: '', ort: '', land: 'Deutschland', email: '', festnetz: '', hochzeitstag: '' }; S.fam.push(f);
+      const p = { id: 'P-901', famId: 'F-901', anrede: '', titel: '', vorname: '', nachname: 'J.C. Brenner', geburtstag: '', email: '', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', geprueft: '2026-12-01', kreise: [], letzter: '2026-12-01' }; S.per.push(p);
+      S.kw.push({ id: 'K-901', owner: 'P-901', art: 'Adresse', typ: 'geschäftlich', wert: 'Lindenallee 7, 80999 München', status: 'aktiv', bev: true, ab: '', bis: '', quelle: 'Test' });
+      out.vorher = A.hhLike(p); out.issue = A.nmNachIssues().some(x => x.id === 'P-901');
+      out.thema = A.pflegeThemen().some(t => t.k === 'nmnach' && t.n >= 1);
+      // nur Nachname ohne Vornamen, aber mit geschäftlicher Adresse: kein Haushalt
+      out.nurNach = A.hhLike({ id: 'P-901', vorname: '', nachname: 'Brenner' });
+      out.familie = A.hhLike({ vorname: '', nachname: 'Familie Brenner' }) && A.hhLike({ vorname: '', nachname: 'Brenner' });
+      A.nmNachCheck(true, 'P-901'); const v = S.vorg.find(x => x.quelle === 'Namensprüfung' && x.ziel === 'P-901');
+      out.vorg = !!v; v.items.forEach(i => A.takeItem(v, i, true));
+      out.name = [p.vorname, p.nachname].join('|'); out.nachher = A.hhLike(p); out.adr = S.kw.filter(k => k.owner === 'P-901' && k.art === 'Adresse').map(k => k.typ).join(',');
+      return out; });
+    ok(r.vorher === false && r.issue && r.thema, 'Name ganz im Nachnamen: kein Hinweis „sieht nach Haushalt aus“, Prüfthema „Vor- und Nachname“ ' + JSON.stringify(r));
+    ok(r.nurNach === false && r.familie === true, 'Nur Nachname mit geschäftlicher Adresse ist kein Haushalt, „Familie Brenner“ und „Brenner“ ohne Angaben schon ' + JSON.stringify(r));
+    ok(r.vorg && r.name === 'J.C.|Brenner' && r.nachher === false && r.adr === 'geschäftlich', 'Vorschlag trennt in Vorname „J.C.“ und Nachname „Brenner“, Geschäftsadresse bleibt bei der Person ' + JSON.stringify(r));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('23b. Namen und Haushalte international: Doppelvornamen, zusammengesetzte Nachnamen, „y/and/et/e“, Mr & Mrs, Famiglia (Prüfsammlung)');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);

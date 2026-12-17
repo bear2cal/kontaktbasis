@@ -170,4 +170,16 @@ module.exports = [
   R('Tabelle: Familie international', [['Name', 'Ort'], ['Famiglia Rossi', 'Roma'], ['Famille Dupont', 'Paris'], ['The Smith Family', 'London'], ['Mr & Mrs Smith', 'Leeds']], 'Rossi:  ; Dupont:  ; Smith:  ; Smith: '),
   R('Tabelle: Mr and Mrs mit Vorname', [['Name', 'Ort'], ['Mr and Mrs John Smith', 'London']], 'Smith: John, —'),
   R('Tabelle: Doppelvorname im Paar', [['Name', 'Ort'], ['Anna Maria und Peter Probst', 'Köln'], ['Gian Luca e Maria Grazia Rossi', 'Roma']], 'Probst: Anna Maria, Peter ; Rossi: Gian Luca, Maria Grazia'),
+  // 8. Initialen als Vorname: Einzelperson, kein Haushalt, keine Firma (erfundene Namen)
+  P('Initialen: J.C.', 'J.C. Brenner', 'J.C. | Brenner'),
+  P('Initialen mit Leerzeichen', 'J. C. Brenner', 'J. C. | Brenner'),
+  P('Initialen mit Bindestrich', 'A.-K. Seiler', 'A.-K. | Seiler'),
+  H('Initialen: Einzelperson, kein Haushalt', 'J.C. Brenner', 'keiner'),
+  H('Initialen im Paar', 'J.C. und Anna Brenner', 'Brenner: J.C., Anna'),
+  V('vCard FN mit Initialen', 'J.C. Brenner', 'J.C. | Brenner'),
+  X('Text: Initialen, Name allein', 'J.C. Brenner', 'P J.C. | Brenner'),
+  X('Text: Initialen mit Anrede', 'Herr J.C. Brenner', 'P J.C. | Brenner'),
+  X('Text: Initialen mit Titel', 'Dr. H.P. Marbach\nGeschäftsführer', 'P H.P. | Marbach'),
+  X('Text: Initialen mit Firma und Geschäftsadresse', 'J.C. Brenner\nBrenner Beratung GmbH\nLindenallee 7\n80999 München\njc@brenner-beratung.example', 'P J.C. | Brenner'),
+  R('Tabelle: Initialen in Vorname-Spalte', [['Vorname', 'Nachname', 'Ort'], ['J.C.', 'Brenner', 'München'], ['H. P.', 'Marbach', 'Augsburg']], 'P J.C. | Brenner ; P H. P. | Marbach'),
 ];
