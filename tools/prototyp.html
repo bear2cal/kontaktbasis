@@ -203,6 +203,21 @@ textarea{width:100%;resize:vertical}
 /* Eingang */
 .inbox-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .quote{border-left:3px solid var(--line);padding:4px 0 4px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Notiz: Gegenüberstellung bisher / Vorschlag */
+.nz-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 4px}
+.mobile .nz-cmp{grid-template-columns:1fr}
+@media (max-width:700px){.nz-cmp{grid-template-columns:1fr}}
+.nz-col{min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.nz-h{font-size:.78rem;font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line);color:var(--muted)}
+.nz-body{padding:4px 0;font-size:.88rem}
+.nz-l{padding:1px 8px;min-height:1.25em;white-space:pre-wrap;overflow-wrap:anywhere}
+.nz-weg{background:rgba(200,60,50,.12)}.nz-weg .nz-t{text-decoration:line-through;color:var(--muted)}
+.nz-neu{background:rgba(40,150,80,.14)}
+.nz-zurück{background:rgba(50,110,200,.14)}
+.nz-hint{display:block;font-size:.74rem;color:var(--muted)}
+.nz-leer .nz-hint{display:inline;font-style:italic}
+.nz-key{padding:0 5px;border-radius:4px}
+.nz-edit,.nz-orig{margin-top:6px}.nz-edit summary,.nz-orig summary{cursor:pointer}.nz-edit textarea{margin-top:4px}
 .form{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 10px;align-items:center}
 .form label{color:var(--muted);font-size:.82rem}
 .form input,.form select{width:100%}
@@ -1524,7 +1539,7 @@ function buildItems(v){
     else{const cand=owner?activeKw(owner,k.art).filter(x=>x.typ===k.typ&&(!k.dienst||!x.dienst||x.dienst===k.dienst)):[];const alt=cand.find(x=>x.bev)||cand[0];
       it({kind:'kw',art:k.art,typ:k.typ,neu:k.wert,dienst:k.dienst||'',alt:alt?alt.wert:'',altId:alt?alt.id:'',mode:alt?(r.nurVorschlag&&/E-Mail|Mobil|Telefon/.test(k.art)?'zusätzlich':'ersetzen'):'neu',label:k.art+(k.dienst?' · '+k.dienst:''),apple:v.quelle==='Apple Kontakte'&&/E-Mail|Mobil|Telefon/.test(k.art),nurV:r.nurVorschlag&&/E-Mail|Mobil|Telefon/.test(k.art)})}});
   const PFL=Object.fromEntries(APPLE_F);
-  Object.entries(r.felder||{}).forEach(([f,val])=>{if(f==='notiz'&&val){const ctx=nzCtxRec(r,null,p?p.id:(isO&&zid?zid:''));const alt=p&&p.notiz||(isO&&anyObj(zid)||{}).notiz||'';const n=nzImport((alt?alt+'\n\n':'')+val,ctx);if(n.wert&&n.wert!==alt.trim())it({kind:isO||zid==='neu-org'?'anyfeld':'feld',feld:'notiz',label:'Notiz',alt,neu:n.wert,gruende:n.gruende});return}
+  Object.entries(r.felder||{}).forEach(([f,val])=>{if(f==='notiz'&&val){const ctx=nzCtxRec(r,null,p?p.id:(isO&&zid?zid:''));const alt=p&&p.notiz||(isO&&anyObj(zid)||{}).notiz||'';const roh=(alt?alt+'\n\n':'')+val;const n=nzImport(roh,ctx);if(n.wert&&n.wert!==alt.trim())it({kind:isO||zid==='neu-org'?'anyfeld':'feld',feld:'notiz',label:'Notiz',alt,neu:n.wert,roh,gruende:n.gruende});return}
     if(val&&!(p&&p[f]===val))it({kind:'feld',feld:f,label:PFL[f]||f,alt:p&&p[f]||'',neu:val})});
   if(r.abteilung&&!(p&&p.abteilung===r.abteilung))it({kind:'feld',feld:'abteilung',label:'Abteilung',alt:p&&p.abteilung||'',neu:r.abteilung});
   if(r.titel&&!(p&&p.titel===r.titel)&&(zid!=='neu'))it({kind:'feld',feld:'titel',label:'Titel / Präfix',alt:p&&p.titel||'',neu:r.titel});
@@ -1755,7 +1770,7 @@ function vorgCard(v,ctx){if(vorgKidFix(v))setTimeout(save,0);if(v.fam)return fam
   const same=v.items.filter(i=>i.status==='gleich'&&i!==vOrgItem(v)),rest=v.items.filter(i=>i.status!=='gleich'&&i!==vOrgItem(v));
   const dub=dubHoch(v);
   return `<div class="panel vorg${ctx?' vcur':''}${dub?' vdub':''}" id="vorg-${v.id}">${vHead(v)}${dubLine(v)}
-   <details ${dub||v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>${trHtml(v)}
+   ${v.quelle==='Notizprüfung'?'':`<details ${dub||v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>`}${trHtml(v)}
    <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${v.id}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)||v.quelle==='Notizprüfung'&&/^[PFO]-/.test(v.ziel||'')&&anyObj(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${v.ziel}">${esc(ownerName(v.ziel))}</button>`:`<select id="vz-${v.id}" data-chg="vZiel" data-v="${v.id}">${zielOpts}</select>`}${v.status==='offen'&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${v.id}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${v.id}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Firma</button><button data-act="vArt" data-v="${v.id}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}${v.status==='offen'&&/^P-/.test(v.ziel||'')&&P(v.ziel)&&v.quelle!=='Notizprüfung'&&!v.items.some(x=>x.kind==='name'&&x.status==='offen')?`<button class="btn sm" data-act="vNameEdit" data-v="${v.id}" title="Vor- oder Nachnamen dieses Kontakts korrigieren">Name ändern</button>`:''}<span class="s muted">${esc(v.grund||'')}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&v.quelle!=='Notizprüfung'&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Firma kommt sonst in „Beruf“':'')}`:''}</div>
    ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${v.id}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${v.ziel}">Wieder aktivieren</button></div>`:''}
    <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}</div>${vBisHtml(v)}${dub&&ntHtml(v)?`<details class="vnt-dub"><summary class="s muted">Selbst etwas ergänzen …</summary>${ntHtml(v)}</details>`:ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
@@ -1819,7 +1834,7 @@ function vItem(v,i){
   const altOld=isKw&&st==='offen'&&i.alt&&i.altId&&!man;const oldOn=i.mode!=='zusätzlich';
   const altTxt=altOld?`<div class="vi-alt${oldOn?' is-alt':''}"><span class="muted">bisher</span> <span class="t">${esc(i.alt)}</span>${altChk('vAltOld',`data-v="${v.id}" data-i="${i.id}"`,oldOn,'bisher '+i.alt)}</div>`:i.alt?`<div class="vi-alt"><span class="muted">bisher</span> <s>${esc(i.alt)}</s></div>`:i.manuell||/^neu/.test(v.ziel||'')?'':i.kind==='kw'?'<div class="vi-alt"><span class="chip ok">neu</span></div>':'';
 
-  const valEl=st==='offen'&&i.feld==='notiz'?`<textarea id="vi-${v.id}-${i.id}" rows="${Math.min(14,Math.max(3,String(i.neu||'').split('\n').length+1))}" aria-label="Notiz" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="neu">${esc(i.neu)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}`:st==='offen'?(i.feld==='anrede'?`<select id="vi-${v.id}-${i.id}" aria-label="Anrede">${['Frau','Herr','Divers'].map(o=>`<option ${o===i.neu?'selected':''}>${o}</option>`).join('')}</select>`:`<input type="text" id="vi-${v.id}-${i.id}" value="${esc(i.neu)}" aria-label="${man?esc(i.art||i.label)+': Wert':i.kind==='org'&&v.ziel==='neu-org'?'Name der Firma':'Neuer Wert'}"${i.kind==='org'&&v.ziel==='neu-org'?` data-chg="vName" data-v="${v.id}" data-i="${i.id}" data-f="org"`:''}${man?` placeholder="${esc(NT_PH[i.art||i.label]||'')}"`:''}${i.kind==='tag'||i.kind==='feld'&&i.feld==='geburtstag'?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off"':''}${chg('neu')}>`):`<span>${esc(i.neu)}</span>`;
+  const valEl=st==='offen'&&i.feld==='notiz'?`<textarea id="vi-${v.id}-${i.id}" rows="${Math.min(14,Math.max(3,String(i.neu||'').split('\n').length+1))}" aria-label="Notiz" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="neu">${esc(i.neu)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}${nzRohHtml(i.roh,i.neu,'nzd-'+v.id+'-'+i.id)}`:st==='offen'?(i.feld==='anrede'?`<select id="vi-${v.id}-${i.id}" aria-label="Anrede">${['Frau','Herr','Divers'].map(o=>`<option ${o===i.neu?'selected':''}>${o}</option>`).join('')}</select>`:`<input type="text" id="vi-${v.id}-${i.id}" value="${esc(i.neu)}" aria-label="${man?esc(i.art||i.label)+': Wert':i.kind==='org'&&v.ziel==='neu-org'?'Name der Firma':'Neuer Wert'}"${i.kind==='org'&&v.ziel==='neu-org'?` data-chg="vName" data-v="${v.id}" data-i="${i.id}" data-f="org"`:''}${man?` placeholder="${esc(NT_PH[i.art||i.label]||'')}"`:''}${i.kind==='tag'||i.kind==='feld'&&i.feld==='geburtstag'?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off"':''}${chg('neu')}>`):`<span>${esc(i.neu)}</span>`;
   if(i.kind==='foto'){const cur=/^[PO]-/.test(v.ziel||'')?bildOf(v.ziel):'';const im=(u,l)=>`<img class="vi-foto ${v.ziel&&v.ziel[0]==='O'?'org':''}" src="${u}" alt="${l}">`;
     return `<div class="vi ${st}">${head}<div class="vi-v">${cur?`<div class="vi-alt"><span class="muted">bisher</span> ${im(cur,'bisheriges Bild')}</div>`:''}<div class="vi-n">${v.foto?im(v.foto,'neues Bild'):'<span class="muted">wird vorbereitet …</span>'}</div></div><div class="vi-a">${st==='offen'?(blkV?`<span class="chip">${blkV}</span>`:`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`):`<span class="chip">${esc(st)}</span>`}</div></div>`}
   if(i.kind==='kwdup')return `<div class="vi ${st}">${head}<div class="vi-v"><div class="vi-n">${esc(i.alt)}</div><div class="s muted">kommt beim selben Kontakt zweimal vor. Übernehmen markiert den doppelten Eintrag als veraltet, einer bleibt.</div></div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" data-v="${v.id}" data-i="${i.id}" >Verwerfen</button><button class="btn sm primary" data-act="vTake" data-v="${v.id}" data-i="${i.id}">Übernehmen</button>`:`<span class="chip ${st==='übernommen'?'ok':''}">${st}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`;
@@ -2093,9 +2108,9 @@ function pflegeThemen(){
     items:()=>lim('anr',an,x=>row(nm(x.p.id,'anr'),'Vorschlag „'+esc(x.v.anrede)+'“ aus '+esc(x.v.grund),vor(x.p.id,'anr','Anredeprüfung')))},
    {k:'ansprache',chip:'gold',l:'Ansprache',n:ap.length,t:pl(ap.length,'Haushalt','Haushalte')+' mit veralteter Ansprache',s:'Von Hand eingetragen und nicht mehr passend, etwa weil jemand verstorben oder hinzugekommen ist.',
     items:()=>ap.map(x=>row(nm(x.f.id,'ansprache')+': „'+esc(x.f.briefanrede||x.f.eltern)+'“',esc(x.why.join(' · '))+' · automatisch wäre „'+esc(x.neu)+'“',`<button class="btn sm primary" data-act="anspAuto" data-id="${x.f.id}">Automatisch</button><button class="btn sm ghost" data-act="anspOk" data-id="${x.f.id}" data-s="${x.sig}">Passt so</button>`))},
-   {k:'notiz',chip:'gold',l:'Notizen',n:nz.length,t:pl(nz.length,'Notiz','Notizen')+' mit Doppeltem oder Angaben, die in Felder gehören',s:nz.slice(0,3).map(x=>esc(ownerName(x.id))).join(' · ')+'. Je Kontakt ein aufgeräumter Vorschlag, den du prüfst, änderst und einzeln freigibst. Die bisherige Notiz bleibt als veraltet erhalten.',
+   {k:'notiz',chip:'gold',l:'Notizen',n:nz.length,t:pl(nz.length,'Notiz','Notizen')+' mit Wiederholungen oder Angaben, die auch in ein Feld passen',s:nz.slice(0,3).map(x=>esc(ownerName(x.id))).join(' · ')+'. Je Kontakt ein Vorschlag mit Gegenüberstellung bisher und neu, den du prüfst, änderst und einzeln freigibst. Aufgeräumt werden nur Wiederholungen innerhalb der Notiz, Absätze bleiben durch eine Leerzeile getrennt. Die bisherige Notiz bleibt als veraltet erhalten.'+(nz.some(x=>x.re)?' Darunter '+pl(nz.filter(x=>x.re).length,'schon aufgeräumte Notiz','schon aufgeräumte Notizen')+', noch einmal angeboten auf Grundlage der Notiz vor dem ersten Aufräumen.':''),
     btn:'<button class="btn sm primary" data-act="noteCheck">Alle<span class="pt-lg"> vorschlagen</span></button>',
-    items:()=>lim('notiz',nz,x=>row(nm(x.id,'notiz'),esc([].concat(x.r.gruende||[]).join(' · ')||String(anyObj(x.id).notiz||'').slice(0,80)),vor(x.id,'notiz','Notizprüfung')))},
+    items:()=>lim('notiz',nz,x=>row(nm(x.id,'notiz')+(x.re?' <span class="chip">erneut</span>':''),esc([].concat(x.r.gruende||[]).filter(g=>!/^Erneut angeboten/.test(g)).join(' · ')||String(anyObj(x.id).notiz||'').slice(0,80)),vor(x.id,'notiz','Notizprüfung')))},
    {k:'tel',chip:'gold',l:'Format',n:to.length,t:pl(to.length,'Telefonnummer','Telefonnummern')+' nicht im einheitlichen Format',s:to.slice(0,3).map(k=>esc(k.wert)).join(' · ')+' → +49 351 1234567',
     btn:'<button class="btn sm primary" data-act="telAll">Alle<span class="pt-lg"> angleichen …</span></button>',
     items:()=>lim('tel',to,k=>row(nm(k.owner,'tel'),esc(k.art)+': '+esc(k.wert)+' → <b>'+esc(fmtTel(k.wert))+'</b>',`<button class="btn sm primary" data-act="telOne" data-id="${k.id}">Angleichen</button>`))},
@@ -4318,10 +4333,12 @@ function nzKnown(id){const o=anyObj(id);const ids=[id];if(id[0]==='P'&&o&&o.famI
   return {has,kw,o}}
 // Wörter einer Zeile für den Vergleich: Reihenfolge, Groß/klein, Satzzeichen, Datums- und Telefonschreibweise egal
 const NZ_FILL=/^(?:geb|geboren|am|birthday|bday|und|the|and|der|die|das|den|dem|ein|eine)$/;
+// Partner, Eltern, Geschwister beenden einen Abschnitt „Kinder:“
+const NZ_NOKID=/^\s*[-•·–>*]?\s*(?:mann|ehemann|frau|ehefrau|partner|partnerin|lebensgefährte|lebensgefährtin|freund|freundin|husband|wife|mutter|vater|mama|papa|bruder|schwester|opa|oma)\b/i;
 // alle vollständigen Daten einer Zeile, auch „8. Dezember 2010“ oder „March 12, 2015“, als dJJJJMMTT
 function nzDTok(s){let out='',rest=String(s),g=0;while(g++<8){const f=dateFind(rest);if(f.i<0)break;out+=rest.slice(0,f.i)+' d'+f.d.replace(/-/g,'')+' ';rest=rest.slice(f.i+f.len)}return out+rest}
 function nzTok(l){let t=nzDTok(nzDate(String(l))).replace(/(\d{2})\.(\d{2})\.(\d{4})/g,'d$3$2$1').replace(/(?:\+|\b0)\d[\d \/()\-.]{5,}\d/g,m=>{const d=m.replace(/\D/g,'');return d.length>=7?' t'+normPhone(m)+' ':m});
-  return [...new Set(fold(t).replace(/@/g,'at').split(/[^a-z0-9]+/).filter(w=>w&&!NZ_FILL.test(w)).map(w=>w.replace(/(?:strasse|str)$/,'str')))]}
+  return [...new Set(fold(t).replace(/@/g,'at').split(/[^a-z0-9]+/).filter(w=>w&&!NZ_FILL.test(w)).map(w=>w.replace(/(?:strasse|str)$/,'str').replace(/^hochzeitstag$/,'hochzeit')))]}
 /* Personen in der Notiz als Angabe statt als Text: „Johanna 8-12-2010“, „Johanna (2010)“, „- Johanna, 8. Dezember 2010“, „Sohn: Leo“,
    „Mann Jonas Brandt“, „Marietta geb. ca 2023“, „Ida (3)“. Ergebnis {n: erster Vorname (gefaltet), d, y, mo, prec} oder null.
    prec: 3 Tag, 2 Monat, 1 Jahr, 0 ohne Datum. Zwei Angaben sind dieselbe Person, wenn der Vorname gleich ist und die Daten zusammenpassen. */
@@ -4353,17 +4370,19 @@ function noteClean(raw0,c){const raw=String(raw0||'').replace(/\r/g,'');const ou
   const why={};const g=(k,n)=>{why[k]=(why[k]||0)+(n||1)};
   // 1. Abschnitte bilden: freier Text vorn, dann je Überschrift ein Abschnitt (gleiche Überschriften zusammen)
   const secs=[];const free={h:'',k:'',lines:[]};let cur=free,gap=false,heads={};
-  const lines=raw.split('\n');let blank=0;
+  const lines=raw.split('\n');let blank=0;const freeRaw=[];
   // „Hobbys: Tennis“ gehört zum Abschnitt „Hobbys:“, wenn es den als Überschrift gibt
   const blockK=new Set(lines.map(l=>nzHead(l)).filter(Boolean).map(h=>h.alt?'alt':nzSecKey(h.h)));
   const inl=l=>{const m=l.match(/^\s*([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß .\-\/&]{0,30}?)\s*:\s*(.+)$/);return m&&blockK.has(nzSecKey(m[1]))&&nzBday(l)===null?{h:m[1].trim(),rest:m[2].trim()}:null};
-  lines.forEach(l0=>{const l=l0.replace(/\s+$/,'').replace(/^\s+/,'');if(!l.trim()){blank++;gap=true;return}
+  lines.forEach((l0,li)=>{const l=l0.replace(/\s+$/,'').replace(/^\s+/,'');if(!l.trim()){blank++;gap=true;return}
     const hd=nzHead(l)||inl(l);
-    if(hd){const k=hd.alt?'alt':nzSecKey(hd.h);heads[k]=(heads[k]||0)+1;let s=secs.find(x=>x.k===k);if(!s){s={h:hd.h===hd.h.toUpperCase()&&hd.h.length>3?hd.h.charAt(0)+hd.h.slice(1).toLowerCase():hd.h,k,lines:[]};secs.push(s)}else g('abschnitt');cur=s;gap=false;
+    if(hd){const k=hd.alt?'alt':nzSecKey(hd.h);heads[k]=(heads[k]||0)+1;let s=secs.find(x=>x.k===k);if(!s){s={h:hd.h===hd.h.toUpperCase()&&hd.h.length>3?hd.h.charAt(0)+hd.h.slice(1).toLowerCase():hd.h,k,lines:[],pos:li};secs.push(s)}else g('abschnitt');cur=s;gap=false;
       if(hd.rest){if(k==='alt')hd.rest.split(/\s*[,;]\s*(?=\S)/).forEach(x=>s.lines.push(x));else if(k==='kinder')kidSplit(hd.rest).forEach(x=>s.lines.push(x));else s.lines.push(hd.rest)}return}
     // Abschnittsende: nach einer Leerzeile passt die Zeile nicht mehr zum Abschnitt
-    if(cur.k==='kinder'&&(gap&&!nzKidLike(l)||nzInline(l)))cur=free;else if(cur.k==='alt'&&(!ADR_LINE(l)||WED_RE.test(l)||gap&&(nzInline(l)||new RegExp('\\b('+EVENT_W+')\\b','i').test(l))))cur=free;
-    if(cur===free&&gap&&free.lines.length&&free.lines[free.lines.length-1]!=='')free.lines.push('');
+    const was=cur;if(cur.k==='kinder'&&(gap&&!nzKidLike(l)||nzInline(l)||NZ_NOKID.test(l)))cur=free;else if(cur.k==='alt'&&(!ADR_LINE(l)||WED_RE.test(l)||gap&&(nzInline(l)||new RegExp('\\b('+EVENT_W+')\\b','i').test(l))))cur=free;
+    // nach einer Leerzeile oder nach einem Abschnitt beginnt im freien Text ein neuer Absatz (bleibt durch eine Leerzeile getrennt)
+    if(cur===free&&(gap||was!==free)&&free.lines.length&&free.lines[free.lines.length-1]!=='')free.lines.push('');
+    if(cur===free)freeRaw.push({i:li,t:nzTok(l),k:nzKey(l)});
     cur.lines.push(l);gap=false});
   function kidSplit(t){const parts=String(t).split(/\s*(?:[,;]|\bund\b|&|\+)\s*(?![\d])/).map(x=>x.trim()).filter(Boolean);return parts.length>1&&parts.every(nzKidLike)?parts:[t]}
   // 2. „Lotte“ + „*Birthday 12.03.2015“ zu „Lotte, geb. 12.03.2015“; „Lotte *Birthday 12.03.2015“ ebenso
@@ -4387,23 +4406,17 @@ function noteClean(raw0,c){const raw=String(raw0||'').replace(/\r/g,'');const ou
   secs.forEach(s=>{s.lines=dedup(s.lines,[])});
   free.lines=dedup(free.lines,[].concat(...secs.map(s=>s.lines)));
   // 4b. dieselbe Person in mehreren Schreibweisen oder Genauigkeiten („Johanna (2010)“, „Johanna 08.12.2010“, „Johanna, 8. Dezember 2010“):
-  //     die genaueste Angabe bleibt, im Abschnitt „Kinder:“ vor freiem Text; Personen, die schon gespeichert sind, entfallen ganz
+  //     die genaueste Angabe bleibt, im Abschnitt „Kinder:“ vor freiem Text. Nur Wiederholungen innerhalb der Notiz:
+  //     Personen, die schon im Haushalt gespeichert sind, bleiben in der Notiz stehen (gewollte Doppelung zum übrigen Eintrag)
   {const all=[];[free,...secs].forEach(s=>{if(s.k==='alt')return;s.lines.forEach((l,i)=>{if(!l)return;const x=nzPers(l);if(x&&(x.prec||x.rel||s.k==='kinder'||nzNameOnly(l)))all.push({s,i,x,k:s.k==='kinder'?1:0})})});
-    const known=[...(c.mem||[]).filter(p=>!p.id||p.id!==id),...(c.self?[c.self]:[])].map(nzPersOf).filter(Boolean);
     const gone=new Set();
-    all.forEach(a=>{if(known.some(k=>nzPersOk(a.x,k)&&(a.x.prec||a.x.rel||a.k||a.s===free)))gone.add(a)&&g('person')});
     all.forEach((a,ai)=>{if(gone.has(a))return;const grp=all.filter(b=>!gone.has(b)&&nzPersOk(a.x,b.x));if(grp.length<2)return;
       // nur zusammenführen, wenn alle zueinander passen
       if(!grp.every(b=>grp.every(c2=>nzPersOk(b.x,c2.x))))return;
       const best=grp.slice().sort((p,q)=>q.x.prec-p.x.prec||q.x.w-p.x.w||q.k-p.k||p.s.lines[p.i].length-q.s.lines[q.i].length||all.indexOf(p)-all.indexOf(q))[0];grp.forEach(b=>{if(b!==best){gone.add(b);g('zeile')}})});
     [free,...secs].forEach(s=>{const del=new Set([...gone].filter(a=>a.s===s).map(a=>a.i));if(del.size)s.lines=s.lines.filter((l,i)=>!del.has(i))})}
-  // Zeilen, die schon in der Notiz des Haushalts stehen
-  const oth=[].concat(...(c.other||[]).map(t=>String(t).split('\n').map(x=>nzDate(x.trim())).filter(x=>nzTok(x).length)));
-  if(oth.length){const f2=x=>!x||!oth.some(y=>same(x,y)===1||nzKey(x)===nzKey(y))||(g('hh'),false);free.lines=free.lines.filter(f2);secs.forEach(s=>{s.lines=s.lines.filter(f2)})}
-  // Zeilen, die nur wiederholen, was schon in Feldern steht (Name, Adresse, Firma, Funktion)
-  const vt=(c.vals||[]).map(nzTok).filter(t=>t.length);
-  const f3=x=>{if(!x)return true;const t=nzTok(x);if(t.length&&vt.some(v=>nzSub(t,v))&&!/\d{1,2}\.\d{1,2}\.\d{4}/.test(x)){g('feld');return false}return true};
-  free.lines=free.lines.filter(f3);secs.forEach(s=>{if(s.k!=='alt')s.lines=s.lines.filter(f3)});
+  // Zeilen, die auch in Feldern, bei Personen im Haushalt oder in der Notiz des Haushalts stehen, bleiben: aufgeräumt werden
+  // nur Wiederholungen innerhalb dieser Notiz (Wunsch 17.12.2026, die Doppelung zum übrigen Eintrag ist zum Teil gewollt)
   while(free.lines.length&&free.lines[0]==='')free.lines.shift();free.lines=free.lines.filter((x,i,a)=>x!==''||a[i-1]!=='');
   // 5. Angaben, die schon in Feldern stehen, entfallen; neue werden als Feld vorgeschlagen
   let fk=0;const felder=out.felder;
@@ -4411,73 +4424,110 @@ function noteClean(raw0,c){const raw=String(raw0||'').replace(/\r/g,'');const ou
   const dataLine=l=>{const vals=[];let rest=String(l);
     rest=rest.replace(NZ_EMAIL,m=>{vals.push({art:'E-Mail',w:m});return ' '}).replace(NZ_URL,m=>{const w=m.replace(/[.,;]+$/,'');const so=SIG_SOC.find(([,re])=>re.test(w));vals.push(so?{art:'Social Media',w,dienst:so[0]}:{art:'Web',w});return ' '}).replace(NZ_TEL,m=>{const dg=m.replace(/\D/g,'');const f=dateFind(m);if(dg.length<7||f.i>=0&&f.len>=m.trim().length-1)return m;vals.push({art:phoneArt(m),w:m.trim()});return ' '});
     const only=!rest.replace(NZ_LBL,' ').replace(/[\s:;,.\-–()\/|*•·>]+/g,'').trim();return {vals,only}};
-  const fieldLine=(l,sec)=>{ // gibt {drop:true} (schon gespeichert), {fk:[…]} (geht in Felder) oder null
+  const fieldLine=(l,sec)=>{ // gibt {fk:[…]} (Angabe kann zusätzlich in ein Feld) oder null
     const {vals,only}=dataLine(l);
     if(vals.length){const neu=vals.filter(v=>!c.has(v.art,v.w));const typ=NZ_GESCH.test(l)?'geschäftlich':'privat';
       const ks=neu.map(v=>field({kind:'kw',art:v.art,typ,neu:v.w,label:v.art,dienst:v.dienst||''}));
-      if(only){if(!neu.length){g('feld');return {drop:true}}return {fk:ks}}return null}
+      return only&&ks.length?{fk:ks}:null}
     // eigener Geburtstag: „*Birthday 03.04.1975“, „Geburtstag: 3.4.1975“, „geb. 03.04.1975“
     const b1=l.match(/^\s*(?:geburtstag|birthday)\s*:?\s*(.+)$/i),b0=!b1&&l.match(BDAY_LINE);const b=b1||b0&&!/^[a-zäöüß]/i.test(b0[2])&&[b0[0],b0[2]];
     if(b&&sec!=='kinder'&&isP){const f=dateFind(apx(b[1]).s);const rest=b[1].slice(0,Math.max(0,f.i)).trim()+b[1].slice(f.i+f.len).trim();
       if(f.d&&!rest.replace(/[\s.)]+/g,'')&&!apx(b[1]).lbl){const oj=f.d.startsWith('1900-');
-        if(c.geb===f.d||oj&&c.geb&&c.geb.slice(5)===f.d.slice(5)){g('feld');return {drop:true}}
+        if(c.geb===f.d||oj&&c.geb&&c.geb.slice(5)===f.d.slice(5))return null;
         if(!c.geb||c.gebOJ&&!oj&&c.geb.slice(5)===f.d.slice(5))return {fk:[field({kind:'feld',feld:'geburtstag',label:'Geburtstag',neu:gebStr(f.d),alt:c.geb?gebStr(c.geb):''})]};
         g('abweichung');return null}}
-    // Person im Haushalt mit gleichem Geburtstag: „Johanna, geb. 08.12.2010“, „Lena 12.03.2015“
-    if(mem.length&&(sec==='kinder'||nzKidLike(l))){const t=l.replace(/^\s*[-•·–>*]+\s*/,'');const f=dateFind(apx(t).s,true);
-      const nm=(f.i>=0?(t.slice(0,f.i).trim()?t.slice(0,f.i):t.slice(f.i+f.len)):t).replace(/\b(?:geb\.?|geboren(?:\s+am)?)\s*$/i,'').replace(/[\s,:(\-–*]+$/,'').replace(/^[\s,:)\-–]+/,'').trim();
-      const w=nm.split(/\s+/).filter(Boolean);if(w.length&&w.length<=4&&w.every(x=>NW_RE.test(x)&&!NOTE_STOP.test(x))){
-        const p=mem.find(p=>(!p.id||p.id!==id)&&fold(String(p.vorname||'').split(/\s+/)[0])===fold(w[0]));
-        if(p&&(f.i<0&&sec==='kinder'||f.d&&p.geburtstag===f.d||f.teil&&p.gebTeil===f.teil)){g('person');return {drop:true}}}}
-    // Hochzeit, die schon beim Haushalt steht
-    if(fam&&WED_RE.test(l)){const f=dateFind(apx(l).s,true);if(f.d&&fam.hochzeitstag===f.d||f.teil&&fam.hochzeitTeil&&fold(fam.hochzeitTeil).includes(fold(f.teil))){g('feld');return {drop:true}}}
     return null};
   const mark=(arr,sec)=>arr.map(l=>{if(!l)return {t:''};const r=fieldLine(l,sec);return r&&r.drop?null:{t:l,fk:r&&r.fk&&r.fk.length?r.fk:undefined}}).filter(Boolean);
-  out.teile=[{h:'',k:'',lines:mark(free.lines,'')}];
+  // Position eines Absatzes im Original, damit die Reihenfolge der Notiz erhalten bleibt
+  const rawPos=l=>{const k=nzKey(l),t=nzTok(l);const h=freeRaw.find(r=>r.k===k)||freeRaw.find(r=>t.length&&r.t.length&&(nzSub(t,r.t)||nzSub(r.t,t)));return h?h.i:1e6};
+  out.teile=[{h:'',k:'',lines:mark(free.lines,'').map(l=>l.t?Object.assign(l,{pos:rawPos(l.t)}):l)}];
   secs.forEach(s=>{if(s.k==='alt'){const vals=altVals(s.lines);const neu=vals.filter(v=>!c.altHas(v));
-      if(vals.length&&!neu.length){g('alt');return}
       const ks=neu.map(v=>field({kind:'altkw',art:v.art,typ:'privat',neu:v.wert,label:'Veraltete '+(v.art==='Adresse'?'Adresse':v.art)+' (aus „Alt:“)'}));
-      out.teile.push({h:s.h,k:s.k,lines:s.lines.map(t=>({t,fk:vals.length&&ks.length===neu.length?ks:undefined}))});return}
-    const ls=mark(s.lines,s.k);if(ls.length)out.teile.push({h:s.h,k:s.k,lines:ls});else g('abschnittleer')});
-  out.neu=nzJoin(out.teile,new Set());
+      out.teile.push({h:s.h,k:s.k,pos:s.pos,lines:s.lines.map(t=>({t,fk:vals.length&&ks.length&&ks.length===neu.length?ks:undefined}))});return}
+    const ls=mark(s.lines,s.k);if(ls.length)out.teile.push({h:s.h,k:s.k,pos:s.pos,lines:ls});else g('abschnittleer')});
+  out.neu=nzJoin(out.teile);
   const n=fold(raw.trim()).replace(/\s+/g,' '),m=fold(out.neu).replace(/\s+/g,' ');
   const nBl=t=>t.trim().split('\n').filter(x=>!x.trim()).length;if(nBl(raw)>nBl(out.neu))g('leer');
   out.aenderung=out.neu!==raw.trim()||felder.length>0;
-  const G={abschnitt:'doppelte Abschnitte zusammengeführt',zeile:'doppelte Zeilen entfernt',feld:'Angaben entfernt, die schon in Feldern stehen',person:'Personen entfernt, die schon im Haushalt gespeichert sind',hh:'Zeilen entfernt, die schon in der Notiz des Haushalts stehen',alt:'veraltete Angaben entfernt, die schon gespeichert sind',geb:'Geburtstage zur Person in eine Zeile',datum:'Daten einheitlich als TT.MM.JJJJ',leer:'überflüssige Leerzeilen entfernt',abweichung:'Notiz nennt einen anderen Geburtstag als gespeichert: bitte prüfen'};
-  out.gruende=Object.keys(G).filter(k=>why[k]).map(k=>G[k]);if(felder.length)out.gruende.push(felder.length===1?'1 Angabe gehört in ein Feld (siehe oben)':felder.length+' Angaben gehören in Felder (siehe oben)');
+  const G={abschnitt:'doppelte Abschnitte zusammengeführt',zeile:'doppelte Zeilen innerhalb der Notiz entfernt',geb:'Geburtstage zur Person in eine Zeile',datum:'Daten einheitlich als TT.MM.JJJJ',leer:'mehrfache Leerzeilen auf eine reduziert',abweichung:'Notiz nennt einen anderen Geburtstag als gespeichert: bitte prüfen'};
+  out.gruende=Object.keys(G).filter(k=>why[k]).map(k=>G[k]);if(felder.length)out.gruende.push(felder.length===1?'1 Angabe kann zusätzlich als Feld gespeichert werden (siehe oben), sie bleibt auch in der Notiz':felder.length+' Angaben können zusätzlich als Feld gespeichert werden (siehe oben), sie bleiben auch in der Notiz');
   if(!out.gruende.length&&out.neu!==raw.trim()&&n!==m)out.gruende.push('Gliederung vereinheitlicht');else if(!out.gruende.length&&out.neu!==raw.trim())out.gruende.push('Leerzeichen und Leerzeilen vereinheitlicht');
   return out}
-// Text aus den Teilen; Zeilen, deren Feldvorschlag nicht übernommen wurde (keep), bleiben stehen
-function nzJoin(teile,keep){const vis=l=>!l.fk||l.fk.some(k=>keep.has(k));
-  // keine Leerzeilen innerhalb eines Blocks; freier Text und einzeilige Angaben („Hobbys: Tennis“) bilden einen Block,
-  // jeder mehrzeilige Abschnitt („Kinder:“, „Alt:“) einen eigenen; zwischen Blöcken genau eine Leerzeile
-  const blocks=[];let cur=[];
-  teile.forEach(s=>{const ls=s.lines.filter(vis).map(l=>String(l.t).trim()).filter(Boolean);if(!ls.length)return;
-    if(!s.h){cur.push(...ls);return}const body=ls.join('\n');
-    if(ls.length===1&&s.k!=='kinder'&&s.k!=='alt'&&body.length<=60){cur.push(s.h+': '+body);return}
+// Text aus den Teilen. Alle Zeilen bleiben stehen, auch wenn ihre Angabe zusätzlich als Feld übernommen wird.
+// Absätze des freien Textes bleiben Absätze, jeder Abschnitt („Kinder:“, „Alt:“, „Hobbys:“) ist ein eigener Block,
+// zwischen Blöcken, die inhaltlich nicht zusammenhängen, steht genau eine Leerzeile; innerhalb eines Blocks keine.
+// Die Blöcke stehen in der Reihenfolge, in der sie in der bisherigen Notiz zuerst vorkamen.
+function nzJoin(teile){const blocks=[];let n=0;const add=(pos,txt)=>blocks.push({pos:pos==null?1e6:pos,n:n++,txt});
+  teile.forEach(s=>{if(!s.h){let cur=[],pos=1e6;const flush=()=>{if(cur.length)add(pos,cur.join('\n'));cur=[];pos=1e6};
+      s.lines.forEach(l=>{const t=String(l.t||'').trim();if(!t){flush();return}cur.push(t);if(l.pos!=null&&l.pos<pos)pos=l.pos});flush();return}
+    const ls=s.lines.map(l=>String(l.t).trim()).filter(Boolean);if(!ls.length)return;const body=ls.join('\n');
+    if(ls.length===1&&(s.k!=='kinder'||/^(?:tochter|sohn|kind|daughter|son|child)$/i.test(s.h.trim()))&&s.k!=='alt'&&body.length<=60){add(s.pos,s.h+': '+body);return}
     // „Tochter:“ über mehreren Kindern heißt „Kinder:“
     const h=s.k==='kinder'&&ls.length>1&&/^(?:tochter|sohn|kind|daughter|son|child)$/i.test(s.h.trim())?'Kinder':s.h;
-    if(cur.length)blocks.push(cur.join('\n'));cur=[];blocks.push(h+':\n'+body)});
-  if(cur.length)blocks.push(cur.join('\n'));return blocks.join('\n\n').trim()}
+    add(s.pos,h+':\n'+body)});
+  return blocks.sort((a,b)=>a.pos-b.pos||a.n-b.n).map(b=>b.txt).join('\n\n').trim()}
+/* Notizen, die schon mit einer früheren Regel aufgeräumt wurden (bisherige Notiz liegt im Archiv, Quelle „Notiz vor dem
+ * Aufräumen“), werden einmal je Regelstand NZV erneut angeboten: Grundlage ist die Notiz vor dem ersten Aufräumen zusammen
+ * mit der heutigen Notiz. So kommt zurück, was damals wegen Feldern oder Personen entfernt wurde, und spätere Ergänzungen bleiben.
+ * NZV erhöhen, wenn sich die Regeln so ändern, dass schon aufgeräumte Notizen noch einmal angeboten werden sollen. */
+const NZV=2; // 2: nur Wiederholungen innerhalb der Notiz, Leerzeilen zwischen Absätzen (17.12.2026)
+function nzOrig(id){return S.kw.find(k=>k.owner===id&&k.art==='Notiz'&&k.quelle==='Notiz vor dem Aufräumen'&&String(k.wert||'').trim())||null}
+const nzRedo=o=>!!o&&(o.nzRev||0)<NZV&&!!nzOrig(o.id);
+function noteVorschlag(id,re){const o=anyObj(id);const cur=String(o&&o.notiz||'').trim();const og=(re||nzRedo(o))&&nzOrig(id);
+  if(og&&String(og.wert).trim()!==cur){const r=noteClean(String(og.wert).trim()+(cur?'\n\n'+cur:''),nzCtx(id));r.orig=String(og.wert);r.re=true;
+    r.aenderung=r.neu!==cur||r.felder.length>0;
+    if(r.neu!==cur)r.gruende.unshift('Erneut angeboten: Grundlage ist die Notiz vor dem ersten Aufräumen vom '+fmt(og.bis||T)+' zusammen mit der heutigen Notiz. Was damals entfernt wurde, steht wieder drin.');
+    return r}
+  return noteClean(cur,nzCtx(id))}
 function noteIssues(){const open=new Set(S.vorg.filter(v=>v.status==='offen'&&(v.items||[]).some(i=>i.kind==='notizneu'&&i.status==='offen')).map(v=>v.ziel));
-  const out=[];[...S.per.filter(p=>p.status!=='archiviert'),...S.fam,...(S.org||[])].forEach(o=>{if(!o.notiz||!String(o.notiz).trim()||open.has(o.id)||isArch(o.id))return;const r=noteSuggest(o.id);if(r.aenderung)out.push({id:o.id,r})});return out}
+  const out=[];[...S.per.filter(p=>p.status!=='archiviert'),...S.fam,...(S.org||[])].forEach(o=>{if(open.has(o.id)||isArch(o.id))return;const re=nzRedo(o);if(!re&&(!o.notiz||!String(o.notiz).trim()))return;
+    const r=noteVorschlag(o.id);if(r.aenderung)out.push({id:o.id,r,re:!!r.re})});return out}
 function noteItems(o,r){const items=r.felder.map(f=>Object.assign({id:'i'+(++itN),status:'offen',alt:f.alt||''},f));
-  items.push({id:'i'+(++itN),status:'offen',kind:'notizneu',label:'Notiz, Vorschlag',alt:o.notiz,neu:r.neu,teile:r.teile,gruende:r.gruende});return items}
+  items.push({id:'i'+(++itN),status:'offen',kind:'notizneu',label:r.re?'Notiz, erneuter Vorschlag':'Notiz, Vorschlag',alt:o.notiz||'',neu:r.neu,orig:r.orig||'',gruende:r.gruende});return items}
 function noteCheck(quiet,only){const iss=noteIssues().filter(x=>!only||x.id===only);if(!iss.length){if(!quiet)toast('Alle Notizen sind aufgeräumt oder haben schon einen Vorschlag');return 0}
-  iss.forEach(x=>{const o=anyObj(x.id);const items=noteItems(o,x.r);
-    S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Notizprüfung',von:U.user,text:o.notiz,teile:null,rec:{emails:[],phones:[],adressen:[]},ziel:x.id,grund:'Notiz aufräumen: Vorschlag prüfen, bei Bedarf ändern, dann übernehmen',status:'offen',items})});
+  iss.forEach(x=>{const o=anyObj(x.id);const items=noteItems(o,x.r);if(x.re)o.nzRev=NZV;
+    S.vorg.push({id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(v=>+v.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Notizprüfung',von:U.user,text:o.notiz||'',teile:null,rec:{emails:[],phones:[],adressen:[]},ziel:x.id,nzRe:x.re?1:0,
+      grund:x.re?'Schon aufgeräumte Notiz erneut prüfen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen':'Notiz aufräumen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen',status:'offen',items})});
   log('Notizprüfung: '+iss.length+' Vorschläge im Eingang');save();if(!quiet)toast(iss.length+' Vorschläge im Eingang (Neu)');return iss.length}
 function nzTake(v,i,val,quiet){const o=anyObj(v.ziel);if(!o)return false;
   if(String(o.notiz||'').trim()!==String(i.alt||'').trim()){if(!quiet)toast('Die Notiz wurde inzwischen geändert. Bitte den Vorschlag verwerfen und neu erstellen.');return false}
-  const keep=new Set(v.items.filter(x=>x.nk&&x.status!=='übernommen').map(x=>x.nk));
-  const txt=val===String(i.neu).trim()&&keep.size?nzJoin(i.teile,keep):val;const old=o.notiz||'';
-  if(old.trim()&&old.trim()!==txt.trim())addKw(v.ziel,'Notiz','bisher',old,{status:'archiviert',bev:false,ab:'',bis:T,quelle:'Notiz vor dem Aufräumen'});
-  o.notiz=txt;i.neu=txt;log(ownerName(v.ziel)+': Notiz aufgeräumt, bisherige Notiz als veraltet erhalten ('+v.quelle+', Vorgang '+v.id+')');return true}
-function nzItemHtml(v,i,head,actions){const st=i.status;const rows=Math.min(18,Math.max(4,String(i.neu||'').split('\n').length+1));
-  return `<div class="vi ${st} vi-notiz">${head}<div class="vi-v">${st==='offen'?`<textarea id="vi-${v.id}-${i.id}" rows="${rows}" aria-label="Notiz, Vorschlag" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="edit">${esc(i.edit!=null?i.edit:i.neu)}</textarea>`:`<div style="white-space:pre-line">${esc(i.neu)||'<span class="muted">leer</span>'}</div>`}
+  const txt=String(val).trim();const old=o.notiz||'';
+  if(old.trim()&&old.trim()!==txt)addKw(v.ziel,'Notiz','bisher',old,{status:'archiviert',bev:false,ab:'',bis:T,quelle:'Notiz vor dem Aufräumen'});
+  o.notiz=txt;o.nzRev=NZV;i.neu=txt;log(ownerName(v.ziel)+': Notiz aufgeräumt, bisherige Notiz als veraltet erhalten ('+v.quelle+', Vorgang '+v.id+')');return true}
+/* Gegenüberstellung bisher/neu, Zeile für Zeile (gemeinsame Zeilen über die längste gemeinsame Folge).
+ * Links: entfallende Zeilen rot und durchgestrichen, mit der Zeile, in der die Angabe weiter steht.
+ * Rechts: neue oder umgeschriebene Zeilen grün, Zeilen aus der Notiz vor dem ersten Aufräumen blau. */
+function nzDiff(alt,neu,orig){const A=String(alt||'').replace(/\r/g,'').trim().split('\n'),B=String(neu||'').replace(/\r/g,'').trim().split('\n');
+  if(!String(alt||'').trim())A.length=0;if(!String(neu||'').trim())B.length=0;
+  const k=l=>l.trim().replace(/\s+/g,' ');const n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let x=n-1;x>=0;x--)for(let y=m-1;y>=0;y--)L[x][y]=k(A[x])===k(B[y])?L[x+1][y+1]+1:Math.max(L[x+1][y],L[x][y+1]);
+  const a=[],b=[];let x=0,y=0;while(x<n||y<m){if(x<n&&y<m&&k(A[x])===k(B[y])){a.push({t:A[x],st:'gleich'});b.push({t:B[y],st:'gleich'});x++;y++}
+    else if(y<m&&(x>=n||L[x][y+1]>=L[x+1][y])){b.push({t:B[y],st:'neu'});y++}else{a.push({t:A[x],st:'weg'});x++}}
+  const tk=l=>nzTok(nzDate(l));const best=(l,pool)=>{const t=tk(l);if(!t.length)return null;const p=nzPers(l);let bs=0,bl=null;
+    pool.forEach(q=>{if(!q.trim())return;const u=tk(q);if(!u.length)return;let sc=nzSub(t,u)?1:nzJac(t,u);const pq=nzPers(q);if(p&&pq&&nzPersOk(p,pq))sc=Math.max(sc,0.95);if(sc>bs){bs=sc;bl=q}});return bs>=0.5?bl:null};
+  const keptA=a.filter(r=>r.st==='gleich').map(r=>r.t);const newB=B;
+  a.forEach(r=>{if(r.st!=='weg'||!r.t.trim())return;const h=best(r.t,newB);r.hint=h?(k(h)===k(r.t)?'steht weiter in der Notiz':'steht weiter als „'+h.trim()+'“'):'entfällt'});
+  const og=String(orig||'').split('\n');const wegA=a.filter(r=>r.st==='weg').map(r=>r.t);
+  b.forEach(r=>{if(r.st!=='neu'||!r.t.trim())return;const w=best(r.t,wegA);if(w){r.hint='vorher „'+w.trim()+'“';return}
+    if(orig&&best(r.t,og)&&!best(r.t,keptA)){r.st='zurück';r.hint='aus der Notiz vor dem ersten Aufräumen'}});
+  return {a,b}}
+function nzDiffHtml(alt,neu,orig){const d=nzDiff(alt,neu,orig);const pl=(n,e,m)=>n===1?'1 '+e:n+' '+m;
+  const row=r=>!r.t.trim()?`<div class="nz-l nz-leer${r.st!=='gleich'?' nz-'+r.st:''}">${r.st==='weg'?'<span class="nz-hint">Leerzeile entfällt</span>':r.st!=='gleich'?'<span class="nz-hint">Leerzeile</span>':''}</div>`
+    :`<div class="nz-l nz-${r.st}"><span class="nz-t">${esc(r.t)}</span>${r.hint?`<span class="nz-hint">${esc(r.hint)}</span>`:''}</div>`;
+  const nW=d.a.filter(r=>r.st==='weg'&&r.t.trim()).length,nN=d.b.filter(r=>r.st==='neu'&&r.t.trim()).length,nZ=d.b.filter(r=>r.st==='zurück').length;
+  const sum=[nW?pl(nW,'Zeile entfällt','Zeilen entfallen'):'',nN?pl(nN,'Zeile neu oder umgeschrieben','Zeilen neu oder umgeschrieben'):'',nZ?pl(nZ,'Zeile wieder aufgenommen','Zeilen wieder aufgenommen'):''].filter(Boolean).join(' · ')||'nur Leerzeilen geändert';
+  return `<div class="nz-cmp"><div class="nz-col"><div class="nz-h">Bisher</div><div class="nz-body" translate="no">${d.a.map(row).join('')||'<span class="muted">leer</span>'}</div></div>
+    <div class="nz-col"><div class="nz-h">Vorschlag</div><div class="nz-body" translate="no">${d.b.map(row).join('')||'<span class="muted">leer</span>'}</div></div></div>
+    <div class="s muted nz-leg">${esc(sum)}. <span class="nz-key nz-weg">entfällt</span> <span class="nz-key nz-neu">neu oder umgeschrieben</span>${nZ?' <span class="nz-key nz-zurück">wieder aufgenommen</span>':''}</div>`}
+// beim Einlesen: was an der eingelesenen Notiz geändert wurde, aufklappbar
+function nzRohHtml(roh,neu,id){if(!roh||String(roh).trim()===String(neu||'').trim())return '';
+  return `<details class="nz-orig"><summary class="s muted">Was wurde an der Notiz geändert?</summary><div${id?` id="${id}"`:''}>${nzDiffHtml(roh,neu)}</div></details>`}
+function nzItemHtml(v,i,head,actions){const st=i.status;const cur=i.edit!=null?i.edit:i.neu;const rows=Math.min(18,Math.max(4,String(cur||'').split('\n').length+1));
+  const og=i.orig&&String(i.orig).trim()!==String(i.alt||'').trim()?`<details class="nz-orig"><summary class="s muted">Notiz vor dem ersten Aufräumen (im Archiv)</summary><div class="quote" translate="no">${esc(i.orig)}</div></details>`:'';
+  return `<div class="vi ${st} vi-notiz">${head}<div class="vi-v"><div id="nzd-${v.id}-${i.id}">${nzDiffHtml(i.alt,cur,i.orig)}</div>${og}
+   ${st==='offen'?`<details class="nz-edit"${i.edit!=null?' open':''}><summary class="s">Vorschlag selbst ändern</summary><textarea id="vi-${v.id}-${i.id}" rows="${rows}" aria-label="Notiz, Vorschlag" style="width:100%" data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="edit">${esc(cur)}</textarea></details>`:''}
    ${(i.gruende||[]).length?`<ul class="s muted nz-gruende" style="margin:4px 0 0 1.1em;padding:0">${i.gruende.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-   ${st==='offen'&&v.items.some(x=>x.nk)?'<div class="s muted">Angaben, die du oben verwirfst, bleiben in der Notiz stehen.</div>':''}
-   ${st==='offen'?'<div class="s muted">Die bisherige Notiz steht oben unter „Original“ und bleibt beim Übernehmen als veraltet erhalten.</div>':''}</div><div class="vi-a">${actions}</div></div>`}
+   ${st==='offen'?'<div class="s muted">Aufgeräumt werden nur Wiederholungen innerhalb der Notiz. Was auch in Feldern steht, bleibt stehen. Die bisherige Notiz bleibt beim Übernehmen als veraltet erhalten.</div>':''}</div><div class="vi-a">${actions}</div></div>`}
 // Kontext beim Einlesen (vCard, Haushalt): was der Vorgang selbst schon als Feld, Person oder Archiv mitbringt
 function nzCtxRec(r,persons,id){r=r||{};const ws=[...(r.emails||[]).map(e=>['E-Mail',e.wert]),...(r.phones||[]).map(e=>[e.art,e.wert]),...(r.adressen||[]).map(e=>['Adresse',e.wert]),...(r.web?[['Web',r.web]]:[]),...(r.social||[]).map(x=>['Social Media',x.wert]),...(r.im||[]).map(x=>['Messenger',x.wert])];
   const has=(art,v)=>ws.some(([a,w])=>(a===art||/^(Mobil|Telefon|Fax)$/.test(a)&&/^(Mobil|Telefon|Fax)$/.test(art))&&normVal(a,w)===normVal(art,v));
@@ -4488,12 +4538,12 @@ function nzCtxRec(r,persons,id){r=r||{};const ws=[...(r.emails||[]).map(e=>['E-M
     fam:persons||base&&base.fam?Object.assign({},base&&base.fam||{},{hochzeitstag:tage&&tage.datum||r._hochzeit||base&&base.fam&&base.fam.hochzeitstag||'',hochzeitTeil:r._hochzeitTeil||base&&base.fam&&base.fam.hochzeitTeil||''}):null,
     mem:[...ps.map(p=>({id:'',vorname:p.vorname,geburtstag:p.geb||'',gebTeil:p.teil||''})),...(base?base.mem:[])],
     vals:[...ws.map(x=>x[1]),[r.vorname,r.nachname].filter(Boolean).join(' '),r.org||'',r.funktion||'',...ps.map(p=>[p.vorname,p.nachname||r.nachname].filter(Boolean).join(' ')),...(base?base.vals:[])].filter(Boolean),other:base?base.other:[]}}
-// zwei Notizen zu einer zusammenführen (Übernehmen in eine bestehende Notiz, Zusammenführen von Kontakten): nichts doppelt,
-// was schon gespeichert ist, entfällt; Angaben, die erst in ein Feld gehören, bleiben stehen
+// zwei Notizen zu einer zusammenführen (Übernehmen in eine bestehende Notiz, Zusammenführen von Kontakten): nichts doppelt
+// innerhalb der Notiz; was auch in Feldern steht, bleibt stehen
 function nzVereinen(id,a,b){a=String(a||'').trim();b=String(b||'').trim();if(!a||!b)return a||b;let c;try{c=nzCtx(id)}catch(e){return a+'\n\n'+b}
-  const r=noteClean(a+'\n\n'+b,c);return nzJoin(r.teile,new Set(r.felder.map(f=>f.nk)))||a}
-// bereinigter Notiztext beim Einlesen; Angaben ohne eigenes Feld im Vorgang bleiben in der Notiz
-function nzImport(text,ctx){const r=noteClean(text,ctx);return {wert:nzJoin(r.teile,new Set(r.felder.map(f=>f.nk))),gruende:r.gruende.filter(x=>!/siehe oben/.test(x)).map(x=>({'Angaben entfernt, die schon in Feldern stehen':'Angaben entfernt, die oben als Feld übernommen werden','Personen entfernt, die schon im Haushalt gespeichert sind':'Personen entfernt, die oben angelegt werden oder schon gespeichert sind','veraltete Angaben entfernt, die schon gespeichert sind':'veraltete Angaben entfernt, die oben als veraltet übernommen werden'})[x]||x)}}
+  const r=noteClean(a+'\n\n'+b,c);return nzJoin(r.teile)||a}
+// bereinigter Notiztext beim Einlesen: nur Wiederholungen innerhalb der Notiz entfallen, alles andere bleibt (auch was oben als Feld kommt)
+function nzImport(text,ctx){const r=noteClean(text,ctx);return {wert:nzJoin(r.teile),gruende:r.gruende.filter(x=>!/siehe oben/.test(x))}}
 /* ---------- Namen international: Vornamen, Doppelvornamen, zusammengesetzte Nachnamen ----------
  * Doppelvornamen bleiben Vornamen: „Anna Maria“, „Mary Ann“, „Gian Luca“, „María José“, „Jean Pierre“.
  * Nachname = letztes Wort, dazu Namenszusätze davor (von, van der, de la, di, da, del, dos, Mac, O’ …),
@@ -4607,11 +4657,11 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
   // frühere Adresse, Telefon oder E-Mail aus dem Abschnitt „Alt:“: als veraltete Angabe, nicht als aktueller Kontaktweg
   const cur=[...r.adressen.map(a=>['Adresse',a.wert]),...r.phones.map(x=>[x.art,x.wert]),...r.emails.map(x=>['E-Mail',x.wert])];
   (r._alt||[]).forEach(a=>{if(!cur.some(([art,w])=>sameArt(art,a.art)&&normVal(a.art,w)===normVal(a.art,a.wert)))it({kind:'alt',art:a.art,typ:'privat',wert:a.wert,to:'F'})});
-  if((r.felder||{}).notiz){const n=nzImport(r.felder.notiz,nzCtxRec(r,persons));if(n.wert)it({kind:'notiz',wert:n.wert,tidy:n.wert!==r.felder.notiz.trim(),gruende:n.gruende,to:'F'})}
+  if((r.felder||{}).notiz){const n=nzImport(r.felder.notiz,nzCtxRec(r,persons));if(n.wert)it({kind:'notiz',wert:n.wert,roh:r.felder.notiz,tidy:n.wert!==r.felder.notiz.trim(),gruende:n.gruende,to:'F'})}
   const seen=new Set();return items.filter(i=>{if(i.kind!=='kw')return true;const k=(i.art==='Telefon'?'Mobil':i.art)+'|'+normVal(i.art,i.wert);if(seen.has(k))return false;seen.add(k);return true})}
 // Haushalts-Vorgang: jede erkannte Angabe vor dem Übernehmen von Hand korrigierbar
 function famEd(v,i){const id='vf-e-'+v.id+'-'+i.id,lbl=esc(famLbl(i)),dt=i.kind==='geb'||i.kind==='tag';const chg=`data-chg="vfSet" data-v="${v.id}" data-i="${i.id}" data-f="${dt?'roh':'wert'}"`;
-  if(i.kind==='notiz')return `<textarea id="${id}" rows="${Math.min(14,Math.max(3,String(i.wert||'').split('\n').length+1))}" aria-label="${lbl}" style="width:100%" ${chg}>${esc(i.wert)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}`;
+  if(i.kind==='notiz')return `<textarea id="${id}" rows="${Math.min(14,Math.max(3,String(i.wert||'').split('\n').length+1))}" aria-label="${lbl}" style="width:100%" ${chg}>${esc(i.wert)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}${nzRohHtml(i.roh,i.wert)}`;
   const val=dt?(i.roh!=null?i.roh:famVal(i)):i.wert;
   return `<input type="text" id="${id}" value="${esc(val)}" aria-label="${lbl}" ${chg}${dt?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" placeholder="TT.MM.JJJJ" style="max-width:160px"':''}>`}
 // liest die korrigierte Angabe; false = leer oder kein Datum, dann nicht übernehmen
@@ -4842,7 +4892,8 @@ Object.assign(CHG,{
     const sp=el.closest('.vi')&&el.closest('.vi').querySelector('.vi-ziel');if(sp){const zl=trItemZiel(v,i);sp.textContent='→ '+zl;sp.hidden=zl===vZielMain(v)}save()},
   vMode:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.mode=el.value;i.vonHand=true;save()},
   vOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const o=v&&vOrgItem(v);if(!o)return;o.mit=el.checked;o.vonHand=true;save()},
-  vSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;i.vonHand=true;if(el.dataset.f==='dienst')i.label=i.art+' · '+el.value;save()},
+  vSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;i.vonHand=true;if(el.dataset.f==='dienst')i.label=i.art+' · '+el.value;
+    const nd=document.getElementById('nzd-'+v.id+'-'+i.id);if(nd)nd.innerHTML=i.kind==='notizneu'?nzDiffHtml(i.alt,i.edit!=null?i.edit:i.neu,i.orig):nzDiffHtml(i.roh,i.neu);save()},
   // Vor-/Nachname oder Firmenname im Eingang korrigiert: sofort am Vorgang sichern, Titel und Anrede-Vorschlag nachziehen
   vName:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);if(!v||v.status!=='offen')return;const f=el.dataset.f;v.hand=true;vNameSet(v,{[f]:el.value.trim()});
     if(f==='vorname'){const a=v.items.find(x=>x.kind==='feld'&&x.feld==='anrede'&&x.status==='offen'&&!x.vonHand);const g=!v.rec.anrede&&anrAusVorname(v.rec.vorname);
@@ -4888,7 +4939,7 @@ function vorgKidFix(v,force){if(!v||v.status!=='offen'||!force&&((v.kidFix||0)>=
  * eine von Hand gewählte Zuordnung, „Anlegen als“, Gruppen, Bilder. Unberührte Vorgänge werden ganz neu aufgebaut
  * (auch Person → Haushalt), angefangene nur um neue Vorschläge ergänzt. Vorschläge der Bestandsprüfungen haben kein Original;
  * nur der Notiz-Vorschlag wird aus der aktuellen Notiz neu berechnet. */
-function ERK(){return 4} // 2: Dubletten-Vorabprüfung (keine geschätzte Anrede bei wahrscheinlicher Dublette); 3: Adressen im Ausland (Ort vor der PLZ, Region, PLZ mit Leerzeichen); 4: Initialen als Vorname („J.C. Kuhl“)
+function ERK(){return 5} // 2: Dubletten-Vorabprüfung (keine geschätzte Anrede bei wahrscheinlicher Dublette); 3: Adressen im Ausland (Ort vor der PLZ, Region, PLZ mit Leerzeichen); 4: Notiz nur innerhalb aufräumen, Absätze bleiben; 5: Initialen als Vorname („J.C. Kuhl“)
 const ERK_TEXT=['Mail','WhatsApp','Signal','SMS','Sonstiges','Foto','Schnelleingabe','Kurzbefehl'];
 const ERK_INTERN=['Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung','Firmenrecherche','Stoffels.name','LinkedIn','Vorschlag von Clara'];
 // vCard-Text in einzelne Karten teilen, ohne Fotos (die stehen schon als Bild am Vorgang)
@@ -4918,7 +4969,7 @@ function erkSig(v){const f=v.fam;return JSON.stringify([v.status,v.ziel,f?[f.nac
 // Ergebnis: null = nicht möglich, sonst {changed, touched}
 function vorgNeu(v){if(!erkGeht(v))return null;const vor=erkSig(v);let touched=false;
   if(v.quelle==='Notizprüfung'){const o=anyObj(v.ziel);touched=(v.items||[]).some(i=>i.status!=='offen'||i.vonHand||i.edit!=null);
-    if(!touched&&o&&o.notiz&&String(o.notiz).trim()){const r=noteSuggest(v.ziel);v.text=o.notiz;
+    if(!touched&&o&&(o.notiz&&String(o.notiz).trim()||v.nzRe)){const r=noteVorschlag(v.ziel,!!v.nzRe);v.text=o.notiz||'';
       if(r.aenderung)v.items=noteItems(o,r);else{v.items=[];v.status='erledigt';v.grund='Notiz ist schon aufgeräumt (neu erkannt)'}}
     v.erk=ERK();const ch=vor!==erkSig(v);if(ch)v.erkAm=T;return {changed:ch,touched}}
   if(/^(von Hand zugeordnet|Vorschlag zu diesem Kontakt)$/.test(v.grund||''))v.zielFest=true;
