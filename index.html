@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2/HFRgi1XHBKrPrdnEnmV3CDgPM4UV44U6ukiA+e5ZI=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-qHjGUd8ye9T3objRSTrem2AeT4Ohy0K9RkEJuKdWdeo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-dlgHE4ekb7STsD2fZHq0RfN4hI6hMbRsQGoFQhH520M=' 'sha256-eb53kZi/9x9JfhZpyiciHQTLriXMoKsPPAscDYhDp7Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -583,7 +583,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-17 05:05";</script>
+<script>window.KB_BUILD="2026-12-17 08:58";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2365,7 +2365,7 @@ function appleExportDlg(){
    `<button class="btn" data-act="close">Schließen</button>${ch.length?'<button class="btn primary" data-act="appleExpDo">Als exportiert merken</button>':''}`);
 }
 /* Gespeicherte Filter */
-function filterHits(fl){const q=(fl.q||'').toLowerCase();const c=critFrom(fl);return S.per.filter(p=>p.status==='aktiv'&&critOK(p,c)&&(!q||[pname(p),(F(p.famId)||{}).ort,firmOf(p),...S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.wert)].join(' ').toLowerCase().includes(q)))}
+function filterHits(fl){const q=(fl.q||'').toLowerCase();const c=critFrom(fl);return S.per.filter(p=>p.status==='aktiv'&&reachOK(p,c)&&(!q||[pname(p),(F(p.famId)||{}).ort,firmOf(p),...S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.wert)].join(' ').toLowerCase().includes(q)))}
 /* Sammeländerung */
 const BULK_F=[['kategorie','Gruppe',KAT],['status','Status',STATUS],['geprueft','Als geprüft markieren',['heute']]];
 function bulkDlg(){const ids=U.bulk||[];const f=U.bulkF||'kategorie';const def=BULK_F.find(x=>x[0]===f);
@@ -2478,7 +2478,7 @@ function reachOf(id,r){ // liefert Wert oder ''
 function auOrgs(a){const kats=(a.kats||[]).filter(c=>c!=='__ohne');if(!kats.length||a.pick||a.ring!==''&&a.ring!==undefined||critRules(a).length)return [];
   return S.org.filter(o=>(!a.aktiv||!o.status||o.status==='aktiv')&&orgGrp(o).some(g=>kats.includes(g))).map(o=>o.id)}
 function auHits(){const a=auDef();
-  let ps=S.per.filter(p=>(!a.aktiv||p.status==='aktiv')&&critOK(p,a));
+  let ps=S.per.filter(p=>(!a.aktiv||p.status==='aktiv')&&reachOK(p,a));
   if(a.pick){const s=new Set(a.pick.ids);ps=ps.filter(p=>a.pick.kind==='F'?s.has(p.famId):a.pick.kind==='O'?s.has(p.orgId):s.has(p.id))}
   const band=(k,fn,val)=>{if(val===''||val===undefined)return;const b=BANDS[k];const lim=b[+val][0];ps=ps.filter(p=>{const v=fn(p);return val==b.length-1?(v===null||v>b[b.length-2][0]):(v!==null&&v<=lim)})};band('zeit',sinceOf,a.ring);band('ort',distOf,a.dist);
   let ids;
@@ -3005,26 +3005,26 @@ function gSheet(sel,ub){const one=sel.length===1?sel[0]:null;const per=sel.filte
     <div class="gsheet-f"><span class="s muted" style="flex:1">${ub?esc(ub.label):S.kats.some(c=>sel.every(x=>gVia(x,c)))?'⌂ heißt: über den Haushalt drin':''}</span>${ub?'<button class="btn sm" data-act="bulkUndo">Rückgängig</button>':''}${per.length?'<button class="btn sm" data-act="nContact">Kontakt heute</button>':''}</div></div>`}
 // Gruppe als Abhakliste: Reihenfolge wird beim Öffnen festgelegt (Mitglieder oben), damit beim Abhaken nichts springt
 function gListPool(){const ty=gTyp();return [...(ty.F?S.fam.filter(f=>isHH(f)||hhGrp(f).length):[]),...(ty.P?S.per:[]),...(ty.O?S.org:[])]}
-function gListOpen(c){const pool=gListPool();const isIn=x=>gHas(x,c)||gVia(x,c);
+function gListOpen(c){const pool=gListPool();const isIn=x=>gHas(x,c);
   U.gl={c,snap:{},inn:pool.filter(isIn).sort(gSort).map(x=>x.id),out:pool.filter(x=>!isIn(x)).sort(gSort).map(x=>x.id)};
-  modal('Gruppe „'+c+'“',`<div class="gl-top"><input type="search" data-inp="glq" placeholder="Namen filtern" aria-label="Namen filtern" autocomplete="off"><span class="chip acc" id="glN"></span></div><div id="glList" class="gl-list">${gListRows()}</div><div class="s muted">Antippen nimmt auf oder heraus, sofort gespeichert. Grau mit ⌂: über den Haushalt in der Gruppe, das änderst du am Haushalt. „Zeigen“ unter Bearbeiten legt fest, ob Haushalte, Personen und Firmen hier stehen.</div>`,
+  modal('Gruppe „'+c+'“',`<div class="gl-top"><input type="search" data-inp="glq" placeholder="Namen filtern" aria-label="Namen filtern" autocomplete="off"><span class="chip acc" id="glN"></span></div><div id="glList" class="gl-list">${gListRows()}</div><div class="s muted">Antippen nimmt auf oder heraus, sofort gespeichert. Oben stehen nur direkt Zugeordnete: Ist ein Haushalt drin, steht der Haushalt oben, seine Personen nicht. Eine Person antippen nimmt sie zusätzlich einzeln auf. „Zeigen“ unter Bearbeiten legt fest, ob Haushalte, Personen und Firmen hier stehen.</div>`,
     `<button class="btn primary" data-act="close">Schließen</button>`);
   glCount();if($('#app').classList.contains('mobile')&&document.activeElement)document.activeElement.blur()}
 function gListRow(x){const c=U.gl.c;const k=gKind(x);const on=gHas(x,c),via=gVia(x,c);
-  const sub=k==='F'?members(x).map(p=>p.vorname||pname(p)).join(', '):k==='O'?'Firma'+(x.ort?' · '+x.ort:''):via?'über '+fname(F(x.famId)):(isHH(F(x.famId))?fname(F(x.famId)):'');
-  return `<button type="button" class="glrow" data-act="glTog" data-id="${x.id}" aria-pressed="${on||via}"${via?' disabled':''}><span class="glbox" aria-hidden="true">${on||via?'✓':''}</span><span class="grow"><span class="t">${k==='F'?'⌂ ':k==='O'?'▣ ':''}${esc(gName(x))}</span>${sub?`<span class="s">${esc(sub)}</span>`:''}</span></button>`}
+  const sub=k==='F'?members(x).map(p=>p.vorname||pname(p)).join(', '):k==='O'?'Firma'+(x.ort?' · '+x.ort:''):via?'⌂ '+fname(F(x.famId))+' ist in der Gruppe':(isHH(F(x.famId))?fname(F(x.famId)):'');
+  return `<button type="button" class="glrow" data-act="glTog" data-id="${x.id}" aria-pressed="${on}"><span class="glbox" aria-hidden="true">${on?'✓':''}</span><span class="grow"><span class="t">${k==='F'?'⌂ ':k==='O'?'▣ ':''}${esc(gName(x))}</span>${sub?`<span class="s">${esc(sub)}</span>`:''}</span></button>`}
 function gListRows(){const g=U.gl;const f=ids=>ids.map(anyObj).filter(Boolean);const a=f(g.inn),b=f(g.out);
   return `<div class="gl-h">Beim Öffnen in der Gruppe (<span id="glNa">${a.length}</span>)</div><div class="gl-sec">${a.map(gListRow).join('')}</div><div class="gl-h">Nicht in der Gruppe (<span id="glNb">${b.length}</span>)</div><div class="gl-sec">${b.map(gListRow).join('')}</div>`}
 // Filtern blendet nur Zeilen aus, die Liste wird dabei nicht neu aufgebaut
 function glFilter(q){const M=gMatch(q);const secs=document.querySelectorAll('#glList .gl-sec');const ns=[];secs.forEach(sec=>{let n=0;sec.querySelectorAll('.glrow').forEach(r=>{const x=anyObj(r.dataset.id);const v=!!x&&(!M||M[gKind(x)](x));r.hidden=!v;if(v)n++});ns.push(n)});
   const a=$('#glNa'),b=$('#glNb');if(a)a.textContent=ns[0]||0;if(b)b.textContent=ns[1]||0}
-function glCount(){const g=U.gl,e=$('#glN');if(!g||!e)return;const n=[...g.inn,...g.out].map(anyObj).filter(x=>x&&(gHas(x,g.c)||gVia(x,g.c))).length;e.textContent=n+' drin'}
+function glCount(){const g=U.gl,e=$('#glN');if(!g||!e)return;const n=[...g.inn,...g.out].map(anyObj).filter(x=>x&&gHas(x,g.c)).length;e.textContent=n+' drin'}
 function glFinish(g){const ids=Object.keys(g.snap);if(ids.length){U.undoDel=null;U.undoBulk={label:'„'+g.c+'“: '+ids.length+(ids.length===1?' Änderung':' Änderungen'),snap:Object.values(g.snap),gHH:true};save()}render()}
 const G_ACT={
   gqClr:()=>{U.gq='';render()},
   gPick:d=>{const id=d.id;if(U.nMulti)U.nSel=U.nSel.includes(id)?U.nSel.filter(x=>x!==id):[...U.nSel,id];else U.nSel=U.nSel.length===1&&U.nSel[0]===id?[]:[id];render()},
   gList:d=>gListOpen(d.c),
-  glTog:(d,el)=>{const g=U.gl;const x=anyObj(d.id);if(!g||!x||gVia(x,g.c))return;if(!g.snap[x.id])g.snap[x.id]=gSnapOne(x);const on=!gHas(x,g.c);gSet(x,g.c,on);save();el.setAttribute('aria-pressed',on);el.querySelector('.glbox').textContent=on?'✓':'';glCount()},
+  glTog:(d,el)=>{const g=U.gl;const x=anyObj(d.id);if(!g||!x)return;if(!g.snap[x.id])g.snap[x.id]=gSnapOne(x);const on=!gHas(x,g.c);gSet(x,g.c,on);save();el.setAttribute('aria-pressed',on);el.querySelector('.glbox').textContent=on?'✓':'';glCount()},
   nToggle:d=>{const sel=U.nSel.map(anyObj).filter(Boolean);if(!sel.length)return;const all=sel.every(x=>gHas(x,d.c));bulkSnap(sel.map(x=>x.id),'');BULK++;try{sel.forEach(x=>gSet(x,d.c,!all))}finally{BULK--}
     U.undoBulk.label=(sel.length===1?gName(sel[0]):sel.length+' Einträge')+(all?' aus „':' in „')+d.c+'“';U.undoBulk.gHH=true;save();render()},
   nContact:()=>{const l=U.nSel.map(anyObj).filter(x=>x&&gKind(x)==='P');l.forEach(p=>{p.letzter=T;log(pname(p)+': Kontakt vermerkt')});save();render();toast('Kontakt vermerkt')}
@@ -3165,7 +3165,7 @@ const RF={
  land:{l:'Land',t:'text',g:p=>locOf(p).land},
  plz:{l:'PLZ',t:'text',g:p=>locOf(p).plz},
  ort:{l:'Ort',t:'text',g:p=>locOf(p).ort},
- gruppe:{l:'Gruppe',t:'list',opts:()=>S.kats.map(k=>[k,k]),g:p=>[...new Set([...grpOf(p),...hhGrp(F(p.famId))])]},
+ gruppe:{l:'Gruppe',t:'list',opts:()=>S.kats.map(k=>[k,k]),g:(p,ctx)=>ctx==='reach'?reachGrp(p):ctx&&ctx.id?hhGrp(ctx):pGrpDirect(p)},
  familie:{l:'Haushalt',t:'enum',opts:()=>HH_ARTEN,m:(p,v)=>{const f=F(p.famId),o=hhOthers(p).length;return v==='familie'?o>0:v==='single'?hhSingle(f):v==='offen'?!o&&!hhSingle(f):!o}},
  wo:{l:'Ort oder PLZ',t:'text',op0:'enth',g:p=>{const f=F(p.famId);return [f&&f.plz,f&&f.ort,f&&f.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(f?activeKw(f.id,'Adresse').map(k=>k.wert):[])].filter(Boolean).join(' ')}},
  firma:{l:'Firma',t:'text',g:p=>firmOf(p)||''},
@@ -3184,21 +3184,33 @@ const HH_ARTEN=[['einzeln','ohne bekannte Mitbewohner'],['offen','nur diese Pers
 const RPRE=[['Ohne bekannte Mitbewohner',{f:'familie',op:'ist',v:'einzeln'}],['Nur diese Person im Haushalt bekannt',{f:'familie',op:'ist',v:'offen'}],['Single-Haushalt (bestätigt)',{f:'familie',op:'ist',v:'single'}],['Wohnt mit anderen',{f:'familie',op:'ist',v:'familie'}],['Ohne E-Mail',{f:'hat',op:'nicht',v:'mail'}],['Ohne Telefon',{f:'hat',op:'nicht',v:'tel'}],['Ohne Postadresse',{f:'hat',op:'nicht',v:'post'}],['Ohne Geburtstag',{f:'geb',op:'ist',v:'nein'}],['Mit Firma',{f:'firma',op:'voll',v:''}],['Ohne Firma',{f:'firma',op:'leer',v:''}],['Neu in den letzten 30 Tagen',{f:'neu',op:'le',v:'30'}],['Nicht aktiv',{f:'status',op:'ist',v:'inaktiv'}]];
 const ROPS={text:[['ist','ist'],['nicht','ist nicht'],['beginnt','beginnt mit'],['nbeginnt','beginnt nicht mit'],['enth','enthält'],['nenth','enthält nicht'],['leer','ist leer'],['voll','ist nicht leer']],
  num:[['ge','mindestens'],['le','höchstens'],['eq','genau'],['leer','unbekannt']],enum:[['ist','ist'],['nicht','ist nicht']],list:[['ist','enthält'],['nicht','enthält nicht']]};
-function ruleOK(p,r){const d=RF[r.f];if(!d)return true;const t=d.t;
+function ruleOK(p,r,ctx){const d=RF[r.f];if(!d)return true;const t=d.t;
   if(r.f==='hat'){const has=r.v==='tel'?[p.id,p.famId].some(o=>o&&activeKw(o).some(k=>k.art==='Mobil'||k.art==='Telefon')):!!(reachOf(p.id,r.v)||(p.famId&&reachOf(p.famId,r.v)));return r.op==='nicht'?!has:has}
   if(d.m){const h=d.m(p,r.v);return r.op==='nicht'?!h:h}
-  const x=d.g(p);
+  const x=r.f==='gruppe'?d.g(p,ctx):d.g(p);
   if(t==='list'){const has=x.includes(r.v);return r.op==='nicht'?!has:has}
   if(t==='enum'){return r.op==='nicht'?x!==r.v:x===r.v}
   if(t==='num'){if(r.op==='leer')return x===null||x===undefined;if(x===null||x===undefined||r.v==='')return false;const n=+r.v;return r.op==='ge'?x>=n:r.op==='le'?x<=n:x===n}
   const s=String(x||'').toLowerCase(),v=String(r.v||'').toLowerCase().trim();
   switch(r.op){case 'leer':return !s;case 'voll':return !!s;case 'nicht':return s!==v;case 'beginnt':return s.startsWith(v);case 'nbeginnt':return !s.startsWith(v);case 'enth':return s.includes(v);case 'nenth':return !s.includes(v);default:return s===v}}
-/* Gemeinsame Auswahl für Kontakte (Filter) und Gruppen › Auswählen: Gruppen (eine davon genügt, „Ohne Gruppe“) und Bedingungen */
-const inGrp=(p,c)=>grpOf(p).includes(c)||hhGrp(F(p.famId)).includes(c);
+/* Gruppenfilter: EINE Logik für jede Stelle, an der nach Gruppen gefiltert wird (Kontakte-Filter, Abhakliste, Regel „Gruppe“).
+ * Es zählt nur die direkte Zuordnung: Ist ein Haushalt in der Gruppe, erscheint der Haushalt, nicht zusätzlich jede Person.
+ * Personen erscheinen, wenn sie selbst in der Gruppe stehen („Alle einzeln“ / „Nur einzelne“). Ein Ein-Personen-Haushalt ist die Person.
+ * Nur beim Adressieren (Gruppen › Auswählen, gespeicherte Filter für Anlässe) reicht eine Gruppe über den Haushalt bis zu seinen
+ * Personen (reachOK), damit „Alle Personen einzeln“ oder ein Geburtstags-Anlass die Mitglieder bekommt. */
+const pGrpDirect=p=>{const f=F(p.famId);return isHH(f)?grpOf(p):[...new Set([...grpOf(p),...hhGrp(f)])]};
+const grpDirect=x=>!x?[]:x.id[0]==='F'?hhGrp(x):x.id[0]==='O'?orgGrp(x):pGrpDirect(x);
+const inGrp=(x,c)=>grpDirect(x).includes(c);
+// „Ohne Gruppe“: weder selbst noch über den Haushalt in einer Gruppe; ein Haushalt nur, wenn auch keine seiner Personen eine hat
 const noGrp=p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length;
-const katsOK=(p,kats)=>!kats||!kats.length||kats.some(c=>c==='__ohne'?noGrp(p):inGrp(p,c));
+const hhNoGrp=f=>!hhGrp(f).length&&members(f).every(p=>!grpOf(p).length);
+const katsOK=(x,kats)=>!kats||!kats.length||kats.some(c=>c==='__ohne'?(x.id[0]==='F'?hhNoGrp(x):noGrp(x)):inGrp(x,c));
 const critRules=a=>(a.rules||[]).filter(r=>RF[r.f]&&(r.v!==''||['leer','voll'].includes(r.op)));
-const critOK=(p,a)=>katsOK(p,a.kats)&&rulesOK(p,a);
+// Bedingungen gelten für Personen; ein Haushalt passt, wenn eine seiner Personen sie erfüllt (Regel „Gruppe“ dabei am Haushalt)
+const critOK=(x,a)=>katsOK(x,a.kats)&&(x.id[0]==='F'?!critRules(a).length||members(x).some(p=>rulesOK(p,a,x)):rulesOK(x,a));
+// Adressieren: Person wird erreicht, wenn sie selbst oder ihr Haushalt in der Gruppe ist
+const reachGrp=p=>[...new Set([...grpOf(p),...hhGrp(F(p.famId))])];
+const reachOK=(p,a)=>(!a.kats||!a.kats.length||a.kats.some(c=>c==='__ohne'?noGrp(p):reachGrp(p).includes(c)))&&rulesOK(p,a,'reach');
 const katLabel=c=>c==='__ohne'?'ohne Gruppe':c;
 function critOf(s){return s==='k'?kFl():auDef()}
 function critTouched(s){if(s!=='k')auDef().ex=[];render()}
@@ -3208,7 +3220,7 @@ function critFrom(fl){fl=fl||{};if(Array.isArray(fl.kats))return{kats:fl.kats.sl
 function critTxt(a){const r=critRules(a).map(r=>{const d=RF[r.f];const op=(ROPS[d.t].find(o=>o[0]===r.op)||[,''])[1];const v=d.opts?((d.opts().find(o=>o[0]===r.v)||[,r.v])[1]):r.v;return [d.l,op,['leer','voll'].includes(r.op)?'':v].filter(Boolean).join(' ')});
   return [a.kats&&a.kats.length?'Gruppen: '+a.kats.map(katLabel).join(' oder '):'',r.join(a.logic==='oder'?' oder ':' und ')].filter(Boolean).join(' · ')}
 function grpToggles(a,s){return `<div class="ktoggles" role="group" aria-label="Gruppen">${S.kats.map(c=>`<button class="ktoggle" data-act="critKat" data-s="${s}" data-c="${esc(c)}" aria-pressed="${a.kats.includes(c)}">${esc(c)}</button>`).join('')}<button class="ktoggle" data-act="critKat" data-s="${s}" data-c="__ohne" aria-pressed="${a.kats.includes('__ohne')}">Ohne Gruppe</button></div>`}
-function rulesOK(p,a){const rs=critRules(a);if(!rs.length)return true;return a.logic==='oder'?rs.some(r=>ruleOK(p,r)):rs.every(r=>ruleOK(p,r))}
+function rulesOK(p,a,ctx){const rs=critRules(a);if(!rs.length)return true;return a.logic==='oder'?rs.some(r=>ruleOK(p,r,ctx)):rs.every(r=>ruleOK(p,r,ctx))}
 function rulePanel(a,s){s=s||'au';const rs=a.rules||[];const ds=`data-s="${s}"`;
   const row=(r,i)=>{const d=RF[r.f]||RF.land;const ops=ROPS[d.t];const needV=!['leer','voll'].includes(r.op);
    const val=!needV?'<span></span>':d.opts?`<select data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" aria-label="Wert">${d.opts().map(([k,l])=>`<option value="${esc(k)}" ${r.v===k?'selected':''}>${esc(l)}</option>`).join('')}</select>`
@@ -3792,8 +3804,8 @@ function kPreds(){const q=(U.q||'').toLowerCase();const qn=q.replace(/\D/g,'');c
   const oGrp=o=>!c.kats.length||c.kats.some(k=>k==='__ohne'?!orgGrp(o).length:orgGrp(o).includes(k));
   const oOk=o=>oGrp(o)&&(!q||o.name.toLowerCase().includes(q)||kwHit(o.id)||S.per.some(p=>p.orgId===o.id&&pname(p).toLowerCase().includes(q)));
   const pOk=p=>(!on||critOK(p,c))&&(!q||[pname(p),F(p.famId)?.ort,firmOf(p)].join(' ').toLowerCase().includes(q)||kwHit(p.id)||kwHit(p.famId));
-  // Haushalt passt, wenn er selbst in der Gruppe ist oder eine seiner Personen passt
-  const fOk=f=>isHH(f)&&(!on||(c.kats.length&&!rul&&c.kats.some(k=>k!=='__ohne'&&hhGrp(f).includes(k)))||members(f).some(p=>critOK(p,c)))&&(!q||[fname(f),f.eltern,f.ort,members(f).map(pname).join(' ')].join(' ').toLowerCase().includes(q)||kwHit(f.id));
+  // Nur direkte Zuordnung: der Haushalt passt, wenn er selbst in der Gruppe ist; seine Personen erscheinen nur mit eigener Zuordnung
+  const fOk=f=>isHH(f)&&(!on||critOK(f,c))&&(!q||[fname(f),f.eltern,f.ort,members(f).map(pname).join(' ')].join(' ').toLowerCase().includes(q)||kwHit(f.id));
   return {q,kwHit,oOk,pOk,fOk,orgOn:!rul}}
 function kVisible(){const k=kPreds();const m=U.kmode;
   if(m==='A'){const ty=kTyp();return [...(ty.F?S.fam.filter(k.fOk):[]),...(ty.P?S.per.filter(k.pOk):[]),...(k.orgOn&&ty.O?S.org.filter(k.oOk):[])].sort(kSorter('A'))}
@@ -3801,7 +3813,7 @@ function kVisible(){const k=kPreds();const m=U.kmode;
   if(m==='P')return S.per.filter(k.pOk).sort(kSorter('P'));
   return S.fam.filter(k.fOk).sort(kSorter('F'))}
 function kFilterBar(){const c=kFl();const n=kFlActive()?kVisible().length:0;const w=({A:['Kontakt passt','Kontakte passen'],P:['Person passt','Personen passen'],F:['Haushalt passt','Haushalte passen'],O:['Firma passt','Firmen passen']}[U.kmode]||['',''])[n===1?0:1];
-  return `<div class="kfilter"><div class="s muted">Gruppen: eine der gewählten genügt. Gleiche Auswahl wie unter Gruppen › Auswählen.</div>${grpToggles(c,'k')}
+  return `<div class="kfilter"><div class="s muted">Gruppen: eine der gewählten genügt. Es zählt nur die direkte Zuordnung: Ist ein Haushalt in der Gruppe, erscheint der Haushalt, nicht jede Person einzeln.</div>${grpToggles(c,'k')}
    ${U.kmode==='O'?'<div class="s muted">Bei Firmen zählen nur die Gruppen.</div>':rulePanel(c,'k')}
    ${U.kmode==='A'&&critRules(c).length?'<div class="s muted">Bedingungen gelten für Personen, Firmen sind deshalb ausgeblendet.</div>':''}
    ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${w} <button class="btn sm primary" data-act="flSelAll" ${n?'':'disabled'}>Alle ${n} auswählen und bearbeiten</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
@@ -6282,7 +6294,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.

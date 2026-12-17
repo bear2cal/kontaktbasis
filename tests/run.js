@@ -938,10 +938,11 @@ const server = http.createServer((req, res) => {
     // Treffer direkt auswählen und bearbeiten
     await pg.click('[data-act="flSelAll"]'); await pg.waitForTimeout(200);
     ok((await pg.locator('#bulkN').innerText()).startsWith(l.length + ' '), nm + ': „Alle auswählen“ übernimmt die Treffer in die Auswahlleiste');
-    // Haushalte: passt, wenn eine Person passt; Firmen: nur Gruppen
+    // Haushalte: nur, wenn der Haushalt selbst in der Gruppe ist (direkte Zuordnung, Abschnitt 46); Firmen: nur Gruppen
+    const hhFam = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1); f.kreise = [...(f.kreise || []), 'Familie']; return f.id; });
     await pg.click('[data-act="flReset"]'); if (!(await pg.locator('.kfilter').count())) (await ansicht(pg), await pg.click('#kView [data-act="flToggle"]')); await pg.click('[data-act="critKat"][data-s="k"][data-c="Familie"]');
     await pg.click('[data-act="kmode"][data-m="F"]'); await pg.waitForTimeout(200);
-    ok((await list()).length > 0 && (await list()).every(id => id.startsWith('F-')), nm + ': Haushalte nach Gruppe gefiltert');
+    ok((await list()).length > 0 && (await list()).every(id => id.startsWith('F-')) && (await list()).includes(hhFam), nm + ': Haushalte nach Gruppe gefiltert');
     await pg.click('[data-act="kmode"][data-m="O"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('.kfilter [data-act="critKat"]').count() > 0 && await pg.locator('.kfilter .rules').count() === 0, nm + ': Firmen filtern nur nach Gruppen');
     // Gespeicherter Filter behält Gruppen und Bedingungen
@@ -1938,6 +1939,35 @@ const server = http.createServer((req, res) => {
     ok(await row.locator('.ed-mvn').count() === 1, 'Haushalt bearbeiten: Vor- und Nachname je Person änderbar');
     await row.locator('.ed-mvn').fill('Marianne'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).vorname, ids.pid) === 'Marianne', 'nach dem Speichern heißt die Person Marianne');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('46. Gruppenfilter überall nur direkt: Haushalt in der Gruppe erscheint als Haushalt, nicht jede Person einzeln');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U();
+      const f = S.fam.find(f => S.per.filter(p => p.famId === f.id && p.status === 'aktiv').length >= 2); const ms = S.per.filter(p => p.famId === f.id);
+      if (!S.kats.includes('Testkarte')) S.kats.push('Testkarte'); f.kreise = ['Testkarte']; ms.forEach(p => { p.kreise = (p.kreise || []).filter(k => k !== 'Testkarte'); });
+      const einz = S.per.find(p => p.status === 'aktiv' && p.famId !== f.id); einz.kreise = [...(einz.kreise || []), 'Testkarte'];
+      U.kmode = 'A'; U.q = ''; U.fl = { kats: ['Testkarte'], rules: [], logic: 'und' }; const vis = A.kVisible().map(x => x.id);
+      U.kmode = 'P'; const visP = A.kVisible().map(x => x.id); U.kmode = 'F'; const visF = A.kVisible().map(x => x.id);
+      const regel = { kats: [], rules: [{ f: 'gruppe', op: 'ist', v: 'Testkarte' }], logic: 'und' };
+      const rP = S.per.filter(p => A.critOK(p, regel)).map(p => p.id), rF = S.fam.filter(f => A.critOK(f, regel)).map(f => f.id);
+      U.au = { kats: ['Testkarte'], ring: '', dist: '', unit: 'fam', reach: '', aktiv: true, ex: [] }; const auF = A.auHits().map(h => h.id);
+      U.au.unit = 'per'; const auP = A.auHits().map(h => h.id);
+      const saved = A.filterHits({ kats: ['Testkarte'], rules: [], logic: 'und' }).map(p => p.id);
+      U.kmode = 'A'; U.fl = { kats: [], rules: [], logic: 'und' };
+      return { fid: f.id, ms: ms.map(p => p.id), einz: einz.id, vis, visP, visF, rP, rF, auF, auP, saved }; });
+    ok(r.vis.includes(r.fid) && !r.ms.some(id => r.vis.includes(id)), 'Kontakte › Alle: nur der Haushalt, keine Mitglieder einzeln');
+    ok(r.vis.includes(r.einz), 'einzeln direkt zugeordnete Person erscheint weiterhin');
+    ok(!r.ms.some(id => r.visP.includes(id)) && r.visP.includes(r.einz) && r.visF.includes(r.fid), 'Personen-Liste ohne Haushaltsmitglieder, Haushalts-Liste mit dem Haushalt');
+    ok(!r.ms.some(id => r.rP.includes(id)) && r.rP.includes(r.einz) && r.rF.includes(r.fid), 'Bedingung „Gruppe enthält“ ebenso nur direkt');
+    ok(r.auF.includes(r.fid) && !r.ms.some(id => r.auF.includes(id)), 'Gruppen › Auswählen (Haushalte, wo vorhanden): eine Zeile für den Haushalt');
+    ok(r.ms.every(id => r.auP.includes(id)) && r.ms.every(id => r.saved.includes(id)), 'Adressieren „Alle Personen einzeln“ und gespeicherte Filter für Anlässe erreichen die Mitglieder weiterhin');
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-act="gList"]')].find(b => b.dataset.c === 'Testkarte'); b.click(); }); await pg.waitForTimeout(300);
+    const gl = await pg.evaluate(r => { const top = [...document.querySelectorAll('#glList .gl-sec')][0]; const ids = [...top.querySelectorAll('.glrow')].map(b => b.dataset.id); return { ids, n: document.querySelector('#glN').textContent }; }, r);
+    ok(!r.ms.some(id => gl.ids.includes(id)) && gl.ids.includes(r.einz), 'Abhakliste: oben nur direkt Zugeordnete (' + gl.n + ')');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
