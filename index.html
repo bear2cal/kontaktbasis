@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-eSnQ1pUSC/DJB1VghuccRyLjDeHpZKQ6VZ//cl2yEbo=' 'sha256-k1qOmefjDORExQ1R2/RwdV7vJfgbV2nSLgk/BqM9CUs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-J2bsG2JhkbIEWkwDKtAEfx7azv2zDQVC8NHvecijvjk=' 'sha256-Jy4wQNLMzvJ0DwbpwdfJJ0qFQX+IXpIuy059hrPEG/Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -568,7 +568,6 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
     <button class="btn qbtn" data-act="quick">Suchen … <span class="mono">⌘K</span></button>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot">
-      <div id="userBox" style="display:flex;flex-direction:column;gap:4px"><label for="userSel">Demo ansehen als</label><select id="userSel" data-chg="user"></select></div>
       <div class="proto-note" id="kbNote"></div>
     </div>
   </aside>
@@ -584,7 +583,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-17 19:41";</script>
+<script>window.KB_BUILD="2026-12-17 19:51";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -6286,7 +6285,6 @@ const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
 const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
 // Wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung; Umschalten gibt es nur in der Demo.
 {const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
-  const ub=document.getElementById('userBox');if(ub)ub.hidden=true;
   if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
 if(REAL){
   if(ROLE==='eltern')U.user=KBS.user||USERS[0];
