@@ -1914,7 +1914,7 @@ const IMP_ACT={
     if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
   vTake:d=>{const v=S.vorg.find(x=>x.id===d.v);takeItem(v,v.items.find(i=>i.id===d.i))},
   vDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);dropItem(v,v.items.find(i=>i.id===d.i))},
-  vTakeAll:d=>{const v=S.vorg.find(x=>x.id===d.v);v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}if(vClose(v,'abgeschlossen'))save();render();toast(n+' Änderungen übernommen')},
+  vTakeAll:d=>{U.nzWarn=null;const v=S.vorg.find(x=>x.id===d.v);v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}if(vClose(v,'abgeschlossen'))save();if(U.nzWarn)save();render();toast(U.nzWarn?(n?n+' Änderungen übernommen. ':'')+U.nzWarn:n+' Änderungen übernommen')},
   vClose:d=>{const v=S.vorg.find(x=>x.id===d.v);if(vClose(v,'nichts Neues, als erledigt markiert')){save();render();toast('Erledigt')}},
   vDropAll:d=>{const v=S.vorg.find(x=>x.id===d.v);v.items.forEach(i=>{if(i.status==='offen'){i.status='verworfen';i.von=U.user}});v.status='erledigt';log('Vorgang '+v.id+' verworfen');save();render()},
   kwNew:d=>kwForm(null,d.o),kwEdit:d=>{const k=S.kw.find(x=>x.id===d.id);kwForm(k,k.owner)},
@@ -4490,8 +4490,16 @@ function noteCheck(quiet,only){const iss=noteIssues().filter(x=>!only||x.id===on
       grund:x.re?'Schon aufgeräumte Notiz erneut prüfen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen':'Notiz aufräumen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen',status:'offen',items})});
   log('Notizprüfung: '+iss.length+' Vorschläge im Eingang');save();if(!quiet)toast(iss.length+' Vorschläge im Eingang (Neu)');return iss.length}
 function nzTake(v,i,val,quiet){const o=anyObj(v.ziel);if(!o)return false;
-  if(String(o.notiz||'').trim()!==String(i.alt||'').trim()){if(!quiet)toast('Die Notiz wurde inzwischen geändert. Bitte den Vorschlag verwerfen und neu erstellen.');return false}
-  const txt=String(val).trim();const old=o.notiz||'';
+  const txt=String(val).trim();
+  if(String(o.notiz||'').trim()!==String(i.alt||'').trim()){
+    // schon so übernommen (z. B. auf einem anderen Gerät): nichts doppelt archivieren, nur abhaken
+    if(String(o.notiz||'').trim()===txt){o.nzRev=NZV;i.neu=txt;return true}
+    // ohne eigene Änderung am Vorschlag: aus der heutigen Notiz neu berechnen und zur Prüfung zeigen
+    if(i.edit==null){const r=noteVorschlag(v.ziel,!!v.nzRe);i.alt=o.notiz||'';i.neu=r.neu;i.orig=r.orig||'';i.gruende=r.gruende;v.text=o.notiz||'';
+      U.nzWarn='Die Notiz wurde inzwischen geändert. Der Vorschlag ist neu berechnet, bitte noch einmal prüfen.'}
+    else{i.alt=o.notiz||'';v.text=o.notiz||'';U.nzWarn='Die Notiz wurde inzwischen geändert. Links steht jetzt die heutige Notiz. Bitte deinen Vorschlag damit vergleichen und noch einmal übernehmen.'}
+    if(!quiet){save();render();toast(U.nzWarn)}return false}
+  const old=o.notiz||'';
   if(old.trim()&&old.trim()!==txt)addKw(v.ziel,'Notiz','bisher',old,{status:'archiviert',bev:false,ab:'',bis:T,quelle:'Notiz vor dem Aufräumen'});
   o.notiz=txt;o.nzRev=NZV;i.neu=txt;log(ownerName(v.ziel)+': Notiz aufgeräumt, bisherige Notiz als veraltet erhalten ('+v.quelle+', Vorgang '+v.id+')');return true}
 /* Gegenüberstellung bisher/neu, Zeile für Zeile (gemeinsame Zeilen über die längste gemeinsame Folge).

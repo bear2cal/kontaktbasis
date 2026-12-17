@@ -124,6 +124,34 @@ const server = http.createServer((req, res) => {
     ok(outside.length === 0, 'keine Verbindung nach außen ' + outside.slice(0, 3).join(' '));
     await ctx.close(); }
 
+  console.log('4b. Eigene Änderungen gelten nie als „Gleichzeitig geändert“ (Notizprüfung im Eingang)');
+  { const wb = new MockWB(); const { ctx, pg, errs } = await page();
+    await attach(pg, wb);
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+    const idle = async () => { for (let i = 0; i < 40; i++) { await wait(400); const s = await pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } };
+    const modal = () => pg.locator('.modal [data-act="confPick"]').count();
+    const vst = () => wb.tableObjs('tblVorgaenge').filter(r => r['Vorgang-ID']).map(r => r['Vorgang-ID'] + ':' + r.Status).join();
+    await pg.goto(BASE); await pg.waitForTimeout(2000);
+    // Notiz mit Leerzeile am Ende: Excel liefert den Text ohne zurück
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); S.per.push({ id: 'P-001', famId: '', vorname: 'Anna', nachname: 'Test', kreise: [], status: 'aktiv', notiz: 'Chor\nChor\n' });
+      ['V-001', 'V-002'].forEach(id => S.vorg.push({ id, datum: '2026-12-17', quelle: 'Notizprüfung', von: 'Eltern', text: 'Chor\nChor\n', ziel: 'P-001', grund: '', status: 'offen', rec: { emails: [], phones: [], adressen: [] },
+        items: [{ id: 'i1', kind: 'altkw', status: 'offen', art: 'Adresse', neu: 'Altweg 1, 01099 Dresden' }, { id: 'i2', kind: 'notizneu', status: 'offen', alt: 'Chor\nChor\n', neu: 'Chor' }] }));
+      KB_STORE.schedule(S); }); await idle();
+    await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg[0]; v.items[0].neu = 'Altweg 1a, 01099 Dresden'; v.items[0].vonHand = true; KB_STORE.schedule(window.KB_TEST_API.S()); }); await idle();
+    ok(await modal() === 0, 'Text mit Leerraum am Rand: zweites Speichern ohne Rückfrage');
+    // Excel schreibt, aber die Antwort geht verloren; danach arbeitet man weiter und schließt den Vorgang ab
+    wb.lostReply = 1; await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg[0]; v.items[1].edit = 'Chor (Alt)'; KB_STORE.schedule(window.KB_TEST_API.S()); }); await wait(2500);
+    ok(await pg.evaluate(() => !!KB_STORE.error), 'Antwort verloren: Speichern gilt als fehlgeschlagen');
+    await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg[0]; v.items.forEach(i => { i.status = 'übernommen'; }); v.status = 'erledigt'; KB_STORE.schedule(window.KB_TEST_API.S()); return KB_STORE.flush(); }); await idle(); await pg.waitForTimeout(300);
+    ok(await modal() === 0 && /V-001:erledigt/.test(vst()), 'eigene, schon angekommene Fassung ist kein Konflikt; erledigt gespeichert ' + vst());
+    // Anderes Gerät hat V-002 erledigt, hier noch offen bearbeitet: ohne Rückfrage bleibt „erledigt“
+    const tv = wb.tables.tblVorgaenge, si = wb.tableValues(tv)[0].indexOf('Status'), row = wb.tableValues(tv).findIndex(r => r[0] === 'V-002');
+    wb.set(tv.sheet, tv.r0 + row, tv.c0 + si, 'erledigt'); wb.etag++;
+    await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg[1]; v.items[0].vonHand = true; KB_STORE.schedule(window.KB_TEST_API.S()); }); await idle(); await pg.waitForTimeout(300); await idle();
+    ok(await modal() === 0 && await pg.evaluate(() => window.KB_TEST_API.S().vorg[1].status) === 'erledigt' && /V-002:erledigt/.test(vst()), 'Eingang: woanders erledigt schlägt hier offen, ohne Dialog');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('5. vCard-Notiz: Kinder, Geburtstage, Hochzeitstag, frühere Adresse');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
@@ -1453,6 +1481,32 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(w => { const A = window.KB_TEST_API; A.U().vOpen = w; A.render(); }, v.w); await oeffne(pg, v.w);
     ok(await pg.locator(`#vorg-${v.w} .nz-weg`).count() >= 1, nm + ': entfallende Zeile links rot markiert');
     if (process.env.SHOTS) await pg.locator(`#vorg-${v.w}`).screenshot({ path: process.env.SHOTS + '/notiz-vergleich-' + (nm === 'Mac' ? 'mac' : 'iphone') + '.png' });
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34d. Notizprüfung: inzwischen geänderte Notiz blockiert nicht, eigener Vorschlag bleibt');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-002'); p.notiz = 'Spielt Cello\n\nSpielt Cello\nKocht gern';
+      A.noteCheck(true, 'P-002'); const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-002'); location.hash = 'pruefen'; A.U().vOpen = v.id; A.render(); return { id: v.id, i: v.items.find(i => i.kind === 'notizneu').id }; });
+    await pg.waitForTimeout(300);
+    // Notiz ändert sich, während der Vorschlag offen ist; ohne eigene Änderung: neu berechnet, beim zweiten Mal übernommen
+    await pg.evaluate(() => { window.KB_TEST_API.S().per.find(x => x.id === 'P-002').notiz = 'Spielt Cello\n\nSpielt Cello\nKocht gern\nMag Jazz'; });
+    await pg.click(`#vorg-${r.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const a = await pg.evaluate(id => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.id === id); const i = v.items.find(i => i.kind === 'notizneu'); return { st: v.status, neu: i.neu, alt: i.alt }; }, r.id);
+    ok(a.st === 'offen' && /Mag Jazz/.test(a.neu) && /Mag Jazz/.test(a.alt) && /neu berechnet/.test(await pg.locator('#toast, .toast').last().innerText().catch(() => '')), 'Notiz inzwischen geändert: Vorschlag neu berechnet und gemeldet ' + JSON.stringify(a));
+    await pg.click(`#vorg-${r.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().per.find(x => x.id === 'P-002').notiz) === a.neu, 'danach übernommen');
+    // mit eigener Änderung: eigener Text bleibt und wird beim zweiten Mal übernommen
+    const r2 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-003'); p.notiz = 'Garten\nGarten'; A.noteCheck(true, 'P-003');
+      const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-003'); A.U().vOpen = v.id; A.render(); return { id: v.id, i: v.items.find(i => i.kind === 'notizneu').id }; });
+    await pg.waitForTimeout(300); const card = pg.locator(`#vorg-${r2.id}`);
+    await card.locator('details.nz-edit > summary').click(); const ta = card.locator(`textarea#vi-${r2.id}-${r2.i}`); await ta.fill('Garten, Rosen'); await ta.dispatchEvent('change');
+    await pg.evaluate(() => { window.KB_TEST_API.S().per.find(x => x.id === 'P-003').notiz = 'Garten\nGarten\nTennis'; });
+    await pg.click(`#vorg-${r2.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.locator(`textarea#vi-${r2.id}-${r2.i}`).inputValue() === 'Garten, Rosen' && /Tennis/.test(await pg.locator(`#nzd-${r2.id}-${r2.i}`).innerText()), 'eigener Vorschlag bleibt, links die heutige Notiz');
+    await pg.click(`#vorg-${r2.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().per.find(x => x.id === 'P-003').notiz) === 'Garten, Rosen', 'eigener Vorschlag übernommen');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 

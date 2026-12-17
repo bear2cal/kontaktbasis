@@ -1285,6 +1285,8 @@ window.KB_I18N_EN = {
   "gleicher Name, im Archiv": "same name, in archive",
   "gleiches LinkedIn-Profil": "same LinkedIn profile",
   "Gleichzeitig geändert": "Changed at the same time",
+  "Die Notiz wurde inzwischen geändert. Der Vorschlag ist neu berechnet, bitte noch einmal prüfen.": "The note has changed in the meantime. The suggestion was recalculated, please check it again.",
+  "Die Notiz wurde inzwischen geändert. Links steht jetzt die heutige Notiz. Bitte deinen Vorschlag damit vergleichen und noch einmal übernehmen.": "The note has changed in the meantime. The left side now shows the current note. Please compare your suggestion with it and apply again.",
   "Gleichzeitige Änderung bei": "Simultaneous change at",
   "Gleichzeitige Änderung entschieden": "Simultaneous change resolved",
   "Großmutter": "Grandmother",

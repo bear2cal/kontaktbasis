@@ -137,6 +137,13 @@
     return o;
   }
   const keyOf = (spec, o) => spec.append ? o.ts + '|' + o.wer + '|' + o.text : o.id;
+  // Fingerabdruck einer Zeile, so wie sie nach dem Schreiben aus Excel zurückkommt (Text ohne Leerraum am Rand,
+  // Datum als Zahl, Apostroph vor Zahlen weg). So gilt die eigene, gerade geschriebene Zeile nie als fremde Änderung.
+  function sigN(o, cols) {
+    const dc = cols.filter(c => c[2] !== 'x'); const hidx = {}; headersOf(dc).forEach((h, i) => { hidx[h] = i; });
+    const back = fromRow(toRow(o, dc, {}).map(v => typeof v === 'string' ? v.replace(/^'/, '') : v), hidx, dc);
+    return JSON.stringify(toRow(back, dc, {}));
+  }
 
   /* ---------- Microsoft-Anmeldung ---------- */
   const Auth = {
@@ -318,6 +325,7 @@
     },
 
     async load() {
+      this.sent = {};
       const t0 = Date.now();
       // Eine Excel-Sitzung für Laden und Speichern (schreibt direkt in die Mappe)
       if (!this.wb.sid) await this.wb.startSession(!this.readOnly);
@@ -334,7 +342,7 @@
         const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
         if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
         else S[k] = list;
-        this.snap[k] = new Map(list.map(o => [keyOf(spec, o), JSON.stringify(toRow(o, spec.cols.filter(c => c[2] !== 'x'), {}))]));
+        this.snap[k] = new Map(list.map(o => [keyOf(spec, o), sigN(o, spec.cols)]));
       }
       // Protokoll: neueste zuerst wie in der App
       S.log.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
@@ -347,7 +355,7 @@
         const list = t.rows.map(v => Object.assign(fromRow(v, t.hidx, TEIL_COLS), { a: a.id })).filter(o => o.id);
         list.forEach(o => { if (!o.typ) o.typ = a.ebene || (o.id[0] === 'F' ? 'F' : 'P'); });
         S.teil.push(...list);
-        this.snap.teil[a.id] = new Map(list.map(o => [o.id, JSON.stringify(toRow(teilObj(o), TEIL_COLS.filter(c => c[2] !== 'x'), {}))]));
+        this.snap.teil[a.id] = new Map(list.map(o => [o.id, sigN(teilObj(o), TEIL_COLS)]));
       }
       Object.assign(S, emptyDefaults(S));
       // Art der Mappe: Familienmappe (Eltern) oder eigene Mappe eines Kindes; neue Mappen übernehmen die Wahl beim Verbinden
@@ -360,7 +368,7 @@
     },
 
     /* ---------- Offene Änderungen im Gerät halten ---------- */
-    sigOf(o, cols) { return JSON.stringify(toRow(o, cols.filter(c => c[2] !== 'x'), {})); },
+    sigOf(o, cols) { return sigN(o, cols); },
     setObjsOf(S) { return Object.keys(S).filter(k => !SKIP_SET.has(k) && S[k] !== undefined && typeof S[k] !== 'function').map(k => ({ id: k, wert: S[k] })); },
     // Was ist gegenüber dem letzten Stand der Mappe geändert? (je Tabelle: geänderte/neue Objekte, gelöschte Schlüssel)
     diff(S) {
@@ -455,7 +463,7 @@
         if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, SV, TEIL_COLS);
         delete this.snap.teil[aid];
       }
-      const m = await this.wb.meta(); this.eTag = m.eTag;
+      const m = await this.wb.meta(); this.eTag = m.eTag; this.sent = {};
       if (this.conf.length && this.hooks && this.hooks.conflict) { const c = this.conf; this.conf = []; this.hooks.conflict(c); }
     },
 
@@ -479,7 +487,10 @@
     async _writeTable(name, spec, objs, snap, S, cols, k0) {
       const dataCols = cols.filter(c => c[2] !== 'x');
       const cur = new Map(objs.map(o => [keyOf(spec, o), o]));
-      const sig = o => JSON.stringify(toRow(o, dataCols, {}));
+      const sig = o => sigN(o, cols);
+      // Was dieses Gerät an die Zeilen schon geschickt hat (auch wenn die Antwort ausblieb): keine fremde Änderung
+      const sent = (this.sent || (this.sent = {}))[name] || (this.sent[name] = new Map());
+      const mark = ks => ks.forEach(k => { const o = cur.get(k); if (!o) return; const st = sent.get(k) || new Set(); st.add(sig(o)); sent.set(k, st); });
       const changed = [], added = [], removed = [];
       cur.forEach((o, k) => { if (!snap.has(k)) added.push(k); else if (snap.get(k) !== sig(o)) changed.push(k); });
       if (!spec.append) snap.forEach((v, k) => { if (!cur.has(k)) removed.push(k); });
@@ -500,6 +511,7 @@
           const theirs = fromRow(t.rows[i], t.hidx, cols); const s = sig(theirs);
           if (s === was) return null;
           if (cur.has(k) && s === sig(cur.get(k))) { snap.set(k, s); return null; } // schon gleich
+          if (sent.has(k) && sent.get(k).has(s)) { snap.set(k, s); return null; } // eigene frühere Fassung
           return { theirs }; };
         for (const list of [changed, removed]) for (let j = list.length - 1; j >= 0; j--) {
           const k = list[j]; const c = isConf(k); if (!c) continue;
@@ -508,18 +520,22 @@
         if (!changed.length && !added.length && !removed.length) return;
       }
       // Geänderte Zeilen sammeln und zusammenhängende Zeilen in einem Aufruf schreiben (max. 200 Zeilen je Aufruf)
-      const put = new Map();
-      for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else put.set(i, lay(toRow(cur.get(k), cols, S))); }
-      const newRows = [];
-      for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); if (rowOf.has(k)) put.set(rowOf.get(k), row); else if (blanks.length) put.set(blanks.shift(), row); else newRows.push(row); }
+      // keyAt: welche Zeile zu welchem Eintrag gehört, damit der Schnappschuss nach jedem geschriebenen Block stimmt
+      const put = new Map(), keyAt = new Map();
+      for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else { put.set(i, lay(toRow(cur.get(k), cols, S))); keyAt.set(i, k); } }
+      const newRows = [], newKeys = [];
+      for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); const i = rowOf.has(k) ? rowOf.get(k) : blanks.length ? blanks.shift() : undefined;
+        if (i === undefined) { newRows.push(row); newKeys.push(k); } else { put.set(i, row); keyAt.set(i, k); } }
       const idx = [...put.keys()].sort((a, b) => a - b);
       // Vor dem Schreiben prüfen, ob an der Zielposition noch die erwartete ID steht (jemand könnte in Excel sortiert haben)
       const want = i => spec.append ? null : String(t.rows[i][kIdx] ?? '').trim();
       const check = async (i0, n) => { if (spec.append || kIdx === undefined) return; const got = await this.wb.readKeys(t, kIdx, i0, n);
         for (let q = 0; q < n; q++) if ((got[q] || '') !== want(i0 + q)) { const e = new Error('Die Mappe wurde gerade in Excel umsortiert. Die App liest neu und speichert gleich noch einmal.'); e.moved = true; throw e; } };
-      for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await check(idx[j], e - j + 1); await this.wb.patchRows(t, idx[j], idx.slice(j, e + 1).map(i => put.get(i))); j = e + 1; }
-      changed.concat(added).forEach(k => snap.set(k, sig(cur.get(k))));
-      if (newRows.length) for (let i = 0; i < newRows.length; i += 200) await this.wb.addRows(name, newRows.slice(i, i + 200));
+      const done = ks => ks.forEach(k => { if (k !== undefined) snap.set(k, sig(cur.get(k))); });
+      mark(changed.concat(added));
+      for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await check(idx[j], e - j + 1);
+        const part = idx.slice(j, e + 1); await this.wb.patchRows(t, idx[j], part.map(i => put.get(i))); done(part.map(i => keyAt.get(i))); j = e + 1; }
+      for (let i = 0; i < newRows.length; i += 200) { await this.wb.addRows(name, newRows.slice(i, i + 200)); done(newKeys.slice(i, i + 200)); }
       const del = removed.map(k => rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => b - a);
       // Tabelle muss mindestens eine Datenzeile behalten: letzte Zeile leeren statt löschen
       let total = t.rows.length + newRows.length;
