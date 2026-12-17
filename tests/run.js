@@ -1912,6 +1912,19 @@ const server = http.createServer((req, res) => {
     await ev.fill(ids.pvn + 'a'); await ev.press('Tab'); await pg.waitForTimeout(100);
     await pg.locator(`#vorg-${ids.e} .vi`).filter({ has: pg.locator(`input[id$="-vn"]`) }).locator('[data-act="vTake"]').click(); await pg.waitForTimeout(300);
     ok(await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).vorname, ids.pid) === ids.pvn + 'a', 'Name der vorhandenen Person geändert');
+    // S: Quelle nennt denselben Namen wie der Kontakt (z. B. „Maria Doser“): Knopf „Name ändern“
+    const sid = await pg.evaluate(() => { const A = window.KB_ANR_TEST, G = window.KB_SIG_TEST, S = A.S(); const p = S.per.find(p => p.status === 'aktiv' && p.vorname && p.nachname && p.id !== '__');
+      const t = p.vorname + ' ' + p.nachname + '\nsame.probe@example.org'; const v = A.mkVorg(G.parseText(t), 'Mail', t, 'Test'); v.ziel = p.id; v.zielFest = true; return { v: v.id, p: p.id, n: p.nachname }; });
+    await pg.evaluate(() => window.KB_TEST_API.render()); await pg.waitForTimeout(200); await oeffne(pg, sid.v);
+    ok(await pg.locator(`#vorg-${sid.v} input[id$="-vn"]`).count() === 0, 'gleicher Name: zunächst keine Zeile „Name“');
+    await pg.click(`#vorg-${sid.v} [data-act="vNameEdit"]`); await pg.waitForTimeout(200);
+    const sv = pg.locator(`#vorg-${sid.v} input[id$="-vn"]`);
+    ok(await sv.count() === 1, '„Name ändern“ zeigt Vor- und Nachname');
+    await sv.fill('Marianne'); await sv.press('Tab'); await pg.waitForTimeout(100);
+    await pg.click(`#vorg-${sid.v} [data-act="vErk"]`); await pg.waitForTimeout(300); await oeffne(pg, sid.v);
+    ok(await pg.locator(`#vorg-${sid.v} input[id$="-vn"]`).inputValue() === 'Marianne', '„Name ändern“ bleibt bei „Neu erkennen“');
+    await pg.locator(`#vorg-${sid.v} .vi`).filter({ has: pg.locator(`input[id$="-vn"]`) }).locator('[data-act="vTake"]').click(); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(id => window.KB_TEST_API.S().per.find(p => p.id === id).vorname, sid.p) === 'Marianne', 'vorhandener Kontakt heißt jetzt Marianne');
     // H: Haushalt, Vorname eines Mitglieds korrigieren
     await oeffne(pg, ids.h);
     const hv = pg.locator(`#vf-pv-${ids.h}-0`); await hv.fill('Annemarie'); await hv.press('Tab'); await pg.waitForTimeout(150);

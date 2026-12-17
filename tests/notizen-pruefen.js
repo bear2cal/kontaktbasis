@@ -2,7 +2,8 @@
 module.exports = async (pg, faelle) => {
   const ist = await pg.evaluate(faelle => { const A = window.KB_TEST_API, S = A.S();
     const tm = id => { const g = (S.per.find(x => x.id === id).geburtstag || '').split('-'); return g[2] + '.' + g[1] + '.' + g[0]; };
-    const ers = t => t.replace(/\{LEO\}/g, tm('P-003')).replace(/\{LEOJ\}/g, tm('P-003').slice(6)).replace(/\{MIRIAM\}/g, tm('P-001'));
+    const hz = () => { const g = (S.fam.find(x => x.id === 'F-001').hochzeitstag || '').split('-'); return g[2] + '.' + g[1] + '.' + g[0]; };
+    const ers = t => t.replace(/\{LEO\}/g, tm('P-003')).replace(/\{LEOJ\}/g, tm('P-003').slice(6)).replace(/\{MIRIAM\}/g, tm('P-001')).replace(/\{HOCHZEIT\}/g, hz()).replace(/\{HOCHZEITJJ\}/g, hz().slice(0, 6) + hz().slice(8));
     const obj = id => [...S.per, ...S.fam, ...(S.org || [])].find(x => x.id === id); const n0 = S.vorg.length;
     const out = faelle.map(f => { try {
       if (f.vcf != null) { A.mkVorg(A.parseVcard(f.vcf)[0], 'Apple Kontakte', 'vCard: Prüfung'); const v = S.vorg[S.vorg.length - 1];
