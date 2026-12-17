@@ -393,7 +393,7 @@ const server = http.createServer((req, res) => {
     ok(PA.es === 'Paseo Taulat 202 / 08005 BARCELONA / SPANIEN', 'Spanien: Ort groß, Land deutsch groß ' + PA.es);
     ok(PA.it === 'Via del Corso 1 / 00186 ROMA / ITALIEN', 'Ortsname in Landessprache (Rom → ROMA) ' + PA.it);
     ok(PA.nl === 'Keizersgracht 1 / 1015 CJ AMSTERDAM / NIEDERLANDE', 'Niederlande mit Buchstaben der PLZ ' + PA.nl);
-    ok(PA.us === '1 Main Street / BOSTON / MA 02110 / USA', 'freies Format bleibt, Land am Ende ' + PA.us);
+    ok(PA.us === '1 Main Street / BOSTON MA 02110 / USA', 'USA: Ort, Bundesstaat und ZIP in einer Zeile, Land am Ende ' + PA.us);
     ok(PA.gb === '10 Downing Street / LONDON / SW1A 2AA / VEREINIGTES KÖNIGREICH', 'GB: Postcode in eigener Zeile nach dem Ort ' + PA.gb);
     const ex = await pg.evaluate(id => { const r = window.KB_TEST_API.auRows().find(r => r.ID === id); return r ? r.Anschrift : 'fehlt (' + id + ')'; }, fid);
     ok(/BARCELONA\nSPANIEN$/.test(ex) || /fehlt/.test(ex), 'Export-Spalte Anschrift im Format des Ziellandes ' + JSON.stringify(ex));
@@ -2057,6 +2057,42 @@ const server = http.createServer((req, res) => {
     ok(a2.ziel === 'neu' && a2.dub === null, '„Andere Person, neu anlegen“ hebt die Dublette auf');
     await pg.click('[data-act="dubLeer"]'); await pg.waitForTimeout(250);
     ok(await pg.evaluate(id => window.KB_ANR_TEST.S().vorg.find(v => v.id === id).status === 'erledigt', r.ids.d), '„Dubletten ohne Neues abschließen“ erledigt den leeren Vorgang');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('48. Adressen im Ausland: GB, Irland, USA, Kanada, Australien (Ort vor der PLZ), PLZ mit Leerzeichen; Listen, Haushalt, Adressencheck (Prüfsammlung)');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const faelle = require('./adressen.js'); const fehler = await require('./adressen-pruefen.js')(pg, faelle);
+    ok(fehler.length === 0, faelle.length + ' Adressen aus Text, Tabelle und vCard erkannt, einheitlich geschrieben und als Anschrift aufbereitet' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
+    // Haushalte mit Auslandsadressen (erfunden): Spalte „Adresse“ in der Liste nie leer, Haushalt zeigt die Anschrift
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const fs = S.fam.filter(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')).slice(0, 4);
+      const w = ['12 Example Road, OX1 2AB Oxford, Vereinigtes Königreich', '2814 N Example Street, El Paso, TX 79902', 'Chemin sans numéro, lieu-dit Exemple', '5 Sample Lane, Dublin D02 X285'];
+      fs.forEach((f, i) => { const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = w[i]; f.land = 'Deutschland'; });
+      A.syncLegacy(); const div = document.createElement('div'); div.innerHTML = A.famTable(fs, () => '');
+      const zellen = [...div.querySelectorAll('tbody tr')].map(tr => tr.children[3].textContent);
+      return { ids: fs.map(f => f.id), zellen, strasse: fs.map(f => f.strasse), ort: fs.map(f => f.ort), land: fs.map(f => f.land) }; });
+    ok(r.zellen.length === 4 && r.zellen.every(Boolean) && r.zellen[0].includes('Oxford') && r.zellen[2].includes('lieu-dit'), 'Liste der Haushalte: Adresse auch bei GB, USA, Irland und nicht lesbarem Format ' + JSON.stringify(r.zellen));
+    ok(r.ort[0] === 'Oxford' && r.ort[1] === 'El Paso' && r.ort[3] === 'Dublin' && r.strasse[2] === 'Chemin sans numéro, lieu-dit Exemple', 'Haushalt: Ort aus der Adresse, nicht lesbare Adresse bleibt sichtbar ' + JSON.stringify(r.ort));
+    await pg.evaluate(id => { const A = window.KB_TEST_API; const p = A.S().per.find(p => p.famId === id); A.U().kmode = 'P'; A.U().sel = p.id; location.hash = 'kontakte'; A.render(); }, r.ids[0]); await pg.waitForTimeout(300);
+    ok(/12 Example Road, OX1 2AB Oxford/.test(await pg.locator('body').innerText()), 'Person zeigt die Adresse ihres Haushalts');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#klist [data-id]')].filter(e => /Oxford ·/.test(e.innerText)).length) >= 2, 'Liste der Personen: Ort Oxford aus der GB-Adresse');
+    // Adressencheck: Land passt zur Adresse, Reihenfolge wie im Land, nicht lesbar nur als Hinweis
+    const iss = await pg.evaluate(ids => window.KB_TEST_API.adrIssues().filter(x => ids.includes(x.owner)).map(x => (x.feld ? 'land:' + x.neu : 'adr:' + x.neu) + ' (' + x.why + ')'), r.ids);
+    ok(iss.some(x => x.startsWith('adr:12 Example Road, Oxford OX1 2AB, Vereinigtes Königreich') && /wie in Vereinigtes Königreich üblich/.test(x)), 'Adressencheck: GB-Adresse im britischen Format ' + iss.join(' / '));
+    ok(r.land[0] === 'Vereinigtes Königreich' && iss.some(x => /^land:USA \(Land passt nicht zur Adresse \(Bundesstaat TX/.test(x)) && iss.some(x => /^land:Irland/.test(x)), 'Land des Haushalts folgt der Adresse: GB sofort, USA und Irland als Vorschlag');
+    ok(iss.some(x => /^adr: \(nicht lesbar/.test(x)), 'Adressencheck: nicht lesbare Adresse wird genannt, ohne Vorschlag');
+    // Land aus der Telefonvorwahl, wenn die PLZ nicht nach Deutschland passt (4-stellig, Ort unbekannt)
+    const tel = await pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); const k = S.kw.find(k => k.owner === id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = 'Rue de l’Exemple 3, 4000 Exempleville';
+      S.kw.filter(k => k.owner === id && (k.art === 'Telefon' || k.art === 'Mobil')).forEach(k => { k.status = 'archiviert'; });
+      S.kw.push({ id: 'K-T48T', owner: id, art: 'Telefon', typ: 'privat', wert: '+32 4 000 00 00', status: 'aktiv', ab: '', quelle: 'Test', von: '' }); A.syncLegacy();
+      return A.adrIssues().filter(x => x.owner === id && !x.feld).map(x => x.neu + ' (' + x.why + ')'); }, r.ids[2]);
+    ok(tel.length === 1 && tel[0].startsWith('Rue de l’Exemple 3, 4000 Exempleville, Belgien') && /Telefonvorwahl/.test(tel[0]), 'Adressencheck: Land aus der Vorwahl +32 vorgeschlagen ' + tel.join(' / '));
+    // vCard-Rundlauf: Region und Format bleiben erhalten
+    const rund = await pg.evaluate(() => { const A = window.KB_TEST_API, G = window.KB_SIG_TEST; const v = 'BEGIN:VCARD\nVERSION:3.0\nN:Beispiel;Eva;;;\nFN:Eva Beispiel\nADR;TYPE=HOME:;;2814 N Example Street;El Paso;TX;79902;USA\nEND:VCARD';
+      const w = G.parseVcard(v)[0].adressen[0].wert; const S = A.S(); const f = S.fam[0]; const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = w; A.syncLegacy();
+      const out = A.toVcard(f.id); return { w, adr: (out.match(/ADR[^\n]*/) || [''])[0], zurueck: G.parseVcard(out)[0].adressen.map(a => a.wert).join() }; });
+    ok(/;El Paso;TX;79902;USA/.test(rund.adr) && rund.zurueck === rund.w, 'vCard: Bundesstaat geht hin und zurück mit ' + JSON.stringify(rund));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
