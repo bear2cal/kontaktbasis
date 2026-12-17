@@ -10,8 +10,8 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': '
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // Im Eingang ist immer nur ein Vorgang aufgeklappt: diesen hier öffnen
 const oeffne = async (pg, vid) => { const b = pg.locator(`[data-act="vOpen"][data-v="${vid}"]`); if (await b.count()) { await b.first().click(); await pg.waitForTimeout(200); } };
-// „Weitere Angabe …“ aufklappen, falls die gesuchte Art dort steht
-const ntKnopf = async (card, act, k) => { const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
+// „Weitere Angabe …“ aufklappen, falls die gesuchte Art dort steht (bei Dubletten erst „Selbst etwas ergänzen …“)
+const ntKnopf = async (card, act, k) => { await card.locator('details.vnt-dub').evaluate(d => { d.open = true; }).catch(() => {}); const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
 // Kontakte: Sortierung, Filter, Darstellung und Auswahl stecken im Menü „Ansicht …“
 const ansicht = async pg => { if (!(await pg.locator('#kView').evaluate(d => d.open).catch(() => true))) await pg.click('#kView > summary'); };
 // Neuer Kontakt ohne Gruppe: die Nachfrage mit „Ohne Gruppe übernehmen“ beantworten, falls sie kommt
@@ -1843,7 +1843,7 @@ const server = http.createServer((req, res) => {
       const em = b.items.find(i => i.art === 'E-Mail'); em.status = 'verworfen';
       b.items.push({ id: 'iB9', status: 'offen', kind: 'kw', manuell: true, art: 'Telefon', typ: 'privat', neu: '030 0000 111', label: 'Telefon' });
       out.n = A.erkAuto();
-      out.a = { fam: !!a.fam, pers: a.fam ? a.fam.persons.map(p => p.vorname).join(',') : '', erk: a.erk, am: !!a.erkAm };
+      out.a = { fam: !!a.fam, pers: a.fam ? a.fam.persons.map(p => p.vorname).join(',') : '', erk: a.erk === A.ERK(), am: !!a.erkAm };
       out.b = { email: (b.items.find(i => i.art === 'E-Mail') || {}).status, man: b.items.some(i => i.id === 'iB9'), mobil: b.items.some(i => i.art === 'Mobil' && i.status === 'offen'), n: b.items.filter(i => i.art === 'E-Mail').length };
       // zweiter Lauf ändert nichts mehr
       out.n2 = A.erkAuto();
@@ -1853,7 +1853,7 @@ const server = http.createServer((req, res) => {
       out.ids = [a.id, b.id];
       return out; });
     ok(r.seedErk, 'offene Beispielvorgänge tragen den aktuellen Erkennungsstand');
-    ok(r.n === 2 && r.a.fam && /Ana/.test(r.a.pers) && /Luis/.test(r.a.pers) && r.a.erk === 1 && r.a.am, 'unberührter alter Vorgang wird beim Start neu erkannt: Haushalt ' + r.a.pers);
+    ok(r.n === 2 && r.a.fam && /Ana/.test(r.a.pers) && /Luis/.test(r.a.pers) && r.a.erk && r.a.am, 'unberührter alter Vorgang wird beim Start neu erkannt: Haushalt ' + r.a.pers);
     ok(r.b.email === 'verworfen' && r.b.n === 1 && r.b.man, 'Verworfenes und von Hand Nachgetragenes bleibt');
     ok(r.b.mobil, 'neu Erkanntes (Mobil) kommt als offene Angabe dazu');
     ok(r.n2 === 0 && r.again, 'zweiter Lauf und erneutes „Neu erkennen“ ändern nichts');
@@ -1968,6 +1968,57 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-act="gList"]')].find(b => b.dataset.c === 'Testkarte'); b.click(); }); await pg.waitForTimeout(300);
     const gl = await pg.evaluate(r => { const top = [...document.querySelectorAll('#glList .gl-sec')][0]; const ids = [...top.querySelectorAll('.glrow')].map(b => b.dataset.id); return { ids, n: document.querySelector('#glN').textContent }; }, r);
     ok(!r.ms.some(id => gl.ids.includes(id)) && gl.ids.includes(r.einz), 'Abhakliste: oben nur direkt Zugeordnete (' + gl.n + ')');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('47. Dubletten vor dem Eingang: wahrscheinliche Dubletten gesondert oben, nur Neues zur Entscheidung');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(() => { const A = window.KB_ANR_TEST, S = A.S(), out = {};
+      const mail = S.kw.find(k => k.art === 'E-Mail' && k.status === 'aktiv' && k.owner[0] === 'P' && A.P(k.owner) && A.P(k.owner).nachname.length > 4 && A.P(k.owner).vorname);
+      const p = A.P(mail.owner); out.pid = p.id;
+      // a: gleiche E-Mail und gleicher Name, dazu eine neue Mobilnummer → wahrscheinliche Dublette, nur die Nummer steht offen
+      const a = A.mkVorg({ vorname: p.vorname, nachname: p.nachname, emails: [{ typ: 'privat', wert: mail.wert }], phones: [{ typ: 'privat', art: 'Mobil', wert: '0151 0000 4711' }], famNo: true }, 'Mail', p.vorname + ' ' + p.nachname + '\n' + mail.wert + '\nMobil 0151 0000 4711', 'Test');
+      const da = A.dubInfo(a); out.a = { stufe: da && da.stufe, id: da && da.id, gr: da && da.gruende.join(', '), offen: a.items.filter(i => i.status === 'offen').map(i => i.art || i.label), gleich: a.items.filter(i => i.status === 'gleich').map(i => i.art) };
+      // b: Name mit Tippfehler, sonst nichts Gemeinsames → mögliche Dublette mit Vorschlag
+      const nn = p.nachname.slice(0, -1) + (p.nachname.slice(-1) === 'x' ? 'y' : 'x');
+      const b = A.mkVorg({ vorname: p.vorname, nachname: nn, emails: [{ typ: 'privat', wert: 'tippfehler@example.org' }], famNo: true }, 'Mail', p.vorname + ' ' + nn, 'Test');
+      const db = A.dubInfo(b); out.b = { stufe: db && db.stufe, id: db && db.id, ziel: b.ziel };
+      // c: ganz neuer Mensch → keine Dublette
+      const c = A.mkVorg({ vorname: 'Quirin', nachname: 'Zwackelmann', emails: [{ typ: 'privat', wert: 'q.zwackelmann@example.org' }], famNo: true }, 'Mail', 'Quirin Zwackelmann', 'Test');
+      out.c = A.dubInfo(c);
+      // d: genau das, was schon gespeichert ist → Dublette ohne Neues
+      const d = A.mkVorg({ vorname: p.vorname, nachname: p.nachname, emails: [{ typ: 'privat', wert: mail.wert }], famNo: true }, 'Mail', p.vorname + ' ' + p.nachname + '\n' + mail.wert, 'Test');
+      out.d = { stufe: (A.dubInfo(d) || {}).stufe, leer: A.vNothing(d) };
+      const ord = A.openOrdered().map(v => v.id); const hoch = ord.filter(id => (A.dubInfo(S.vorg.find(v => v.id === id)) || {}).stufe === 'hoch');
+      out.ordOk = ord.slice(0, hoch.length).every(id => hoch.includes(id)) && hoch.includes(a.id) && !hoch.includes(c.id);
+      out.ids = { a: a.id, b: b.id, c: c.id, d: d.id };
+      return out; });
+    ok(r.a.stufe === 'hoch' && r.a.id === r.pid && /gleiche E-Mail/.test(r.a.gr) && /gleicher Name/.test(r.a.gr), 'gleiche E-Mail und gleicher Name: wahrscheinliche Dublette (' + r.a.gr + ')');
+    ok(r.a.offen.length === 1 && r.a.offen[0] === 'Mobil' && r.a.gleich.includes('E-Mail'), 'zur Entscheidung steht nur die neue Nummer: ' + r.a.offen.join(', '));
+    ok(r.b.stufe === 'mittel' && r.b.id === r.pid, 'Name mit Tippfehler: mögliche Dublette (Ziel ' + r.b.ziel + ')');
+    ok(r.c === null, 'neuer Mensch ohne Ähnlichkeit: keine Dublette');
+    ok(r.d.stufe === 'hoch' && r.d.leer, 'Dublette ohne Neues erkannt');
+    ok(r.ordOk, 'wahrscheinliche Dubletten stehen im Eingang zuerst');
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+    const ui = await pg.evaluate(ids => ({ panel: (document.querySelector('.dubpanel') || {}).innerText || '', sec: [...document.querySelectorAll('.vsec')].map(h => h.innerText),
+      leer: !!document.querySelector('[data-act="dubLeer"]') }), r.ids);
+    ok(/Vorab geprüft/.test(ui.panel) && /wahrscheinlich/.test(ui.panel) && /mögliche Dublette/.test(ui.panel), 'Hinweis „Vorab geprüft: Dubletten“ über den Vorgängen');
+    ok(ui.sec.length === 2 && /Wahrscheinliche Dubletten/.test(ui.sec[0]) && /Neue und unklare/.test(ui.sec[1]), 'zwei Abschnitte: ' + ui.sec.join(' | '));
+    await oeffne(pg, r.ids.a);
+    const card = pg.locator('#vorg-' + r.ids.a);
+    ok(/Wahrscheinlich Dublette/.test(await card.locator('.dubline').innerText()) && /Dublette/.test(await card.locator('.vhead').innerText()), 'Vorgang zeigt „Wahrscheinlich Dublette von …“');
+    ok(!(await card.evaluate(c => [...c.querySelectorAll(':scope > details')].some(d => d.open))), 'Original und Übersicht bei Dubletten eingeklappt');
+    // mögliche Dublette bestätigen → wahrscheinliche Dublette dieser Person
+    await oeffne(pg, r.ids.b); await pg.click(`#vorg-${r.ids.b} [data-act="dubJa"]`); await pg.waitForTimeout(250);
+    const b2 = await pg.evaluate(id => { const A = window.KB_ANR_TEST, v = A.S().vorg.find(v => v.id === id); return { ziel: v.ziel, stufe: (A.dubInfo(v) || {}).stufe }; }, r.ids.b);
+    ok(b2.ziel === r.pid && b2.stufe === 'hoch', '„Ist dieselbe Person“ ordnet zu und zeigt nur Neues');
+    // Dublette doch eine andere Person → neu, keine Dublette mehr
+    await oeffne(pg, r.ids.a); await pg.click(`#vorg-${r.ids.a} [data-act="dubNein"]`); await pg.waitForTimeout(250);
+    const a2 = await pg.evaluate(id => { const A = window.KB_ANR_TEST, v = A.S().vorg.find(v => v.id === id); return { ziel: v.ziel, dub: A.dubInfo(v) }; }, r.ids.a);
+    ok(a2.ziel === 'neu' && a2.dub === null, '„Andere Person, neu anlegen“ hebt die Dublette auf');
+    await pg.click('[data-act="dubLeer"]'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(id => window.KB_ANR_TEST.S().vorg.find(v => v.id === id).status === 'erledigt', r.ids.d), '„Dubletten ohne Neues abschließen“ erledigt den leeren Vorgang');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
