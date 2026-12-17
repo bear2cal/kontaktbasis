@@ -2,7 +2,7 @@
  * Bezug sind die Demodaten: Miriam Brandt (P-001) im Haushalt Brandt (F-001) mit Jonas (P-002, Partner) und Leo (P-003, Kind),
  * Hochzeit 28.12.2011, Haushalt: Lindenallee 7, 01099 Dresden, Telefon +49 351 000101, familie.brandt@example.org;
  * Miriam: miriam.brandt@example.org, Mobil +49 151 0000101, archiviert miriam.b@altmail.example.
- * {LEO} und {MIRIAM} stehen für die Geburtstage aus den Demodaten (TT.MM.JJJJ), weil diese vom heutigen Datum abhängen.
+ * {LEO}, {MIRIAM} und {HOCHZEIT} (F-001, {HOCHZEITJJ} mit zweistelligem Jahr) stehen für die Geburtstage aus den Demodaten (TT.MM.JJJJ), weil diese vom heutigen Datum abhängen.
  * Je Fall:
  *   B(name, id, notiz, soll): Vorschlag im Bestand (noteSuggest(id).neu)
  *   V(name, vcard, soll):     Notiz im Vorgang nach dem Einlesen einer vCard
@@ -36,8 +36,8 @@ module.exports = [
   B('Haushalt: Kind mit Datum aus den Demodaten', 'P-001', 'Kinder: Leo {LEO}', ''),
   B('Haushalt: Kind nur mit Jahr', 'P-001', 'Kinder:\nLeo ({LEOJ})\n\nHobby: Klettern', 'Hobby: Klettern'),
   B('Haushalt: eigener Geburtstag in der Notiz', 'P-001', 'Miriam {MIRIAM}\nArbeitet als Lehrerin', 'Arbeitet als Lehrerin'),
-  B('Haushalt: Notiz des Haushalts mit Kindern und Hochzeit', 'F-001', 'Hochzeit 28.12.2011\n\nKinder:\nLeo {LEO}\nEmil 22-8-2018\n\nKinder:\nLeo {LEO}\nEmil 22-8-2018\nMila 27.04.2020', 'Kinder:\nEmil 22.08.2018\nMila 27.04.2020'),
-  B('Haushalt: Hochzeit in zwei Schreibweisen', 'P-001', 'Hochzeit 28.12.2011\nHochzeitstag 28.12.11', ''),
+  B('Haushalt: Notiz des Haushalts mit Kindern und Hochzeit', 'F-001', 'Hochzeit {HOCHZEIT}\n\nKinder:\nLeo {LEO}\nEmil 22-8-2018\n\nKinder:\nLeo {LEO}\nEmil 22-8-2018\nMila 27.04.2020', 'Kinder:\nEmil 22.08.2018\nMila 27.04.2020'),
+  B('Haushalt: Hochzeit in zwei Schreibweisen', 'P-001', 'Hochzeit {HOCHZEIT}\nHochzeitstag {HOCHZEITJJ}', ''),
   B('Haushalt: Zeile steht schon in der Notiz des Haushalts', 'P-001', '{HH:Ferienhaus in Prerow}Ferienhaus in Prerow\nSingt im Chor', 'Singt im Chor'),
   // 4. Angaben, die schon in Feldern stehen, entfallen
   B('Felder: Adresse, Telefon, E-Mail', 'P-001', 'Lindenallee 7\n01099 Dresden\n\nTel 0351/000101\nfamilie.brandt@example.org\nMobil +49 151 0000101', ''),
