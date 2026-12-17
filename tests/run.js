@@ -1787,9 +1787,10 @@ const server = http.createServer((req, res) => {
     // Start: Zahlen wie in den Listen, keine Suche und kein „Ich bearbeite als“ im Kopf
     const z = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const kp = [...document.querySelectorAll('.st-kpi')].map(k => k.querySelector('b').textContent.trim());
       return { kp, per: S.per.length, hh: S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1).length, quick: document.querySelectorAll('#main [data-act="quick"]').length,
-        bearb: /Ich bearbeite als/.test(document.body.innerText), sel2: !!document.getElementById('userSel2') }; });
+        bearb: /Ich bearbeite als/.test(document.body.innerText), sel2: !!document.getElementById('userSel2'), demoAls: !!document.getElementById('userBox') || /Demo ansehen als/.test(document.body.innerText) }; });
     ok(+z.kp[0] === z.per && +z.kp[1] === z.hh, nm + ': Start zählt ' + z.kp.slice(0, 2).join('/') + ' wie die Listen ' + z.per + '/' + z.hh);
     ok(z.quick === 0 && !z.bearb && !z.sel2, nm + ': Start ohne eigenen Suchknopf, kein „Ich bearbeite als“');
+    ok(!z.demoAls, nm + ': kein Umschalter „Demo ansehen als“ unten in der Seitenleiste');
     await pg.locator('.st-kpi[data-m="F"]').click(); await pg.waitForTimeout(300);
     const li = await pg.locator('#klist .item').allInnerTexts();
     ok(li.length === z.hh, nm + ': Kennzahl Haushalte führt zu ' + li.length + ' Einträgen');

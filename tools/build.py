@@ -50,6 +50,8 @@ s = rep(s, "user:'Elternteil 1'", "user:USERS[0]")
 s = re.sub(r'<div class="proto-note">.*?</div>', '<div class="proto-note" id="kbNote"></div>', s, count=1, flags=re.S)
 # Ansicht richtet sich nur nach der Bildschirmbreite: kein Knopf für die iPhone-Vorschau
 s = rep(s, '      <button class="btn" data-act="phone">iPhone-Ansicht zeigen</button>\n', '')
+# Umschalter „Demo ansehen als“ (Relikt der früheren Rollen Elternteil 1/2): wer bearbeitet, kommt aus der Microsoft-Anmeldung
+s = rep(s, '      <div id="userBox" style="display:flex;flex-direction:column;gap:4px"><label for="userSel">Demo ansehen als</label><select id="userSel" data-chg="user"></select></div>\n', '')
 s = rep(s, '<button class="btn exit-preview" id="exitPreview" data-act="phone">Zur Desktop-Ansicht</button>\n', '')
 # Einstellungen: Mappen-Verbindung und Namen
 s = rep(s, '   <div class="panel"><div class="panel-h"><h3>Verbundene Konten</h3>', "   ${window.KB_STORE?window.KB_STORE.panelHtml(esc):''}\n   <div class=\"panel\"><div class=\"panel-h\"><h3>Verbundene Konten</h3>")

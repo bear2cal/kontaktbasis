@@ -140,7 +140,6 @@ const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
 const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
 // Wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung; Umschalten gibt es nur in der Demo.
 {const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
-  const ub=document.getElementById('userBox');if(ub)ub.hidden=true;
   if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
 if(REAL){
   if(ROLE==='eltern')U.user=KBS.user||USERS[0];
