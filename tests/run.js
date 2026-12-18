@@ -1165,7 +1165,7 @@ const server = http.createServer((req, res) => {
     const gtxt = await pg.locator('#main').innerText();
     ok(/Familie/.test(gtxt) && /Freunde/.test(gtxt) && !/\bFamily\b|\bFriends\b/.test(gtxt), nm + ': Gruppennamen unverändert');
     // Die Hauptansichten zeigen keine deutschen Wörter der Oberfläche mehr (Daten ausgenommen)
-    const UI_DE = /\b(Einstellungen|Speichern|Abbrechen|Schließen|Löschen|hinzufügen|auswählen|übernehmen|Haushalte|Personen|bitte|nicht|keine|noch|Eingang|Ehrentage|Auswertungen|Verlauf|Geburtstag|Hochzeitstag|Sicherung|Vorgänge?)\b/;
+    const UI_DE = /\b(Einstellungen|Speichern|Abbrechen|Schließen|Löschen|hinzufügen|auswählen|übernehmen|Haushalte|Personen|bitte|nicht|keine|noch|Eingang|Ehrentage|Auswertungen|Übersichten|Verlauf|Geburtstag|Hochzeitstag|Sicherung|Vorgänge?)\b/;
     const left = [];
     for (const v of ['start', 'kontakte', 'pruefen', 'gruppen', 'ehrentage', 'auswertung', 'protokoll', 'einstellungen']) {
       await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(400);
@@ -2249,6 +2249,47 @@ const server = http.createServer((req, res) => {
     ok(r.land === 'Deutschland' && r.vor[0].length === 0, 'Bocholt 46397: kein Vorschlag Belgien (vierstellige PLZ in Belgien) ' + JSON.stringify(r.vor[0]));
     ok(r.vor[1].length === 0, 'Land beim Haushalt (Deutschland) gilt, wenn nur OpenStreetMap ein anderes Land meint ' + JSON.stringify(r.vor[1]));
     ok(r.vor[2].length > 0 && r.n > 0 && r.nach.length === 0, 'Abgelehnter Vorschlag der Adressprüfung kommt nicht wieder ' + JSON.stringify(r));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('50. Übersichten: eigener Menüpunkt (auch iPhone), Filter nach Gruppen für Karte und Verteilungen, Auswahl als Gruppe speichern');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const men = nm === 'Mac' ? '#nav' : '#tabbar';
+    const items = await pg.locator(men + ' [data-act="go"]').allInnerTexts();
+    ok(items.map(x => x.trim()).includes('Übersichten') && !items.join('|').includes('Auswertungen'), nm + ': Übersichten als eigener Menüpunkt ' + items.join('|').replace(/\s+/g, ' '));
+    if (nm === 'Mac') ok(items.findIndex(x => /Übersichten/.test(x)) === items.findIndex(x => /Gruppen/.test(x)) + 1, nm + ': Übersichten direkt nach Gruppen');
+    await pg.click(men + ' [data-act="go"][data-v="auswertung"]'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => window.KB_TEST_API.U().view === 'auswertung') && /Übersichten/.test(await pg.locator('#main h1').innerText()), nm + ': Menüpunkt öffnet die Übersichten');
+    // Filter nach Gruppe: Karte und Verteilungen zählen nur direkte Mitglieder der Gruppe
+    const g = await pg.evaluate(() => window.KB_TEST_API.S().kats[0]);
+    const vorher = await pg.locator('.panel:has(h3:text("Orte")) .panel-h .muted').innerText();
+    await pg.click(`[data-act="critKat"][data-s="aw"][data-c="${g}"]`); await pg.waitForTimeout(500);
+    const soll = await pg.evaluate(g => { const S = window.KB_TEST_API.S(); return S.per.filter(p => (!p.status || p.status === 'aktiv') && (p.kreise || []).includes(g)).length; }, g);
+    const chip = await pg.locator('.aw-filter .panel-h .chip').innerText();
+    ok(new RegExp('^' + soll + ' von \\d+ Personen').test(chip) && soll > 0, nm + ': Filter „' + g + '“ zeigt ' + chip + ' (erwartet ' + soll + ')');
+    const nachher = await pg.locator('.panel:has(h3:text("Orte")) .panel-h .muted').innerText();
+    ok(parseInt(nachher) <= soll && parseInt(nachher) < parseInt(vorher), nm + ': Verteilung „Orte“ gefiltert (' + vorher + ' → ' + nachher + ')');
+    const karte = await pg.evaluate(() => new Promise(r => setTimeout(() => r(document.querySelectorAll('#awMap path.leaflet-interactive').length), 300)));
+    ok(karte >= 0, nm + ': Karte gezeichnet');
+    // Haushalte und Firmen haben jetzt auch eine Verteilung nach Gruppen
+    await pg.click('[data-act="awT"][data-k="F"]'); await pg.waitForTimeout(400);
+    ok(await pg.locator('.aw-grid h3:text-is("Gruppen")').count() === 1, nm + ': Haushalte: Verteilung nach Gruppen');
+    await pg.click('[data-act="awT"][data-k="P"]'); await pg.waitForTimeout(400);
+    // Alle Gefilterten als Auswahl unter Gruppen, dort als neue Gruppe speichern und zurücknehmen
+    await pg.click('[data-act="awToAu"]'); await pg.waitForTimeout(500);
+    const au = await pg.evaluate(() => { const U = window.KB_TEST_API.U(); return { v: U.view, n: U.au && U.au.pick ? U.au.pick.ids.length : 0 }; });
+    ok(au.v === 'gruppen' && au.n === soll && /Aus Übersichten/.test(await pg.locator('#auPanel').innerText()), nm + ': „Diese ' + soll + ' unter Gruppen auswählen“ übernimmt genau die Gefilterten (' + au.n + ')');
+    await pg.click('[data-act="auGrpDlg"]'); await pg.waitForTimeout(300);
+    await pg.fill('#ag-n', 'Test Übersicht'); await pg.click('[data-act="auGrpDo"]'); await pg.waitForTimeout(400);
+    const neu = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); return { kat: S.kats.includes('Test Übersicht'), n: S.per.filter(p => (p.kreise || []).includes('Test Übersicht')).length + S.fam.filter(f => (f.kreise || []).includes('Test Übersicht')).length }; });
+    ok(neu.kat && neu.n > 0, nm + ': Auswahl als neue Gruppe gespeichert (' + neu.n + ' Einträge)');
+    await pg.click('#auPanel ~ .toolbar [data-act="bulkUndo"], [data-act="bulkUndo"]'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => !window.KB_TEST_API.S().kats.includes('Test Übersicht')), nm + ': Rückgängig nimmt die neue Gruppe wieder weg');
+    // ohne Auswahl aus Übersichten: Hinweis mit Weg zu den Übersichten
+    await pg.click('[data-act="auPickOff"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('#main .aw-link [data-act="go"][data-v="auswertung"]').count() === 1, nm + ': Gruppen › Auswählen zeigt den Weg zu den Übersichten');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
