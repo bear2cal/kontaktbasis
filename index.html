@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-QR/dOXpzyLuwqqZy8yZPvbbwcxlnGahJ9ZgMCF4eAlA=' 'sha256-mFRN1fbPJvi9Xmi8YljEvklYerHxLJxUL2VeoSPZhwQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-DlXf/1hfZjblGyRHOxjkN0mrbHrp4R1ogWWPHG+UPxA=' 'sha256-fqltm4rY5bW9Ri1fbiIFJS8m9gUvaDhA6i30LsKLIQM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -603,7 +603,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-18 12:26";</script>
+<script>window.KB_BUILD="2026-12-18 12:42";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2646,8 +2646,10 @@ function auGrpDlg(){const t=auGrpTargets();const a=auDef();const n=t.fam.length+
    <label for="ag-n">Name der neuen Gruppe</label><input type="text" id="ag-n" value="${esc(sug)}" placeholder="z. B. Nachbarn Dresden"></div>
    <div class="s muted" style="margin-top:6px">Direkt danach kannst du mit „Rückgängig“ alles zurücknehmen.</div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="auGrpDo">${n} hinzufügen</button>`)}
-function auGrpDo(){let g=($('#ag-g')||{}).value||'';const nn=(($('#ag-n')||{}).value||'').trim();let neu=false;
-  if(g==='__neu'){const v=nn.replace(/[<>&"']/g,'').trim();if(!v){toast('Bitte einen Namen für die neue Gruppe eintragen');return}g=S.kats.find(k=>k.toLowerCase()===v.toLowerCase())||v;neu=!S.kats.includes(g)}
+function auGrpDo(){const sel=($('#ag-g')||{}).value||'';const nn=(($('#ag-n')||{}).value||'').trim();let neu=false,g='';
+  // nur eine vorhandene Gruppe aus der Liste oder ein bereinigter neuer Name, nie der rohe Wert aus dem Formular
+  if(sel==='__neu'){const v=nn.replace(/[<>&"']/g,'').trim();if(!v){toast('Bitte einen Namen für die neue Gruppe eintragen');return}g=S.kats.find(k=>k.toLowerCase()===v.toLowerCase())||v;neu=!S.kats.includes(g)}
+  else{g=S.kats.find(k=>k===sel)||'';if(!g){toast('Bitte eine Gruppe wählen');return}}
   const t=grpHitTargets(auGrpTargets(),g,true);const hit=[...t.fam,...t.per,...t.org];
   if(!hit.length&&!neu){closeModal();toast('Alle sind schon in „'+g+'“');return}
   if(neu){S.kats.push(g);log('Gruppe „'+g+'“ angelegt')}
