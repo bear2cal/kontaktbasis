@@ -1530,6 +1530,44 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('34f. Notizprüfung: übernommene oder von Hand geänderte Notiz kommt nicht wieder in „Zu erledigen“');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    // eine Notiz prüfen und übernehmen; hand: eigener Text statt Vorschlag
+    const pruefe = async (notiz, hand) => { const r = await pg.evaluate(t => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-004'); p.notiz = t;
+        A.noteCheck(true, 'P-004'); const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-004'); if (!v) return null;
+        v.items.filter(i => i.kind !== 'notizneu').forEach(i => { i.status = 'verworfen'; }); location.hash = 'pruefen'; A.U().vOpen = v.id; A.render();
+        return { id: v.id, ni: v.items.find(i => i.kind === 'notizneu').id }; }, notiz); await pg.waitForTimeout(250);
+      if (!r) return { fehlt: true };
+      if (hand) await pg.evaluate(([sel, t]) => { const e = document.querySelector(sel); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, [`#vi-${r.id}-${r.ni}`, hand]);
+      await pg.click(`#vorg-${r.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+      return pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); return { st: S.vorg.find(x => x.id === id).status, notiz: S.per.find(x => x.id === 'P-004').notiz, again: A.noteIssues().some(x => x.id === 'P-004') }; }, r.id); };
+    // Vorschläge, die eine zweite Prüfung noch einmal anders fassen würde (Abschnitt mit Leerzeile, Feldangaben)
+    for (const t of ['mail: x.y@example.org\nLotte\n*Birthday 03.04.1975\nTochter\nFax 0221 998877\nKennen uns vom Chor\nmail: x.y@example.org\nAnna 12.3.2015\nGeburtstag: 3.4.1975\nKinder:', 'Mobil: 0170 1234567\nKinder:\nTochter\n*Birthday 12.03.2015\nMobil: 0170 1234567\n*Birthday 03.04.1975\nHobbys: Tennis\nFax 0221 998877\nTochter']) {
+      const a = await pruefe(t); ok(a.st && a.st !== 'offen' && !a.again, 'Vorschlag übernommen, danach erledigt ' + JSON.stringify(a)); }
+    const h = await pruefe('Kennen uns vom Segeln\n\n\n\nMail: segel.test@example.org\nKennen uns vom Segeln', 'Kennen uns vom Segeln\n\n\nMail: segel.test@example.org\nKennen uns vom Segeln');
+    ok(h.st !== 'offen' && /\n\n\n/.test(h.notiz) && !h.again, 'von Hand geänderte Notiz bleibt erledigt ' + JSON.stringify(h));
+    ok(await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.find(x => x.id === 'P-004').notiz += '\nKennen uns vom Segeln'; return A.noteIssues().some(x => x.id === 'P-004'); }), 'geänderte Notiz wird wieder geprüft');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('34g. Eingang: Art einer Nummer (Mobil, Telefon, Fax) änderbar');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S();
+      const v = A.mkVorg(A.parseVcard(['BEGIN:VCARD', 'VERSION:3.0', 'N:Faxprobe;Fritz;;;', 'TEL;type=WORK;type=VOICE:+49 221 9988770', 'TEL;type=CELL:+49 221 9988771', 'END:VCARD'].join('\r\n'))[0], 'Apple Kontakte', 'Test');
+      location.hash = 'pruefen'; A.U().vOpen = v.id; A.render();
+      return { id: v.id, tel: v.items.filter(i => i.kind === 'kw' && /Mobil|Telefon|Fax/.test(i.art)).map(i => ({ i: i.id, art: i.art, neu: i.neu })) }; }); await pg.waitForTimeout(300);
+    ok(r.tel.length === 2 && (await pg.locator(`#vorg-${r.id} select.vi-artsel`).count()) === 2, 'Auswahl der Art bei beiden Nummern ' + JSON.stringify(r.tel));
+    const fax = r.tel.find(t => /9988771/.test(t.neu)), tel = r.tel.find(t => /9988770/.test(t.neu));
+    if (fax) await pg.selectOption(`#va-${r.id}-${fax.i}`, 'Fax'); await pg.waitForTimeout(150);
+    if (tel) await pg.selectOption(`#va-${r.id}-${tel.i}`, 'Mobil'); await pg.waitForTimeout(150);
+    await pg.click(`#vorg-${r.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const k = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per.find(x => x.nachname === 'Faxprobe'); return p ? S.kw.filter(x => x.owner === p.id && x.status === 'aktiv').map(x => x.art + ' ' + x.wert) : []; });
+    ok(k.some(x => /^Fax .*9988771/.test(x)) && k.some(x => /^Mobil .*9988770/.test(x)), 'Nummern mit geänderter Art gespeichert ' + JSON.stringify(k));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('36. Logikprüfung Dez 2026: Zusammenführen ohne Verlust, Firmen in Gruppen, Verstorbene, vCard-Rundlauf, Ehrentage, Ansprache, Suche');
   { const { ctx, pg, errs } = await page(); const nm = 'Logik';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
