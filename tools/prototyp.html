@@ -1638,7 +1638,7 @@ function takeItem(v,i,quiet){
     log(ownerName(owner)+': '+i.art+' '+typ+(alt&&mode==='ersetzen'?' '+alt.wert+' → '+neu+' (bisheriger Wert veraltet)':' '+neu+' hinzugefügt')+' ('+src+')')}
   if(v.rec&&v.rec.geaendert&&/^[PFO]-/.test(v.ziel||''))stampRev(anyObj(v.ziel),v.rec.geaendert);
   if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));
-  i.status='übernommen';i.von=U.user;
+  i.status='übernommen';i.von=U.user;if(neu!==String(i.neu||'').trim())i.wahl=neu;
   if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';
   syncLegacy();save();if(!quiet){render();toast('Übernommen')}return true;
 }
@@ -3406,7 +3406,7 @@ const RX_PLZORT=new RegExp('^(?:([A-Z]{1,3}) ?[-–] ?|([A-Z]{1,3}) (?=\\d))?('+
 function landErk(x){x=String(x||'').trim().replace(/\.$/,'');if(x.length<2)return '';const k=x.toLowerCase();
   if(k.length<=2&&x!==x.toUpperCase())return '';return LAND_ALIAS[k]||Object.keys(LAND_ISO).find(n=>n.toLowerCase()===k)||(x.length===2?Object.keys(LAND_ISO).find(n=>LAND_ISO[n]===x):'')||''}
 // Teil mit Postleitzahl und Ort lesen; prev: das Stück davor (Ort, wenn hier nur Region und PLZ stehen)
-function adrPostSeg(t,prev){t=t.replace(/\s+/g,' ').trim();let m;
+function adrPostSeg(t,prev,land){t=t.replace(/\s+/g,' ').trim();let m;
   // PLZ vor dem Ort, auch alphanumerisch (aus Apple Kontakte: „OX1 2AB Oxford“)
   if(m=t.match(RX_PLZORT))return {plz:m[3],ort:m[4].trim(),pre:m[1]||m[2]||'',region:'',form:'plzOrt'};
   const w=t.split(' ');
@@ -3417,6 +3417,8 @@ function adrPostSeg(t,prev){t=t.replace(/\s+/g,' ').trim();let m;
       const ort=vor.join(' ').replace(/,$/,'').trim();if(ort||prev)return {plz:pc.toUpperCase(),ort:ort||prev,region:reg,pre:'',form:'ortPlz',ortSep:!ort}}}
   if(m=t.match(/^(?:(.*?),? )?([A-Z]{2,3}) (\d{5}(?:-\d{4})?|\d{4})$/)){const reg=m[2];const us=REG_US.has(reg)&&/^\d{5}/.test(m[3]),au=REG_AU.has(reg)&&/^\d{4}$/.test(m[3]);
     if((us||au)&&(m[1]||prev))return {plz:m[3],ort:(m[1]||prev).trim(),region:reg,pre:'',form:'ortPlz',ortSep:!m[1]}}
+  // Ort vor einer Ziffern-PLZ ohne Bundesstaat, wenn das Land am Ende steht und so schreibt („Moscow 83843, USA“, „Sydney 2000, Australia“)
+  if(land&&LAND_ORTPLZ.includes(land)&&(m=t.match(/^(\p{L}[^\d]*?),? (\d{5}(?:-\d{4})?|\d{4})$/u)))return {plz:m[2],ort:m[1].trim(),region:'',pre:'',form:'ortPlz'};
   return null}
 function adrParts(w){const raw=String(w||'').replace(/\r/g,'').replace(/\n/g,', ').replace(/\s+/g,' ').replace(/^[\s,]+|[\s,]+$/g,'');if(!raw)return null;
   let seg=raw.split(/\s*,\s*/).filter(Boolean);let landTxt='',land='';
@@ -3424,12 +3426,22 @@ function adrParts(w){const raw=String(w||'').replace(/\r/g,'').replace(/\n/g,', 
   const fertig=(i,p,st)=>{const ortSep=p.ortSep&&i>0;const st0=st!=null?st:seg.slice(0,ortSep?i-1:i).join(', ');const zusatz=seg.slice(i+1).join(', ');
     return {strasse:st0.trim(),pre:p.pre&&LAND_PRE[p.pre]?p.pre:'',plz:p.plz,ort:p.ort,region:p.region||'',form:p.form,
       postTxt:(ortSep?seg[i-1]+', ':'')+seg[i],landTxt:landTxt||zusatz,land,zusatz}};
-  for(let i=seg.length-1;i>=0;i--){if(i===0&&seg.length>1)break;const p=adrPostSeg(seg[i],i>0?seg[i-1]:'');if(p&&(i>0||p.form==='plzOrt'&&/^\d{5}$|^[A-Z]/i.test(p.plz)))return fertig(i,p)}
+  for(let i=seg.length-1;i>=0;i--){if(i===0&&seg.length>1)break;const p=adrPostSeg(seg[i],i>0?seg[i-1]:'',land);if(p&&(i>0||p.form==='plzOrt'&&/^\d{5}$|^[A-Z]/i.test(p.plz)))return fertig(i,p)}
   // ohne Komma: „Rue de la Paix 12 75002 Paris“, „10 Downing Street London SW1A 2AA“
   const one=seg[0];let m;
   if(seg.length===1&&(m=one.match(/^(.*\p{L}.*?\S)\s+((?:[A-Z]{1,3}[-–])?\d{4,5}\s+\p{L}[^\d]*)$/u))){const p=adrPostSeg(m[2]);if(p){seg=[m[1],m[2]];return fertig(1,p)}}
   if(seg.length===1){const ws=one.split(' ');for(const n of [2,1]){const pc=ws.slice(-n).join(' ');if(ws.length>n+1&&PC_ALNUM(pc)){seg=[ws.slice(0,-n).join(' '),pc];return Object.assign(fertig(1,{plz:pc.toUpperCase(),ort:'',region:'',pre:'',form:'ortPlz'}),{postTxt:pc.toUpperCase()})}}}
   return null}
+// Länder mit fester Länge rein numerischer Postleitzahlen. Ein Land, das nicht zur Länge passt, kommt nicht in Frage
+// (46397 Bocholt liegt in Deutschland, nicht im belgischen Bocholt mit PLZ 3950)
+const PLZ_LEN={4:'Belgien Schweiz Österreich Dänemark Norwegen Luxemburg Ungarn Slowenien Australien Liechtenstein Bulgarien Zypern Neuseeland Südafrika Lettland Niederlande BE CH AT DK NO LU HU SI AU LI BG CY NZ ZA LV NL',
+  5:'Deutschland Frankreich Italien Spanien Finnland Kroatien Estland Monaco Litauen Türkei Mexiko DE FR IT ES FI HR EE MC LT TR MX',6:'Rumänien Russland Indien China Singapur RO RU IN CN SG'};
+function plzPasstLand(plz,land){plz=String(plz||'').replace(/\s/g,'');if(!/^\d+$/.test(plz)||!String(land||'').trim())return true;land=landNorm(land);
+  for(const [n,l] of Object.entries(PLZ_LEN))if(l.split(' ').includes(land))return plz.length===+n;return true}
+// Nur die Online-Prüfung (OpenStreetMap) spricht für ein anderes Land: dann gilt das Land, das die Familie eingetragen hat
+const adrNurGeo=d=>!!d&&/OpenStreetMap/.test(d.grund||'');
+// Frühere Ergebnisse der Online-Prüfung, die nicht zur Postleitzahl passen, verwerfen
+Object.keys(LAND_GEO).forEach(k=>{if(LAND_GEO[k]&&!plzPasstLand(k.split('|')[0],LAND_GEO[k]))delete LAND_GEO[k]});
 // Land einer Adresse. sicher: Land steht in der Adresse oder ist eindeutig erkennbar. grund: wie es erkannt wurde.
 function adrLand(w){const a=typeof w==='string'?adrParts(w):w;if(!a)return {land:'',sicher:false,grund:''};
   if(a.land)return {land:a.land,sicher:true,grund:'steht in der Adresse'};
@@ -3448,7 +3460,7 @@ function adrLand(w){const a=typeof w==='string'?adrParts(w):w;if(!a)return {land
   if(/^\d{3}-\d{4}$/.test(plz))return {land:'Japan',sicher:true,grund:'Form der PLZ'};
   const ok=plz.length===5&&PLZ_ORT[plz];if(ok&&[ok,...(PLZ_ALLE[plz]||[])].some(o=>sameOrt(o,a.ort)))return {land:'Deutschland',sicher:true,grund:'PLZ und Ort passen zu Deutschland'};
   const ol=ORT_LAND[ortKey(a.ort)];if(ol)return {land:ol,sicher:true,grund:'Ort '+a.ort};
-  const g=LAND_GEO[plz+'|'+ortKey(a.ort)];if(g)return {land:g,sicher:true,grund:'Ort '+a.ort+' laut OpenStreetMap'};
+  const g=LAND_GEO[plz+'|'+ortKey(a.ort)];if(g&&plzPasstLand(plz,g))return {land:g,sicher:true,grund:'Ort '+a.ort+' laut OpenStreetMap'};
   return {land:/^\d{5}$/.test(plz)&&a.form!=='ortPlz'?'Deutschland':'',sicher:false,grund:''}}
 // Länder, in denen der Ort vor der Postleitzahl steht; Region (Bundesstaat, Provinz) gehört dort in die Ortszeile
 const LAND_ORTPLZ=['Vereinigtes Königreich','Irland','USA','Kanada','Australien'];
@@ -3467,8 +3479,8 @@ function telLand(ids){const ls=new Set();S.kw.filter(k=>ids.includes(k.owner)&&k
   const v=[3,2].map(n=>t.slice(1,1+n)).find(c=>VORWAHL_LAND[c]);if(v)ls.add(VORWAHL_LAND[v])});return ls.size===1?[...ls][0]:''}
 // Adresse ohne Land, bei der die PLZ in Deutschland nicht zum Ort passt: Kandidat für die Online-Prüfung
 function adrLandOffen(w){const a=adrParts(w);if(!a||a.landTxt||a.pre||a.form==='ortPlz'||!/^\d{5}$/.test(a.plz))return null;const d=adrLand(a);if(d.sicher)return null;return {plz:a.plz,ort:a.ort,k:a.plz+'|'+ortKey(a.ort)}}
-function normAdrStr(w,hint){const a=adrParts(w);if(!a)return null;
-  let d=adrLand(a);if(!d.sicher&&hint)d={land:hint,sicher:false,grund:'Vorwahl',hint:true};const land=d.land;
+function normAdrStr(w,hint,landFam){const a=adrParts(w);if(!a)return null;
+  let d=adrLand(a);if(landFam&&adrNurGeo(d)&&d.land!==landFam&&plzPasstLand(a.plz,landFam))d={land:landFam,sicher:false,grund:'Land beim Haushalt'};if(!d.sicher&&hint)d={land:hint,sicher:false,grund:'Vorwahl',hint:true};const land=d.land;
   const de=land==='Deutschland';const ok=de&&PLZ_ORT[a.plz];const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,m=>land==='Niederlande'?m:'');
   // Ortsnamen im Ausland nicht umschreiben (Palma de Mallorca), nur reine Groß- oder Kleinschreibung angleichen
   const ort2=ok||(de||ort0===ort0.toLowerCase()||ort0===ort0.toUpperCase()?capW(ort0):ort0);const plz=adrPcFmt(a.plz);
@@ -3510,14 +3522,23 @@ function hhLandAusAdresse(f){const a=f&&prefKw(f.id,'Adresse');if(!a)return null
 function adrTelHint(k,a){if(!a||a.land||a.pre)return '';if(adrLand(a).sicher)return '';
   if(/^\d{5}$/.test(a.plz)&&!PLZ_ORT[a.plz]&&!((a.plz+'|'+ortKey(a.ort)) in LAND_GEO))return '';
   const f=k.owner[0]==='F'?F(k.owner):null;const l=telLand([k.owner,...(f?members(f).map(p=>p.id):[])]);return l&&l!=='Deutschland'?l:''}
+// Die Familie hat entschieden: ein Vorschlag der Adressprüfung, den sie verworfen oder von Hand anders übernommen hat, kommt nicht wieder
+function adrEntschieden(owner,feld,alt,neu){alt=String(alt||'');neu=String(neu||'');
+  return S.vorg.some(v=>v.quelle==='Adressprüfung'&&v.ziel===owner&&(v.items||[]).some(i=>(feld?i.feld===feld:i.kind==='adr')&&String(i.neu||'')===neu&&
+    (i.status==='verworfen'&&String(i.alt||'')===alt||i.status==='übernommen'&&i.wahl!=null&&String(i.wahl)===alt)))}
+// Land, das die Familie beim Haushalt eingetragen hat (für Personen: ihr Haushalt)
+function adrLandGesetzt(owner){const f=owner[0]==='F'?F(owner):owner[0]==='P'&&P(owner)?F(P(owner).famId):null;return f&&f.land?landNorm(f.land):''}
 function adrIssues(){const out=[];
-  S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').forEach(k=>{const a0=adrParts(k.wert);const hint=adrTelHint(k,a0);const n=normAdrStr(k.wert,hint);
+  S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').forEach(k=>{const a0=adrParts(k.wert);const hint=adrTelHint(k,a0);const n=normAdrStr(k.wert,hint,adrLandGesetzt(k.owner));
     if(!n){out.push({k,owner:k.owner,neu:'',why:'nicht lesbar: Postleitzahl und Ort nicht erkannt'});return}
-    if(n.txt!==k.wert){const why=[];const a=adrParts(k.wert);if(a){if(normStreet(a.strasse)!==a.strasse||a.strasse!==n.strasse)why.push('Straße');if(a.ort!==n.ort&&!(n.land!=='Deutschland'&&a.ort.replace(/^[A-Z]{2}\s/,'')===n.ort))why.push(n.known?'Ort laut PLZ':'Schreibweise Ort');const al=adrLand(a);const hatLand=al.grund==='steht in der Adresse';if(hatLand&&al.land==='Deutschland')why.push('Inland ohne Land');else if(hatLand&&al.land!==a.landTxt)why.push('Land einheitlich');else if(!hatLand&&n.land&&n.land!=='Deutschland')why.push('Land '+n.land+' ergänzt, '+(n.hint?'Telefonvorwahl passt dazu, PLZ nicht zu Deutschland':al.grund));
+    if(n.txt!==k.wert&&!adrEntschieden(k.owner,null,k.wert,n.txt)){const why=[];const a=adrParts(k.wert);if(a){if(normStreet(a.strasse)!==a.strasse||a.strasse!==n.strasse)why.push('Straße');if(a.ort!==n.ort&&!(n.land!=='Deutschland'&&a.ort.replace(/^[A-Z]{2}\s/,'')===n.ort))why.push(n.known?'Ort laut PLZ':'Schreibweise Ort');const al=adrLand(a);const hatLand=al.grund==='steht in der Adresse';if(hatLand&&al.land==='Deutschland')why.push('Inland ohne Land');else if(hatLand&&al.land!==a.landTxt)why.push('Land einheitlich');else if(!hatLand&&n.land&&n.land!=='Deutschland')why.push('Land '+n.land+' ergänzt, '+(n.hint?'Telefonvorwahl passt dazu, PLZ nicht zu Deutschland':al.grund));
       if(n.form!==a.form&&n.land&&n.land!=='Deutschland')why.push('Ort und PLZ wie in '+n.land+' üblich')}out.push({k,owner:k.owner,neu:n.txt,why:why.join(', ')||'Format'})}});
   S.fam.forEach(f=>{const d=hhLandAusAdresse(f);if(!d){if(f.land&&landNorm(f.land)!==f.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:landNorm(f.land),why:'Land einheitlich schreiben'});return}
     if(!f.land)out.push({owner:f.id,feld:'land',alt:'',neu:d.land,why:'Land fehlt'});
-    else if(landNorm(f.land)!==d.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:d.land,why:'Land passt nicht zur Adresse ('+d.grund+')'});
+    else if(landNorm(f.land)!==d.land){
+      // eingetragenes Land bleibt, wenn nur OpenStreetMap anderes meint oder die Familie den Vorschlag schon abgelehnt hat
+      const plz=(adrParts(prefKw(f.id,'Adresse').wert)||{}).plz;
+      if(!(adrNurGeo(d)&&plzPasstLand(plz,f.land))&&!adrEntschieden(f.id,'land',f.land,d.land))out.push({owner:f.id,feld:'land',alt:f.land,neu:d.land,why:'Land passt nicht zur Adresse ('+d.grund+')'})}
     else if(landNorm(f.land)!==f.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:d.land,why:'Land einheitlich schreiben'})});
   return out}
 function adrCheck(quiet,only){const iss=adrIssues().filter(x=>!only||x.owner===only);if(!iss.length){if(!quiet)toast('Alle Adressen sind vollständig und einheitlich');return 0}
@@ -3842,11 +3863,13 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!el)return;if(el.id
 // Land im Haushaltsdialog folgt der Adresse: steht dort Barcelona, wird aus Deutschland Spanien
 function hhLandSync(){const el=$('#h-land'),hint=$('#h-landhint');if(!el||!hint)return;const rows=edRead('.ed-sec[data-kind="adr"]').filter(r=>r.wert);const r=rows.find(r=>r.prim)||rows[0];
   const d=r&&adrLand(r.wert);if(!d||!d.sicher||!d.land){hint.hidden=true;return}
+  // ein eingetragenes Land bleibt, wenn nur OpenStreetMap ein anderes meint (die Familie weiß es besser)
+  if(adrNurGeo(d)&&el.value.trim()&&plzPasstLand((adrParts(r.wert)||{}).plz,el.value)){hint.hidden=true;return}
   if(landNorm(el.value)!==d.land||!el.value.trim()){el.value=d.land;hint.textContent='Land aus der Adresse übernommen ('+d.grund+'). Wird beim Speichern übernommen.';hint.hidden=false}
   else if(!hint.textContent)hint.hidden=true}
 document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.closest&&el.closest('.ed-sec[data-kind="adr"]')&&$('#h-land'))hhLandSync()});
 // beim Speichern: Adresse im Ausland bekommt ihr Land dazugeschrieben, damit Haushalt, Etiketten und vCard stimmen
-const adrMitLand=rows=>rows.map(r=>{if(!r.wert)return r;const a=adrParts(r.wert);if(!a||a.landTxt||a.pre)return r;const d=adrLand(a);return d.sicher&&d.land&&d.land!=='Deutschland'?Object.assign({},r,{wert:r.wert+', '+d.land}):r});
+const adrMitLand=rows=>rows.map(r=>{if(!r.wert)return r;const a=adrParts(r.wert);if(!a||a.landTxt||a.pre)return r;const d=adrLand(a);return d.sicher&&!adrNurGeo(d)&&d.land&&d.land!=='Deutschland'?Object.assign({},r,{wert:r.wert+', '+d.land}):r});
 // Haushalt wählen: eine kurze Zeile je Haushalt (Name, Ort, Personenzahl) und eine Suche nach Name, Ort oder Person
 function hhPickHtml(p,opts,cur){U.hhPick={pid:p.id||'',opts:opts.map(x=>x.id),cur:cur||''};
   return `<div class="ed-f"><span id="e-hhlab">Wohnt zusammen mit</span><input type="hidden" id="e-hh" value="${esc(cur||'')}">

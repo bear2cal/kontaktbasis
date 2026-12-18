@@ -2230,6 +2230,28 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('49. Land bleibt Deutschland: falscher Treffer der Online-Prüfung (Bocholt), Land beim Haushalt, abgelehnte Vorschläge');
+  { const { ctx, pg, errs } = await page();
+    // früher gespeicherter Treffer von OpenStreetMap: 46397 Bocholt in Belgien (dort sind Postleitzahlen vierstellig)
+    await ctx.addInitScript(() => { if (!localStorage.getItem('kb-landgeo')) localStorage.setItem('kb-landgeo', JSON.stringify({ '46397|bocholt': 'Belgien', '12399|exempleville': 'Frankreich' })); });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const fs = S.fam.filter(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')).slice(0, 3);
+      const w = ['Beispielweg 36, 46397 Bocholt', 'Rue de l’Exemple 3, 12399 Exempleville', 'Rue de l’Exemple 5, 4000 Exempleville'];
+      fs.forEach((f, i) => { const k = S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); k.wert = w[i]; f.land = 'Deutschland'; });
+      S.kw.filter(k => k.owner === fs[2].id && (k.art === 'Telefon' || k.art === 'Mobil')).forEach(k => { k.status = 'archiviert'; });
+      S.kw.push({ id: 'K-T49T', owner: fs[2].id, art: 'Telefon', typ: 'privat', wert: '+32 4 000 00 00', status: 'aktiv', ab: '', quelle: 'Test', von: '' }); A.syncLegacy();
+      const iss = id => A.adrIssues().filter(x => x.owner === id).map(x => (x.feld ? 'land:' : 'adr:') + x.neu);
+      const vor = [iss(fs[0].id), iss(fs[1].id), iss(fs[2].id)];
+      // die Familie lehnt „Belgien ergänzt“ ab: der Vorschlag kommt nicht wieder
+      A.adrCheck(true, fs[2].id); const v = S.vorg.find(v => v.quelle === 'Adressprüfung' && v.ziel === fs[2].id && v.status === 'offen');
+      const n = v ? v.items.length : 0; if (v) { v.items.forEach(i => { i.status = 'verworfen'; }); v.status = 'erledigt'; }
+      return { land: A.adrLand('Beispielweg 36, 46397 Bocholt').land, vor, n, nach: iss(fs[2].id) }; });
+    ok(r.land === 'Deutschland' && r.vor[0].length === 0, 'Bocholt 46397: kein Vorschlag Belgien (vierstellige PLZ in Belgien) ' + JSON.stringify(r.vor[0]));
+    ok(r.vor[1].length === 0, 'Land beim Haushalt (Deutschland) gilt, wenn nur OpenStreetMap ein anderes Land meint ' + JSON.stringify(r.vor[1]));
+    ok(r.vor[2].length > 0 && r.n > 0 && r.nach.length === 0, 'Abgelehnter Vorschlag der Adressprüfung kommt nicht wieder ' + JSON.stringify(r));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
