@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Hs2RVG+NDg9gVFyYTqW4rXJNWP/TQp5orH4CEh8Nd+M=' 'sha256-ypLJyoJTG6N67qpH6Py6zRY1UknQDdB95AGF7xIiphY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-KpDoZDgeO/HOgT3tHULW+/6aVMSs/4GRZjLee+PSCOY=' 'sha256-SChfWoDpYEfOQLvn7N/rIF1JVwR+ZEfz87rjG/vio7Q='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -598,7 +598,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-17 22:58";</script>
+<script>window.KB_BUILD="2026-12-18 05:35";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -4496,9 +4496,18 @@ function noteVorschlag(id,re){const o=anyObj(id);const cur=String(o&&o.notiz||''
     if(r.neu!==cur)r.gruende.unshift('Erneut angeboten: Grundlage ist die Notiz vor dem ersten Aufräumen vom '+fmt(og.bis||T)+' zusammen mit der heutigen Notiz. Was damals entfernt wurde, steht wieder drin.');
     return r}
   return noteClean(cur,nzCtx(id))}
+/* Schon geprüft: Zu dieser Notiz (genau dieser Text) gibt es eine abgeschlossene Notizprüfung. Angaben, die als Feld
+ * vorgeschlagen und verworfen wurden, bleiben ja bewusst in der Notiz; sie werden erst wieder angeboten, wenn sich die Notiz ändert. */
+const nzSig=t=>String(t||'').replace(/\r/g,'').trim();
+function nzGeprueft(o){const cur=nzSig(o.notiz);if(o.nzFertig!=null&&o.nzFertig===cur)return true;
+  const hit=S.vorg.some(v=>v.status!=='offen'&&v.quelle==='Notizprüfung'&&v.ziel===o.id&&(v.items||[]).some(i=>i.kind==='notizneu'&&nzSig(i.status==='übernommen'?i.neu:i.alt)===cur));
+  if(hit)o.nzFertig=cur;return hit}
 function noteIssues(){const open=new Set(S.vorg.filter(v=>v.status==='offen'&&(v.items||[]).some(i=>i.kind==='notizneu'&&i.status==='offen')).map(v=>v.ziel));
   const out=[];[...S.per.filter(p=>p.status!=='archiviert'),...S.fam,...(S.org||[])].forEach(o=>{if(open.has(o.id)||isArch(o.id))return;const re=nzRedo(o);if(!re&&(!o.notiz||!String(o.notiz).trim()))return;
-    const r=noteVorschlag(o.id);if(r.aenderung)out.push({id:o.id,r,re:!!r.re})});return out}
+    const r=noteVorschlag(o.id);if(!r.aenderung)return;
+    // nur noch Feldvorschläge, die Notiz selbst bliebe gleich, und genau diese Notiz wurde schon geprüft: nicht erneut
+    if(!re&&nzSig(r.neu)===nzSig(o.notiz)&&nzGeprueft(o))return;
+    out.push({id:o.id,r,re:!!r.re})});return out}
 function noteItems(o,r){const items=r.felder.map(f=>Object.assign({id:'i'+(++itN),status:'offen',alt:f.alt||''},f));
   items.push({id:'i'+(++itN),status:'offen',kind:'notizneu',label:r.re?'Notiz, erneuter Vorschlag':'Notiz, Vorschlag',alt:o.notiz||'',neu:r.neu,orig:r.orig||'',gruende:r.gruende});return items}
 function noteCheck(quiet,only){const iss=noteIssues().filter(x=>!only||x.id===only);if(!iss.length){if(!quiet)toast('Alle Notizen sind aufgeräumt oder haben schon einen Vorschlag');return 0}

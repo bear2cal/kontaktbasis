@@ -4479,9 +4479,18 @@ function noteVorschlag(id,re){const o=anyObj(id);const cur=String(o&&o.notiz||''
     if(r.neu!==cur)r.gruende.unshift('Erneut angeboten: Grundlage ist die Notiz vor dem ersten Aufräumen vom '+fmt(og.bis||T)+' zusammen mit der heutigen Notiz. Was damals entfernt wurde, steht wieder drin.');
     return r}
   return noteClean(cur,nzCtx(id))}
+/* Schon geprüft: Zu dieser Notiz (genau dieser Text) gibt es eine abgeschlossene Notizprüfung. Angaben, die als Feld
+ * vorgeschlagen und verworfen wurden, bleiben ja bewusst in der Notiz; sie werden erst wieder angeboten, wenn sich die Notiz ändert. */
+const nzSig=t=>String(t||'').replace(/\r/g,'').trim();
+function nzGeprueft(o){const cur=nzSig(o.notiz);if(o.nzFertig!=null&&o.nzFertig===cur)return true;
+  const hit=S.vorg.some(v=>v.status!=='offen'&&v.quelle==='Notizprüfung'&&v.ziel===o.id&&(v.items||[]).some(i=>i.kind==='notizneu'&&nzSig(i.status==='übernommen'?i.neu:i.alt)===cur));
+  if(hit)o.nzFertig=cur;return hit}
 function noteIssues(){const open=new Set(S.vorg.filter(v=>v.status==='offen'&&(v.items||[]).some(i=>i.kind==='notizneu'&&i.status==='offen')).map(v=>v.ziel));
   const out=[];[...S.per.filter(p=>p.status!=='archiviert'),...S.fam,...(S.org||[])].forEach(o=>{if(open.has(o.id)||isArch(o.id))return;const re=nzRedo(o);if(!re&&(!o.notiz||!String(o.notiz).trim()))return;
-    const r=noteVorschlag(o.id);if(r.aenderung)out.push({id:o.id,r,re:!!r.re})});return out}
+    const r=noteVorschlag(o.id);if(!r.aenderung)return;
+    // nur noch Feldvorschläge, die Notiz selbst bliebe gleich, und genau diese Notiz wurde schon geprüft: nicht erneut
+    if(!re&&nzSig(r.neu)===nzSig(o.notiz)&&nzGeprueft(o))return;
+    out.push({id:o.id,r,re:!!r.re})});return out}
 function noteItems(o,r){const items=r.felder.map(f=>Object.assign({id:'i'+(++itN),status:'offen',alt:f.alt||''},f));
   items.push({id:'i'+(++itN),status:'offen',kind:'notizneu',label:r.re?'Notiz, erneuter Vorschlag':'Notiz, Vorschlag',alt:o.notiz||'',neu:r.neu,orig:r.orig||'',gruende:r.gruende});return items}
 function noteCheck(quiet,only){const iss=noteIssues().filter(x=>!only||x.id===only);if(!iss.length){if(!quiet)toast('Alle Notizen sind aufgeräumt oder haben schon einen Vorschlag');return 0}
