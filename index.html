@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0Ewr2q64UNqqu3T/SFCT8wsbODsGmldSrVYCfBeD9Gw=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-NZD1YreZ20V2WhMUOrs9seMxgXEfSvFnSFltClVZzjw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Hs2RVG+NDg9gVFyYTqW4rXJNWP/TQp5orH4CEh8Nd+M=' 'sha256-ypLJyoJTG6N67qpH6Py6zRY1UknQDdB95AGF7xIiphY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -598,7 +598,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-17 20:40";</script>
+<script>window.KB_BUILD="2026-12-17 22:58";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1931,7 +1931,7 @@ const IMP_ACT={
     if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
   vTake:d=>{const v=S.vorg.find(x=>x.id===d.v);takeItem(v,v.items.find(i=>i.id===d.i))},
   vDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);dropItem(v,v.items.find(i=>i.id===d.i))},
-  vTakeAll:d=>{const v=S.vorg.find(x=>x.id===d.v);v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}if(vClose(v,'abgeschlossen'))save();render();toast(n+' Änderungen übernommen')},
+  vTakeAll:d=>{U.nzWarn=null;const v=S.vorg.find(x=>x.id===d.v);v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}if(vClose(v,'abgeschlossen'))save();if(U.nzWarn)save();render();toast(U.nzWarn?(n?n+' Änderungen übernommen. ':'')+U.nzWarn:n+' Änderungen übernommen')},
   vClose:d=>{const v=S.vorg.find(x=>x.id===d.v);if(vClose(v,'nichts Neues, als erledigt markiert')){save();render();toast('Erledigt')}},
   vDropAll:d=>{const v=S.vorg.find(x=>x.id===d.v);v.items.forEach(i=>{if(i.status==='offen'){i.status='verworfen';i.von=U.user}});v.status='erledigt';log('Vorgang '+v.id+' verworfen');save();render()},
   kwNew:d=>kwForm(null,d.o),kwEdit:d=>{const k=S.kw.find(x=>x.id===d.id);kwForm(k,k.owner)},
@@ -4507,8 +4507,16 @@ function noteCheck(quiet,only){const iss=noteIssues().filter(x=>!only||x.id===on
       grund:x.re?'Schon aufgeräumte Notiz erneut prüfen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen':'Notiz aufräumen: bisher und Vorschlag gegenübergestellt, bei Bedarf ändern, dann übernehmen',status:'offen',items})});
   log('Notizprüfung: '+iss.length+' Vorschläge im Eingang');save();if(!quiet)toast(iss.length+' Vorschläge im Eingang (Neu)');return iss.length}
 function nzTake(v,i,val,quiet){const o=anyObj(v.ziel);if(!o)return false;
-  if(String(o.notiz||'').trim()!==String(i.alt||'').trim()){if(!quiet)toast('Die Notiz wurde inzwischen geändert. Bitte den Vorschlag verwerfen und neu erstellen.');return false}
-  const txt=String(val).trim();const old=o.notiz||'';
+  const txt=String(val).trim();
+  if(String(o.notiz||'').trim()!==String(i.alt||'').trim()){
+    // schon so übernommen (z. B. auf einem anderen Gerät): nichts doppelt archivieren, nur abhaken
+    if(String(o.notiz||'').trim()===txt){o.nzRev=NZV;i.neu=txt;return true}
+    // ohne eigene Änderung am Vorschlag: aus der heutigen Notiz neu berechnen und zur Prüfung zeigen
+    if(i.edit==null){const r=noteVorschlag(v.ziel,!!v.nzRe);i.alt=o.notiz||'';i.neu=r.neu;i.orig=r.orig||'';i.gruende=r.gruende;v.text=o.notiz||'';
+      U.nzWarn='Die Notiz wurde inzwischen geändert. Der Vorschlag ist neu berechnet, bitte noch einmal prüfen.'}
+    else{i.alt=o.notiz||'';v.text=o.notiz||'';U.nzWarn='Die Notiz wurde inzwischen geändert. Links steht jetzt die heutige Notiz. Bitte deinen Vorschlag damit vergleichen und noch einmal übernehmen.'}
+    if(!quiet){save();render();toast(U.nzWarn)}return false}
+  const old=o.notiz||'';
   if(old.trim()&&old.trim()!==txt)addKw(v.ziel,'Notiz','bisher',old,{status:'archiviert',bev:false,ab:'',bis:T,quelle:'Notiz vor dem Aufräumen'});
   o.notiz=txt;o.nzRev=NZV;i.neu=txt;log(ownerName(v.ziel)+': Notiz aufgeräumt, bisherige Notiz als veraltet erhalten ('+v.quelle+', Vorgang '+v.id+')');return true}
 /* Gegenüberstellung bisher/neu, Zeile für Zeile (gemeinsame Zeilen über die längste gemeinsame Folge).
@@ -6303,7 +6311,11 @@ function confVal(v){if(v===undefined||v===null||v===''||v===false)return '–';i
 function confRows(c){const a=c.theirs||{},b=c.mine||{};const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>k!=='kategorie'&&confVal(a[k])!==confVal(b[k]));
   if(!c.theirs)return '<tr><td colspan="3">In der Mappe inzwischen gelöscht.</td></tr>';if(!c.mine)return '<tr><td colspan="3">Hier gelöscht, in der Mappe inzwischen geändert.</td></tr>';
   const lbl=k=>{const s=window.KB_SCHEMA&&KB_SCHEMA.SCHEMA[c.k];const col=s&&s.cols.find(x=>x[0]===k);return col?col[1]:k};return ks.map(k=>`<tr><th>${esc(lbl(k))}</th><td>${esc(confVal(a[k]))}</td><td>${esc(confVal(b[k]))}</td></tr>`).join('')||'<tr><td colspan="3">Gleicher Inhalt.</td></tr>'}
-function kbConflict(list){U.conf=(U.conf||[]).concat(list);confDlg()}
+// Eingangsvorgänge sind Arbeitsstände, keine Kontaktdaten: hier nie fragen. Erledigt schlägt offen (sonst würde
+// ein schon übernommener Vorgang wieder aufgehen und die Arbeit daran verloren wirken), sonst gilt die Fassung auf diesem Gerät.
+function confAuto(c){if(c.k!=='vorg'||!c.mine)return null;if(!c.theirs)return 'meine';const fin=x=>!!x.status&&x.status!=='offen';return fin(c.theirs)&&!fin(c.mine)?'mappe':'meine'}
+function kbConflict(list){const rest=[];list.forEach(c=>{const w=confAuto(c);if(!w){rest.push(c);return}KBS.resolve(c,w);log('Eingang '+c.id+': in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
+  if(rest.length<list.length)render();if(!rest.length)return;U.conf=(U.conf||[]).concat(rest);confDlg()}
 function confDlg(){const l=U.conf||[];if(!l.length){closeModal();return}
   modal('Gleichzeitig geändert',`<div class="s">Jemand hat ${l.length===1?'diesen Eintrag':'diese Einträge'} in der Mappe geändert, während du hier auch geändert hast. Nichts wurde überschrieben. Bitte je Eintrag wählen, welche Fassung gilt.</div>
    ${l.map((c,i)=>`<div class="panel" style="margin-top:10px"><div class="panel-h"><h3>${esc(confName(c))}</h3><span class="chip">${CONF_T[c.k]||c.k}</span></div>

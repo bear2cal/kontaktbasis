@@ -15,7 +15,11 @@ function confVal(v){if(v===undefined||v===null||v===''||v===false)return '–';i
 function confRows(c){const a=c.theirs||{},b=c.mine||{};const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>k!=='kategorie'&&confVal(a[k])!==confVal(b[k]));
   if(!c.theirs)return '<tr><td colspan="3">In der Mappe inzwischen gelöscht.</td></tr>';if(!c.mine)return '<tr><td colspan="3">Hier gelöscht, in der Mappe inzwischen geändert.</td></tr>';
   const lbl=k=>{const s=window.KB_SCHEMA&&KB_SCHEMA.SCHEMA[c.k];const col=s&&s.cols.find(x=>x[0]===k);return col?col[1]:k};return ks.map(k=>`<tr><th>${esc(lbl(k))}</th><td>${esc(confVal(a[k]))}</td><td>${esc(confVal(b[k]))}</td></tr>`).join('')||'<tr><td colspan="3">Gleicher Inhalt.</td></tr>'}
-function kbConflict(list){U.conf=(U.conf||[]).concat(list);confDlg()}
+// Eingangsvorgänge sind Arbeitsstände, keine Kontaktdaten: hier nie fragen. Erledigt schlägt offen (sonst würde
+// ein schon übernommener Vorgang wieder aufgehen und die Arbeit daran verloren wirken), sonst gilt die Fassung auf diesem Gerät.
+function confAuto(c){if(c.k!=='vorg'||!c.mine)return null;if(!c.theirs)return 'meine';const fin=x=>!!x.status&&x.status!=='offen';return fin(c.theirs)&&!fin(c.mine)?'mappe':'meine'}
+function kbConflict(list){const rest=[];list.forEach(c=>{const w=confAuto(c);if(!w){rest.push(c);return}KBS.resolve(c,w);log('Eingang '+c.id+': in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
+  if(rest.length<list.length)render();if(!rest.length)return;U.conf=(U.conf||[]).concat(rest);confDlg()}
 function confDlg(){const l=U.conf||[];if(!l.length){closeModal();return}
   modal('Gleichzeitig geändert',`<div class="s">Jemand hat ${l.length===1?'diesen Eintrag':'diese Einträge'} in der Mappe geändert, während du hier auch geändert hast. Nichts wurde überschrieben. Bitte je Eintrag wählen, welche Fassung gilt.</div>
    ${l.map((c,i)=>`<div class="panel" style="margin-top:10px"><div class="panel-h"><h3>${esc(confName(c))}</h3><span class="chip">${CONF_T[c.k]||c.k}</span></div>
