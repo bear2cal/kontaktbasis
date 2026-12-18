@@ -103,15 +103,18 @@ firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quie
   if(!quiet)toast('Suche Webseite und Logo für '+l.length+(l.length===1?' Firma':' Firmen')+' …');let n=0;
   for(const o of l){try{await wdLookup(o.name,firmWeb(o))}catch(e){}if(firmCheckWD(o,true))n++}
   save();renderShell();render();if(!quiet||n)toast(n?n+(n===1?' Firma':' Firmen')+' mit Vorschlägen im Eingang':'Keine neuen Firmendaten gefunden');return n};
-// Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle
+// Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle. Treffer bleiben im Browser gespeichert,
+// damit die Prüfung im Bestand auch ohne Netz weiß, dass z. B. 46397 Bocholt in Deutschland liegt.
+const PLZ_KEY='kb-plzort';try{const m=JSON.parse(localStorage.getItem(PLZ_KEY)||'{}')||{};Object.entries(m).forEach(([p,l])=>{if(Array.isArray(l)&&l[0]&&!PLZ_ORT[p]){PLZ_ORT[p]=l[0];PLZ_ALLE[p]=l}})}catch(e){}
+function plzSave(){try{const m=JSON.parse(localStorage.getItem(PLZ_KEY)||'{}')||{};Object.keys(PLZ_ALLE).forEach(p=>{if(PLZ_ALLE[p]&&PLZ_ALLE[p].length)m[p]=PLZ_ALLE[p]});localStorage.setItem(PLZ_KEY,JSON.stringify(m))}catch(e){}}
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
-  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}return need.length}
+  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}if(need.length)plzSave();return need.length}
 // Land zur Adresse online prüfen, wenn PLZ und Ort nicht zu Deutschland passen und der Ort nicht bekannt ist.
 // Nominatim (OpenStreetMap), kostenlos; übermittelt nur PLZ und Ort, nie Straße oder Namen. Ergebnis bleibt im Browser gespeichert.
 async function landGeoFetch(){if(!dienst('geo'))return 0;const seen=new Set();const need=[];
   S.kw.forEach(k=>{if(k.art!=='Adresse'||k.status!=='aktiv')return;const o=adrLandOffen(k.wert);if(o&&!(o.k in LAND_GEO)&&!seen.has(o.k)){seen.add(o.k);need.push(o)}});
   for(const o of need.slice(0,25)){try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&postalcode='+encodeURIComponent(o.plz)+'&city='+encodeURIComponent(o.ort)).then(r=>r.ok?r.json():null);
-      if(Array.isArray(j)){const cc=j[0]&&j[0].address&&j[0].address.country_code;LAND_GEO[o.k]=cc?ISO_LAND(cc):''}}catch(e){}
+      if(Array.isArray(j)){const cc=j[0]&&j[0].address&&j[0].address.country_code;const l=cc?ISO_LAND(cc):'';LAND_GEO[o.k]=l&&plzPasstLand(o.plz,l)?l:''}}catch(e){}
     await new Promise(r=>setTimeout(r,1100))}
   try{localStorage.setItem(LAND_GEO_KEY,JSON.stringify(LAND_GEO))}catch(e){}return need.length}
 {const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen und Länder …');plzFetch(pl).then(()=>landGeoFetch()).then(()=>_ac(),()=>_ac())}}
