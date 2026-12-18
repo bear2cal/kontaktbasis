@@ -1510,6 +1510,26 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('34e. Notizprüfung: geprüfte Notiz bleibt nicht in „Zu erledigen“, nur weil Feldangaben in der Notiz bleiben');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(x => x.id === 'P-004'); p.notiz = 'Kennen uns vom Segeln\nMail: segel.test@example.org';
+      A.noteCheck(true, 'P-004'); const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-004');
+      return { id: v && v.id, kinds: v ? v.items.map(i => i.kind) : [] }; });
+    ok(!!r.id && r.kinds.length >= 2, 'Feldvorschlag aus der Notiz angeboten ' + JSON.stringify(r.kinds));
+    // Feldangabe verwerfen, Notiz (unverändert) übernehmen
+    const e = await pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); const v = S.vorg.find(x => x.id === id); location.hash = 'pruefen'; A.U().vOpen = id; A.render();
+      return v.items.filter(i => i.kind !== 'notizneu').map(i => i.id); }, r.id); await pg.waitForTimeout(300);
+    for (const i of e) await pg.click(`#vorg-${r.id} [data-act="vDrop"][data-i="${i}"]`).catch(() => pg.evaluate(([id, i]) => { const A = window.KB_TEST_API, S = A.S(); const v = S.vorg.find(x => x.id === id); v.items.find(x => x.id === i).status = 'verworfen'; A.render(); }, [r.id, i]));
+    await pg.waitForTimeout(200); await pg.click(`#vorg-${r.id} [data-act="vTakeAll"]`); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const a = await pg.evaluate(id => { const A = window.KB_TEST_API, S = A.S(); return { st: S.vorg.find(x => x.id === id).status, again: A.noteIssues().some(x => x.id === 'P-004') }; }, r.id);
+    ok(a.st !== 'offen' && !a.again, 'nach dem Abschluss nicht wieder in „Zu erledigen“ ' + JSON.stringify(a));
+    // Notiz ändert sich: wieder angeboten
+    const b2 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.find(x => x.id === 'P-004').notiz += '\nMobil 0170 0000 555'; return A.noteIssues().some(x => x.id === 'P-004'); });
+    ok(b2, 'geänderte Notiz wird wieder geprüft');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   console.log('36. Logikprüfung Dez 2026: Zusammenführen ohne Verlust, Firmen in Gruppen, Verstorbene, vCard-Rundlauf, Ehrentage, Ansprache, Suche');
   { const { ctx, pg, errs } = await page(); const nm = 'Logik';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
