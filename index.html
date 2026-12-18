@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-KpDoZDgeO/HOgT3tHULW+/6aVMSs/4GRZjLee+PSCOY=' 'sha256-SChfWoDpYEfOQLvn7N/rIF1JVwR+ZEfz87rjG/vio7Q='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-suxYORSfFysHDQtoGVXLie2sk5h/7IGGqltpDxltm+k=' 'sha256-xZjsuVnlISpfZqqcvUuw//4yolonRYc237LAIxOMwsI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -598,7 +598,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-18 05:35";</script>
+<script>window.KB_BUILD="2026-12-18 07:10";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1229,6 +1229,7 @@ const normPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('0
 const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
 // gleiche Postadresse erkennen, auch wenn sie anders geschrieben ist (Str./Straße, Land, Ortsteil)
 function adrKey(v){const s=String(v||'').replace(/\n/g,', ');let n=null;try{n=normAdrStr(s)}catch(e){}const f=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse\b/g,'str').replace(/[^a-z0-9äöü]/g,'');return n?f(n.strasse)+'|'+n.plz:f(s)}
+const TEL_ART=['Mobil','Telefon','Fax']; // Arten einer Nummer, im Eingang gegeneinander austauschbar
 const sameArt=(a,b)=>a===b||((a==='Mobil'||a==='Telefon')&&(b==='Mobil'||b==='Telefon'));
 let kwN=0;const kwId=()=>'K-'+String(Math.max(kwN,...(S.kw||[]).concat(S.archKw||[],...(S.korb||[]).map(e=>(e.daten&&e.daten.kw)||[])).map(k=>+k.id.slice(2)||0))+1).padStart(3,'0');
 function addKw(owner,art,typ,wert,extra){const k=Object.assign({id:kwId(),owner,art,typ,wert,bev:false,status:'aktiv',ab:T,bis:'',quelle:'App',von:U.user},extra||{});if(/^(Mobil|Telefon|Fax)$/.test(k.art))k.wert=fmtTel(k.wert);kwN=+k.id.slice(2);S.kw.push(k);return k}
@@ -1841,10 +1842,15 @@ function vGoto(id){U.vOpen=id;U.vJump=id;render()}
 function vNameEl(v,i){const r=v.rec||{};const a=f=>`data-chg="vName" data-v="${v.id}" data-i="${i.id}" data-f="${f}"`;
   return `<div class="vi-name">${r.titel?`<span class="muted vi-tit">${esc(r.titel)}</span>`:''}<input type="text" id="vi-${v.id}-${i.id}-vn" value="${esc(r.vorname||'')}" placeholder="Vorname" aria-label="Vorname" autocomplete="off" ${a('vorname')}><input type="text" id="vi-${v.id}-${i.id}-nn" value="${esc(r.nachname||'')}" placeholder="Nachname" aria-label="Nachname" autocomplete="off" ${a('nachname')}></div>`}
 function vNameVal(v,i){const g=x=>{const e=document.getElementById('vi-'+v.id+'-'+i.id+'-'+x);return (e?e.value:(v.rec||{})[x==='vn'?'vorname':'nachname']||'').trim()};return {vorname:g('vn'),nachname:g('nn')}}
+function vArtSet(v,i,art){i.art=art;i.label=art+(i.dienst?' · '+i.dienst:'');i.vonHand=true;i.apple=v.quelle==='Apple Kontakte'&&/E-Mail|Mobil|Telefon/.test(art);
+  if(i.manuell)return;const owner=ownerFor(v.ziel,{art,typ:i.typ});const cand=owner?activeKw(owner,art).filter(x=>x.typ===i.typ):[];const alt=cand.find(x=>x.bev)||cand[0];
+  i.alt=alt?alt.wert:'';i.altId=alt?alt.id:'';if(i.mode!=='archiv')i.mode=alt?(i.nurV?'zusätzlich':'ersetzen'):'neu'}
 function vItem(v,i){
   const st=i.status;const blk=st==='offen'?itemBlocked(v,i):'';const blkV=blk&&vPre(v,i)?'':blk;const man=i.manuell&&st==='offen';const chg=f=>man?` data-chg="vSet" data-v="${v.id}" data-i="${i.id}" data-f="${f}"`:'';
   const isKw=i.kind==='kw';const zl=['person','org','uid','bounce','foto'].includes(i.kind)?'':trItemZiel(v,i);const zSame=!zl||zl===vZielMain(v);
-  const head=`<div class="vi-l"><b>${esc(isKw?i.art:i.label)}</b>${zl?` <span class="s muted vi-ziel"${zSame?' hidden':''}>→ ${esc(zl)}</span>`:''}${isKw&&i.dienst&&!man?`<span class="s muted">${esc(i.dienst)}</span>`:''}${i.apple?'<span class="chip ok" title="Apple Kontakte ist führend für Telefonnummern und E-Mails">Apple führend</span>':''}${i.nurV?'<span class="chip gold" title="Apple ist führend für E-Mails und Nummern. Bitte im Zweifel dort ändern.">nur Vorschlag</span>':''}${i.manuell?'<span class="chip ok">von Hand</span>':''}</div>`;
+  // Art einer Nummer (Mobil, Telefon, Fax) ist änderbar: die Erkennung ordnet Nummern nicht immer richtig zu
+  const artEl=isKw&&st==='offen'&&TEL_ART.includes(i.art)?`<select id="va-${v.id}-${i.id}" class="sm-sel vi-artsel" aria-label="Art der Nummer" data-chg="vArt" data-v="${v.id}" data-i="${i.id}">${TEL_ART.map(a=>`<option ${a===i.art?'selected':''}>${a}</option>`).join('')}</select>`:`<b>${esc(isKw?i.art:i.label)}</b>`;
+  const head=`<div class="vi-l">${artEl}${zl?` <span class="s muted vi-ziel"${zSame?' hidden':''}>→ ${esc(zl)}</span>`:''}${isKw&&i.dienst&&!man?`<span class="s muted">${esc(i.dienst)}</span>`:''}${i.apple?'<span class="chip ok" title="Apple Kontakte ist führend für Telefonnummern und E-Mails">Apple führend</span>':''}${i.nurV?'<span class="chip gold" title="Apple ist führend für E-Mails und Nummern. Bitte im Zweifel dort ändern.">nur Vorschlag</span>':''}${i.manuell?'<span class="chip ok">von Hand</span>':''}</div>`;
   // Kategorie (privat, geschäftlich, Schule, Zentrale, sonstige) steht bei jedem Kontaktweg direkt vor dem Wert, erkannt oder von Hand
   const kat=isKw?(st==='offen'?`<select id="vt-${v.id}-${i.id}" class="sm-sel vi-katsel" aria-label="Kategorie" data-chg="vTyp" data-v="${v.id}" data-i="${i.id}">${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>${man?ntDienstSel('vd-'+v.id+'-'+i.id,i,chg('dienst')):''}`:typChip(i.typ)):'';
   if(st==='gleich')return `<div class="vi same">${head}<div class="vi-v"><div class="vi-kat">${isKw?typChip(i.typ):''}<span class="muted">${esc(i.neu)}</span></div></div><div class="vi-a"><span class="chip">schon vorhanden</span></div></div>`;
@@ -4382,7 +4388,12 @@ function nzCtx(id){const o=anyObj(id);const kn=nzKnown(id);const isP=id[0]==='P'
     geb:isP?o.geburtstag||'':'',gebOJ:isP&&!!o.gebOJ,fam,mem:fam?members(fam):[],self:isP?{vorname:o.vorname,geburtstag:o.geburtstag||''}:null,vals,other:isP&&fam&&fam.notiz?[fam.notiz]:[]}}
 // Vorschlag für eine Notiz: {neu, teile, felder:[…], gruende:[…], aenderung}
 function noteSuggest(id){const o=anyObj(id);return noteClean(String(o&&o.notiz||''),nzCtx(id))}
-function noteClean(raw0,c){const raw=String(raw0||'').replace(/\r/g,'');const out={neu:raw.trim(),teile:[],felder:[],gruende:[],aenderung:false};if(!raw.trim())return out;
+/* Ein Vorschlag nennt nur Gründe, die zu ihm passen: bleibt der Text gleich, nur Feldvorschläge und einen abweichenden Geburtstag.
+ * Ob eine schon geprüfte Notiz wieder angeboten wird, entscheidet nzGeprueft (erledigt bleibt erledigt, 18.12.2026). */
+function noteClean(raw0,c){const r=noteClean1(raw0,c);const gleich=r.neu===String(raw0||'').replace(/\r/g,'').trim();
+  if(gleich)r.gruende=r.gruende.filter(g=>/siehe oben|anderen Geburtstag/.test(g));
+  r.aenderung=!gleich||r.felder.length>0;return r}
+function noteClean1(raw0,c){const raw=String(raw0||'').replace(/\r/g,'');const out={neu:raw.trim(),teile:[],felder:[],gruende:[],aenderung:false};if(!raw.trim())return out;
   const isP=c.isP,fam=c.fam,mem=c.mem||[],id=c.id||'';
   const why={};const g=(k,n)=>{why[k]=(why[k]||0)+(n||1)};
   // 1. Abschnitte bilden: freier Text vorn, dann je Überschrift ein Abschnitt (gleiche Überschriften zusammen)
@@ -4496,17 +4507,18 @@ function noteVorschlag(id,re){const o=anyObj(id);const cur=String(o&&o.notiz||''
     if(r.neu!==cur)r.gruende.unshift('Erneut angeboten: Grundlage ist die Notiz vor dem ersten Aufräumen vom '+fmt(og.bis||T)+' zusammen mit der heutigen Notiz. Was damals entfernt wurde, steht wieder drin.');
     return r}
   return noteClean(cur,nzCtx(id))}
-/* Schon geprüft: Zu dieser Notiz (genau dieser Text) gibt es eine abgeschlossene Notizprüfung. Angaben, die als Feld
- * vorgeschlagen und verworfen wurden, bleiben ja bewusst in der Notiz; sie werden erst wieder angeboten, wenn sich die Notiz ändert. */
-const nzSig=t=>String(t||'').replace(/\r/g,'').trim();
+/* Schon geprüft: Zu dieser Notiz (genau dieser Text) gibt es eine abgeschlossene Notizprüfung, übernommen wie vorgeschlagen,
+ * von Hand geändert oder verworfen. Dann kommt sie nicht wieder in „Zu erledigen“, auch wenn die Regeln noch etwas fänden
+ * (Wunsch 18.12.2026: erledigt bleibt erledigt); erst wenn sich die Notiz ändert oder NZV steigt. */
+const nzSig=t=>String(t||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').trim();
 function nzGeprueft(o){const cur=nzSig(o.notiz);if(o.nzFertig!=null&&o.nzFertig===cur)return true;
   const hit=S.vorg.some(v=>v.status!=='offen'&&v.quelle==='Notizprüfung'&&v.ziel===o.id&&(v.items||[]).some(i=>i.kind==='notizneu'&&nzSig(i.status==='übernommen'?i.neu:i.alt)===cur));
   if(hit)o.nzFertig=cur;return hit}
 function noteIssues(){const open=new Set(S.vorg.filter(v=>v.status==='offen'&&(v.items||[]).some(i=>i.kind==='notizneu'&&i.status==='offen')).map(v=>v.ziel));
   const out=[];[...S.per.filter(p=>p.status!=='archiviert'),...S.fam,...(S.org||[])].forEach(o=>{if(open.has(o.id)||isArch(o.id))return;const re=nzRedo(o);if(!re&&(!o.notiz||!String(o.notiz).trim()))return;
     const r=noteVorschlag(o.id);if(!r.aenderung)return;
-    // nur noch Feldvorschläge, die Notiz selbst bliebe gleich, und genau diese Notiz wurde schon geprüft: nicht erneut
-    if(!re&&nzSig(r.neu)===nzSig(o.notiz)&&nzGeprueft(o))return;
+    // genau diese Notiz wurde schon geprüft (übernommen, von Hand geändert oder verworfen): nicht erneut, erst wenn sie sich ändert
+    if(!re&&nzGeprueft(o))return;
     out.push({id:o.id,r,re:!!r.re})});return out}
 function noteItems(o,r){const items=r.felder.map(f=>Object.assign({id:'i'+(++itN),status:'offen',alt:f.alt||''},f));
   items.push({id:'i'+(++itN),status:'offen',kind:'notizneu',label:r.re?'Notiz, erneuter Vorschlag':'Notiz, Vorschlag',alt:o.notiz||'',neu:r.neu,orig:r.orig||'',gruende:r.gruende});return items}
@@ -4900,11 +4912,11 @@ function ntFamArten(v){const fm=v.fam;const f=fm.fid&&F(fm.fid);const its=fm.ite
   const fehlt=['E-Mail','Mobil','Adresse','Hochzeitstag'].filter(k=>!hat(k));return {fehlt,mehr:alle.filter(k=>!fehlt.includes(k))}}
 // Eine Zeilenform für erkannte und von Hand nachgetragene Angaben im Haushalt: Art | Kategorie + Wert | Gehört zu
 function ntFamItem(v,i,opts){const id=v.id,c=x=>`data-chg="vfSet" data-v="${id}" data-i="${i.id}" data-f="${x}"`;const tag=i.kind==='tag';const man=!!i.manuell;
-  return `<div class="vi${man?' nt-man':''}${i.guess?' guess':''}"><div class="vi-l"><b>${esc(tag?i.tag.art:i.art)}</b>${!man&&i.dienst?`<span class="s muted">${esc(i.dienst)}</span>`:''}${man?'<span class="chip ok">von Hand</span>':''}${i.guess?'<span class="chip gold">bitte prüfen</span>':''}</div>
+  return `<div class="vi${man?' nt-man':''}${i.guess?' guess':''}"><div class="vi-l">${!tag&&TEL_ART.includes(i.art)?`<select id="vf-ar-${id}-${i.id}" class="sm-sel vi-artsel" aria-label="Art der Nummer" ${c('art')}>${TEL_ART.map(a=>`<option ${a===i.art?'selected':''}>${a}</option>`).join('')}</select>`:`<b>${esc(tag?i.tag.art:i.art)}</b>`}${!man&&i.dienst?`<span class="s muted">${esc(i.dienst)}</span>`:''}${man?'<span class="chip ok">von Hand</span>':''}${i.guess?'<span class="chip gold">bitte prüfen</span>':''}</div>
    <div class="vi-v"><div class="vi-n vi-kat">${tag?'':`<select id="vf-ty-${id}-${i.id}" class="sm-sel vi-katsel" aria-label="Kategorie" ${c('typ')}>${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${t}</option>`).join('')}</select>${man?ntDienstSel('vf-di-'+id+'-'+i.id,i,c('dienst')):''}`}<input type="text" id="vf-w-${id}-${i.id}" value="${esc(tag?i.roh||'':i.wert)}" placeholder="${esc(NT_PH[tag?i.tag.art:i.art]||'')}" aria-label="${esc(tag?i.tag.art:i.art)}: Wert"${tag?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off"':''} ${c(tag?'roh':'wert')}></div>${tag?'':`<div class="vi-mode">${altChk('vfAlt',`data-v="${id}" data-i="${i.id}"`,!!i.veraltet,i.art+' '+(i.wert||''))}</div>`}</div>
    <div class="vi-a"><select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>${man?`<button class="btn sm" data-act="vfDel" data-v="${id}" data-i="${i.id}">Entfernen</button>`:''}</div></div>`}
 // Liest einen nachgetragenen Haushalts-Eintrag aus der Maske; false = leer oder unlesbar, nicht übernehmen
-function ntFamRead(v,i){const id=v.id,g=x=>document.getElementById(x+'-'+id+'-'+i.id);if(g('vf-w')){if(i.kind==='tag')i.roh=g('vf-w').value;else i.wert=g('vf-w').value}if(g('vf-ty'))i.typ=g('vf-ty').value;if(g('vf-di'))i.dienst=g('vf-di').value;
+function ntFamRead(v,i){const id=v.id,g=x=>document.getElementById(x+'-'+id+'-'+i.id);if(g('vf-w')){if(i.kind==='tag')i.roh=g('vf-w').value;else i.wert=g('vf-w').value}if(g('vf-ty'))i.typ=g('vf-ty').value;if(g('vf-ar'))i.art=g('vf-ar').value;if(g('vf-di'))i.dienst=g('vf-di').value;
   if(i.kind==='tag'){const d=gebParse(i.roh);if(!d)return false;i.wert=d;i.tag=Object.assign({},i.tag,{datum:d,ohneJahr:d.startsWith('1900-')});return true}
   i.wert=String(i.wert||'').trim();return !!i.wert}
 Object.assign(ACT,{
@@ -4924,6 +4936,8 @@ Object.assign(CHG,{
   // Kategorie eines Kontaktwegs im Eingang ändern; das Ziel (z. B. Zentrale → Firma) wird sofort angepasst
   vTyp:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.typ=el.value;i.vonHand=true;
     const sp=el.closest('.vi')&&el.closest('.vi').querySelector('.vi-ziel');if(sp){const zl=trItemZiel(v,i);sp.textContent='→ '+zl;sp.hidden=zl===vZielMain(v)}save()},
+  // Art einer Nummer ändern (Telefon → Mobil, Mobil → Fax): „bisher“ wird zur neuen Art gesucht
+  vArt:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i||v.status!=='offen'||!TEL_ART.includes(el.value))return;vArtSet(v,i,el.value);save();render()},
   vMode:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.mode=el.value;i.vonHand=true;save()},
   vOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const o=v&&vOrgItem(v);if(!o)return;o.mit=el.checked;o.vonHand=true;save()},
   vSet:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i[el.dataset.f]=el.value;i.vonHand=true;if(el.dataset.f==='dienst')i.label=i.art+' · '+el.value;
