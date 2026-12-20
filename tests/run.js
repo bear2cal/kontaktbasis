@@ -2476,7 +2476,21 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('56. Gruppen › Auswählen › Adressieren „Alle“: Haushalte, alle Personen einzeln und Firmen');
+  { const { ctx, pg, errs } = await page();
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'auswahl'; location.hash = 'gruppen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
+    ok(await pg.locator('#au-unit option[value="alle"]').count() === 1, 'Adressieren bietet „Alle“');
+    await pg.selectOption('#au-unit', 'alle'); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const ids = A.auHits().map(h => h.id);
+      const act = S.per.filter(p => p.status === 'aktiv'); const hh = new Set(act.map(p => p.famId).filter(f => S.per.filter(q => q.famId === f).length > 1));
+      return { p: act.every(p => ids.includes(p.id)), f: [...hh].every(f => ids.includes(f)), o: S.org.length > 0 && S.org.filter(o => !o.status || o.status === 'aktiv').every(o => ids.includes(o.id)), n: ids.length }; });
+    ok(r.p && r.f && r.o, '„Alle“ enthält jede Person, jeden Haushalt ab 2 Personen und jede Firma ' + JSON.stringify(r));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
+
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

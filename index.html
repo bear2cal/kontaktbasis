@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-RKWmgrWxJiTmwHKDsyZXcPXSN/qAcDlbURx1E3PLwcE=' 'sha256-mE9f43UDT2LX4CYTmwcg6UlSn/umghTLiLQpmdQMO7k='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5xGyK89Rq6OYJA5zgDRD0goBHiT1SWX/cVAjlnBRsCo=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-jECTR+fuqFtjwM/5H3c1MQK0lBp+sBEK0jbzcyie62s='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -606,7 +606,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-20 17:52";</script>
+<script>window.KB_BUILD="2026-12-20 18:10";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2599,7 +2599,7 @@ function updBulkBar(){const b=$('#bulkN');if(b)b.textContent=(U.bulk||[]).length
 
 function kbSplashOff(){const e=document.getElementById('kbSplash');if(!e||e.classList.contains('off'))return;const w=Math.max(0,650-(Date.now()-(window.KB_T0||0)));setTimeout(()=>{e.classList.add('off');setTimeout(()=>e.remove(),400)},w)}
 /* ---------- Auswahl, Austausch, Pflege-Ansicht, Mehr ---------- */
-const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen']];
+const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen'],['alle','Alle: Haushalte, Personen einzeln und Firmen']];
 const REACH=[['','egal'],['post','Postadresse'],['mail','E-Mail'],['whatsapp','WhatsApp'],['signal','Signal'],['mobil','Mobilnummer (SMS)']];
 function auDef(){U.au=U.au||{kats:[],ring:'',dist:'',unit:'fam',reach:'',aktiv:true,ex:[]};U.au.dist='';return U.au}
 function reachOf(id,r){ // liefert Wert oder ''
@@ -2616,7 +2616,10 @@ function reachOf(id,r){ // liefert Wert oder ''
 }
 // Firmen sind Empfänger, wenn sie selbst in einer der gewählten Gruppen sind (z. B. Weihnachtskarten an Geschäftspartner).
 // Bei „alle Gruppen“, bei einer Auswahl aus Start/Übersichten und bei Bedingungen für Personen bleiben sie außen vor.
-function auOrgs(a){const kats=(a.kats||[]).filter(c=>c!=='__ohne');if(!kats.length||a.pick||a.ring!==''&&a.ring!==undefined||critRules(a).length)return [];
+// „Alle“ (Wunsch 20.12.2026): ohne Gruppenwahl auch alle Firmen, sonst die der gewählten Gruppen
+function auOrgs(a){const kats=(a.kats||[]).filter(c=>c!=='__ohne');
+  if(a.unit==='alle'&&!(a.kats||[]).length&&!a.pick&&(a.ring===''||a.ring===undefined)&&!critRules(a).length)return S.org.filter(o=>!a.aktiv||!o.status||o.status==='aktiv').map(o=>o.id);
+  if(!kats.length||a.pick||a.ring!==''&&a.ring!==undefined||critRules(a).length)return [];
   return S.org.filter(o=>(!a.aktiv||!o.status||o.status==='aktiv')&&orgGrp(o).some(g=>kats.includes(g))).map(o=>o.id)}
 function auHits(){const a=auDef();
   let ps=S.per.filter(p=>(!a.aktiv||p.status==='aktiv')&&reachOK(p,a));
@@ -2627,8 +2630,9 @@ function auHits(){const a=auDef();
   else if(a.unit==='solo')ids=ps.filter(p=>members(F(p.famId)).length<2).map(p=>p.id);
   else if(a.unit==='famonly')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))];
   else if(a.unit==='org')ids=[];
+  else if(a.unit==='alle')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))].concat(ps.map(p=>p.id));
   else ids=[...new Set(ps.map(p=>members(F(p.famId)).length>1?p.famId:p.id))];
-  if(a.unit==='fam'||a.unit==='per'||a.unit==='org')ids=ids.concat(auOrgs(a));
+  if(a.unit==='fam'||a.unit==='per'||a.unit==='org'||a.unit==='alle')ids=ids.concat(auOrgs(a));
   return ids.map(id=>({id,name:id[0]==='F'?fpost(F(id)):id[0]==='O'?O(id).name:pname(P(id)),wert:a.reach?reachOf(id,a.reach):''})).filter(x=>!a.reach||x.wert).sort((x,y)=>x.name.localeCompare(y.name,'de'));
 }
 const auPersons=()=>new Set(auHits().flatMap(h=>h.id[0]==='F'?members(F(h.id)).map(p=>p.id):[h.id]));
