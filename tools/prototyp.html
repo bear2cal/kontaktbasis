@@ -2582,7 +2582,7 @@ function updBulkBar(){const b=$('#bulkN');if(b)b.textContent=(U.bulk||[]).length
 
 function kbSplashOff(){const e=document.getElementById('kbSplash');if(!e||e.classList.contains('off'))return;const w=Math.max(0,650-(Date.now()-(window.KB_T0||0)));setTimeout(()=>{e.classList.add('off');setTimeout(()=>e.remove(),400)},w)}
 /* ---------- Auswahl, Austausch, Pflege-Ansicht, Mehr ---------- */
-const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen']];
+const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen'],['alle','Alle: Haushalte, Personen einzeln und Firmen']];
 const REACH=[['','egal'],['post','Postadresse'],['mail','E-Mail'],['whatsapp','WhatsApp'],['signal','Signal'],['mobil','Mobilnummer (SMS)']];
 function auDef(){U.au=U.au||{kats:[],ring:'',dist:'',unit:'fam',reach:'',aktiv:true,ex:[]};U.au.dist='';return U.au}
 function reachOf(id,r){ // liefert Wert oder ''
@@ -2599,7 +2599,10 @@ function reachOf(id,r){ // liefert Wert oder ''
 }
 // Firmen sind Empfänger, wenn sie selbst in einer der gewählten Gruppen sind (z. B. Weihnachtskarten an Geschäftspartner).
 // Bei „alle Gruppen“, bei einer Auswahl aus Start/Übersichten und bei Bedingungen für Personen bleiben sie außen vor.
-function auOrgs(a){const kats=(a.kats||[]).filter(c=>c!=='__ohne');if(!kats.length||a.pick||a.ring!==''&&a.ring!==undefined||critRules(a).length)return [];
+// „Alle“ (Wunsch 20.12.2026): ohne Gruppenwahl auch alle Firmen, sonst die der gewählten Gruppen
+function auOrgs(a){const kats=(a.kats||[]).filter(c=>c!=='__ohne');
+  if(a.unit==='alle'&&!(a.kats||[]).length&&!a.pick&&(a.ring===''||a.ring===undefined)&&!critRules(a).length)return S.org.filter(o=>!a.aktiv||!o.status||o.status==='aktiv').map(o=>o.id);
+  if(!kats.length||a.pick||a.ring!==''&&a.ring!==undefined||critRules(a).length)return [];
   return S.org.filter(o=>(!a.aktiv||!o.status||o.status==='aktiv')&&orgGrp(o).some(g=>kats.includes(g))).map(o=>o.id)}
 function auHits(){const a=auDef();
   let ps=S.per.filter(p=>(!a.aktiv||p.status==='aktiv')&&reachOK(p,a));
@@ -2610,8 +2613,9 @@ function auHits(){const a=auDef();
   else if(a.unit==='solo')ids=ps.filter(p=>members(F(p.famId)).length<2).map(p=>p.id);
   else if(a.unit==='famonly')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))];
   else if(a.unit==='org')ids=[];
+  else if(a.unit==='alle')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))].concat(ps.map(p=>p.id));
   else ids=[...new Set(ps.map(p=>members(F(p.famId)).length>1?p.famId:p.id))];
-  if(a.unit==='fam'||a.unit==='per'||a.unit==='org')ids=ids.concat(auOrgs(a));
+  if(a.unit==='fam'||a.unit==='per'||a.unit==='org'||a.unit==='alle')ids=ids.concat(auOrgs(a));
   return ids.map(id=>({id,name:id[0]==='F'?fpost(F(id)):id[0]==='O'?O(id).name:pname(P(id)),wert:a.reach?reachOf(id,a.reach):''})).filter(x=>!a.reach||x.wert).sort((x,y)=>x.name.localeCompare(y.name,'de'));
 }
 const auPersons=()=>new Set(auHits().flatMap(h=>h.id[0]==='F'?members(F(h.id)).map(p=>p.id):[h.id]));

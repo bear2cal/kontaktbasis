@@ -2,6 +2,7 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Alle: Haushalte, Personen einzeln und Firmen": "All: households, individual people and companies",
   "Tabelle (Word)": "Table (Word)",
   "Serienbrief (Word)": "Mail merge (Word)",
   "Listen": "Lists",
