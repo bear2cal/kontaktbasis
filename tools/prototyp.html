@@ -2670,7 +2670,8 @@ function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.include
    <div class="rows" style="max-height:200px;overflow:auto">${wa.map(x=>`<a class="row clickable" href="https://wa.me/${waNum(x.v)}" target="_blank" rel="noopener"><div class="grow"><div class="t">${esc(x.h.name)}</div><div class="s">${esc(x.v)}</div></div><span class="chip ok">öffnen</span></a>`).join('')||'<div class="empty">Niemand mit WhatsApp oder Mobilnummer.</div>'}</div>`,
    `<button class="btn" data-act="close">Schließen</button>`);
   log('Auswahl: Versand vorbereitet für '+hits.length+' Empfänger ('+mails.length+' Mail, '+wa.length+' WhatsApp)');save()}
-const EXF=[['excel','Excel-Liste'],['word','Word-Serienbrief'],['umschlag','Umschläge (Word)'],['post','Etiketten (CSV)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
+// Reihenfolge wie unter Gruppen › Exportieren: Listen (Spalten wählbar) · Briefe und Post · Digital
+const EXF=[['excel','Excel-Liste'],['post','Etiketten (CSV)'],['tabelle','Tabelle (Word)'],['word','Serienbrief (Word)'],['umschlag','Umschläge (Word)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
 // Festnetz: bevorzugte Telefonnummer (keine Mobilnummer) eines Kontakts
 const expTel=id=>{const k=activeKw(id,'Telefon').filter(k=>!k.flag);return k.length?(k.find(x=>x.bev)||k[0]).wert:''};
 function auOrgRow(h){const o=O(h.id);const pa=postAnschrift(reachOf(h.id,'post')||'','');
@@ -2684,6 +2685,7 @@ function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels
   if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
   if(U.auFmt==='word'){wordExportDlg(rows);return}
   if(U.auFmt==='umschlag'){umsDlg(rows);return}
+  if(U.auFmt==='tabelle'){tabDlg(rows);return}
   if(U.auFmt==='excel'){const C=expCols();modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>${felderBox(true)}<div class="s">${rows.length} Zeilen mit ${C.length===1?'1 Spalte':C.length+' Spalten'}: ${esc(C.join(', '))}. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div>${[['Haushalte',rows.filter(r=>r.ID[0]==='F')],[PL,rows.filter(r=>r.ID[0]!=='F')]].map(([t,rs])=>`<div class="eyebrow" style="margin-top:8px">${t} (${rs.length})</div>${rs.length?`<div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="s muted">keine</div>'}`).join('')}<div class="s muted">In der Excel-Datei stehen Haushalte und Personen auf eigenen Blättern.</div>${anlBox()}`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
   // Haushalte und Personen getrennt: je ein eigener Block bzw. eine eigene Datei
   U.xbVermerkt=0;let parts=[];const split=r=>[r.filter(x=>x.ID[0]==='F'),r.filter(x=>x.ID[0]!=='F')];const fn=(w,ext)=>'ABC_Kontakte_'+w+'_'+T+'.'+ext;
@@ -3199,16 +3201,19 @@ function gHHDo(c){const l=grpHHCands(c);if(!l.length){closeModal();return}const 
 function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.id)).length;const ch=changedForApple().length;
   const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t">${t}</div><div class="s">${s}</div></div>${btn}</div>`;
   const b=(act,l,extra)=>`<button class="btn sm" data-act="${act}" ${extra||''}>${l}</button>`;
-  return `<div class="panel"><div class="panel-h"><h3>Aktuelle Auswahl</h3><span class="chip acc">${n}</span></div><div class="s muted">${a.kats.length?'Gruppen: '+esc(a.kats.map(katLabel).join(', ')):'Alle Gruppen'}${a.reach?' · nur erreichbar per '+esc((REACH.find(r=>r[0]===a.reach)||[,''])[1]):''}. Ändern unter „Auswählen“.</div>${felderBox(false)}<div class="rows">
-    ${row('Excel-Liste','mit den gewählten Feldern, Haushalte und Personen auf eigenen Blättern',b('auFmt','Exportieren','data-f="excel"'))}
-    ${row('Word-Serienbrief','fertige Briefe oder Vorlage mit Seriendruckfeldern, nur mit Postadresse',b('auFmt','Exportieren','data-f="word"'))}
-    ${row('Umschläge (Word)','ein Umschlag je Empfänger mit Absender, Land im Absender in der Sprache des Empfängerlandes',b('auFmt','Exportieren','data-f="umschlag"'))}
-    ${row('Etiketten (CSV)','mit den gewählten Feldern, nur mit Postadresse',b('auFmt','Exportieren','data-f="post"'))}
+  return `<div class="panel"><div class="panel-h"><h3>Aktuelle Auswahl</h3><span class="chip acc">${n}</span></div><div class="s muted">${a.kats.length?'Gruppen: '+esc(a.kats.map(katLabel).join(', ')):'Alle Gruppen'}${a.reach?' · nur erreichbar per '+esc((REACH.find(r=>r[0]===a.reach)||[,''])[1]):''}. Ändern unter „Auswählen“.</div></div>
+   <div class="panel"><div class="panel-h"><h3>Listen</h3></div><div class="s muted">Welche Spalten in die Liste kommen, legst du unter „Felder“ fest.</div>${felderBox(false)}<div class="rows">
+    ${row('Excel-Liste','Haushalte und Personen auf eigenen Blättern',b('auFmt','Exportieren','data-f="excel"'))}
+    ${row('Etiketten (CSV)','nur mit Postadresse',b('auFmt','Exportieren','data-f="post"'))}
+    ${row('Tabelle (Word)','wie das Adressverzeichnis: Nr. und gewählte Spalten mit Rahmenlinien; Abgleich mit einem vorhandenen Verzeichnis',b('auFmt','Exportieren','data-f="tabelle"'))}</div></div>
+   <div class="panel"><div class="panel-h"><h3>Briefe und Post</h3></div><div class="s muted">Feste Angaben: Empfänger, Anschrift und Briefanrede. Nur Empfänger mit Postadresse.</div><div class="rows">
+    ${row('Serienbrief (Word)','fertige Briefe oder Vorlage mit Seriendruckfeldern, Format wählbar',b('auFmt','Exportieren','data-f="word"'))}
+    ${row('Umschläge (Word)','ein Umschlag je Empfänger mit Absender, Land im Absender in der Sprache des Empfängerlandes',b('auFmt','Exportieren','data-f="umschlag"'))}</div></div>
+   <div class="panel"><div class="panel-h"><h3>Digital</h3></div><div class="rows">
+    ${row('Mail oder Nachricht','Mail-Programm mit BCC, WhatsApp je Person',b('auSend','Öffnen'))}
     ${row('E-Mail-Verteiler','Adressen für BCC',b('auFmt','Exportieren','data-f="mail"'))}
     ${row('vCard für Apple','Haushalte und Personen in getrennten Dateien',b('auFmt','Exportieren','data-f="vcard"'))}
-    ${row('Stoffels.name Einladungsliste','eure drei Blätter, eine Zeile je Haushalt',b('auFmt','Exportieren','data-f="stoffels"'))}
-    ${row('Mail oder Nachricht','Mail-Programm mit BCC, WhatsApp je Person',b('auSend','Öffnen'))}
-</div></div>
+    ${row('Stoffels.name Einladungsliste','eure drei Blätter, eine Zeile je Haushalt',b('auFmt','Exportieren','data-f="stoffels"'))}</div></div>
    <div class="panel"><div class="panel-h"><h3>Ganze Bestände</h3></div><div class="rows">
     ${row('Alle Personen als Excel','mit Adresse, Gruppen, Firma, letztem Kontakt',b('kExcel','Exportieren','data-m="P"'))}
     ${row('Alle Haushalte als Excel','Haushalte mit Anrede und Adresse',b('kExcel','Exportieren','data-m="F"'))}
@@ -5490,7 +5495,7 @@ const EXP_HINT={Typ:'Familie, Person oder Firma',Anrede:'Frau oder Herr (Kinder 
 const expCols=()=>{const s=Array.isArray(S.expFelder)&&S.expFelder.length?S.expFelder:AU_COLS;const c=EXP_ALLE.filter(k=>s.includes(k));return c.length?c:AU_COLS.slice()};
 function felderBox(inDlg){const sel=expCols();const std=!Array.isArray(S.expFelder)||!S.expFelder.length;
   return `<details class="exp-f" ${U.expFOpen?'open':''}><summary><b>Felder</b> <span class="muted">${sel.length} von ${EXP_ALLE.length}${std?' (Standard)':''}: ${esc(sel.slice(0,6).join(', '))}${sel.length>6?' …':''}</span></summary>
-   <div class="s muted" style="margin-top:6px">Gilt für Excel-Liste, Etiketten und Word-Serienbrief und bleibt für den nächsten Export gespeichert.</div>
+   <div class="s muted" style="margin-top:6px">Gilt für Excel-Liste, Etiketten und Tabelle und bleibt für den nächsten Export gespeichert.</div>
    ${EXP_FELDER.map(([g,ks])=>`<div class="exp-g"><div class="eyebrow">${esc(g)}</div><div class="exp-ks">${ks.map(k=>`<label class="ed-chk"${EXP_HINT[k]?` title="${esc(EXP_HINT[k])}"`:''}><input type="checkbox" data-chg="expFeld" data-d="${inDlg?1:0}" value="${esc(k)}" ${sel.includes(k)?'checked':''}> ${esc(k)}</label>`).join('')}</div></div>`).join('')}
    <div class="toolbar"><button class="btn sm" data-act="expFSet" data-m="alle" data-d="${inDlg?1:0}">Alle</button><button class="btn sm" data-act="expFSet" data-m="brief" data-d="${inDlg?1:0}">Nur für Briefe</button><button class="btn sm" data-act="expFSet" data-m="verz" data-d="${inDlg?1:0}">Wie Adressverzeichnis</button><button class="btn sm" data-act="expFSet" data-m="std" data-d="${inDlg?1:0}">Standard</button></div></details>`}
 // nach einer Änderung der Felder: Dialog neu zeigen (Bildlauf bleibt) oder die Seite
@@ -5527,23 +5532,22 @@ function wbParas(lay,val,text,first){const blk=[];if(lay.name)blk.push([lay.name
   String(text||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(t=>p.push(wxPara(wxRun(t),{after:200})));
   return p}
 const wbRows=rows=>rows.filter(r=>r.Anschrift);
+// Serienbrief: feste Angaben unabhängig von der Feldauswahl der Listen (Wunsch 20.12.2026)
+const WB_LISTE=['Empfänger','Briefanrede','Anschrift','Vornamen','Nachname','Straße','PLZ','Ort','Land'];
 // Papierformat der Briefe (Wunsch 20.12.2026, z. B. C5): A4 mit Anschrift im Fenster, kleinere Formate mit schmaleren Rändern
 const BRIEF_FMT={A4:{n:'A4 (für Fensterumschlag DL, C5 oder C4)',w:11906,h:16838,t:2552,m:1134,l:1418},A5:{n:'A5 hoch (148 × 210 mm)',w:8391,h:11906,t:1134,m:851,l:1021},A5q:{n:'A5 quer (210 × 148 mm)',w:11906,h:8391,t:1021,m:851,l:1021},
   C5:{n:'C5 hoch (162 × 229 mm)',w:9185,h:12984,t:1418,m:907,l:1134},C5q:{n:'C5 quer (229 × 162 mm)',w:12984,h:9185,t:1134,m:907,l:1134},DL:{n:'DL hoch (110 × 220 mm)',w:6237,h:12474,t:1134,m:680,l:794}};
 const briefFmt=()=>BRIEF_FMT[S.briefFmt]?S.briefFmt:'A4';
 CHG.briefFmt=el=>{if(BRIEF_FMT[el.value]){S.briefFmt=el.value;save()}};
-function wordExportDlg(rows){const C=expCols();const lay=wbLayout(C);const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschrift);
-  const warn=!lay.name&&!lay.adr.length?'<div class="s warnline" style="margin-top:8px">Unter den Feldern ist weder ein Name noch eine Adresse gewählt. Für Briefe „Nur für Briefe“ wählen.</div>':'';
+function wordExportDlg(rows){const lay=wbLayout(EXP_BRIEF);const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschrift);
   modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
-   ${felderBox(true)}${warn}
    <div class="s"><b>${mit.length}</b> ${mit.length===1?'Brief':'Briefe'} an Empfänger mit Postadresse.${ohne.length?' Ohne Postadresse und deshalb nicht dabei: '+esc(ohne.slice(0,8).map(r=>r.Anzeigename).join(', '))+(ohne.length>8?' …':''):''}</div>
-   <div class="s muted">Im Brief stehen ${esc([lay.name,...lay.adr.flat(),lay.anr].filter(Boolean).join(', ')||'keine Felder')}. Die übrigen gewählten Felder stehen in der Empfängerliste und lassen sich in Word als Seriendruckfeld einfügen.</div>
+   <div class="s muted">Im Brief stehen Empfänger, Anschrift und Briefanrede. Die Empfängerliste für Word hat dazu Vornamen, Nachname, Straße, PLZ, Ort und Land als Seriendruckfelder.</div>
    <div class="form" style="margin-top:10px"><label for="wb-fmt">Format</label><select id="wb-fmt" data-chg="briefFmt">${Object.entries(BRIEF_FMT).map(([k,v])=>`<option value="${k}" ${k===briefFmt()?'selected':''}>${esc(v.n)}</option>`).join('')}</select><label for="wb-text">Brieftext (optional, für alle Briefe gleich)</label><textarea id="wb-text" class="wb-text" data-chg="wbText" placeholder="z. B. wir laden euch herzlich ein …&#10;&#10;Viele Grüße">${esc(U.wbText||'')}</textarea></div>
    <div class="eyebrow" style="margin-top:12px">Zwei Wege</div>
    <div class="howto"><div><span class="step-n">1</span><span><b>Fertige Briefe:</b> eine Word-Datei mit einem Brief je Empfänger, Anschrift und Anrede schon eingesetzt. Öffnen, prüfen, drucken.</span></div>
    <div><span class="step-n">2</span><span><b>Seriendruck in Word:</b> Vorlage und Empfängerliste laden. In Word die Vorlage öffnen › Sendungen › Empfänger auswählen › Vorhandene Liste verwenden › die Empfängerliste wählen › Fertig stellen und zusammenführen.</span></div></div>
-   <div class="toolbar" style="margin-top:8px"><button class="btn sm" data-act="wbVorlage">Vorlage und Empfängerliste laden</button><button class="btn sm" data-act="wbVerz">Tabelle wie Adressverzeichnis (.docx)</button><label class="btn sm">Mit Adressverzeichnis vergleichen …<input type="file" accept=".docx,.xlsx,.xls,.csv" data-chg="vglFile" class="sr-only"></label></div>
-   <div class="s muted">Tabelle wie Adressverzeichnis: Nummer und die gewählten Felder als Spalten mit Rahmenlinien, Anschrift zeilenweise samt Land, nach Nachnamen sortiert. „Wie Adressverzeichnis“ unter Felder wählt Nachname, Vornamen und Anschrift. Überschrift ist der Anlass, sonst die Gruppe. „Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen.</div>
+   <div class="toolbar" style="margin-top:8px"><button class="btn sm" data-act="wbVorlage">Vorlage und Empfängerliste laden</button></div>
    ${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="wbBriefe">Fertige Briefe (.docx)</button>`)}
 CHG.wbText=el=>{U.wbText=el.value};
@@ -5671,7 +5675,17 @@ ACT.umsDo=()=>{const t=$('#ums-abs');if(t)CHG.umsAbs(t);const rows=wbRows(auRows
   if(!absZeilen().length){toast('Bitte erst den Absender eintragen');if(t)t.focus();return}
   const p=umsDocx(umsRows(rows),S.umsFmt||'DL');if(!p){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();p.then(blob=>{fileSave('ABC_Kontakte_Umschlaege_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Umschläge (Word, '+(S.umsFmt||'DL')+'), '+rows.length+' Umschläge');save();toast(rows.length+' Umschläge als Word-Datei')})};
-ACT.vglBack=()=>auExportDlg('word');
+ACT.vglBack=()=>auExportDlg('tabelle');
+function tabDlg(rows){const mit=wbRows(rows);const cols=verzCols();
+  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
+   ${felderBox(true)}
+   <div class="s"><b>${mit.length}</b> ${mit.length===1?'Eintrag':'Einträge'} mit Postadresse, nach Nachnamen sortiert. Spalten: Nr., ${esc(cols.join(', '))}.</div>
+   <div class="s muted">Wie das Adressverzeichnis: Rahmenlinien, Anschrift zeilenweise samt Land, Überschrift ist der Anlass, sonst die Gruppe. Ohne eigene Feldauswahl: Nachname, Vornamen, Anschrift („Wie Adressverzeichnis“). Ab 5 Spalten A4 quer.</div>
+   <div class="eyebrow" style="margin-top:12px">Abgleich</div>
+   <div class="s muted">„Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen. Abweichungen gehen auf Wunsch in den Eingang.</div>
+   <div class="toolbar" style="margin-top:6px"><label class="btn sm">Mit Adressverzeichnis vergleichen …<input type="file" accept=".docx,.xlsx,.xls,.csv" data-chg="vglFile" class="sr-only"></label></div>
+   ${anlBox()}`,
+   `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="wbVerz">Tabelle (.docx)</button>`)}
 ACT.vglEin=()=>{const v=U.vgl;if(!v)return;const a=auDef();const grp=a.kats.length===1?a.kats[0]:'';let n=0;
   v.res.filter(x=>x.art==='abw'||x.art==='ausserhalb'||x.art==='neu').forEach(x=>{const d=x.d;
     const text='Abgleich mit dem Adressverzeichnis „'+v.file+'“: '+(x.art==='abw'?[x.name?'Name dort „'+d.nach+', '+d.vor+'“, in ABC Kontakte „'+x.m.nach+', '+x.m.vor+'“':'',x.adr?'Anschrift dort „'+d.adr.join(', ')+'“, in ABC Kontakte „'+x.m.adr.join(', ')+'“':''].filter(Boolean).join('; '):x.art==='ausserhalb'?'steht im Verzeichnis, ist in ABC Kontakte aber nicht in der Auswahl':'steht im Verzeichnis, nicht in ABC Kontakte');
@@ -5681,10 +5695,10 @@ ACT.vglEin=()=>{const v=U.vgl;if(!v)return;const a=auDef();const grp=a.kats.leng
   log('Abgleich mit Adressverzeichnis „'+v.file+'“: '+n+' Vorgänge im Eingang');save();closeModal();U.ptab='neu';go('pruefen');toast(n?n+' Vorgänge im Eingang':'Alles schon im Eingang')};
 
 function wbText(){const t=$('#wb-text');if(t)U.wbText=t.value;return U.wbText||''}
-ACT.wbBriefe=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const lay=wbLayout(expCols());const txt=wbText();
+ACT.wbBriefe=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const lay=wbLayout(EXP_BRIEF);const txt=wbText();
   const paras=rows.flatMap((r,i)=>wbParas(lay,k=>wxRun(r[k]??''),txt,i===0));const blob=docxBlob(paras,0,BRIEF_FMT[briefFmt()]);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();fileSave('ABC_Kontakte_Briefe_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Word-Serienbrief (fertige Briefe, '+briefFmt()+'), '+rows.length+' Briefe');save();toast(rows.length+' Briefe als Word-Datei')};
-ACT.wbVorlage=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const C=expCols();const lay=wbLayout(C);
+ACT.wbVorlage=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const C=WB_LISTE;const lay=wbLayout(EXP_BRIEF);
   const blob=docxBlob(wbParas(lay,k=>wxField(k),wbText()||'Hier steht der Brieftext.',true),0,BRIEF_FMT[briefFmt()]);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();fileSave('ABC_Kontakte_Serienbrief_Vorlage_'+T+'.docx',blob);
   // Empfängerliste: ein Blatt, Spaltenköpfe so geschrieben, wie die Seriendruckfelder heißen
