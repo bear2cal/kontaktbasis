@@ -2325,6 +2325,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => JSON.stringify(window.KB_TEST_API.S().expFelder)) === '["Empfänger","Briefanrede","Anschrift","E-Mail"]', nm + ': Feldauswahl in der Mappe gespeichert (Einstellungen)');
     // Word-Serienbrief: fertige Briefe
     await pg.click('.modal [data-act="auFmt"][data-f="word"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal .exp-f').count() === 0, nm + ': Serienbrief ohne Feldauswahl (feste Angaben)');
     await pg.fill('#wb-text', 'Wir laden euch ein.\n\nViele Grüße'); await pg.dispatchEvent('#wb-text', 'change');
     const unzip = async d => { const p = await d.path(); const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const z = XL.CFB.read(fs.readFileSync(p), { type: 'buffer' }); const e = XL.CFB.find(z, '/word/document.xml'); return e ? Buffer.from(e.content).toString('utf8') : ''; };
     const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
@@ -2342,7 +2343,8 @@ const server = http.createServer((req, res) => {
     const x2 = vo ? await unzip(vo) : '';
     let hd = []; if (el) { const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const wb = XL.read(fs.readFileSync(await el.path())); hd = XL.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] || []; }
     ok(/MERGEFIELD Empfänger/.test(x2) && /MERGEFIELD Briefanrede/.test(x2) && /MERGEFIELD Anschrift/.test(x2), nm + ': Vorlage mit Seriendruckfeldern Empfänger, Briefanrede, Anschrift');
-    ok(hd.join('|') === 'Empfänger|Briefanrede|Anschrift|E_Mail', nm + ': Empfängerliste mit Spalten wie die Seriendruckfelder ' + hd.join('|'));
+    ok(/^Empfänger\|Briefanrede\|Anschrift\|Vornamen\|Nachname\|Stra/.test(hd.join('|')) && !/E_Mail/.test(hd.join('|')), nm + ': Empfängerliste mit festen Seriendruckfeldern, unabhängig von der Feldauswahl ' + hd.join('|'));
+    await pg.click('.modal [data-act="auFmt"][data-f="excel"]'); await pg.waitForTimeout(300);
     await pg.click('.modal [data-act="expFSet"][data-m="std"]').catch(async () => { await pg.locator('.modal .exp-f > summary').click(); await pg.click('.modal [data-act="expFSet"][data-m="std"]'); }); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => window.KB_TEST_API.S().expFelder === undefined), nm + ': „Standard“ stellt die Feldauswahl zurück');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -2353,7 +2355,8 @@ const server = http.createServer((req, res) => {
     const { ctx, pg, errs } = await page(Object.assign({ acceptDownloads: true }, opt));
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'export'; location.hash = 'gruppen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
-    await pg.click('#main [data-act="auFmt"][data-f="word"]'); await pg.waitForTimeout(300);
+    await pg.click('#main [data-act="auFmt"][data-f="tabelle"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal .exp-f').count() === 1, nm + ': Tabelle (Word) mit Feldauswahl');
     await pg.check('#av-on'); await pg.fill('#av-n', 'Weihnachtsbrief 2026');
     const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbVerz"]')]);
     const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const fp = await d.path();

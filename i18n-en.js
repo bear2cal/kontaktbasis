@@ -2,6 +2,22 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Tabelle (Word)": "Table (Word)",
+  "Serienbrief (Word)": "Mail merge (Word)",
+  "Listen": "Lists",
+  "Briefe und Post": "Letters and post",
+  "Digital": "Digital",
+  "Tabelle (.docx)": "Table (.docx)",
+  "Welche Spalten in die Liste kommen, legst du unter „Felder“ fest.": "You choose the list's columns under “Fields”.",
+  "Haushalte und Personen auf eigenen Blättern": "households and people on separate sheets",
+  "wie das Adressverzeichnis: Nr. und gewählte Spalten mit Rahmenlinien; Abgleich mit einem vorhandenen Verzeichnis": "like the address directory: no. and chosen columns with borders; comparison with an existing directory",
+  "Feste Angaben: Empfänger, Anschrift und Briefanrede. Nur Empfänger mit Postadresse.": "Fixed details: recipient, address and letter salutation. Only recipients with a postal address.",
+  "fertige Briefe oder Vorlage mit Seriendruckfeldern, Format wählbar": "finished letters or template with merge fields, format selectable",
+  "Gilt für Excel-Liste, Etiketten und Tabelle und bleibt für den nächsten Export gespeichert.": "Applies to the Excel list, labels and table and is kept for the next export.",
+  "Im Brief stehen Empfänger, Anschrift und Briefanrede. Die Empfängerliste für Word hat dazu Vornamen, Nachname, Straße, PLZ, Ort und Land als Seriendruckfelder.": "The letter contains recipient, address and letter salutation. The recipient list for Word also has first names, last name, street, postcode, city and country as merge fields.",
+  "Einträge mit Postadresse, nach Nachnamen sortiert. Spalten: Nr., {0}.": "entries with a postal address, sorted by last name. Columns: no., {0}.",
+  "Wie das Adressverzeichnis: Rahmenlinien, Anschrift zeilenweise samt Land, Überschrift ist der Anlass, sonst die Gruppe. Ohne eigene Feldauswahl: Nachname, Vornamen, Anschrift („Wie Adressverzeichnis“). Ab 5 Spalten A4 quer.": "Like the address directory: borders, address line by line including country, heading is the occasion, otherwise the group. Without your own field selection: last name, first names, address (“Like address directory”). From 5 columns A4 landscape.",
+  "„Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen. Abweichungen gehen auf Wunsch in den Eingang.": "“Compare” reads an existing directory (Word or Excel) and shows where names and addresses differ from the selection. Differences can go to the inbox.",
   "A4 (für Fensterumschlag DL, C5 oder C4)": "A4 (for window envelope DL, C5 or C4)",
   "A5 hoch (148 × 210 mm)": "A5 portrait (148 × 210 mm)",
   "A5 quer (210 × 148 mm)": "A5 landscape (210 × 148 mm)",
