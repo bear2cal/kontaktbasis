@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-ZVbutHtivbPoWQLoWm1+rORxba17H4xaPQNbgKVnrZQ=' 'sha256-gKl5raCLYwkIzD0F5MXgtYQdNOw9fOaaqdVhSrMzwSw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-8d84xEoANA6K3R7AUvx9nBXGtw+4Qh0vWLvDNR1SzmA=' 'sha256-uLXZ6LhblM7GhOz1uVdca7YU7IsFaiD3VfIXawpnmNg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -606,7 +606,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-20 17:09";</script>
+<script>window.KB_BUILD="2026-12-20 17:35";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -737,8 +737,10 @@ const hhVornamen=f=>{const n=hhNamed(f).map(p=>p.vorname||pname(p));return n.len
 const namJoin=(n,amp)=>n.length>1?n.slice(0,-1).join(', ')+(amp?' & ':' und ')+n[n.length-1]:n.join('');
 const hhNachVerschieden=f=>new Set(hhNamed(f).map(p=>String(p.nachname||f.name||'').trim().toLowerCase())).size>1;
 const hhVornamenAdr=(f,amp)=>hhNachVerschieden(f)?namJoin(hhNamed(f).map(p=>[p.vorname,p.nachname||f.name].filter(Boolean).join(' ')),amp):namJoin(hhNamed(f).map(p=>p.vorname||pname(p)),amp);
-const hhNamenAdr=(f,amp)=>hhNachVerschieden(f)?hhVornamenAdr(f,amp):[hhVornamenAdr(f,amp),f.name].filter(Boolean).join(' ');
-const fpostAdr=(f,amp)=>f&&hhNachVerschieden(f)?hhVornamenAdr(f,amp):fpost(f);
+// Single-Haushalt (Wunsch 20.12.2026): wohnt nur eine Person dort, steht sie selbst in der Anschrift, nie „Familie …“
+const hhEinzel=f=>{const m=f?members(f).filter(imHH):[];return m.length===1?m[0]:null};
+const hhNamenAdr=(f,amp)=>{const e=hhEinzel(f);if(e)return [e.titel,pname(e)].filter(Boolean).join(' ');return hhNachVerschieden(f)?hhVornamenAdr(f,amp):[hhVornamenAdr(f,amp),f.name].filter(Boolean).join(' ')};
+const fpostAdr=(f,amp)=>{const e=hhEinzel(f);if(e)return [anrEff(e),e.titel,pname(e)].filter(Boolean).join(' ');return f&&hhNachVerschieden(f)?hhVornamenAdr(f,amp):fpost(f)};
 const initials=s=>s.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const label=(typ,id)=>typ==='F'?fname(F(id)):pname(P(id));
 function log(text){S.log.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:U.user,text});save()}

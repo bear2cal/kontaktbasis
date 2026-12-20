@@ -2456,7 +2456,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('55. Namen in der Anschrift: ins Ausland „&“ statt „und“, verschiedene Nachnamen je Person (Umschläge, Verzeichnis, Empfänger)');
+  console.log('55. Namen in der Anschrift: ins Ausland „&“ statt „und“, verschiedene Nachnamen je Person, Single-Haushalt ohne „Familie“ (Umschläge, Verzeichnis, Empfänger)');
   { const { ctx, pg, errs } = await page(); const nm = 'Mac';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const F = id => S.fam.find(f => f.id === id);
@@ -2467,6 +2467,9 @@ const server = http.createServer((req, res) => {
       return Object.assign(aus, { vd: A.hhNamenAdr(f2, false), va: A.hhNamenAdr(f2, true), ev: A.fpostAdr(f2, false), vn: A.hhVornamenAdr(f2, true) }); });
     ok(r.de === 'Miriam und Jonas Brandt' && r.mu === 'Miriam & Jonas Brandt' && r.emp === 'Familie Brandt', nm + ': gleicher Nachname: „und“ im Inland, „&“ ins Ausland ' + JSON.stringify(r));
     ok(r.vd === 'Henrike Weber und Paul Lindqvist' && r.va === 'Henrike Weber & Paul Lindqvist' && r.ev === 'Henrike Weber und Paul Lindqvist' && r.vn === 'Henrike Weber & Paul Lindqvist', nm + ': verschiedene Nachnamen: jede Person mit ihrem Namen, auch statt „Familie Weber“');
+    const e = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => f.id === 'F-002'); const ms = S.per.filter(p => p.famId === 'F-002');
+      ms.slice(1).forEach(p => { p.famId = ''; }); const p = ms[0]; p.anrede = 'Frau'; return { emp: A.fpostAdr(f, false), ums: A.hhNamenAdr(f, true), name: p.vorname + ' ' + p.nachname }; });
+    ok(e.emp === 'Frau ' + e.name && e.ums === e.name, nm + ': Single-Haushalt: Person selbst statt „Familie …“ ' + JSON.stringify(e));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
