@@ -1285,14 +1285,14 @@ const server = http.createServer((req, res) => {
       const f = S.fam.find(f => f.id === 'F-001'); f.kreise = ['XMas Post'];
       const neu = A.volljCheck().map(p => p.id); const nochmal = A.volljCheck().length; const p = S.per.find(x => x.id === 'P-T32');
       return { neu, nochmal, vj: p.volljaehrig, bez: p.beziehung, rel: p.rel.map(r => r.label + ':' + r.ref).sort().join(','), mir: (S.per.find(x => x.id === 'P-001').rel || []).filter(r => r.ref === 'P-T32').map(r => r.label).join(','),
-        log: (S.log || []).some(l => /Lina Brandt ist volljährig \(seit 01\.03\.2025\) und wird jetzt als erwachsen geführt, bleibt im Haushalt Brandt · Miriam, Jonas und Lina/.test(l.text)),
+        log: (S.log || []).some(l => /Lina Brandt ist volljährig \(seit 01\.03\.2025\) und wird jetzt als erwachsen geführt, bleibt im Haushalt Brandt · Miriam und Jonas/.test(l.text)),
         eltern: A.elternVon(p).map(x => x.id).sort().join(','), leo: A.elternVon(S.per.find(x => x.id === 'P-003')).length }; });
     ok(r0.neu.join() === 'P-T32' && r0.nochmal === 0 && r0.vj === '2025-03-01' && r0.bez === 'Kind', nm + ': mit 18 automatisch erwachsen, nur einmal gemeldet, bleibt „Kind“ im Haushalt ' + JSON.stringify(r0));
     ok(r0.rel === 'Mutter:P-001,Vater:P-002' && r0.mir === 'Tochter' && r0.log, nm + ': Beziehung zu den Eltern fest eingetragen (beide Richtungen), Protokoll');
-    // Haushalt: Lina wird mitgenannt und als erwachsen geführt, Leo bleibt Kind
+    // Haushalt: angesprochen werden nur die Eltern (Wunsch 20.12.2026), Lina als erwachsen geführt, Leo bleibt Kind
     await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'F'; A.U().sel = 'F-001'; location.hash = 'kontakte'; A.render(); }); await pg.waitForTimeout(400);
     const hh = await pg.locator('#main').innerText();
-    ok(/Miriam, Jonas und Lina/.test(hh) && /erwachsen · Kind von Miriam und Jonas Brandt/.test(hh) && /Leo Brandt\s*\n?\s*Kind/.test(hh), nm + ': Haushalt nennt Lina, Zeile „erwachsen · Kind von …“, Leo „Kind“');
+    ok(/Brandt · Miriam und Jonas/.test(hh) && !/Miriam, Jonas und Lina/.test(hh) && /erwachsen · Kind von Miriam und Jonas Brandt/.test(hh) && /Leo Brandt\s*\n?\s*Kind/.test(hh), nm + ': Haushalt nennt nur die Eltern, Lina mit Zeile „erwachsen · Kind von …“, Leo „Kind“');
     // Personenansicht: „volljährig seit“, „Kind von“, Knopf für den eigenen Haushalt; Leo hat keinen
     await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'P'; A.U().sel = 'P-T32'; A.render(); }); await pg.waitForTimeout(300);
     const pt = await pg.locator('#main').innerText();
@@ -2290,6 +2290,55 @@ const server = http.createServer((req, res) => {
     // ohne Auswahl aus Übersichten: Hinweis mit Weg zu den Übersichten
     await pg.click('[data-act="auPickOff"]'); await pg.waitForTimeout(300);
     ok(await pg.locator('#main .aw-link [data-act="go"][data-v="auswertung"]').count() === 1, nm + ': Gruppen › Auswählen zeigt den Weg zu den Übersichten');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('51. Gruppenexport: Felder wählen, Word-Serienbrief (fertige Briefe, Vorlage mit Empfängerliste); Ansprache bei Kindern nur Eltern');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(Object.assign({ acceptDownloads: true }, opt));
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    // Ansprache: Leo wird erwachsen, bleibt im Haushalt – angesprochen werden weiter nur Miriam und Jonas
+    const an = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(x => x.id === 'F-001'); const leo = S.per.find(p => p.vorname === 'Leo' && p.famId === 'F-001');
+      const kind = A.hhAnrede(f); leo.geburtstag = '2001-05-04'; A.volljCheck(); const erw = A.hhAnrede(f);
+      // erwachsenes Kind nur über die Beziehung Mutter/Vater bekannt (Beziehung „Kind“ fehlt)
+      const w = S.per.find(p => p.famId === 'F-002' && p.vorname === 'Henrike'); const t = { id: 'P-T51', famId: 'F-002', anrede: 'Frau', vorname: 'Tilda', nachname: 'Weber', geburtstag: '1990-02-03', email: '', mobil: '', kategorie: 'Freunde', beziehung: '', status: 'aktiv', rel: [{ label: 'Mutter', ref: w.id }] }; S.per.push(t);
+      const wf = S.fam.find(x => x.id === 'F-002'); const iss = A.anspracheIssues();
+      return { kind, erw, weber: A.hhAnrede(wf), brandt: (iss.find(x => x.f.id === 'F-001') || { why: [] }).why.join(' · '), wb: !!iss.find(x => x.f.id === 'F-002') }; });
+    ok(an.kind === 'Hallo Miriam und Jonas' && an.erw === 'Hallo Miriam und Jonas', nm + ': Haushalt mit (erwachsenem) Kind: nur die Eltern „' + an.erw + '“');
+    ok(an.weber === 'Hallo Henrike und Paul', nm + ': erwachsenes Kind nur über Beziehung „Mutter“ bekannt: nur die Eltern „' + an.weber + '“');
+    ok(/Leo ist erwachsenes Kind/.test(an.brandt) && !an.wb, nm + ': von Hand eingetragene Ansprache mit Kind kommt zur Prüfung: ' + an.brandt);
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.ptab = 'bestand'; U.pOpen = 'ansprache'; location.hash = 'pruefen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
+    const btn = pg.locator('[data-act="anspAuto"][data-id="F-001"]');
+    if (!(await btn.isVisible())) await pg.locator('[data-k="ansprache"]').first().click().catch(() => {});
+    await pg.waitForTimeout(200);
+    ok(await btn.count() === 1, nm + ': Eingang › Im Bestand › Ansprache zeigt Haushalt Brandt mit „Automatisch“');
+    await btn.click(); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const f = S.fam.find(x => x.id === 'F-001'); return f.briefanrede === '' && window.KB_TEST_API.auRows ? true : false; }), nm + ': „Automatisch“ stellt Brandt auf „Hallo Miriam und Jonas“');
+    // Gruppen › Exportieren: Feldauswahl
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'export'; location.hash = 'gruppen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
+    ok(await pg.locator('#main .exp-f').count() === 1, nm + ': Exportieren zeigt die Feldauswahl');
+    await pg.click('#main [data-act="auFmt"][data-f="excel"]'); await pg.waitForTimeout(300);
+    await pg.locator('.modal .exp-f > summary').click(); await pg.click('.modal [data-act="expFSet"][data-m="brief"]'); await pg.waitForTimeout(300);
+    await pg.locator('.modal input[data-chg="expFeld"][value="E-Mail"]').check(); await pg.waitForTimeout(300);
+    const th = await pg.locator('.modal table.mini').first().locator('th').allInnerTexts();
+    ok(th.join('|') === 'Empfänger|Briefanrede|Anschrift|E-Mail', nm + ': Excel-Liste mit den gewählten Feldern ' + th.join('|'));
+    ok(await pg.evaluate(() => JSON.stringify(window.KB_TEST_API.S().expFelder)) === '["Empfänger","Briefanrede","Anschrift","E-Mail"]', nm + ': Feldauswahl in der Mappe gespeichert (Einstellungen)');
+    // Word-Serienbrief: fertige Briefe
+    await pg.click('.modal [data-act="auFmt"][data-f="word"]'); await pg.waitForTimeout(300);
+    await pg.fill('#wb-text', 'Wir laden euch ein.\n\nViele Grüße'); await pg.dispatchEvent('#wb-text', 'change');
+    const unzip = async d => { const p = await d.path(); const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const z = XL.CFB.read(fs.readFileSync(p), { type: 'buffer' }); const e = XL.CFB.find(z, '/word/document.xml'); return e ? Buffer.from(e.content).toString('utf8') : ''; };
+    const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
+    const x1 = await unzip(d1);
+    ok(/\.docx$/.test(d1.suggestedFilename()) && /Familie Brandt/.test(x1) && /Hallo Miriam und Jonas/.test(x1) && !/Leo/.test(x1) && /Wir laden euch ein\./.test(x1) && (x1.match(/pageBreakBefore/g) || []).length >= 5, nm + ': fertige Briefe als Word-Datei, ein Brief je Empfänger, Anrede ohne Kinder');
+    // Vorlage mit Seriendruckfeldern und Empfängerliste
+    const dls = []; pg.on('download', d => dls.push(d)); await pg.click('[data-act="wbVorlage"]'); await pg.waitForTimeout(1500);
+    const vo = dls.find(d => /Vorlage.*\.docx$/.test(d.suggestedFilename())), el = dls.find(d => /Empfaenger.*\.xlsx$/.test(d.suggestedFilename()));
+    const x2 = vo ? await unzip(vo) : '';
+    let hd = []; if (el) { const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const wb = XL.read(fs.readFileSync(await el.path())); hd = XL.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] || []; }
+    ok(/MERGEFIELD Empfänger/.test(x2) && /MERGEFIELD Briefanrede/.test(x2) && /MERGEFIELD Anschrift/.test(x2), nm + ': Vorlage mit Seriendruckfeldern Empfänger, Briefanrede, Anschrift');
+    ok(hd.join('|') === 'Empfänger|Briefanrede|Anschrift|E_Mail', nm + ': Empfängerliste mit Spalten wie die Seriendruckfelder ' + hd.join('|'));
+    await pg.click('.modal [data-act="expFSet"][data-m="std"]').catch(async () => { await pg.locator('.modal .exp-f > summary').click(); await pg.click('.modal [data-act="expFSet"][data-m="std"]'); }); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().expFelder === undefined), nm + ': „Standard“ stellt die Feldauswahl zurück');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
