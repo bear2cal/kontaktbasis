@@ -2680,7 +2680,10 @@ function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.include
 const EXF=[['excel','Excel-Liste'],['post','Etiketten (CSV)'],['tabelle','Tabelle (Word)'],['word','Serienbrief (Word)'],['umschlag','Umschläge (Word)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
 // Festnetz: bevorzugte Telefonnummer (keine Mobilnummer) eines Kontakts
 const expTel=id=>{const k=activeKw(id,'Telefon').filter(k=>!k.flag);return k.length?(k.find(x=>x.bev)||k[0]).wert:''};
-function auOrgRow(h){const o=O(h.id);const pa=postAnschrift(reachOf(h.id,'post')||'','');
+// Name nur einmal (Wunsch 20.12.2026, Brief an eine Firma mit doppeltem Namen): Zeilen bzw. führende Teile der Anschrift, die nur den Empfänger nennen, fallen weg
+const ohneName=(name,z)=>{const k=x=>String(x||'').toLowerCase().replace(/[^\p{L}\d]+/gu,'');const n=k(name);if(!n)return z;
+  return z.map(l=>{const seg=String(l).split(/\s*,\s*/);while(seg.length>1&&k(seg[0])===n)seg.shift();return seg.join(', ')}).filter(l=>k(l)!==n)};
+function auOrgRow(h){const o=O(h.id);const pa=postAnschrift(reachOf(h.id,'post')||'','');pa.zeilen=ohneName(o.name,pa.zeilen);pa.strasse=pa.zeilen[0]||'';
   return{ID:h.id,Typ:'Firma',Anrede:'',Titel:'',Empfänger:o.name,Firma:o.name,Festnetz:expTel(o.id),Geburtstag:'',Hochzeitstag:'',Anzeigename:h.name,Briefanrede:'Sehr geehrte Damen und Herren',Vornamen:'',Nachname:o.name,Personen:0,'Straße':pa.strasse,PLZ:pa.plz,Ort:pa.ort,Land:pa.land,'Land-Code':pa.zeilen.length?landIso(pa.land||'Deutschland'):'',Ortszeile:pa.ortszeile,Anschrift:[o.name,...pa.zeilen].join('\n'),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:orgGrp(o).join(', '),'Apple-ID':o.appleUid||''}}
 function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)).map(h=>{if(h.id[0]==='O')return auOrgRow(h);const isF=h.id[0]==='F';const f=isF?F(h.id):F(P(h.id).famId);const p=isF?null:P(h.id);const ms=isF?members(f).filter(imHH):[p];
   const pa=postAnschrift(reachOf(h.id,'post')||'',f&&f.land);
@@ -5537,7 +5540,8 @@ function wbParas(lay,val,text,first){const blk=[];if(lay.name)blk.push([lay.name
   if(lay.anr)p.push(wxPara(val(lay.anr)+(val(lay.anr)?'<w:r><w:t>,</w:t></w:r>':''),{after:240}));
   String(text||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(t=>p.push(wxPara(wxRun(t),{after:200})));
   return p}
-const wbRows=rows=>rows.filter(r=>r.Anschrift);
+// Im Brief steht der Empfänger über der Anschrift: dort nicht noch einmal (Firmen tragen ihren Namen in der Anschrift)
+const wbRows=rows=>rows.filter(r=>r.Anschrift).map(r=>Object.assign({},r,{Anschrift:ohneName(r.Empfänger,String(r.Anschrift).split('\n')).join('\n')}));
 // Serienbrief: feste Angaben unabhängig von der Feldauswahl der Listen (Wunsch 20.12.2026)
 const WB_LISTE=['Empfänger','Briefanrede','Anschrift','Vornamen','Nachname','Straße','PLZ','Ort','Land'];
 // Papierformat der Briefe (Wunsch 20.12.2026, z. B. C5): A4 mit Anschrift im Fenster, kleinere Formate mit schmaleren Rändern
@@ -5651,7 +5655,8 @@ function absFuer(iso){const z=absZeilen();if(!z.length)return z;const last=z[z.l
   const own=isLand?landIso(last):'DE';if(own!=='DE')return z;const ausl=iso&&iso!=='DE';
   if(isLand)return ausl?[...z.slice(0,-1),umsLandFuer(iso)]:z;return ausl?[...z,umsLandFuer(iso)]:z}
 function umsRows(rows){return verzRows(rows).map(v=>{const r=rows.find(x=>x.ID===v.id);const iso=r&&r.Anschrift?(r['Land-Code']||'DE'):'DE';
-  return {id:v.id,name:v.id[0]==='O'?v.nach:v.id[0]==='F'?hhNamenAdr(F(v.id),iso!=='DE'):[v.vor,v.nach].filter(Boolean).join(' '),adr:String(r&&r.Anschrift||'').split('\n').filter(Boolean),iso}})}
+  const name=v.id[0]==='O'?v.nach:v.id[0]==='F'?hhNamenAdr(F(v.id),iso!=='DE'):[v.vor,v.nach].filter(Boolean).join(' ');
+  return {id:v.id,name,adr:ohneName(name,String(r&&r.Anschrift||'').split('\n').filter(Boolean)),iso}})}
 function umsDocx(list,fk){const f=UMS_FMT[fk]||UMS_FMT.DL;const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   // Lage wie in der Vorlage: Absender 1,27 cm vom linken und 2,1 cm vom oberen Rand, Empfänger rechts ab der Mitte, etwa 5,5 cm von oben
   const ax=720,ay=Math.round(f.h*0.19),ex=Math.round(f.w*0.46),ey=Math.min(Math.round(f.h*0.5),f.h-2700),ew=Math.min(4800,f.w-ex-567);
