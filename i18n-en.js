@@ -2,6 +2,15 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "A4 (für Fensterumschlag DL, C5 oder C4)": "A4 (for window envelope DL, C5 or C4)",
+  "A5 hoch (148 × 210 mm)": "A5 portrait (148 × 210 mm)",
+  "A5 quer (210 × 148 mm)": "A5 landscape (210 × 148 mm)",
+  "C5 hoch (162 × 229 mm)": "C5 portrait (162 × 229 mm)",
+  "C5 quer (229 × 162 mm)": "C5 landscape (229 × 162 mm)",
+  "DL hoch (110 × 220 mm)": "DL portrait (110 × 220 mm)",
+  "Tabelle wie Adressverzeichnis (.docx)": "Table like address directory (.docx)",
+  "Wie Adressverzeichnis": "Like address directory",
+  "Tabelle wie Adressverzeichnis: Nummer und die gewählten Felder als Spalten mit Rahmenlinien, Anschrift zeilenweise samt Land, nach Nachnamen sortiert. „Wie Adressverzeichnis“ unter Felder wählt Nachname, Vornamen und Anschrift. Überschrift ist der Anlass, sonst die Gruppe. „Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen.": "Table like address directory: number and the chosen fields as columns with borders, address line by line including country, sorted by last name. “Like address directory” under Fields selects last name, first names and address. The heading is the occasion, otherwise the group. “Compare” reads an existing directory (Word or Excel) and shows where names and addresses differ from the selection.",
   "Umschläge (Word)": "Envelopes (Word)",
   "ein Umschlag je Empfänger mit Absender, Land im Absender in der Sprache des Empfängerlandes": "one envelope per recipient with return address, sender's country in the language of the destination country",
   "Umschläge, einer je Empfänger mit Postadresse, nach Nachnamen sortiert wie im Adressverzeichnis.": "envelopes, one per recipient with a postal address, sorted by last name as in the address directory.",

@@ -2330,6 +2330,12 @@ const server = http.createServer((req, res) => {
     const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
     const x1 = await unzip(d1);
     ok(/\.docx$/.test(d1.suggestedFilename()) && /Familie Brandt/.test(x1) && /Hallo Miriam und Jonas/.test(x1) && !/Leo/.test(x1) && /Wir laden euch ein\./.test(x1) && (x1.match(/pageBreakBefore/g) || []).length >= 5, nm + ': fertige Briefe als Word-Datei, ein Brief je Empfänger, Anrede ohne Kinder');
+    // Format wählbar, z. B. C5 hoch
+    await pg.selectOption('#wb-fmt', 'C5'); await pg.waitForTimeout(150);
+    const [dc5] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
+    const xc5 = await unzip(dc5);
+    ok(/<w:pgSz w:w="9185" w:h="12984"\/>/.test(xc5) && await pg.evaluate(() => window.KB_TEST_API.S().briefFmt === 'C5'), nm + ': Briefe im Format C5, Format gespeichert');
+    await pg.selectOption('#wb-fmt', 'A4'); await pg.waitForTimeout(150);
     // Vorlage mit Seriendruckfeldern und Empfängerliste
     const dls = []; pg.on('download', d => dls.push(d)); await pg.click('[data-act="wbVorlage"]'); await pg.waitForTimeout(1500);
     const vo = dls.find(d => /Vorlage.*\.docx$/.test(d.suggestedFilename())), el = dls.find(d => /Empfaenger.*\.xlsx$/.test(d.suggestedFilename()));
@@ -2353,6 +2359,13 @@ const server = http.createServer((req, res) => {
     const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const fp = await d.path();
     const x = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(fp), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
     ok(/^Adressverzeichnis_Weihnachtsbrief_2026_.*\.docx$/.test(d.suggestedFilename()) && /Adressverzeichnis Weihnachtsbrief 2026/.test(x) && /<w:tbl>/.test(x) && /Miriam und Jonas/.test(x) && /Deutschland/.test(x), nm + ': Adressverzeichnis mit Überschrift (Anlass), Tabelle, Vornamen, Land');
+    // Spalten nach Feldauswahl: Nachname, Vornamen, Anschrift, E-Mail → 5 Spalten, A4 quer, schwarze Rahmenlinien
+    await pg.evaluate(() => { window.KB_TEST_API.S().expFelder = ['Nachname', 'Vornamen', 'Anschrift', 'E-Mail']; });
+    const [d5] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbVerz"]')]);
+    const x5 = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(await d5.path()), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
+    const cols5 = ((x5.match(/<w:tblGrid>(.*?)<\/w:tblGrid>/) || [, ''])[1].match(/gridCol/g) || []).length;
+    ok(cols5 === 5 && !/w:orient="landscape"/.test(x5) && /w:color="000000"/.test(x5) && /example\.org/.test(x5), nm + ': Tabelle mit den gewählten Spalten (Nr. + 4), hoch, Rahmenlinien, E-Mail-Spalte');
+    await pg.evaluate(() => { delete window.KB_TEST_API.S().expFelder; });
     // dieselbe Datei wieder einlesen: alles gleich
     await pg.locator('input[data-chg="vglFile"]').setInputFiles(fp); await pg.waitForTimeout(800);
     const r1 = await pg.evaluate(() => { const v = window.KB_TEST_API.U().vgl; return v ? v.res.map(x => x.art) : []; });

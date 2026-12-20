@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-GKkm4mQJwYMNs2ZOv5dohakdkeb/1a8N1/pFVl4YR9Q=' 'sha256-u3JkB6Jy9QGxgLRTw+FyjIiPMuumREyQYVRfEnEy/uc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-GLSRt+zQZgcj4q9yI7HecL06hkluXgoa0v8iF/ChiWg=' 'sha256-rg0Z8Hc5y/CuElvxO0eTGyqDaUtUp6sIQeB2FVn4R+E='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -606,7 +606,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-20 13:36";</script>
+<script>window.KB_BUILD="2026-12-20 15:44";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -5483,12 +5483,12 @@ function felderBox(inDlg){const sel=expCols();const std=!Array.isArray(S.expFeld
   return `<details class="exp-f" ${U.expFOpen?'open':''}><summary><b>Felder</b> <span class="muted">${sel.length} von ${EXP_ALLE.length}${std?' (Standard)':''}: ${esc(sel.slice(0,6).join(', '))}${sel.length>6?' …':''}</span></summary>
    <div class="s muted" style="margin-top:6px">Gilt für Excel-Liste, Etiketten und Word-Serienbrief und bleibt für den nächsten Export gespeichert.</div>
    ${EXP_FELDER.map(([g,ks])=>`<div class="exp-g"><div class="eyebrow">${esc(g)}</div><div class="exp-ks">${ks.map(k=>`<label class="ed-chk"${EXP_HINT[k]?` title="${esc(EXP_HINT[k])}"`:''}><input type="checkbox" data-chg="expFeld" data-d="${inDlg?1:0}" value="${esc(k)}" ${sel.includes(k)?'checked':''}> ${esc(k)}</label>`).join('')}</div></div>`).join('')}
-   <div class="toolbar"><button class="btn sm" data-act="expFSet" data-m="alle" data-d="${inDlg?1:0}">Alle</button><button class="btn sm" data-act="expFSet" data-m="brief" data-d="${inDlg?1:0}">Nur für Briefe</button><button class="btn sm" data-act="expFSet" data-m="std" data-d="${inDlg?1:0}">Standard</button></div></details>`}
+   <div class="toolbar"><button class="btn sm" data-act="expFSet" data-m="alle" data-d="${inDlg?1:0}">Alle</button><button class="btn sm" data-act="expFSet" data-m="brief" data-d="${inDlg?1:0}">Nur für Briefe</button><button class="btn sm" data-act="expFSet" data-m="verz" data-d="${inDlg?1:0}">Wie Adressverzeichnis</button><button class="btn sm" data-act="expFSet" data-m="std" data-d="${inDlg?1:0}">Standard</button></div></details>`}
 // nach einer Änderung der Felder: Dialog neu zeigen (Bildlauf bleibt) oder die Seite
 function expFRedraw(inDlg){U.expFOpen=1;save();if(inDlg&&$('.modal-b')){const sc=$('.modal-b').scrollTop;auExportDlg(U.auFmt);const b=$('.modal-b');if(b)b.scrollTop=sc}else render()}
 CHG.expFeld=el=>{const cur=expCols();const k=el.value;if(!EXP_ALLE.includes(k))return;let n=el.checked?[...new Set([...cur,k])]:cur.filter(x=>x!==k);
   if(!n.length){el.checked=true;toast('Mindestens ein Feld bleibt ausgewählt');return}S.expFelder=EXP_ALLE.filter(x=>n.includes(x));expFRedraw(el.dataset.d==='1')};
-ACT.expFSet=d=>{if(d.m==='alle')S.expFelder=EXP_ALLE.slice();else if(d.m==='brief')S.expFelder=EXP_BRIEF.slice();else delete S.expFelder;expFRedraw(d.d==='1')};
+ACT.expFSet=d=>{if(d.m==='alle')S.expFelder=EXP_ALLE.slice();else if(d.m==='brief')S.expFelder=EXP_BRIEF.slice();else if(d.m==='verz')S.expFelder=['Nachname','Vornamen','Anschrift'];else delete S.expFelder;expFRedraw(d.d==='1')};
 
 // Word (.docx) ohne Bibliothek für Word selbst: WordprocessingML, gepackt mit dem Zip-Teil der Excel-Bibliothek
 const wxEsc=x=>String(x??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -5497,14 +5497,14 @@ const wxPara=(inner,o)=>`<w:p>${o&&(o.brk||o.after)?`<w:pPr>${o.brk?'<w:pageBrea
 // Seriendruckfeld: Name ohne Leer- und Sonderzeichen, so wie Word Spaltenköpfe der Empfängerliste liest
 const wfName=k=>String(k).replace(/[^0-9A-Za-zÄÖÜäöüß]+/g,'_').replace(/^_+|_+$/g,'');
 const wxField=k=>`<w:fldSimple w:instr=" MERGEFIELD ${wfName(k)} "><w:r><w:t>«${wxEsc(wfName(k))}»</w:t></w:r></w:fldSimple>`;
-function docxBlob(paras,top){if(!window.XLSX||!XLSX.CFB)return null;
+function docxBlob(paras,top,pg){if(!window.XLSX||!XLSX.CFB)return null;
   const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const files={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
     '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
     'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     'word/styles.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Standard"><w:name w:val="Normal"/></w:style></w:styles>`,
     // DIN A4, Anschrift etwa auf Höhe des Fensters eines DL-Umschlags (oben 4,5 cm, links 2,5 cm)
-    'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${paras.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${top||2552}" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`};
+    'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${paras.join('')}<w:sectPr>${pg?`<w:pgSz w:w="${pg.w}" w:h="${pg.h}"${pg.w>pg.h?' w:orient="landscape"':''}/><w:pgMar w:top="${pg.t}" w:right="${pg.m}" w:bottom="${pg.m}" w:left="${pg.l}" w:header="567" w:footer="567" w:gutter="0"/>`:`<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${top||2552}" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>`}</w:sectPr></w:body></w:document>`};
   const z=XLSX.CFB.utils.cfb_new();Object.entries(files).forEach(([n,x])=>XLSX.CFB.utils.cfb_add(z,'/'+n,new TextEncoder().encode(x)));
   return new Blob([XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 // Aufbau eines Briefs aus den gewählten Feldern: Anschriftblock, Briefanrede mit Komma, Brieftext
@@ -5518,18 +5518,23 @@ function wbParas(lay,val,text,first){const blk=[];if(lay.name)blk.push([lay.name
   String(text||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(t=>p.push(wxPara(wxRun(t),{after:200})));
   return p}
 const wbRows=rows=>rows.filter(r=>r.Anschrift);
+// Papierformat der Briefe (Wunsch 20.12.2026, z. B. C5): A4 mit Anschrift im Fenster, kleinere Formate mit schmaleren Rändern
+const BRIEF_FMT={A4:{n:'A4 (für Fensterumschlag DL, C5 oder C4)',w:11906,h:16838,t:2552,m:1134,l:1418},A5:{n:'A5 hoch (148 × 210 mm)',w:8391,h:11906,t:1134,m:851,l:1021},A5q:{n:'A5 quer (210 × 148 mm)',w:11906,h:8391,t:1021,m:851,l:1021},
+  C5:{n:'C5 hoch (162 × 229 mm)',w:9185,h:12984,t:1418,m:907,l:1134},C5q:{n:'C5 quer (229 × 162 mm)',w:12984,h:9185,t:1134,m:907,l:1134},DL:{n:'DL hoch (110 × 220 mm)',w:6237,h:12474,t:1134,m:680,l:794}};
+const briefFmt=()=>BRIEF_FMT[S.briefFmt]?S.briefFmt:'A4';
+CHG.briefFmt=el=>{if(BRIEF_FMT[el.value]){S.briefFmt=el.value;save()}};
 function wordExportDlg(rows){const C=expCols();const lay=wbLayout(C);const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschrift);
   const warn=!lay.name&&!lay.adr.length?'<div class="s warnline" style="margin-top:8px">Unter den Feldern ist weder ein Name noch eine Adresse gewählt. Für Briefe „Nur für Briefe“ wählen.</div>':'';
   modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
    ${felderBox(true)}${warn}
    <div class="s"><b>${mit.length}</b> ${mit.length===1?'Brief':'Briefe'} an Empfänger mit Postadresse.${ohne.length?' Ohne Postadresse und deshalb nicht dabei: '+esc(ohne.slice(0,8).map(r=>r.Anzeigename).join(', '))+(ohne.length>8?' …':''):''}</div>
    <div class="s muted">Im Brief stehen ${esc([lay.name,...lay.adr.flat(),lay.anr].filter(Boolean).join(', ')||'keine Felder')}. Die übrigen gewählten Felder stehen in der Empfängerliste und lassen sich in Word als Seriendruckfeld einfügen.</div>
-   <div class="form" style="margin-top:10px"><label for="wb-text">Brieftext (optional, für alle Briefe gleich)</label><textarea id="wb-text" class="wb-text" data-chg="wbText" placeholder="z. B. wir laden euch herzlich ein …&#10;&#10;Viele Grüße">${esc(U.wbText||'')}</textarea></div>
+   <div class="form" style="margin-top:10px"><label for="wb-fmt">Format</label><select id="wb-fmt" data-chg="briefFmt">${Object.entries(BRIEF_FMT).map(([k,v])=>`<option value="${k}" ${k===briefFmt()?'selected':''}>${esc(v.n)}</option>`).join('')}</select><label for="wb-text">Brieftext (optional, für alle Briefe gleich)</label><textarea id="wb-text" class="wb-text" data-chg="wbText" placeholder="z. B. wir laden euch herzlich ein …&#10;&#10;Viele Grüße">${esc(U.wbText||'')}</textarea></div>
    <div class="eyebrow" style="margin-top:12px">Zwei Wege</div>
    <div class="howto"><div><span class="step-n">1</span><span><b>Fertige Briefe:</b> eine Word-Datei mit einem Brief je Empfänger, Anschrift und Anrede schon eingesetzt. Öffnen, prüfen, drucken.</span></div>
    <div><span class="step-n">2</span><span><b>Seriendruck in Word:</b> Vorlage und Empfängerliste laden. In Word die Vorlage öffnen › Sendungen › Empfänger auswählen › Vorhandene Liste verwenden › die Empfängerliste wählen › Fertig stellen und zusammenführen.</span></div></div>
-   <div class="toolbar" style="margin-top:8px"><button class="btn sm" data-act="wbVorlage">Vorlage und Empfängerliste laden</button><button class="btn sm" data-act="wbVerz">Adressverzeichnis (.docx)</button><label class="btn sm">Mit Adressverzeichnis vergleichen …<input type="file" accept=".docx,.xlsx,.xls,.csv" data-chg="vglFile" class="sr-only"></label></div>
-   <div class="s muted">Adressverzeichnis: eine Tabelle mit Nummer, Nachname, Vornamen und Anschrift samt Land, nach Nachnamen sortiert, z. B. zum Abhaken beim Kuvertieren. Überschrift ist der Anlass, sonst die Gruppe. „Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen.</div>
+   <div class="toolbar" style="margin-top:8px"><button class="btn sm" data-act="wbVorlage">Vorlage und Empfängerliste laden</button><button class="btn sm" data-act="wbVerz">Tabelle wie Adressverzeichnis (.docx)</button><label class="btn sm">Mit Adressverzeichnis vergleichen …<input type="file" accept=".docx,.xlsx,.xls,.csv" data-chg="vglFile" class="sr-only"></label></div>
+   <div class="s muted">Tabelle wie Adressverzeichnis: Nummer und die gewählten Felder als Spalten mit Rahmenlinien, Anschrift zeilenweise samt Land, nach Nachnamen sortiert. „Wie Adressverzeichnis“ unter Felder wählt Nachname, Vornamen und Anschrift. Überschrift ist der Anlass, sonst die Gruppe. „Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen.</div>
    ${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="wbBriefe">Fertige Briefe (.docx)</button>`)}
 CHG.wbText=el=>{U.wbText=el.value};
@@ -5538,17 +5543,31 @@ CHG.wbText=el=>{U.wbText=el.value};
 function verzRows(rows){const vn=r=>r.ID[0]==='F'?hhVornamen(F(r.ID)):r.ID[0]==='O'?'':(()=>{const p=P(r.ID);return [p.titel,p.vorname].filter(Boolean).join(' ')})();
   const nn=r=>r.ID[0]==='O'?(O(r.ID)||{}).name||r.Anzeigename:r.Nachname||'';
   return rows.map(r=>{const z=String(r.Anschrift||'').split('\n').filter(Boolean);if(r.Land&&z.length&&z[z.length-1]===r.Land)z[z.length-1]=landNorm(r.Land);else if(z.length)z.push('Deutschland');
-    return {id:r.ID,nach:nn(r),vor:vn(r),adr:z}}).sort((a,b)=>a.nach.localeCompare(b.nach,'de')||a.vor.localeCompare(b.vor,'de'))}
+    return {id:r.ID,nach:nn(r),vor:vn(r),adr:z,r}}).sort((a,b)=>a.nach.localeCompare(b.nach,'de')||a.vor.localeCompare(b.vor,'de'))}
 function verzTitel(){const v=U.av||{};const on=$('#av-on');if(on&&on.checked&&(($('#av-n')||{}).value||'').trim())return $('#av-n').value.trim();
   const a=auDef();return a.kats.length?a.kats.map(katLabel).join(', '):''}
-function verzDocx(list,titel){const B='<w:top w:val="single" w:sz="4" w:color="BFBFBF"/><w:left w:val="single" w:sz="4" w:color="BFBFBF"/><w:bottom w:val="single" w:sz="4" w:color="BFBFBF"/><w:right w:val="single" w:sz="4" w:color="BFBFBF"/><w:insideH w:val="single" w:sz="4" w:color="BFBFBF"/><w:insideV w:val="single" w:sz="4" w:color="BFBFBF"/>';
-  const W=[560,2100,3000,3694];const cell=(i,inner,right)=>`<w:tc><w:tcPr><w:tcW w:w="${W[i]}" w:type="dxa"/></w:tcPr>${inner.length?inner.map(t=>`<w:p>${right?'<w:pPr><w:jc w:val="right"/></w:pPr>':''}${wxRun(t)}</w:p>`).join(''):'<w:p/>'}</w:tc>`;
-  const rows=list.map((x,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(0,[String(i+1)],true)}${cell(1,[x.nach])}${cell(2,[x.vor])}${cell(3,x.adr)}</w:tr>`).join('');
-  const tbl=`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
-  return docxBlob([`<w:p><w:pPr><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${wxEsc(titel)}</w:t></w:r></w:p>`,tbl,'<w:p/>'],1134)}
+// Spalten der Tabelle aus der Feldauswahl (Wunsch 20.12.2026, Vorbild ausgedrucktes Adressverzeichnis): Nr. immer vorn,
+// Nachname und Vornamen wie im Verzeichnis, Anschrift zeilenweise mit Land; ist Anschrift gewählt, stecken Straße, PLZ, Ort, Ortszeile und Land darin.
+const VERZ_IN_ADR=['Straße','PLZ','Ort','Ortszeile','Land','Land-Code'];
+// ohne eigene Feldauswahl (Standard) die Spalten des Adressverzeichnisses
+function verzCols(){if(!Array.isArray(S.expFelder)||!S.expFelder.length)return ['Nachname','Vornamen','Anschrift'];const C=expCols();const c=C.includes('Anschrift')?C.filter(k=>!VERZ_IN_ADR.includes(k)):C.slice();return c.length?c:['Nachname','Vornamen','Anschrift']}
+function verzVal(x,k){if(k==='Nachname')return [x.nach];if(k==='Vornamen')return [x.vor];if(k==='Anschrift')return x.adr;return String(x.r[k]??'').split('\n')}
+function verzDocx(list,titel,cols){cols=cols||['Nachname','Vornamen','Anschrift'];const B='<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/><w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/>';
+  // Breite: A4 hoch bis 4 Spalten, sonst quer; Anschrift und Vornamen breiter, Nr. schmal
+  const quer=cols.length>4;const total=quer?14286:9354;const wt=k=>k==='Anschrift'?3.2:k==='Vornamen'||k==='Empfänger'||k==='Briefanrede'||k==='Gruppen'?2.6:k==='Typ'||k==='PLZ'||k==='Anrede'||k==='Titel'||k==='Personen'||k==='Land-Code'?1:2;
+  const nr=560;const sum=cols.reduce((a,k)=>a+wt(k),0);const W=[nr,...cols.map(k=>Math.floor((total-nr)*wt(k)/sum))];const sz=cols.length>6?18:22;
+  const run=t=>t?`<w:r><w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${wxEsc(t)}</w:t></w:r>`:'';
+  const cell=(i,inner,right)=>`<w:tc><w:tcPr><w:tcW w:w="${W[i]}" w:type="dxa"/></w:tcPr>${inner.filter(t=>t!=='').length?inner.filter(t=>t!=='').map(t=>`<w:p>${right?'<w:pPr><w:jc w:val="right"/></w:pPr>':''}${run(t)}</w:p>`).join(''):'<w:p/>'}</w:tc>`;
+  const rows=list.map((x,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(0,[String(i+1)],true)}${cols.map((k,j)=>cell(j+1,verzVal(x,k))).join('')}</w:tr>`).join('');
+  const tbl=`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="20" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+  const blob=docxBlob([`<w:p><w:pPr><w:spacing w:after="360"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t xml:space="preserve">${wxEsc(titel)}</w:t></w:r></w:p>`,tbl,'<w:p/>'],1134);
+  if(!blob||!quer)return blob;
+  return blob.arrayBuffer().then(b=>{const z=XLSX.CFB.read(new Uint8Array(b),{type:'array'});const e=XLSX.CFB.find(z,'/word/document.xml');
+    e.content=new TextEncoder().encode(new TextDecoder().decode(e.content).replace(/<w:pgSz [^>]*\/>/,'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>').replace(/<w:pgMar [^>]*\/>/,'<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>'));
+    return new Blob([XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})})}
 ACT.wbVerz=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const t=verzTitel();const titel='Adressverzeichnis'+(t?' '+t:'');
-  const blob=verzDocx(verzRows(rows),titel);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
-  anlVermerk();fileSave(titel.replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Adressverzeichnis (Word), '+rows.length+' Einträge');save();toast('Adressverzeichnis mit '+rows.length+' Einträgen')};
+  const blob=verzDocx(verzRows(rows),titel,verzCols());if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
+  anlVermerk();Promise.resolve(blob).then(bl=>fileSave(titel.replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+T+'.docx',bl));log('Export-Protokoll: Auswahl als Adressverzeichnis (Word), '+rows.length+' Einträge');save();toast('Adressverzeichnis mit '+rows.length+' Einträgen')};
 
 // Abgleich mit einem vorhandenen Adressverzeichnis (Wunsch 20.12.2026): Word-Tabelle oder Excel mit Nachname, Vornamen, Anschrift.
 // Vergleich mit der aktuellen Auswahl (z. B. Gruppe „Christmas Letter“): gleich, Name oder Anschrift abweichend, nur im Verzeichnis, nur in der Auswahl.
@@ -5654,10 +5673,10 @@ ACT.vglEin=()=>{const v=U.vgl;if(!v)return;const a=auDef();const grp=a.kats.leng
 
 function wbText(){const t=$('#wb-text');if(t)U.wbText=t.value;return U.wbText||''}
 ACT.wbBriefe=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const lay=wbLayout(expCols());const txt=wbText();
-  const paras=rows.flatMap((r,i)=>wbParas(lay,k=>wxRun(r[k]??''),txt,i===0));const blob=docxBlob(paras);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
-  anlVermerk();fileSave('ABC_Kontakte_Briefe_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Word-Serienbrief (fertige Briefe), '+rows.length+' Briefe');save();toast(rows.length+' Briefe als Word-Datei')};
+  const paras=rows.flatMap((r,i)=>wbParas(lay,k=>wxRun(r[k]??''),txt,i===0));const blob=docxBlob(paras,0,BRIEF_FMT[briefFmt()]);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
+  anlVermerk();fileSave('ABC_Kontakte_Briefe_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Word-Serienbrief (fertige Briefe, '+briefFmt()+'), '+rows.length+' Briefe');save();toast(rows.length+' Briefe als Word-Datei')};
 ACT.wbVorlage=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const C=expCols();const lay=wbLayout(C);
-  const blob=docxBlob(wbParas(lay,k=>wxField(k),wbText()||'Hier steht der Brieftext.',true));if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
+  const blob=docxBlob(wbParas(lay,k=>wxField(k),wbText()||'Hier steht der Brieftext.',true),0,BRIEF_FMT[briefFmt()]);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();fileSave('ABC_Kontakte_Serienbrief_Vorlage_'+T+'.docx',blob);
   // Empfängerliste: ein Blatt, Spaltenköpfe so geschrieben, wie die Seriendruckfelder heißen
   setTimeout(()=>{xlsxSave('ABC_Kontakte_Serienbrief_Empfaenger','Empfänger',[C.map(wfName),...rows.map(r=>C.map(c=>r[c]??''))])},400);
