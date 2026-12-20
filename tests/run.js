@@ -2459,7 +2459,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('55. Namen in der Anschrift: ins Ausland „&“ statt „und“, verschiedene Nachnamen je Person, Single-Haushalt ohne „Familie“ (Umschläge, Verzeichnis, Empfänger)');
+  console.log('55. Namen in der Anschrift: ins Ausland „&“ statt „und“, verschiedene Nachnamen je Person, Single-Haushalt ohne „Familie“, Firmenname nur einmal (Umschläge, Verzeichnis, Empfänger)');
   { const { ctx, pg, errs } = await page(); const nm = 'Mac';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const F = id => S.fam.find(f => f.id === id);
@@ -2473,6 +2473,12 @@ const server = http.createServer((req, res) => {
     const e = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => f.id === 'F-002'); const ms = S.per.filter(p => p.famId === 'F-002');
       ms.slice(1).forEach(p => { p.famId = ''; }); const p = ms[0]; p.anrede = 'Frau'; return { emp: A.fpostAdr(f, false), ums: A.hhNamenAdr(f, true), name: p.vorname + ' ' + p.nachname }; });
     ok(e.emp === 'Frau ' + e.name && e.ums === e.name, nm + ': Single-Haushalt: Person selbst statt „Familie …“ ' + JSON.stringify(e));
+    const fa = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const o = S.org.find(x => x.id === 'O-001'); o.name = 'Gemeinschaft Beispiel';
+      const k = S.kw.find(k => k.owner === 'O-001' && k.art === 'Adresse'); const w = 'Gemeinschaft Beispiel, Route de l’Exemple 5, 1700 Fribourg, Schweiz'; if (k) k.wert = w; else S.kw.push({ id: 'K-T55O', owner: 'O-001', art: 'Adresse', typ: 'geschäftlich', wert: w, status: 'aktiv', bev: true });
+      const r = A.auOrgRow({ id: 'O-001', name: o.name }); const u = A.umsRows([r])[0]; const wb = A.wbRows([r])[0];
+      return { anschrift: r.Anschrift, ums: [u.name, ...u.adr].join(' / '), brief: [wb.Empfänger, wb.Anschrift.replace(/\n/g, ' / ')].join(' / ') }; });
+    const einmal = x => (x.match(/Gemeinschaft Beispiel/g) || []).length === 1;
+    ok(einmal(fa.anschrift) && einmal(fa.ums) && einmal(fa.brief) && /FRIBOURG/.test(fa.ums), nm + ': Brief an eine Firma: Name nur einmal (Umschlag, Serienbrief, Anschrift) ' + JSON.stringify(fa));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
