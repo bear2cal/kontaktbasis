@@ -2486,6 +2486,12 @@ const server = http.createServer((req, res) => {
       const act = S.per.filter(p => p.status === 'aktiv'); const hh = new Set(act.map(p => p.famId).filter(f => S.per.filter(q => q.famId === f).length > 1));
       return { p: act.every(p => ids.includes(p.id)), f: [...hh].every(f => ids.includes(f)), o: S.org.length > 0 && S.org.filter(o => !o.status || o.status === 'aktiv').every(o => ids.includes(o.id)), n: ids.length }; });
     ok(r.p && r.f && r.o, '„Alle“ enthält jede Person, jeden Haushalt ab 2 Personen und jede Firma ' + JSON.stringify(r));
+    // mit Gruppe: nur, was der Gruppe direkt zugeordnet ist (Haushalt in der Gruppe → Haushalt, nicht jedes Mitglied einzeln)
+    const g = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1);
+      const ms = S.per.filter(p => p.famId === f.id); ms.forEach(p => { p.kreise = (p.kreise || []).filter(k => k !== 'Testgruppe'); }); f.kreise = ['Testgruppe'];
+      const solo = S.per.find(p => p.famId !== f.id && p.status === 'aktiv'); solo.kreise = (solo.kreise || []).concat('Testgruppe');
+      U.au.kats = ['Testgruppe']; U.au.unit = 'alle'; const ids = A.auHits().map(h => h.id); U.au.kats = []; return { ids, f: f.id, solo: solo.id, ms: ms.map(p => p.id) }; });
+    ok(g.ids.includes(g.f) && g.ids.includes(g.solo) && !g.ms.some(id => g.ids.includes(id)) && g.ids.length === 2, '„Alle“ mit Gruppe: nur die Einträge der Gruppe ' + JSON.stringify(g));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
