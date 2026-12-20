@@ -2194,7 +2194,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
-  console.log('48. Adressen im Ausland: GB, Irland, USA, Kanada, Australien (Ort vor der PLZ), PLZ mit Leerzeichen; Listen, Haushalt, Adressencheck (Prüfsammlung)');
+  console.log('48. Adressen im Ausland: GB, Irland, USA, Kanada, Australien, Mauritius (Ort vor der PLZ), Réunion, PLZ mit Leerzeichen; Listen, Haushalt, Adressencheck (Prüfsammlung)');
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     const faelle = require('./adressen.js'); const fehler = await require('./adressen-pruefen.js')(pg, faelle);
@@ -2453,6 +2453,20 @@ const server = http.createServer((req, res) => {
       const n = A.famRelRepair().length, n2 = A.famRelRepair().length;
       return { n, n2, rb: r.beziehung, urel: u.rel.map(x => x.label).join(), rrel: r.rel.map(x => x.label).join() }; });
     ok(r3.n > 0 && r3.n2 === 0 && r3.rb === '' && r3.urel === 'Ehepartner/in' && r3.rrel === 'Ehepartner/in', nm + ': Bereinigung beim Start, nur einmal ' + JSON.stringify(r3));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('55. Namen in der Anschrift: ins Ausland „&“ statt „und“, verschiedene Nachnamen je Person (Umschläge, Verzeichnis, Empfänger)');
+  { const { ctx, pg, errs } = await page(); const nm = 'Mac';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const F = id => S.fam.find(f => f.id === id);
+      const f1 = F('F-001'), f2 = F('F-002'); const aus = { de: A.hhNamenAdr(f1, false), mu: A.hhNamenAdr(f1, true), emp: A.fpostAdr(f1, true) };
+      S.per.find(p => p.id === 'P-005').nachname = 'Lindqvist';
+      const k = S.kw.find(k => k.owner === 'F-002' && k.art === 'Adresse'); if (k) k.wert = '12 Example Road, Moka 80813, Mauritius'; else S.kw.push({ id: 'K-T55', owner: 'F-002', art: 'Adresse', typ: 'privat', wert: '12 Example Road, Moka 80813, Mauritius', status: 'aktiv', bev: true });
+      f2.strasse = f2.strasse || '12 Example Road';
+      return Object.assign(aus, { vd: A.hhNamenAdr(f2, false), va: A.hhNamenAdr(f2, true), ev: A.fpostAdr(f2, false), vn: A.hhVornamenAdr(f2, true) }); });
+    ok(r.de === 'Miriam und Jonas Brandt' && r.mu === 'Miriam & Jonas Brandt' && r.emp === 'Familie Brandt', nm + ': gleicher Nachname: „und“ im Inland, „&“ ins Ausland ' + JSON.stringify(r));
+    ok(r.vd === 'Henrike Weber und Paul Lindqvist' && r.va === 'Henrike Weber & Paul Lindqvist' && r.ev === 'Henrike Weber und Paul Lindqvist' && r.vn === 'Henrike Weber & Paul Lindqvist', nm + ': verschiedene Nachnamen: jede Person mit ihrem Namen, auch statt „Familie Weber“');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
