@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-iEUMl5ycrzLL7OpwaNWO8dIk9UpPTe3S4x6YUZG2xp4=' 'sha256-mwHQMaDf5kIEuYHkikIxPpj5OauX+wW0NrlmkaPeJ7A='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-q5qO0lLacfCP9/IAzXmwiRh2C99Xi2qrS6Wa1AY/EVk=' 'sha256-x8K5vfo4cLJFtbbQEiIE5IeBZxHjWrT85Jd+SOEcyUQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -606,7 +606,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-20 12:34";</script>
+<script>window.KB_BUILD="2026-12-20 13:09";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1651,7 +1651,7 @@ function takeItem(v,i,quiet){
   else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(o){p.orgId=o.id;p.firma=''}else{p.orgId='';p.firma=on}p.funktion=fu||'';log(pname(p)+': Firma '+(i.alt||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='feld'&&i.feld!=='geburtstag'){const p=P(v.ziel);const old=p[i.feld]||'';p[i.feld]=neu;log(pname(p)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
-  else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}
+  else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());const alt=(p.rel||[]).slice();(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')');famRelSync(p,alt)}
   else if(i.kind==='uid'){const p=anyObj(v.ziel);if(!p)return false;p.appleUid=neu;log(ownerName(v.ziel)+': mit Apple Kontakte verknüpft ('+src+')')}
   else if(i.kind==='feld'){const p=P(v.ziel);const gd=gebParse(neu);if(!gd){toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}const old=p.geburtstag;p.geburtstag=gd;p.gebOJ=gd.startsWith('1900-');log(pname(p)+': Geburtstag '+(old?fmt(old):'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='adr'){const alt=S.kw.find(k=>k.id===i.altId&&k.status==='aktiv');if(alt){alt.status='archiviert';alt.bis=T;const nk=addKw(alt.owner,'Adresse',alt.typ,neu,{bev:alt.bev,quelle:v.quelle,dienst:alt.dienst||''});alt.bev=false;log(ownerName(alt.owner)+': Adresse '+alt.wert+' → '+neu+' (alter Wert archiviert, '+src+')')}syncLegacy()}
@@ -2462,8 +2462,8 @@ const APPLE_ACT={
   relNew:d=>{const p=P(d.o);modal('Beziehung hinzufügen',`<div class="form"><label for="rl-l">Beziehung</label><select id="rl-l">${REL_ART.map(r=>`<option>${r}</option>`).join('')}</select>
     <label for="rl-r">Person</label><select id="rl-r"><option value="">nicht in ABC Kontakte, Name eintragen</option>${S.per.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}">${esc(pname(x))}</option>`).join('')}</select>
     <label for="rl-n">Name</label><input type="text" id="rl-n" placeholder="nur wenn oben keine Person gewählt"></div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="relSave" data-o="${p.id}">Speichern</button>`)},
-  relSave:d=>{const p=P(d.o);const r={label:$('#rl-l').value,ref:$('#rl-r').value,name:$('#rl-n').value.trim()};if(!r.ref&&!r.name){toast('Bitte Person wählen oder Namen eintragen');return}(p.rel=p.rel||[]).push(r);log(pname(p)+': '+r.label+' '+(r.ref?ownerName(r.ref):r.name)+' eingetragen');save();closeModal();render()},
-  relDel:d=>{const p=P(d.o);const r=p.rel.splice(+d.i,1)[0];log(pname(p)+': Beziehung '+r.label+' '+(r.ref?ownerName(r.ref):r.name)+' entfernt');save();render()},
+  relSave:d=>{const p=P(d.o);const r={label:$('#rl-l').value,ref:$('#rl-r').value,name:$('#rl-n').value.trim()};if(!r.ref&&!r.name){toast('Bitte Person wählen oder Namen eintragen');return}const alt=(p.rel||[]).slice();(p.rel=p.rel||[]).push(r);log(pname(p)+': '+r.label+' '+(r.ref?ownerName(r.ref):r.name)+' eingetragen');const fm=famRelSync(p,alt);save();closeModal();render();famRelToast(fm)},
+  relDel:d=>{const p=P(d.o);const alt=p.rel.slice();const r=p.rel.splice(+d.i,1)[0];log(pname(p)+': Beziehung '+r.label+' '+(r.ref?ownerName(r.ref):r.name)+' entfernt');const fm=famRelSync(p,alt);save();render();famRelToast(fm)},
   vcard:d=>vcardDlg(d.id),
   vcSave:d=>{const ta=$('#vc-out');if(ta)fileSave(String(d.n||'Kontakt').replace(/[\\/:*?"<>|]/g,'_')+'.vcf',new Blob([ta.value],{type:'text/vcard'}))},
   vcCopy:()=>{const ta=$('#vc-out');try{navigator.clipboard.writeText(ta.value).then(()=>toast('Kopiert'),()=>{ta.select();toast('Markiert, mit ⌘C kopieren')})}catch(e){ta.select()}}
@@ -3866,20 +3866,22 @@ function edSave(id){
       if(hit){modal('Gibt es die Person schon?',`<div><b>${esc(pname(hit))}</b> steht schon in ABC Kontakte${F(hit.famId)&&F(hit.famId).ort?' ('+esc(F(hit.famId).ort)+')':''}.</div>`,`<button class="btn" data-act="openRef" data-id="${hit.id}">Vorhandene öffnen</button><button class="btn primary" data-act="edDupGo">Trotzdem neu anlegen</button>`);U.edPending={snap,vals};return}}
     U.dupOk=false;
     p={id:nextId(S.per,'P-',3),famId:'',email:'',mobil:'',geprueft:T,letzter:'',angelegt:T,kreise:[],tage:[],rel:[]};Object.assign(p,v);setGrp(p,grp);p.tage=tage;p.rel=rel;
-    if(hh&&F(hh))p.famId=hh;else p.famId=newHousehold(p).id;S.per.push(p);log(pname(p)+' als neue Person angelegt');
+    if(hh&&F(hh))p.famId=hh;else p.famId=newHousehold(p).id;S.per.push(p);log(pname(p)+' als neue Person angelegt');U.famRelMsg=famRelSync(p,[]);
     if(gsP&&hh&&F(hh)){setGrp(p,gsP.per.self||[]);const why='mit '+pname(p)+' angelegt';gsAdd(F(hh),gsP.hh,why);Object.entries(gsP.per).forEach(([k,gs])=>{if(k!=='self')gsAdd(P(k.slice(2)),gs,why)})}
   }else{
     p=P(id);const defs=[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['phonVor','Vorname (Aussprache)'],['phonNach','Nachname (Aussprache)'],['abteilung','Abteilung'],['funktion','Funktion'],['status','Status'],['beziehung','Wie wir uns kennen'],['notiz','Notiz'],['geburtstag','Geburtstag'],['orgId','Firmenkontakt'],['firma','Firma']];
     const old=pname(p);const stAlt=p.status||'aktiv';diffLog(old,defs,p,v);Object.assign(p,v);if(v.status==='verstorben'&&stAlt!=='verstorben')U.stFolge=p.id;
     const og=grpOf(p).join(', ');setGrp(p,grp);if(og!==grpOf(p).join(', '))log(pname(p)+': Gruppen '+(og||'keine')+' → '+(grpOf(p).join(', ')||'keine'));
     if(JSON.stringify(p.tage||[])!==JSON.stringify(tage)){p.tage=tage;log(pname(p)+': Ehrentage geändert')}
-    if(JSON.stringify(p.rel||[])!==JSON.stringify(rel)){p.rel=rel;log(pname(p)+': Beziehungen geändert')}
+    if(JSON.stringify(p.rel||[])!==JSON.stringify(rel)){const alt=(p.rel||[]).slice();p.rel=rel;log(pname(p)+': Beziehungen geändert');U.famRelMsg=famRelSync(p,alt)}
     p.geprueft=T}
   const fid=p.famId;const shown=new Set(U.edShown||[]);const existing=S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id));
   edApplyKw(pname(p),rows,existing,(r,k)=>{if(r.art==='Adresse')return r.typ==='privat'?fid:p.id;if(k&&k.owner===fid&&r.art===k.art&&r.typ===k.typ)return fid;return p.id});
   if(!isNew)moveToHH(p,hh,'');
   {const sc=$('#e-single');if(sc&&!hh)setHHSingle(F(p.famId),sc.checked,'')}
-  syncLegacy();save();closeModal();U.kmode='P';U.sel=p.id;U.view='kontakte';render();toast(isNew?'Person angelegt':'Gespeichert');
+  // nach einem Umzug in einen Haushalt noch einmal: „Kind“ dort passend zu den Beziehungen
+  if(U.famRelMsg&&(p.rel||[]).some(r=>r.ref&&relFamArt(r.label)))U.famRelMsg.push(...famRelSync(p,p.rel));
+  syncLegacy();save();closeModal();U.kmode='P';U.sel=p.id;U.view='kontakte';render();toast(isNew?'Person angelegt':'Gespeichert');famRelToast(U.famRelMsg);U.famRelMsg=null;
   if(U.stFolge===p.id){U.stFolge=null;stFolgeDlg(p)}}
 // Kommt ein Vorname als ganzes Wort im Text vor?
 const wortIn=(txt,w)=>!!w&&String(txt||'').toLowerCase().split(/[^\p{L}-]+/u).includes(String(w).toLowerCase());
@@ -3900,7 +3902,7 @@ function edHH(id){
     <label class="ed-f"><span>Hochzeitstag</span>${datFeld({id:'h-hochzeitstag',art:'jahr',v:f.hochzeitstag||''})}</label>${id&&ms.length===1?`<label class="ed-chk" style="grid-column:1/-1"><input type="checkbox" id="h-single" ${hhSingle(f)?'checked':''}> ${HH_SINGLE}: ${esc(pname(ms[0]))} lebt allein</label><div class="s muted" style="grid-column:1/-1">Ohne Häkchen gilt nur: bisher ist niemand sonst im Haushalt bekannt.</div>`:''}</div>
     <details class="ed-more" id="h-vnmore" ${f.briefanrede?'open':''}><summary>Ansprache von Hand${id?' und Vornamen':''} …</summary><div class="ed-grid">${id?inp('eltern','Vornamen (sonst aus den Personen)','Anna und Bernd'):''}${inp('briefanrede','Ansprache (leer: automatisch)','Hallo Anna und Bernd')}<div class="s muted" style="grid-column:1/-1">Automatisch: ${esc(hhAnrede(f)||'„Hallo“ mit den Vornamen der Erwachsenen')}</div></div></details></fieldset>
    ${['adr','tel','mail','web'].map(x=>edSec(x,by(x),'',id?edArchBox(x,[id]):'')).join('')}
-   <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><input type="text" class="ed-mvn" value="${esc(p.vorname||'')}" placeholder="Vorname" aria-label="Vorname von ${esc(pname(p))}"><input type="text" class="ed-mnn" value="${esc(p.nachname||'')}" placeholder="Nachname" aria-label="Nachname von ${esc(pname(p))}">${p.beziehung==='Kind'?' <span class="muted">('+esc(kindMinder(p)?'Kind':'erwachsen')+')</span>':''}${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
+   <fieldset class="ed-sec"><legend>Wer wohnt hier</legend><div class="ed-rows" data-list="mem">${ms.map(p=>`<div class="ed-row" data-pid="${p.id}"><input type="text" class="ed-mvn" value="${esc(p.vorname||'')}" placeholder="Vorname" aria-label="Vorname von ${esc(pname(p))}"><input type="text" class="ed-mnn" value="${esc(p.nachname||'')}" placeholder="Nachname" aria-label="Nachname von ${esc(pname(p))}">${hhRolleFeld(p,ms)}${vnTeile(p.vorname).length>1?`<button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">aufteilen</button>`:''}<button type="button" class="btn ghost sm" data-act="edDel" aria-label="Aus dem Haushalt nehmen">Entfernen</button></div>`).join('')}</div>
     <details class="ed-more" id="h-addmore" ${id?'':'open'}><summary>+ Person hinzufügen …</summary>
     <label class="ed-f"><span>Erwachsene hinzufügen</span><input type="text" id="h-erw" placeholder="z. B. Anna und Bernd"></label>${id?'':'<div class="s muted">Neue Personen mit diesen Vornamen und dem Nachnamen. Übernimmt die Vornamen von oben, solange du hier nichts änderst.</div>'}
     <label class="ed-f"><span>Kinder hinzufügen</span><input type="text" id="h-kinder" placeholder="z. B. Ida 2015, Mats 12.03.2018"></label>
@@ -3964,6 +3966,8 @@ function edHHSave(id){
   // Namen der Personen gleich hier ändern (wie beim Bearbeiten der Person)
   const memNm=memRows.map(r=>({p:P(r.dataset.pid),vorname:((r.querySelector('.ed-mvn')||{}).value||'').trim(),nachname:((r.querySelector('.ed-mnn')||{}).value||'').trim(),el:r.querySelector('.ed-mvn')})).filter(x=>x.p&&x.el);
   memNm.forEach(x=>{const alt=pname(x.p);if(diffLog(alt,[['vorname','Vorname'],['nachname','Nachname']],x.p,x)){x.p.vorname=x.vorname;x.p.nachname=x.nachname}});
+  // Rolle im Haushalt (Erwachsene/r oder Kind) von Hand geändert
+  const rolMsg=[];memRows.forEach(r=>{const sel=r.querySelector('.ed-mrolle'),p=P(r.dataset.pid);if(sel&&p&&p.famId===f.id)rolMsg.push(...hhRolleSet(p,sel.value))});U.famRelMsg=rolMsg;
   const keepIds=new Set(memRows.map(r=>r.dataset.pid));
   members(f).forEach(p=>{if(!keepIds.has(p.id)){kindAuszug(p);const nf=newHousehold(p);p.famId=nf.id;log(pname(p)+' aus '+fname(f)+' herausgenommen, jetzt eigener Haushalt')}});
   const add=g('add');if(add){const p=P(add);moveToHH(p,f.id,'');gsKeys.add=add}
@@ -3976,7 +3980,7 @@ function edHHSave(id){
    const og=hhGrp(f).join(', ');setHHGrp(f,grp);if(og!==hhGrp(f).join(', '))log(fname(f)+': Gruppen des Haushalts '+(og||'keine')+' → '+(hhGrp(f).join(', ')||'keine'))}
   const rows=[...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
-  syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt')}
+  syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt');famRelToast(U.famRelMsg);U.famRelMsg=null}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
 // Kontaktweg als Link: Mail, Anruf, Google Maps, Webseite, Profil
 function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.dienst||'').toLowerCase();
@@ -4920,6 +4924,60 @@ const relOhneFam=p=>{const ids=new Set([...elternVon(p),...kinderVon(p)].map(x=>
 function hhRolle(p){if(kindMinder(p))return 'Kind';if(kindVoll(p)){const el=elternVon(p).filter(x=>x.famId===p.famId);return 'erwachsen'+(el.length?' · Kind von '+vnListe(el):'')}return ''}
 // Kinder der Erwachsenen dieses Haushalts, die woanders wohnen
 function kinderAusser(f){const ms=members(f);const s=new Map();ms.filter(m=>m.beziehung!=='Kind').forEach(m=>kinderVon(m).forEach(k=>{if(k.famId!==f.id)s.set(k.id,k)}));return [...s.values()]}
+/* Familienbeziehungen widerspruchsfrei halten (Wunsch 20.12.2026: Uli und Robert sind Ehepaar, Robert stand aber weiter als Kind).
+   Eine Person ist zu einer anderen entweder Partner/in, Elternteil oder Kind, nie zwei davon. Wer eine dieser Beziehungen
+   einträgt oder ändert, ändert sie für beide Seiten: Widersprüche fallen weg, die Gegenseite wird eingetragen, und
+   im gemeinsamen Haushalt richtet sich „Kind“ danach. Entfernt man sie, fällt auch die Gegenseite weg. */
+const REL_PRT=['Ehepartner/in','Partner/in'];
+const relFamArt=l=>REL_PRT.includes(l)?'P':REL_ELT.includes(l)?'E':REL_KND.includes(l)?'K':'';
+const REL_INV={P:'P',E:'K',K:'E'};
+// Wie q auf p zeigt, wenn p auf q mit Art a zeigt (Mutter/Vater bzw. Tochter/Sohn nach der Anrede von p)
+const relGegen=(a,p,lbl)=>a==='P'?lbl:a==='E'?(p.anrede==='Frau'?'Tochter':p.anrede==='Herr'?'Sohn':'Kind'):(p.anrede==='Frau'?'Mutter':p.anrede==='Herr'?'Vater':'Eltern');
+const relTxt=(x,r,y)=>pname(x)+': „'+r+' '+pname(y)+'“';
+// Beziehung von p zu q auf Art a festlegen; gibt die Folgeänderungen als Sätze zurück
+function famRelSet(p,q,a,lbl){const msg=[];if(!p||!q||p.id===q.id||!a)return msg;p.rel=p.rel||[];q.rel=q.rel||[];const inv=REL_INV[a];
+  const dP=p.rel.filter(r=>r.ref===q.id&&relFamArt(r.label)&&relFamArt(r.label)!==a),dQ=q.rel.filter(r=>r.ref===p.id&&relFamArt(r.label)&&relFamArt(r.label)!==inv);
+  if(dP.length)p.rel=p.rel.filter(r=>!dP.includes(r));if(dQ.length)q.rel=q.rel.filter(r=>!dQ.includes(r));
+  dP.forEach(r=>msg.push(relTxt(p,r.label,q)+' entfernt'));dQ.forEach(r=>msg.push(relTxt(q,r.label,p)+' entfernt'));
+  if(!p.rel.some(r=>r.ref===q.id&&relFamArt(r.label)===a)){p.rel.push({label:lbl,ref:q.id});msg.push(relTxt(p,lbl,q)+' eingetragen')}
+  if(!q.rel.some(r=>r.ref===p.id&&relFamArt(r.label)===inv)){const l2=relGegen(a,p,lbl);q.rel.push({label:l2,ref:p.id});msg.push(relTxt(q,l2,p)+' eingetragen')}
+  if(p.famId&&p.famId===q.famId){
+    const erw=x=>{if(x.beziehung==='Kind'){x.beziehung='';msg.push(pname(x)+' wird im Haushalt '+fname(F(x.famId))+' jetzt als erwachsen geführt, nicht mehr als Kind')}};
+    const kind=x=>{if(x.beziehung!=='Kind'&&!x.beziehung){x.beziehung='Kind';msg.push(pname(x)+' wird im Haushalt '+fname(F(x.famId))+' jetzt als Kind geführt')}};
+    // Elternteil, der selbst als Kind im Haushalt steht, nur dann erwachsen, wenn keine eigenen Eltern eingetragen sind (drei Generationen)
+    const eigEltern=x=>(x.rel||[]).some(r=>r.ref&&REL_ELT.includes(r.label));
+    if(a==='P'){erw(p);erw(q)}
+    else{const el=a==='K'?p:q,ki=a==='K'?q:p;if(!eigEltern(el))erw(el);kind(ki)}}
+  return msg}
+// Nach einer Änderung an p.rel (alt = vorher): neue Beziehungen gewinnen, sonst Partner/in; entfernte auch auf der Gegenseite entfernen
+function famRelSync(p,alt){const msg=[];if(!p)return msg;alt=alt||[];const key=r=>r.label+'|'+r.ref;const altK=new Set(alt.filter(r=>r.ref).map(key));
+  const byQ=new Map();(p.rel||[]).forEach(r=>{if(!r.ref||!relFamArt(r.label)||!P(r.ref))return;const e=byQ.get(r.ref)||{neu:null,alt:[]};if(altK.has(key(r)))e.alt.push(r);else e.neu=r;byQ.set(r.ref,e)});
+  byQ.forEach((e,qid)=>{const r=e.neu||e.alt.find(x=>relFamArt(x.label)==='P')||e.alt[0];msg.push(...famRelSet(p,P(qid),relFamArt(r.label),r.label))});
+  alt.forEach(r=>{const a=relFamArt(r.label);const q=a&&r.ref&&P(r.ref);if(!q||(p.rel||[]).some(x=>x.ref===q.id&&relFamArt(x.label)))return;
+    const d=(q.rel||[]).filter(x=>x.ref===p.id&&relFamArt(x.label)===REL_INV[a]);if(d.length){q.rel=q.rel.filter(x=>!d.includes(x));d.forEach(x=>msg.push(relTxt(q,x.label,p)+' entfernt'))}});
+  msg.forEach(m=>log(m+' (Familienbeziehung angepasst)'));return msg}
+// Kurzer Hinweis nach dem Speichern: das Wichtigste zuerst (wer nicht mehr Kind ist)
+function famRelToast(msg){if(!msg||!msg.length)return;const m=msg.find(x=>/jetzt als/.test(x))||msg[0];setTimeout(()=>toast(m+(msg.length>1?' · '+(msg.length-1)+' weitere Anpassung'+(msg.length>2?'en':'')+' im Protokoll':'')),400)}
+// Beim Start: Widersprüche aus der Zeit davor auflösen. Partner/in hat Vorrang vor Eltern/Kind (wird immer von Hand eingetragen,
+// Eltern/Kind dagegen oft automatisch aus „Kind im Haushalt“); Partner im selben Haushalt sind dort keine Kinder.
+function famRelRepair(){if(isKind())return [];const msg=[];const done=new Set();
+  S.per.forEach(p=>(p.rel||[]).forEach(r=>{const q=r.ref&&r.ref!==p.id&&S.per.find(x=>x.id===r.ref);if(!q)return;const k=[p.id,q.id].sort().join('|');if(done.has(k))return;
+    const arts=new Set([...(p.rel||[]).filter(x=>x.ref===q.id).map(x=>relFamArt(x.label)),...(q.rel||[]).filter(x=>x.ref===p.id).map(x=>REL_INV[relFamArt(x.label)])].filter(Boolean));
+    if(!arts.has('P'))return;const same=p.famId&&p.famId===q.famId;
+    if(arts.size>1||(same&&(p.beziehung==='Kind'||q.beziehung==='Kind'))){done.add(k);const pr=(p.rel||[]).find(x=>x.ref===q.id&&relFamArt(x.label)==='P');
+      if(pr)msg.push(...famRelSet(p,q,'P',pr.label));else{const qr=(q.rel||[]).find(x=>x.ref===p.id&&relFamArt(x.label)==='P');msg.push(...famRelSet(q,p,'P',qr.label))}}}));
+  msg.forEach(m=>log(m+' (Widerspruch aufgelöst: Partner/in hat Vorrang vor Eltern/Kind)'));return msg}
+// Haushalt bearbeiten: Rolle einer Person von Hand ändern (Erwachsene/r ↔ Kind), Beziehungen im Haushalt passend dazu
+function hhRolleSet(p,rolle){if(!p)return [];const msg=[];const ms=members(F(p.famId)).filter(x=>x.id!==p.id);const ids=new Set(ms.map(x=>x.id));
+  const drop=(x,y,arts)=>{const d=(x.rel||[]).filter(r=>r.ref===y.id&&arts.includes(relFamArt(r.label)));if(d.length){x.rel=x.rel.filter(r=>!d.includes(r));d.forEach(r=>msg.push(relTxt(x,r.label,y)+' entfernt'))}};
+  if(rolle==='erw'&&p.beziehung==='Kind'){p.beziehung='';msg.push(pname(p)+' wird im Haushalt '+fname(F(p.famId))+' jetzt als erwachsen geführt, nicht mehr als Kind');
+    ms.forEach(m=>{drop(p,m,['E']);drop(m,p,['K'])})}
+  if(rolle==='kind'&&p.beziehung!=='Kind'){msg.push(pname(p)+' wird im Haushalt '+fname(F(p.famId))+' jetzt als Kind geführt'+(p.beziehung?' (bisher „'+p.beziehung+'“)':''));p.beziehung='Kind';
+    ms.forEach(m=>{drop(p,m,['P','K']);drop(m,p,['P','E'])})}
+  msg.forEach(m=>log(m+' (Rolle im Haushalt geändert)'));return msg}
+const hhAlterU18=p=>!!(p.geburtstag&&!p.gebOJ&&!p.geburtstag.startsWith('1900')&&ageOf(p)<18);
+function hhRolleFeld(p,ms){if(hhAlterU18(p))return ' <span class="muted">(Kind)</span>';if(ms.length<2)return '';
+  return `<select class="ed-mrolle" aria-label="Rolle von ${esc(pname(p))} im Haushalt"><option value="erw" ${p.beziehung==='Kind'?'':'selected'}>Erwachsene/r</option><option value="kind" ${p.beziehung==='Kind'?'selected':''}>Kind${p.beziehung==='Kind'&&!minor(p)?' (erwachsen)':''}</option></select>`}
 // Eigenen Haushalt gründen: Person zieht aus, optional mit Partner/in, Adresse, Gruppen des bisherigen Haushalts
 function ohDlg(id){const p=P(id);if(!p)return;const f=F(p.famId);if(!f||members(f).length<2){toast('Lebt schon in einem eigenen Haushalt');return}
   if(minor(p)){toast(pname(p)+' ist noch minderjährig');return}
@@ -6723,7 +6781,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
@@ -6811,7 +6869,7 @@ ACT.nzAus=()=>{try{localStorage.setItem(NZ_AUS,'1')}catch(e){}toast('Nutzung wir
 ACT.nzAn=()=>{try{localStorage.removeItem(NZ_AUS)}catch(e){}toast('Nutzung wird wieder gezählt');render()};
 if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_NUTZUNG={NZ:()=>NZ,bericht:nzBericht,merge:nzMerge,monat:nzMonat};
 
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();erkAuto();syncLegacy();save();{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();erkAuto();syncLegacy();save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 };
 (window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});

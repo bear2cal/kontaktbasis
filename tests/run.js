@@ -2342,6 +2342,63 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('52. Familienbeziehungen umwidmen: aus „Kind“ wird „Ehepartner/in“ auf beiden Seiten und im Haushalt, Widersprüche beim Start bereinigt, Rolle im Haushalt wählbar');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt);
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // Erfunden: Ulla Berndt mit Rolf (fälschlich als Kind geführt, „Sohn“/„Mutter“ eingetragen) und Tochter Mia (10)
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S();
+      S.fam.push({ id: 'F-T52', name: 'Berndt', eltern: '', strasse: '', plz: '', ort: '', email: '', festnetz: '', land: 'Deutschland', kreise: [] });
+      const mk = (id, anr, vn, geb, bez, rel) => S.per.push({ id, famId: 'F-T52', anrede: anr, vorname: vn, nachname: 'Berndt', geburtstag: geb, gebOJ: false, email: '', mobil: '', kategorie: 'Freunde', beziehung: bez, status: 'aktiv', geprueft: '', kreise: [], letzter: '', angelegt: '', tage: [], rel });
+      mk('P-T52U', 'Frau', 'Ulla', '1970-05-01', '', [{ label: 'Sohn', ref: 'P-T52R' }]);
+      mk('P-T52R', 'Herr', 'Rolf', '', 'Kind', [{ label: 'Mutter', ref: 'P-T52U' }]);
+      mk('P-T52M', 'Frau', 'Mia', '2016-04-04', 'Kind', []);
+      A.edPerson('P-T52U'); }); await pg.waitForTimeout(300);
+    // Bei Ulla im Bearbeiten-Dialog „Sohn“ in „Ehepartner/in“ ändern
+    const row = pg.locator('.modal [data-list="rel"] .ed-row').first();
+    ok(await row.locator('.ed-rn').inputValue() === 'Rolf Berndt', nm + ': Dialog zeigt Beziehung zu Rolf');
+    await row.locator('.ed-rl').selectOption('Ehepartner/in');
+    await pg.locator('.modal [data-act="edSave"]').first().click(); await pg.waitForTimeout(700);
+    const r1 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const u = S.per.find(x => x.id === 'P-T52U'), r = S.per.find(x => x.id === 'P-T52R'), m = S.per.find(x => x.id === 'P-T52M');
+      return { ub: u.beziehung, rb: r.beziehung, urel: u.rel.map(x => x.label + ':' + x.ref).join(), rrel: r.rel.map(x => x.label + ':' + x.ref).join(), rKind: A.minor(r), ki: A.kinderVon(u).map(x => x.id).sort().join(), mel: A.elternVon(m).map(x => x.id).sort().join(), rel: A.elternVon(r).length,
+        log: (S.log || []).some(l => /Rolf Berndt wird im Haushalt .* jetzt als erwachsen geführt, nicht mehr als Kind/.test(l.text)), toast: (document.querySelector('.toast') || {}).textContent || '' }; });
+    ok(r1.rb === '' && !r1.rKind && r1.rel === 0, nm + ': Rolf ist nicht mehr Kind ' + JSON.stringify(r1));
+    ok(r1.urel === 'Ehepartner/in:P-T52R' && r1.rrel === 'Ehepartner/in:P-T52U', nm + ': beide Seiten „Ehepartner/in“, „Sohn“ und „Mutter“ entfernt');
+    ok(r1.ki === 'P-T52M' && r1.mel === 'P-T52R,P-T52U' && r1.log, nm + ': Mia ist Kind von Ulla und Rolf, Protokoll');
+    await pg.waitForTimeout(500);
+    ok(/Rolf Berndt wird im Haushalt .* jetzt als erwachsen geführt/.test(await pg.locator('body').innerText()), nm + ': Hinweis nennt die Umwidmung');
+    // Haushaltsansicht: Rolf ohne „Kind“, Ansprache mit Ulla und Rolf
+    await pg.evaluate(() => { const A = window.KB_TEST_API; A.U().kmode = 'F'; A.U().sel = 'F-T52'; location.hash = 'kontakte'; A.render(); }); await pg.waitForTimeout(400);
+    const hh = await pg.locator('#main').innerText();
+    ok(!/Rolf Berndt\s*\n?\s*(Kind|erwachsen · Kind)/.test(hh) && /Mia Berndt\s*\n?\s*Kind/.test(hh) && /Ulla und Rolf|Rolf und Ulla/.test(hh), nm + ': Haushalt: Rolf erwachsen, Mia Kind, Ansprache Ulla und Rolf');
+    // Rückweg über Beziehung „Kind“: Rolf wieder Kind von Ulla, Partnerschaft auf beiden Seiten weg
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const u = S.per.find(x => x.id === 'P-T52U'); const alt = u.rel.slice(); u.rel = [{ label: 'Kind', ref: 'P-T52R' }]; A.famRelSync(u, alt); }); 
+    const r2 = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const r = S.per.find(x => x.id === 'P-T52R'); return { rb: r.beziehung, rrel: r.rel.map(x => x.label + ':' + x.ref).join() }; });
+    ok(r2.rb === 'Kind' && r2.rrel === 'Mutter:P-T52U', nm + ': umgekehrt: Kind eingetragen, Rolf wieder Kind, „Mutter Ulla“ ' + JSON.stringify(r2));
+    // Beziehung löschen: Gegenseite fällt mit weg (wieder Ehepartner/in, dann bei Ulla löschen)
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const u = S.per.find(x => x.id === 'P-T52U'); const alt = u.rel.slice(); u.rel = [{ label: 'Ehepartner/in', ref: 'P-T52R' }]; A.famRelSync(u, alt); A.edPerson('P-T52U'); }); await pg.waitForTimeout(300);
+    await pg.locator('.modal [data-list="rel"] .ed-row [data-act="edDel"]').first().click(); await pg.waitForTimeout(200);
+    await pg.locator('.modal [data-act="edSave"]').first().click(); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().per.find(x => x.id === 'P-T52R').rel.length === 0), nm + ': Beziehung bei Ulla gelöscht, „Ehepartner/in“ bei Rolf auch');
+    // Rolle im Haushalt von Hand: Rolf als Kind, Mia (10) ohne Auswahl
+    await pg.evaluate(() => window.KB_TEST_API.edHH('F-T52')); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal .ed-mrolle').count() === 2 && await pg.locator('.modal [data-pid="P-T52M"] .ed-mrolle').count() === 0, nm + ': Haushalt bearbeiten: Rolle wählbar bei Ulla und Rolf, nicht bei Mia (unter 18)');
+    await pg.locator('.modal [data-pid="P-T52R"] .ed-mrolle').selectOption('kind');
+    await pg.locator('.modal [data-act="edHHSave"]').first().click(); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const r = S.per.find(x => x.id === 'P-T52R'); return r.beziehung === 'Kind' && A.elternVon(r).map(x => x.id).join() === 'P-T52U'; }), nm + ': Rolf per Auswahl als Kind von Ulla geführt');
+    await pg.evaluate(() => window.KB_TEST_API.edHH('F-T52')); await pg.waitForTimeout(300);
+    await pg.locator('.modal [data-pid="P-T52R"] .ed-mrolle').selectOption('erw');
+    await pg.locator('.modal [data-act="edHHSave"]').first().click(); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const r = S.per.find(x => x.id === 'P-T52R'); return r.beziehung === '' && A.elternVon(r).length === 0; }), nm + ': und wieder als Erwachsener');
+    // Widerspruch aus der Zeit davor (Partner und Sohn zugleich): beim Start bereinigt, Partner/in hat Vorrang
+    const r3 = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const u = S.per.find(x => x.id === 'P-T52U'), r = S.per.find(x => x.id === 'P-T52R');
+      u.rel = [{ label: 'Ehepartner/in', ref: 'P-T52R' }, { label: 'Sohn', ref: 'P-T52R' }]; r.rel = [{ label: 'Mutter', ref: 'P-T52U' }]; r.beziehung = 'Kind';
+      const n = A.famRelRepair().length, n2 = A.famRelRepair().length;
+      return { n, n2, rb: r.beziehung, urel: u.rel.map(x => x.label).join(), rrel: r.rel.map(x => x.label).join() }; });
+    ok(r3.n > 0 && r3.n2 === 0 && r3.rb === '' && r3.urel === 'Ehepartner/in' && r3.rrel === 'Ehepartner/in', nm + ': Bereinigung beim Start, nur einmal ' + JSON.stringify(r3));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
