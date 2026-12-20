@@ -2582,7 +2582,7 @@ function updBulkBar(){const b=$('#bulkN');if(b)b.textContent=(U.bulk||[]).length
 
 function kbSplashOff(){const e=document.getElementById('kbSplash');if(!e||e.classList.contains('off'))return;const w=Math.max(0,650-(Date.now()-(window.KB_T0||0)));setTimeout(()=>{e.classList.add('off');setTimeout(()=>e.remove(),400)},w)}
 /* ---------- Auswahl, Austausch, Pflege-Ansicht, Mehr ---------- */
-const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen'],['alle','Alle: Haushalte, Personen einzeln und Firmen']];
+const UNIT=[['fam','Haushalte, wo vorhanden, sonst Einzelpersonen'],['per','Alle Personen einzeln'],['solo','Nur Personen ohne bekannte Mitbewohner'],['famonly','Nur Haushalte (ab 2 Personen)'],['org','Nur Firmen'],['alle','Alle Einträge der Gruppen (Haushalte, Personen, Firmen)']];
 const REACH=[['','egal'],['post','Postadresse'],['mail','E-Mail'],['whatsapp','WhatsApp'],['signal','Signal'],['mobil','Mobilnummer (SMS)']];
 function auDef(){U.au=U.au||{kats:[],ring:'',dist:'',unit:'fam',reach:'',aktiv:true,ex:[]};U.au.dist='';return U.au}
 function reachOf(id,r){ // liefert Wert oder ''
@@ -2613,7 +2613,9 @@ function auHits(){const a=auDef();
   else if(a.unit==='solo')ids=ps.filter(p=>members(F(p.famId)).length<2).map(p=>p.id);
   else if(a.unit==='famonly')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))];
   else if(a.unit==='org')ids=[];
-  else if(a.unit==='alle')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1).map(p=>p.famId))].concat(ps.map(p=>p.id));
+  // „Alle“ heißt alle Einträge der gewählten Gruppen, so wie sie zugeordnet sind (direkte Zuordnung wie überall): Haushalt in der Gruppe →
+  // der Haushalt, Person in der Gruppe → die Person, Firma in der Gruppe → die Firma. Ohne Gruppenwahl: alles.
+  else if(a.unit==='alle')ids=[...new Set(ps.filter(p=>members(F(p.famId)).length>1&&katsOK(F(p.famId),a.kats)).map(p=>p.famId))].concat(ps.filter(p=>katsOK(p,a.kats)).map(p=>p.id));
   else ids=[...new Set(ps.map(p=>members(F(p.famId)).length>1?p.famId:p.id))];
   if(a.unit==='fam'||a.unit==='per'||a.unit==='org'||a.unit==='alle')ids=ids.concat(auOrgs(a));
   return ids.map(id=>({id,name:id[0]==='F'?fpost(F(id)):id[0]==='O'?O(id).name:pname(P(id)),wert:a.reach?reachOf(id,a.reach):''})).filter(x=>!a.reach||x.wert).sort((x,y)=>x.name.localeCompare(y.name,'de'));
