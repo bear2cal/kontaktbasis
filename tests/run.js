@@ -2342,6 +2342,50 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('52. Adressverzeichnis als Word-Tabelle und Abgleich eines vorhandenen Verzeichnisses mit der Auswahl, Abweichungen in den Eingang');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(Object.assign({ acceptDownloads: true }, opt));
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'export'; location.hash = 'gruppen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
+    await pg.click('#main [data-act="auFmt"][data-f="word"]'); await pg.waitForTimeout(300);
+    await pg.check('#av-on'); await pg.fill('#av-n', 'Weihnachtsbrief 2026');
+    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbVerz"]')]);
+    const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const fp = await d.path();
+    const x = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(fp), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
+    ok(/^Adressverzeichnis_Weihnachtsbrief_2026_.*\.docx$/.test(d.suggestedFilename()) && /Adressverzeichnis Weihnachtsbrief 2026/.test(x) && /<w:tbl>/.test(x) && /Miriam und Jonas/.test(x) && /Deutschland/.test(x), nm + ': Adressverzeichnis mit Überschrift (Anlass), Tabelle, Vornamen, Land');
+    // dieselbe Datei wieder einlesen: alles gleich
+    await pg.locator('input[data-chg="vglFile"]').setInputFiles(fp); await pg.waitForTimeout(800);
+    const r1 = await pg.evaluate(() => { const v = window.KB_TEST_API.U().vgl; return v ? v.res.map(x => x.art) : []; });
+    ok(r1.length > 5 && r1.every(a => a === 'gleich'), nm + ': eigenes Verzeichnis zurückgelesen: alle ' + r1.length + ' gleich');
+    // geändertes Verzeichnis: Kind genannt, Anschrift anders, Name anders, neuer Haushalt, einer fehlt
+    const r2 = await pg.evaluate(() => { const A = window.KB_TEST_API; const sel = A.verzRows(A.auRows());
+      const rows = sel.filter(s => s.nach !== 'Yilmaz').map((s, i) => [String(i + 1), s.nach, s.nach === 'Brandt' && /Jonas/.test(s.vor) ? 'Miriam, Jonas und Leo' : s.nach === 'Kern' ? 'Uschi' : s.vor, (s.nach === 'Kern' ? ['Rosengasse 23', '34117 Kassel', 'Deutschland'] : s.adr).join('\n')]);
+      rows.push(['99', 'Neumann', 'Karla & Tim', 'Hauptstraße 5\n12345 Musterstadt\nDeutschland']);
+      A.vglRun(A.vglParse(rows), 'Test.docx'); const r = A.U().vgl.res; const f = n => r.filter(x => (x.d || x.m).nach === n).map(x => x.art + (x.name ? '+name' : '') + (x.adr ? '+adr' : '')).join();
+      return { brandt: f('Brandt'), kern: f('Kern'), neu: f('Neumann'), yil: f('Yilmaz') }; });
+    ok(/kinder/.test(r2.brandt) && r2.kern === 'abw+name+adr' && r2.neu === 'neu' && r2.yil === 'fehlt', nm + ': Abgleich erkennt Kinder, Name und Anschrift, neu und fehlend ' + JSON.stringify(r2));
+    await pg.click('[data-act="vglEin"]'); await pg.waitForTimeout(500);
+    const ein = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const vs = S.vorg.filter(v => v.quelle === 'Adressverzeichnis' && v.status === 'offen');
+      const k = vs.find(v => v.ziel === S.per.find(p => p.vorname === 'Ursula').id); return { n: vs.length, kern: k ? k.items.map(i => i.kind + ':' + i.neu).join(' | ') : '', view: A.U().view }; });
+    ok(ein.n === 2 && /name:Uschi Kern/.test(ein.kern) && /Rosengasse 23/.test(ein.kern) && ein.view === 'pruefen', nm + ': 2 Vorgänge im Eingang, bei Kern Name und Anschrift zur Entscheidung ' + JSON.stringify(ein));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('53. Umschläge: eine Seite je Empfänger (DL quer), Absender gespeichert, Land im Absender in der Sprache des Empfängerlandes');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(Object.assign({ acceptDownloads: true }, opt));
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const k = S.kw.find(k => k.owner === 'F-005' && k.art === 'Adresse') || S.kw.find(k => k.owner === 'P-009' && k.art === 'Adresse'); if (k) k.wert = '12 Rue de la Paix, 75002 Paris, Frankreich'; A.U().gtab = 'export'; location.hash = 'gruppen'; A.render(); }); await pg.waitForTimeout(400);
+    await pg.click('#main [data-act="auFmt"][data-f="umschlag"]'); await pg.waitForTimeout(300);
+    await pg.fill('#ums-abs', 'Anna und Ben Muster\nMusterweg 1\n12345 Musterstadt\nDeutschland'); await pg.dispatchEvent('#ums-abs', 'change');
+    const abs = await pg.evaluate(() => { const A = window.KB_TEST_API; return { s: A.S().absender, fr: A.absFuer('FR').pop(), es: A.absFuer('ES').pop(), gb: A.absFuer('GB').pop(), de: A.absFuer('DE').pop() }; });
+    ok(/Musterweg 1/.test(abs.s) && abs.fr === 'Allemagne' && abs.es === 'Alemania' && abs.gb === 'Germany' && abs.de === 'Deutschland', nm + ': Absender gespeichert, Land nach Empfängerland ' + JSON.stringify(abs));
+    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="umsDo"]')]);
+    const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const x = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(await d.path()), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
+    ok(/w:w="12474" w:h="6237" w:orient="landscape"/.test(x) && /Miriam und Jonas Brandt/.test(x) && /Allemagne/.test(x) && /75002 PARIS/.test(x) && (x.match(/w:type="page"/g) || []).length >= 5, nm + ': Umschläge DL quer, Empfänger mit Vornamen und Nachnamen, „Allemagne“ nach Frankreich');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
   process.exit(fails ? 1 : 0);
