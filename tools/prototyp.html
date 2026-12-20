@@ -715,6 +715,13 @@ const hhVerwitwet=f=>members(f).some(p=>p.status==='verstorben'&&p.beziehung!=='
 // Ansprache: „Hallo Anna und Bernd“, ohne Komma
 const hhAnrede=f=>{const v=hhVornamen(f);return v?'Hallo '+v:''};
 const hhVornamen=f=>{const n=hhNamed(f).map(p=>p.vorname||pname(p));return n.length>1?n.slice(0,-1).join(', ')+' und '+n[n.length-1]:n.join('')};
+// Namen in der Anschrift (Wunsch 20.12.2026): ins Ausland „&“ statt „und“; heißen die Genannten verschieden, steht jede Person mit ihrem Nachnamen
+// („Miriam Brandt und Jonas Weber“), sonst die Vornamen und einmal der Nachname bzw. „Familie Brandt“
+const namJoin=(n,amp)=>n.length>1?n.slice(0,-1).join(', ')+(amp?' & ':' und ')+n[n.length-1]:n.join('');
+const hhNachVerschieden=f=>new Set(hhNamed(f).map(p=>String(p.nachname||f.name||'').trim().toLowerCase())).size>1;
+const hhVornamenAdr=(f,amp)=>hhNachVerschieden(f)?namJoin(hhNamed(f).map(p=>[p.vorname,p.nachname||f.name].filter(Boolean).join(' ')),amp):namJoin(hhNamed(f).map(p=>p.vorname||pname(p)),amp);
+const hhNamenAdr=(f,amp)=>hhNachVerschieden(f)?hhVornamenAdr(f,amp):[hhVornamenAdr(f,amp),f.name].filter(Boolean).join(' ');
+const fpostAdr=(f,amp)=>f&&hhNachVerschieden(f)?hhVornamenAdr(f,amp):fpost(f);
 const initials=s=>s.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const label=(typ,id)=>typ==='F'?fname(F(id)):pname(P(id));
 function log(text){S.log.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:U.user,text});save()}
@@ -1105,7 +1112,7 @@ function expUpdate(){
   let out,n=0;
   if(f==='post'){
     const lines=[['Briefanrede','Name','Anschrift','Straße und Nr.','PLZ','Ort','Ortszeile','Land']];
-    rows.forEach(t=>{let fam,nm,anr;if(t.typ==='F'){fam=F(t.id);nm=fpost(fam);anr=fam.briefanrede||hhAnrede(fam)}else{const p=P(t.id);fam=F(p.famId);nm=(anrEff(p)?anrEff(p)+' ':'')+pname(p);anr='Hallo '+p.vorname}
+    rows.forEach(t=>{let fam,nm,anr;if(t.typ==='F'){fam=F(t.id);nm=fpostAdr(fam,!!(fam.strasse&&postAnschrift((prefKw(fam.id,'Adresse')||{}).wert||'',fam.land).land));anr=fam.briefanrede||hhAnrede(fam)}else{const p=P(t.id);fam=F(p.famId);nm=(anrEff(p)?anrEff(p)+' ':'')+pname(p);anr='Hallo '+p.vorname}
       if(fam&&fam.strasse){const pa=postAnschrift((prefKw(fam.id,'Adresse')||{}).wert||'',fam.land);lines.push([anr,nm,pa.zeilen.join('\n'),pa.strasse,pa.plz,pa.ort,pa.ortszeile,pa.land]);n++}});
     U.xRows=lines;out=lines.map(r=>r.map(c=>/[;"\n]/.test(c||'')?'"'+String(c).replace(/"/g,'""')+'"':(c||'')).join(';')).join('\n');
   }else{
@@ -1495,8 +1502,8 @@ function parseVcard(txt){
       else if(prop==='TEL'){if(/FAX/.test(key))r.phones.push({wert:val,art:'Fax',typ:typ||'geschäftlich'});else r.phones.push({wert:val,art:/CELL|MOBILE|IPHONE/.test(key)?'Mobil':phoneArt(val),typ:typ||'privat'})}
       else if(prop==='ADR'){const a=val.split(';').map(un);const st=[a[0],a[1],a[2]].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
         // Straße, Ort, Region, PLZ und Land im Format des Landes („12 High Street, Oxford OX1 2AB, Vereinigtes Königreich“, „…, Austin, TX 78701, USA“)
-        if(st||a[3]||a[5]){const ln=(a[6]||'').trim()?landNorm(a[6]):'';const w0=adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:ln});const d=!ln&&adrLand(w0);
-          r.adressen.push({wert:d&&d.sicher&&d.land!=='Deutschland'&&d.grund!=='steht in der Adresse'?adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:d.land}):w0,typ:typ||'privat'})}}
+        if(st||a[3]||a[5]){const ln=(a[6]||'').trim()?landNorm(a[6]):'';const w0=adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:ln});const d=(!ln||ln==='Frankreich')&&adrLand(w0);// „France“ mit PLZ 974… ist Réunion
+          r.adressen.push({wert:d&&d.sicher&&d.land!=='Deutschland'&&d.land!==ln&&d.grund!=='steht in der Adresse'?adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:d.land}):w0,typ:typ||'privat'})}}
       else if(prop==='BDAY'){const d=vcDatum(val,key);if(d){r.geburtstag=d;r.gebOJ=d.startsWith('1900-')}}
       else if(prop==='ANNIVERSARY'||prop==='X-ABDATE'||prop==='X-ANNIVERSARY'){const d0=vcDatum(val,key);const m=d0&&d0.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m){const lb=prop==='ANNIVERSARY'||prop==='X-ANNIVERSARY'?'Hochzeitstag':labels[g]||'Jahrestag';const ohne=m[1]==='1604';const art=/anniversary|hochzeit/i.test(lb)?'Hochzeitstag':/namenstag/i.test(lb)?'Namenstag':/tauf/i.test(lb)?'Taufe':/tod/i.test(lb)?'Todestag':'Jahrestag';const t={art,label:art==='Jahrestag'?lb:'',datum:(ohne?'1900':m[1])+'-'+m[2]+'-'+m[3],ohneJahr:ohne||m[1]==='1900'};
           // „Geburtstag Anna“, „Anna's Birthday“: Geburtstag einer anderen Person (Kind, Partner/in)
@@ -2669,7 +2676,7 @@ function auOrgRow(h){const o=O(h.id);const pa=postAnschrift(reachOf(h.id,'post')
 function auRows(){const a=auDef();return auHits().filter(h=>!a.ex.includes(h.id)).map(h=>{if(h.id[0]==='O')return auOrgRow(h);const isF=h.id[0]==='F';const f=isF?F(h.id):F(P(h.id).famId);const p=isF?null:P(h.id);const ms=isF?members(f).filter(imHH):[p];
   const pa=postAnschrift(reachOf(h.id,'post')||'',f&&f.land);
   const tel=isF?expTel(f.id):(expTel(p.id)||(f?expTel(f.id):''));
-  return{ID:h.id,Typ:isF?'Familie':'Person',Anrede:isF?'':anrEff(p),Titel:isF?'':(p.titel||''),Empfänger:isF?fpost(f):[anrEff(p),p.titel,pname(p)].filter(Boolean).join(' '),Firma:isF?'':firmOf(p),Festnetz:tel,Geburtstag:isF?'':gebTxt(p),Hochzeitstag:isF&&f.hochzeitstag?fmt(f.hochzeitstag):'',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':pa.strasse,PLZ:pa.plz,Ort:pa.ort,Land:pa.land,'Land-Code':pa.zeilen.length?landIso(pa.land||'Deutschland'):'',Ortszeile:pa.ortszeile,Anschrift:pa.zeilen.join('\n'),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set([...(isF?hhGrp(f):[]),...ms.flatMap(m=>m.kreise||[])])].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
+  return{ID:h.id,Typ:isF?'Familie':'Person',Anrede:isF?'':anrEff(p),Titel:isF?'':(p.titel||''),Empfänger:isF?fpostAdr(f,!!pa.land):[anrEff(p),p.titel,pname(p)].filter(Boolean).join(' '),Firma:isF?'':firmOf(p),Festnetz:tel,Geburtstag:isF?'':gebTxt(p),Hochzeitstag:isF&&f.hochzeitstag?fmt(f.hochzeitstag):'',Anzeigename:h.name,Briefanrede:isF?(f.briefanrede||hhAnrede(f)):'Hallo '+p.vorname,Vornamen:isF?hhVornamen(f):p.vorname,Nachname:isF?f.name:p.nachname,Personen:ms.length,'Straße':pa.strasse,PLZ:pa.plz,Ort:pa.ort,Land:pa.land,'Land-Code':pa.zeilen.length?landIso(pa.land||'Deutschland'):'',Ortszeile:pa.ortszeile,Anschrift:pa.zeilen.join('\n'),'E-Mail':reachOf(h.id,'mail'),Mobil:reachOf(h.id,'mobil'),WhatsApp:reachOf(h.id,'whatsapp'),Gruppen:[...new Set([...(isF?hhGrp(f):[]),...ms.flatMap(m=>m.kreise||[])])].join(', '),'Apple-ID':isF?'':(p.appleUid||'')}})}
 function csvOf(rows,cols){const q=c=>{c=String(c??'');return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};return [cols.join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\n')}
 function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels'){stExportDlg();return}const rows=auRows();const PL=rows.some(r=>r.ID[0]==='O')?'Personen und Firmen':'Personen';let out='',info='';
   if(U.auFmt==='stoffels'){out=csvOf(rows,['ID','Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen']);info='Vorläufiges Format: CSV mit Semikolon, UTF-8, eine Zeile je Einladung. Sobald ich weiß, welche Spalten Stoffels.name erwartet, passe ich es genau an.'}
@@ -3401,8 +3408,8 @@ function normStreet(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s)return s;
    Reihenfolge: Land am Ende der Adresse, Länderkürzel vor der PLZ (E-08005), Form der PLZ (NL 1234 AB), bekannte Städte im Ausland,
    PLZ laut OpenPLZ in Deutschland, zuletzt das Ergebnis einer früheren Online-Prüfung (Nominatim, nur PLZ und Ort). */
 Object.assign(LAND_ALIAS,{'españa':'Spanien',espana:'Spanien',espanya:'Spanien',italia:'Italien','république française':'Frankreich',svizzera:'Schweiz',svizra:'Schweiz',helvetia:'Schweiz',nederland:'Niederlande','the netherlands':'Niederlande',belgique:'Belgien','belgië':'Belgien',belgie:'Belgien',danmark:'Dänemark',polska:'Polen',sverige:'Schweden',norge:'Norwegen',suomi:'Finnland','česko':'Tschechien',cesko:'Tschechien','česká republika':'Tschechien','magyarország':'Ungarn','united states of america':'USA','u.s.a.':'USA','u.s.':'USA','great britain':'Vereinigtes Königreich',scotland:'Vereinigtes Königreich',schottland:'Vereinigtes Königreich',wales:'Vereinigtes Königreich','nordirland':'Vereinigtes Königreich',eire:'Irland','éire':'Irland',hellas:'Griechenland',
-  hr:'Kroatien',croatia:'Kroatien',kroatien:'Kroatien',hrvatska:'Kroatien',si:'Slowenien',slovenia:'Slowenien',slowenien:'Slowenien',slovenija:'Slowenien',sk:'Slowakei',slovakia:'Slowakei',slowakei:'Slowakei',ro:'Rumänien',romania:'Rumänien','rumänien':'Rumänien','românia':'Rumänien',bg:'Bulgarien',bulgaria:'Bulgarien',bulgarien:'Bulgarien',tr:'Türkei',turkey:'Türkei','türkei':'Türkei','türkiye':'Türkei',is:'Island',iceland:'Island',island:'Island',ee:'Estland',estonia:'Estland',estland:'Estland',lv:'Lettland',latvia:'Lettland',lettland:'Lettland',lt:'Litauen',lithuania:'Litauen',litauen:'Litauen',mt:'Malta',malta:'Malta',cy:'Zypern',cyprus:'Zypern',zypern:'Zypern',mc:'Monaco',monaco:'Monaco',ad:'Andorra',andorra:'Andorra',nz:'Neuseeland','new zealand':'Neuseeland',neuseeland:'Neuseeland',jp:'Japan',japan:'Japan',cn:'China',china:'China',in:'Indien',india:'Indien',indien:'Indien',br:'Brasilien',brazil:'Brasilien',brasil:'Brasilien',brasilien:'Brasilien',mx:'Mexiko',mexico:'Mexiko','méxico':'Mexiko',mexiko:'Mexiko',ar:'Argentinien',argentina:'Argentinien',argentinien:'Argentinien',za:'Südafrika','south africa':'Südafrika','südafrika':'Südafrika',il:'Israel',israel:'Israel',sg:'Singapur',singapore:'Singapur',singapur:'Singapur'});
-Object.assign(LAND_ISO,{Kroatien:'HR',Slowenien:'SI',Slowakei:'SK','Rumänien':'RO',Bulgarien:'BG','Türkei':'TR',Island:'IS',Estland:'EE',Lettland:'LV',Litauen:'LT',Malta:'MT',Zypern:'CY',Monaco:'MC',Andorra:'AD',Neuseeland:'NZ',Japan:'JP',China:'CN',Indien:'IN',Brasilien:'BR',Mexiko:'MX',Argentinien:'AR','Südafrika':'ZA',Israel:'IL',Singapur:'SG'});
+  hr:'Kroatien',croatia:'Kroatien',kroatien:'Kroatien',hrvatska:'Kroatien',si:'Slowenien',slovenia:'Slowenien',slowenien:'Slowenien',slovenija:'Slowenien',sk:'Slowakei',slovakia:'Slowakei',slowakei:'Slowakei',ro:'Rumänien',romania:'Rumänien','rumänien':'Rumänien','românia':'Rumänien',bg:'Bulgarien',bulgaria:'Bulgarien',bulgarien:'Bulgarien',tr:'Türkei',turkey:'Türkei','türkei':'Türkei','türkiye':'Türkei',is:'Island',iceland:'Island',island:'Island',ee:'Estland',estonia:'Estland',estland:'Estland',lv:'Lettland',latvia:'Lettland',lettland:'Lettland',lt:'Litauen',lithuania:'Litauen',litauen:'Litauen',mt:'Malta',malta:'Malta',cy:'Zypern',cyprus:'Zypern',zypern:'Zypern',mc:'Monaco',monaco:'Monaco',ad:'Andorra',andorra:'Andorra',nz:'Neuseeland','new zealand':'Neuseeland',neuseeland:'Neuseeland',jp:'Japan',japan:'Japan',cn:'China',china:'China',in:'Indien',india:'Indien',indien:'Indien',br:'Brasilien',brazil:'Brasilien',brasil:'Brasilien',brasilien:'Brasilien',mx:'Mexiko',mexico:'Mexiko','méxico':'Mexiko',mexiko:'Mexiko',ar:'Argentinien',argentina:'Argentinien',argentinien:'Argentinien',za:'Südafrika','south africa':'Südafrika','südafrika':'Südafrika',il:'Israel',israel:'Israel',sg:'Singapur',singapore:'Singapur',singapur:'Singapur',mu:'Mauritius',mauritius:'Mauritius',maurice:'Mauritius','île maurice':'Mauritius','ile maurice':'Mauritius','république de maurice':'Mauritius','republic of mauritius':'Mauritius',moris:'Mauritius',re:'Réunion','réunion':'Réunion',reunion:'Réunion','la réunion':'Réunion','la reunion':'Réunion','île de la réunion':'Réunion','ile de la reunion':'Réunion',gp:'Guadeloupe',guadeloupe:'Guadeloupe',mq:'Martinique',martinique:'Martinique',gf:'Französisch-Guayana',guyane:'Französisch-Guayana','guyane française':'Französisch-Guayana','french guiana':'Französisch-Guayana','französisch-guayana':'Französisch-Guayana',yt:'Mayotte',mayotte:'Mayotte'});
+Object.assign(LAND_ISO,{Kroatien:'HR',Slowenien:'SI',Slowakei:'SK','Rumänien':'RO',Bulgarien:'BG','Türkei':'TR',Island:'IS',Estland:'EE',Lettland:'LV',Litauen:'LT',Malta:'MT',Zypern:'CY',Monaco:'MC',Andorra:'AD',Neuseeland:'NZ',Japan:'JP',China:'CN',Indien:'IN',Brasilien:'BR',Mexiko:'MX',Argentinien:'AR','Südafrika':'ZA',Israel:'IL',Singapur:'SG',Mauritius:'MU','Réunion':'RE',Guadeloupe:'GP',Martinique:'MQ','Französisch-Guayana':'GF',Mayotte:'YT'});
 const ISO_LAND=iso=>Object.keys(LAND_ISO).find(k=>LAND_ISO[k]===String(iso||'').toUpperCase())||String(iso||'').toUpperCase();
 // Kürzel vor der PLZ, wie früher auf Briefen üblich (E-08005 Barcelona)
 const LAND_PRE={D:'Deutschland',A:'Österreich',CH:'Schweiz',E:'Spanien',ES:'Spanien',F:'Frankreich',I:'Italien',NL:'Niederlande',B:'Belgien',L:'Luxemburg',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',H:'Ungarn',P:'Portugal',S:'Schweden',N:'Norwegen',FL:'Liechtenstein',FIN:'Finnland',GR:'Griechenland',HR:'Kroatien',SLO:'Slowenien'};
@@ -3431,7 +3438,16 @@ const ORT_LAND=(()=>{const m={};const add=(land,s)=>s.split('|').forEach(o=>{m[o
   add('USA','New York|Los Angeles|Chicago|San Francisco|Boston|Seattle|Washington|Miami|Houston|Dallas|Austin|Denver|Atlanta|Philadelphia|San Diego|Las Vegas|Brooklyn');
   add('Kanada','Toronto|Montreal|Montréal|Vancouver|Ottawa|Calgary|Québec');
   add('Australien','Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra');
+  add('Mauritius','Port Louis|Port-Louis|Curepipe|Quatre Bornes|Vacoas|Vacoas-Phoenix|Rose Hill|Beau Bassin|Beau Bassin-Rose Hill|Grand Baie|Grand-Baie|Mahébourg|Mahebourg|Flic en Flac|Flic-en-Flac|Tamarin|Pereybère|Trou aux Biches|Trou-aux-Biches|Pointe aux Canonniers|Belle Mare|Le Morne|Rivière Noire|Floréal|Ebène|Ébène|Goodlands|Triolet|Pamplemousses|Moka|Rose-Belle|Souillac|Port Mathurin|Bel Ombre|Blue Bay|Cap Malheureux|Calodyne|Grand Gaube|Albion|Black River');
   return m})();
+// Französische Überseedepartements: PLZ-Anfang und größere Orte
+const DOM_PLZ={'971':'Guadeloupe','972':'Martinique','973':'Französisch-Guayana','974':'Réunion','976':'Mayotte'};
+const DOM_ORT=(()=>{const m={};const add=(l,s)=>s.split('|').forEach(o=>{m[o.toLowerCase()]=l});
+  add('Réunion','Saint-Denis|Saint-Paul|Saint-Pierre|Le Tampon|Saint-André|Saint-Louis|Saint-Gilles-les-Bains|Saint-Gilles les Bains|Saint-Leu|Le Port|La Possession|Saint-Benoît|Sainte-Marie|Sainte-Suzanne|Saint-Joseph|Cilaos|Salazie|Entre-Deux|L\'Étang-Salé|Étang-Salé|Petite-Île|Saint-Philippe|Sainte-Rose|Bras-Panon|Les Avirons|Trois-Bassins|La Plaine-des-Palmistes|Hell-Bourg|L\'Ermitage-les-Bains');
+  add('Guadeloupe','Pointe-à-Pitre|Basse-Terre|Les Abymes|Baie-Mahault|Le Gosier|Sainte-Anne|Saint-François|Le Moule|Deshaies');
+  add('Martinique','Fort-de-France|Le Lamentin|Schœlcher|Schoelcher|Le Robert|Sainte-Luce|Les Trois-Îlets|Le Diamant|Le Marin|Le François');
+  add('Französisch-Guayana','Cayenne|Kourou|Saint-Laurent-du-Maroni|Matoury|Rémire-Montjoly');
+  add('Mayotte','Mamoudzou|Dzaoudzi|Koungou|Pamandzi');return m})();
 // Ergebnisse der Online-Prüfung (nur PLZ und Ort), damit die Prüfung im Bestand ohne Netz auskommt
 const LAND_GEO_KEY='kb-landgeo';let LAND_GEO={};try{LAND_GEO=JSON.parse(localStorage.getItem(LAND_GEO_KEY)||'{}')||{}}catch(e){LAND_GEO={}}
 const ortKey=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -3468,14 +3484,18 @@ function adrPostSeg(t,prev,land){t=t.replace(/\s+/g,' ').trim();let m;
     if((us||au)&&(m[1]||prev))return {plz:m[3],ort:(m[1]||prev).trim(),region:reg,pre:'',form:'ortPlz',ortSep:!m[1]}}
   // Ort vor einer Ziffern-PLZ ohne Bundesstaat, wenn das Land am Ende steht und so schreibt („Moscow 83843, USA“, „Sydney 2000, Australia“)
   if(land&&LAND_ORTPLZ.includes(land)&&(m=t.match(/^(\p{L}[^\d]*?),? (\d{5}(?:-\d{4})?|\d{4})$/u)))return {plz:m[2],ort:m[1].trim(),region:'',pre:'',form:'ortPlz'};
+  // Mauritius: Ort vor der PLZ („Moka 80813“, Rodrigues „Port Mathurin R1234“), auch ohne Land, wenn der Ort bekannt ist
+  if((m=t.match(/^(\p{L}[^\d]*?),? (\d{5}|[AR]\d{4})$/u))&&(land==='Mauritius'||!land&&ORT_LAND[ortKey(m[1])]==='Mauritius'))return {plz:m[2],ort:m[1].trim(),region:'',pre:'',form:'ortPlz'};
   return null}
 function adrParts(w){const raw=String(w||'').replace(/\r/g,'').replace(/\n/g,', ').replace(/\s+/g,' ').replace(/^[\s,]+|[\s,]+$/g,'');if(!raw)return null;
   let seg=raw.split(/\s*,\s*/).filter(Boolean);let landTxt='',land='';
   if(seg.length>1){const l=landErk(seg[seg.length-1]);if(l){landTxt=seg.pop();land=l}}
-  const fertig=(i,p,st)=>{const ortSep=p.ortSep&&i>0;const st0=st!=null?st:seg.slice(0,ortSep?i-1:i).join(', ');const zusatz=seg.slice(i+1).join(', ');
+  const fertig=(i,p,st)=>{const ortSep=p.ortSep&&i>0;const st0=st!=null?st:seg.slice(0,ortSep?i-1:i).join(', ');const zusatz=seg.slice(i+1).filter(x=>!landErk(x)).join(', ');
     return {strasse:st0.trim(),pre:p.pre&&LAND_PRE[p.pre]?p.pre:'',plz:p.plz,ort:p.ort,region:p.region||'',form:p.form,
       postTxt:(ortSep?seg[i-1]+', ':'')+seg[i],landTxt:landTxt||zusatz,land,zusatz}};
   for(let i=seg.length-1;i>=0;i--){if(i===0&&seg.length>1)break;const p=adrPostSeg(seg[i],i>0?seg[i-1]:'',land);if(p&&(i>0||p.form==='plzOrt'&&/^\d{5}$|^[A-Z]/i.test(p.plz)))return fertig(i,p)}
+  // Mauritius ohne Postleitzahl (dort noch oft so geschrieben): „Coastal Road, Grand Baie, Mauritius“
+  if(land==='Mauritius'&&seg.length>1&&/^\p{L}[\p{L} .'’-]*$/u.test(seg[seg.length-1]))return fertig(seg.length-1,{plz:'',ort:seg[seg.length-1],region:'',pre:'',form:'ortPlz'});
   // ohne Komma: „Rue de la Paix 12 75002 Paris“, „10 Downing Street London SW1A 2AA“
   const one=seg[0];let m;
   if(seg.length===1&&(m=one.match(/^(.*\p{L}.*?\S)\s+((?:[A-Z]{1,3}[-–])?\d{4,5}\s+\p{L}[^\d]*)$/u))){const p=adrPostSeg(m[2]);if(p){seg=[m[1],m[2]];return fertig(1,p)}}
@@ -3484,7 +3504,7 @@ function adrParts(w){const raw=String(w||'').replace(/\r/g,'').replace(/\n/g,', 
 // Länder mit fester Länge rein numerischer Postleitzahlen. Ein Land, das nicht zur Länge passt, kommt nicht in Frage
 // (46397 Bocholt liegt in Deutschland, nicht im belgischen Bocholt mit PLZ 3950)
 const PLZ_LEN={4:'Belgien Schweiz Österreich Dänemark Norwegen Luxemburg Ungarn Slowenien Australien Liechtenstein Bulgarien Zypern Neuseeland Südafrika Lettland Niederlande BE CH AT DK NO LU HU SI AU LI BG CY NZ ZA LV NL',
-  5:'Deutschland Frankreich Italien Spanien Finnland Kroatien Estland Monaco Litauen Türkei Mexiko DE FR IT ES FI HR EE MC LT TR MX',6:'Rumänien Russland Indien China Singapur RO RU IN CN SG'};
+  5:'Deutschland Frankreich Italien Spanien Finnland Kroatien Estland Monaco Litauen Türkei Mexiko Mauritius Réunion Guadeloupe Martinique Französisch-Guayana Mayotte DE FR IT ES FI HR EE MC LT TR MX MU RE GP MQ GF YT',6:'Rumänien Russland Indien China Singapur RO RU IN CN SG'};
 function plzPasstLand(plz,land){plz=String(plz||'').replace(/\s/g,'');if(!/^\d+$/.test(plz)||!String(land||'').trim())return true;land=landNorm(land);
   for(const [n,l] of Object.entries(PLZ_LEN))if(l.split(' ').includes(land))return plz.length===+n;return true}
 // Nur die Online-Prüfung (OpenStreetMap) spricht für ein anderes Land: dann gilt das Land, das die Familie eingetragen hat
@@ -3493,6 +3513,10 @@ const adrNurGeo=d=>!!d&&/OpenStreetMap/.test(d.grund||'');
 Object.keys(LAND_GEO).forEach(k=>{if(LAND_GEO[k]&&!plzPasstLand(k.split('|')[0],LAND_GEO[k]))delete LAND_GEO[k]});
 // Land einer Adresse. sicher: Land steht in der Adresse oder ist eindeutig erkennbar. grund: wie es erkannt wurde.
 function adrLand(w){const a=typeof w==='string'?adrParts(w):w;if(!a)return {land:'',sicher:false,grund:''};
+  // Französische Überseedepartements (Réunion 974…): eigenes Bestimmungsland für die Post, auch wenn „France“ dasteht.
+  // PLZ 971–976 gibt es auch in Deutschland (97421 Schweinfurt): ohne Land nur mit bekanntem Ort
+  {const dl=DOM_PLZ[String(a.plz||'').slice(0,3)];const fr=a.land==='Frankreich'||a.pre==='F'||landErk(a.zusatz||'')==='Frankreich';
+   if(dl&&/^\d{5}$/.test(a.plz)&&(a.land===dl||fr||!a.land&&DOM_ORT[ortKey(a.ort)]===dl||(a.zusatz||'').split(/\s*,\s*/).some(x=>landErk(x)===dl)))return {land:dl,sicher:true,grund:a.land===dl?'steht in der Adresse':'Postleitzahl '+a.plz+' liegt in '+dl}}
   if(a.land)return {land:a.land,sicher:true,grund:'steht in der Adresse'};
   if(a.landTxt){const n=landErk(a.landTxt)||LAND_ALIAS[a.landTxt.toLowerCase()];if(n)return {land:n,sicher:true,grund:'steht in der Adresse'}}
   if(a.pre&&LAND_PRE[a.pre])return {land:LAND_PRE[a.pre],sicher:true,grund:'Kürzel '+a.pre+'- vor der PLZ'};
@@ -3512,7 +3536,7 @@ function adrLand(w){const a=typeof w==='string'?adrParts(w):w;if(!a)return {land
   const g=LAND_GEO[plz+'|'+ortKey(a.ort)];if(g&&plzPasstLand(plz,g))return {land:g,sicher:true,grund:'Ort '+a.ort+' laut OpenStreetMap'};
   return {land:/^\d{5}$/.test(plz)&&a.form!=='ortPlz'?'Deutschland':'',sicher:false,grund:''}}
 // Länder, in denen der Ort vor der Postleitzahl steht; Region (Bundesstaat, Provinz) gehört dort in die Ortszeile
-const LAND_ORTPLZ=['Vereinigtes Königreich','Irland','USA','Kanada','Australien'];
+const LAND_ORTPLZ=['Vereinigtes Königreich','Irland','USA','Kanada','Australien','Mauritius'];
 // Ort und Postleitzahl im Format des Landes: GB, Irland, Australien „Ort PLZ“, USA und Kanada „Ort, Region PLZ“, sonst „PLZ Ort“
 function adrPost(x){const land=x.land?landNorm(x.land):'';const ort=String(x.ort||'').trim();const plz=String(x.plz||'').trim();let reg=String(x.region||'').trim();
   const ortPlz=LAND_ORTPLZ.includes(land)||!land&&(x.form==='ortPlz'||PC_ALNUM(plz)||REG_US.has(reg)||REG_AU.has(reg));
@@ -3523,7 +3547,7 @@ function adrPost(x){const land=x.land?landNorm(x.land):'';const ort=String(x.ort
 function adrCompose(x){const land=x.land?landNorm(x.land):'';const st=String(x.strasse||'').replace(/\s*\n\s*/g,', ').trim();
   return [st,adrPost(x),x.zusatz||'',land&&land!=='Deutschland'?land:''].filter(Boolean).join(', ')}
 // Telefonvorwahl als Hinweis auf das Land, wenn die Adresse es nicht verrät (+1 ist mehrdeutig und zählt nicht)
-const VORWAHL_LAND={'44':'Vereinigtes Königreich','33':'Frankreich','39':'Italien','34':'Spanien','41':'Schweiz','43':'Österreich','31':'Niederlande','32':'Belgien','352':'Luxemburg','45':'Dänemark','46':'Schweden','47':'Norwegen','358':'Finnland','48':'Polen','420':'Tschechien','36':'Ungarn','351':'Portugal','353':'Irland','30':'Griechenland','61':'Australien','385':'Kroatien','386':'Slowenien','421':'Slowakei','40':'Rumänien','90':'Türkei','81':'Japan','55':'Brasilien','27':'Südafrika','972':'Israel','65':'Singapur','64':'Neuseeland'};
+const VORWAHL_LAND={'44':'Vereinigtes Königreich','33':'Frankreich','39':'Italien','34':'Spanien','41':'Schweiz','43':'Österreich','31':'Niederlande','32':'Belgien','352':'Luxemburg','45':'Dänemark','46':'Schweden','47':'Norwegen','358':'Finnland','48':'Polen','420':'Tschechien','36':'Ungarn','351':'Portugal','353':'Irland','30':'Griechenland','61':'Australien','385':'Kroatien','386':'Slowenien','421':'Slowakei','40':'Rumänien','90':'Türkei','81':'Japan','55':'Brasilien','27':'Südafrika','972':'Israel','65':'Singapur','64':'Neuseeland','230':'Mauritius','262':'Réunion'};
 function telLand(ids){const ls=new Set();S.kw.filter(k=>ids.includes(k.owner)&&k.status==='aktiv'&&(k.art==='Telefon'||k.art==='Mobil')).forEach(k=>{const t=String(k.wert).replace(/[^\d+]/g,'').replace(/^00/,'+');if(!t.startsWith('+')||t.startsWith('+49'))return;
   const v=[3,2].map(n=>t.slice(1,1+n)).find(c=>VORWAHL_LAND[c]);if(v)ls.add(VORWAHL_LAND[v])});return ls.size===1?[...ls][0]:''}
 // Adresse ohne Land, bei der die PLZ in Deutschland nicht zum Ort passt: Kandidat für die Online-Prüfung
@@ -3560,9 +3584,9 @@ function postAnschrift(w,landAlt){const raw=String(w||'').replace(/\n/g,', ').tr
   const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,'');const nlZus=land==='Niederlande'&&/^[A-Z]{2}\s/.test(a.ort)?a.ort.slice(0,2)+' ':'';
   const ortL=inland?a.ort:(ORT_LOKAL[ortKey(ort0)]||ort0).toUpperCase();
   const zusatz=a.zusatz||'';
-  // GB und Irland: Ort und Postleitzahl in eigenen Zeilen; USA, Kanada, Australien: „ORT REGION PLZ“
+  // GB und Irland: Ort und Postleitzahl in eigenen Zeilen; USA, Kanada, Australien: „ORT REGION PLZ“; Mauritius: „ORT PLZ“
   const plzP=adrPcFmt(a.plz);
-  const ortszeile=['Vereinigtes Königreich','Irland'].includes(land)?ortL:['USA','Kanada','Australien'].includes(land)?[ortL,a.region,plzP].filter(Boolean).join(' '):(inland?a.plz+' '+a.ort:a.plz+' '+nlZus+ortL);
+  const ortszeile=['Vereinigtes Königreich','Irland'].includes(land)?ortL:['USA','Kanada','Australien','Mauritius'].includes(land)?[ortL,a.region,plzP].filter(Boolean).join(' '):(inland?a.plz+' '+a.ort:a.plz+' '+nlZus+ortL);
   const z=[a.strasse,...(zusatz?[zusatz]:[]),ortszeile,...(['Vereinigtes Königreich','Irland'].includes(land)?[plzP]:[]),...(inland?[]:[post])].filter(Boolean);
   return {zeilen:z,strasse:a.strasse,plz:a.plz,ort:inland?a.ort:nlZus+ortL,land:post,ortszeile}}
 // Land des Haushalts aus seiner Adresse; nur wenn eindeutig
@@ -5523,7 +5547,7 @@ function wordExportDlg(rows){const C=expCols();const lay=wbLayout(C);const mit=w
 CHG.wbText=el=>{U.wbText=el.value};
 // Adressverzeichnis (Wunsch 20.12.2026, Vorbild „Adressverzeichnis Weihnachtsbrief 2026“): Überschrift, dann eine Tabelle
 // Nr. · Nachname · Vornamen · Anschrift. Die Anschrift steht zeilenweise und immer mit Land (auch Deutschland), Land in normaler Schreibweise.
-function verzRows(rows){const vn=r=>r.ID[0]==='F'?hhVornamen(F(r.ID)):r.ID[0]==='O'?'':(()=>{const p=P(r.ID);return [p.titel,p.vorname].filter(Boolean).join(' ')})();
+function verzRows(rows){const amp=r=>!!(r.Anschrift&&r['Land-Code']&&r['Land-Code']!=='DE');const vn=r=>r.ID[0]==='F'?hhVornamenAdr(F(r.ID),amp(r)):r.ID[0]==='O'?'':(()=>{const p=P(r.ID);return [p.titel,p.vorname].filter(Boolean).join(' ')})();
   const nn=r=>r.ID[0]==='O'?(O(r.ID)||{}).name||r.Anzeigename:r.Nachname||'';
   return rows.map(r=>{const z=String(r.Anschrift||'').split('\n').filter(Boolean);if(r.Land&&z.length&&z[z.length-1]===r.Land)z[z.length-1]=landNorm(r.Land);else if(z.length)z.push('Deutschland');
     return {id:r.ID,nach:nn(r),vor:vn(r),adr:z,r}}).sort((a,b)=>a.nach.localeCompare(b.nach,'de')||a.vor.localeCompare(b.vor,'de'))}
@@ -5615,7 +5639,7 @@ function absFuer(iso){const z=absZeilen();if(!z.length)return z;const last=z[z.l
   const own=isLand?landIso(last):'DE';if(own!=='DE')return z;const ausl=iso&&iso!=='DE';
   if(isLand)return ausl?[...z.slice(0,-1),umsLandFuer(iso)]:z;return ausl?[...z,umsLandFuer(iso)]:z}
 function umsRows(rows){return verzRows(rows).map(v=>{const r=rows.find(x=>x.ID===v.id);const iso=r&&r.Anschrift?(r['Land-Code']||'DE'):'DE';
-  return {id:v.id,name:v.id[0]==='O'?v.nach:[v.vor,v.nach].filter(Boolean).join(' '),adr:String(r&&r.Anschrift||'').split('\n').filter(Boolean),iso}})}
+  return {id:v.id,name:v.id[0]==='O'?v.nach:v.id[0]==='F'?hhNamenAdr(F(v.id),iso!=='DE'):[v.vor,v.nach].filter(Boolean).join(' '),adr:String(r&&r.Anschrift||'').split('\n').filter(Boolean),iso}})}
 function umsDocx(list,fk){const f=UMS_FMT[fk]||UMS_FMT.DL;const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   // Lage wie in der Vorlage: Absender 1,27 cm vom linken und 2,1 cm vom oberen Rand, Empfänger rechts ab der Mitte, etwa 5,5 cm von oben
   const ax=720,ay=Math.round(f.h*0.19),ex=Math.round(f.w*0.46),ey=Math.min(Math.round(f.h*0.5),f.h-2700),ew=Math.min(4800,f.w-ex-567);
