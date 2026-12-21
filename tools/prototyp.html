@@ -177,7 +177,7 @@ textarea{width:100%;resize:vertical}
 .aw-link{display:flex;gap:12px;align-items:center;padding:10px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;background:var(--accent-soft)}
 .aw-link .t{font-weight:600}.aw-link .s{color:var(--muted);font-size:.84rem}.aw-link-i{color:var(--accent);flex:none}.aw-link-i svg{width:22px;height:22px;display:block}
 #app.mobile .aw-link{flex-wrap:wrap;padding:10px 12px}#app.mobile .aw-link .grow{flex:1 1 200px}#app.mobile .aw-link-i{display:none}
-.aw-filter .ktoggles{margin:8px 0}.aw-fres{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.aw-filter .ktoggles{margin:8px 0}.aw-fres{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.aw-fon{margin:-4px 0 8px}.lf-chks{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0 120px}@media (max-width:600px){.lf-chks{margin-left:0}}.lf-chk input{width:auto}.lf-chk{display:flex;gap:6px;align-items:center;font-size:.88rem}
 .aw-pop{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-start}
 .aw-go{cursor:pointer;border-radius:6px}.aw-go:hover,.aw-go:focus-visible{background:var(--accent-soft)}.aw-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .xblock{display:flex;flex-direction:column;gap:6px;margin-top:10px}
@@ -528,7 +528,17 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .kfilter{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .kfilter label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);min-width:0}
 .kfilter-res{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
-.grp-pick{display:flex;flex-direction:column;gap:8px;min-width:0}.grp-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp-pick input[type=text]{width:140px;max-width:100%;padding:4px 8px;font-size:.85rem}
+.vs-scrim{z-index:60}.vs-dlg{background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:var(--shadow);width:min(1000px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.vs-h{display:flex;gap:12px;padding:16px 18px 8px}.vs-h h2{margin:0 0 2px;font-size:1.15rem}.vs-tabs{margin:0 18px 8px;flex-wrap:wrap}.vs-name{padding:0 18px 8px}
+.vs-body{flex:1;min-height:200px;overflow:auto;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px}
+.vs-f{display:flex;gap:8px;align-items:center;padding:10px 18px;flex-wrap:wrap}.vs-f .grow{flex:1;min-width:160px}
+.vs-pages{display:flex;flex-direction:column;align-items:center;gap:4px}.vs-page{position:relative;flex:none;background:#fff;color:#000;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
+.vs-c{position:absolute;overflow:hidden}.vs-frame{position:absolute;overflow:hidden}.vs-p{white-space:pre-wrap;overflow-wrap:break-word}
+.vs-t{border-collapse:collapse;table-layout:fixed;break-inside:auto}.vs-t td{vertical-align:top;overflow-wrap:break-word}.vs-t tr{break-inside:avoid}
+.vs-fld{background:#dfeaec;border-radius:3px}.vs-tab{display:inline-block;width:1.25cm}.vs-pn{text-align:center;margin:0 0 10px}
+.vs-tw{overflow:auto;background:var(--surface);border-radius:8px}.vs-tbl td{white-space:nowrap}.vs-pre{white-space:pre-wrap;font-family:var(--f-mono);font-size:.85rem;background:var(--surface);padding:12px;border-radius:8px;margin:0}
+.vs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.vs-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.vs-card .t{font-weight:600;margin-bottom:4px}.vs-k:last-of-type::after{content:":"}
+.imp-grp{margin:12px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.imp-grp .s{margin-top:6px}.grp-pick{display:flex;flex-direction:column;gap:8px;min-width:0}.grp-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp-pick input[type=text]{width:140px;max-width:100%;padding:4px 8px;font-size:.85rem}
 .gchip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 11px 4px 8px;font-size:.85rem;line-height:1.2;user-select:none;-webkit-user-select:none}
 .gchip input{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:0;border:1.5px solid var(--muted);border-radius:4px;display:grid;place-content:center;flex:none;background:transparent}
 .gchip input:checked::before{content:'✓';font-size:11px;font-weight:800;line-height:1}
@@ -728,7 +738,9 @@ const initials=s=>s.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join
 const label=(typ,id)=>typ==='F'?fname(F(id)):pname(P(id));
 function log(text){S.log.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:U.user,text});save()}
 document.addEventListener('click',e=>{document.querySelectorAll('details.dmore[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})},true);
-function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;el.setAttribute('role','status');document.body.appendChild(el);setTimeout(()=>el.remove(),2400)}
+// Vorschau vor dem Export (vsRun): solange sie aufgebaut wird, warten Meldungen und Dateien
+const VS={on:false,files:[],toasts:[]};
+function toast(t){if(VS.on){VS.toasts.push(t);return}const el=document.createElement('div');el.className='toast';el.textContent=t;el.setAttribute('role','status');document.body.appendChild(el);setTimeout(()=>el.remove(),2400)}
 
 const ICON={
  start:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -1031,7 +1043,7 @@ function anlassDetail(a){
   <div class="panel"><div class="detail-head"><div style="flex:1;min-width:0"><div class="eyebrow">${esc(a.art)} · ${a.ebene==='F'?'adressiert je Haushalt':'adressiert je Person'}</div><h2>${esc(a.name)}</h2><div class="muted">${fmt(a.datum)} · verantwortlich: ${esc(a.von)} <span class="mono">${a.id}</span></div></div>
     <select id="aStatus" data-chg="aStatus" data-id="${a.id}" aria-label="Status">${ASTATUS.map(x=>`<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="stats"><div class="stat"><b class="num">${s.n}</b><span>Empfänger</span></div>${['offen','zugesagt','abgesagt','unzustellbar'].map(r=>`<div class="stat"><b class="num">${s.c[r]}</b><span>${r}</span></div>`).join('')}</div>
-   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${a.id}">Empfänger hinzufügen</button><button class="btn primary" data-act="export" data-id="${a.id}">Exportieren …</button><button class="btn ghost danger" data-act="anlDel" data-id="${a.id}">Anlass löschen</button></div>
+   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${a.id}">Empfänger hinzufügen</button><button class="btn primary" data-act="export" data-id="${a.id}" title="Empfänger unter Gruppen › Exportieren ausgeben">Exportieren …</button><button class="btn ghost danger" data-act="anlDel" data-id="${a.id}">Anlass löschen</button></div>
    ${a.status==='in Vorbereitung'?`<div class="checkbox-line ${nw?'warnline':'okline'}">${nw?`Vor dem Versand prüfen: <b>${nw}</b> Empfänger mit Hinweisen (⚠ unten)`:'Prüfliste: keine Hinweise, alles bereit zum Versand'}</div>`:''}</div>
   <div class="panel"><div class="rtable">
    <div class="rrow head"><div>Empfänger</div><div>Adresse / E-Mail</div><div>Kanal</div><div>Rückmeldung</div><div></div></div>
@@ -1095,34 +1107,16 @@ function addRec(aid){
   modal('Empfänger hinzufügen',free.length?`<div class="pick">${free.map(x=>`<label><input type="checkbox" class="pk" value="${x.id}"><span style="flex:1">${esc(x.n)}</span><span class="muted">${esc(x.s)}</span></label>`).join('')}</div>`:'<div class="empty">Alle Kontakte sind schon dabei.</div>',
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="addRecDo" data-id="${aid}">Hinzufügen</button>`);
 }
-function exportDlg(aid){
-  modal('Auszug exportieren',`<div class="seg" role="group"><button data-act="expFmt" data-f="post" aria-pressed="true">Serienbrief / Etiketten</button><button data-act="expFmt" data-f="mail" aria-pressed="false">E-Mail-Verteiler</button></div>
-   <div class="checks"><label><input type="checkbox" id="x-kanal" data-chg="exp" checked> nur Empfänger mit passendem Kanal</label><label><input type="checkbox" id="x-skip" data-chg="exp" checked> Unzustellbare und Absagen weglassen</label></div>
-   <textarea id="x-out" rows="9" class="mono" readonly aria-label="Exportierte Daten"></textarea>
-   <div class="s muted" id="x-info"></div>
-   <div class="s muted">„Als Excel-Datei“ lädt die Liste als .xlsx, z. B. für den Serienbrief in Word. „Kopieren“ übernimmt sie als Text, z. B. als BCC-Liste in Mail.</div>`,
-   `<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="copyOut">Kopieren</button><button class="btn primary" data-act="xXlsx">Als Excel-Datei</button>`,{aid,fmt:'post'});
-  expUpdate();
-}
-function expUpdate(){
-  const {aid,fmt:f}=MODAL.ctx;const a=A(aid);
-  let rows=S.teil.filter(t=>t.a===aid);
-  // archivierte Empfänger nie mit exportieren
-  const inArch=t=>isArch(t.id)||(t.typ==='P'&&isArch((P(t.id)||{}).famId));const nArch=rows.filter(inArch).length;rows=rows.filter(t=>!inArch(t));
-  if($('#x-skip').checked)rows=rows.filter(t=>!['unzustellbar','abgesagt'].includes(t.rueck));
-  if($('#x-kanal').checked)rows=rows.filter(t=>f==='post'?t.kanal==='Post':t.kanal==='E-Mail');
-  let out,n=0;
-  if(f==='post'){
-    const lines=[['Briefanrede','Name','Anschrift','Straße und Nr.','PLZ','Ort','Ortszeile','Land']];
-    rows.forEach(t=>{let fam,nm,anr;if(t.typ==='F'){fam=F(t.id);nm=fpostAdr(fam,!!(fam.strasse&&postAnschrift((prefKw(fam.id,'Adresse')||{}).wert||'',fam.land).land));anr=fam.briefanrede||hhAnrede(fam)}else{const p=P(t.id);fam=F(p.famId);nm=(anrEff(p)?anrEff(p)+' ':'')+pname(p);anr='Hallo '+p.vorname}
-      if(fam&&fam.strasse){const pa=postAnschrift((prefKw(fam.id,'Adresse')||{}).wert||'',fam.land);lines.push([anr,nm,pa.zeilen.join('\n'),pa.strasse,pa.plz,pa.ort,pa.ortszeile,pa.land]);n++}});
-    U.xRows=lines;out=lines.map(r=>r.map(c=>/[;"\n]/.test(c||'')?'"'+String(c).replace(/"/g,'""')+'"':(c||'')).join(';')).join('\n');
-  }else{
-    const ems=[];const xr=[['Name','E-Mail']];rows.forEach(t=>{const g=target(t);if(g.email){ems.push(g.email);xr.push([label(t.typ,t.id),g.email]);n++}});U.xRows=xr;
-    out=ems.join(', ');
-  }
-  $('#x-out').value=out;$('#x-info').textContent=n+' Einträge aus „'+a.name+'“'+(nArch?', '+nArch+' im Archiv ausgelassen':'');
-}
+// Anlass › Exportieren (Wunsch 21.12.2026: keine doppelten Wege): die Empfänger des Anlasses werden die Auswahl unter Gruppen,
+// exportiert wird dort mit allen Formaten (Excel, Etiketten, Tabelle, Serienbrief, Umschläge, Verteiler, vCard).
+// Archivierte, Unzustellbare und Absagen bleiben draußen.
+function anlExport(aid){const a=A(aid);if(!a)return;const ts=S.teil.filter(t=>t.a===aid&&!['unzustellbar','abgesagt'].includes(t.rueck)&&!isArch(t.id)&&!(t.typ==='P'&&isArch((P(t.id)||{}).famId)));
+  const nO=ts.filter(t=>t.typ==='O'||/^O-/.test(t.id)).length;const tp=ts.filter(t=>!/^O-/.test(t.id));
+  const alleF=tp.length&&tp.every(t=>/^F-/.test(t.id));const ids=alleF?tp.map(t=>t.id):[...new Set(tp.flatMap(t=>/^F-/.test(t.id)?members(F(t.id)).map(p=>p.id):[t.id]))];
+  if(!ids.length){toast('Keine Empfänger zum Exportieren (Unzustellbare und Absagen sind ausgelassen)');return}
+  const au=auDef();Object.assign(au,{kats:[],ring:'',dist:'',reach:'',ex:[],rules:[],unit:alleF?'fam':'per',pick:{src:'anlass',label:a.name,kind:alleF?'F':'P',ids}});
+  U.av={on:false,n:'',d:T};closeModal();U.gtab='export';go('gruppen');
+  toast(ids.length+(alleF?' Haushalte':' Personen')+' aus „'+a.name+'“ zum Exportieren'+(nO?', '+nO+(nO===1?' Firma':' Firmen')+' bitte unter Gruppen dazunehmen':''))}
 
 /* ---------- Eingang ---------- */
 function vEingang2(){U.ptab=U.ptab||'neu';
@@ -1783,6 +1777,7 @@ function impBericht(){const b=U.impBericht;if(!b)return '';const vs=b.ids.map(id
   return `<div class="panel trbericht"><div class="panel-h"><h3>Letzter Import: ${esc(b.quelle)}${b.datei?' „'+esc(b.datei)+'“':''}</h3><button class="btn sm ghost" data-act="impBerichtZu" aria-label="Bericht schließen">✕</button></div><div class="rows">
    <div class="row"><div class="grow s">${b.n} ${b.n===1?'Eintrag':'Einträge'} gelesen → ${b.n-b.same} ${b.n-b.same===1?'Vorgang':'Vorgänge'} im Eingang${b.same?', '+b.same+' ohne Neuigkeiten (schon aktuell)':''}.${tot?` ${ok} von ${tot} Angaben zugeordnet.`:''}</div></div>
    ${(k=>k?`<div class="row"><div class="grow s"><span class="chip gold">Dubletten</span> ${k===1?'1 Vorgang betrifft wahrscheinlich einen vorhandenen Kontakt. Dort steht nur Neues zur Entscheidung.':k+' Vorgänge betreffen wahrscheinlich vorhandene Kontakte. Dort steht nur Neues zur Entscheidung.'}</div></div>`:'')(vs.filter(dubHoch).length)}
+   ${(b.grp||[]).length?`<div class="row"><div class="grow s"><span class="chip acc">Gruppe</span> <span>${b.n===1?'Für diesen Kontakt vorgemerkt:':'Für alle '+b.n+' Kontakte aus diesem Import vorgemerkt:'}</span> ${b.grp.map(g=>'<b>'+esc(g)+'</b>').join(', ')} <span class="muted">Im Vorgang je Kontakt änderbar.</span></div></div>`:''}
    ${b.spalten&&b.spalten.length?`<div class="row"><div class="grow s"><span class="chip bad">nicht übernommen</span> Spalten ohne Zuordnung: ${esc(b.spalten.join(', '))}</div></div>`:''}
    ${mit.length?`<div class="row"><div class="grow s"><span class="chip gold">bitte ansehen</span> Angaben ohne Ziel bei ${mit.slice(0,12).map(([v,n])=>`<a href="#vorg-${v.id}" data-act="trZeig" data-v="${v.id}">${esc(v.fam?'Haushalt '+v.fam.nach:[v.rec.vorname,v.rec.nachname].filter(Boolean).join(' ')||v.rec.org||v.id)} (${n})</a>`).join(', ')}${mit.length>12?' und '+(mit.length-12)+' weiteren':''}. Bei jedem Vorgang zeigt „wohin geht was?“ jede Angabe.</div></div>`:tot?'<div class="row"><div class="grow s"><span class="chip ok">alles zugeordnet</span> Jede Angabe aus der Quelle hat ein Ziel.</div></div>':''}
   </div></div>`}
@@ -1896,9 +1891,10 @@ function importDlg(tab){
   if(t==='foto')body=fotoBody();
   if(t==='dok')body=dokBody();
   if(t==='excel'||t==='vcard'||t==='dok')body=`<div class="eyebrow">Jeder Eintrag ist</div><div class="seg" role="group" aria-label="Jeder Eintrag ist" style="margin-bottom:4px">${[['auto','automatisch erkennen'],['P','eine Person'],['F','ein Haushalt']].map(([k,l])=>`<button data-act="imArt" data-k="${k}" aria-pressed="${(U.impArt||'auto')===k}">${l}</button>`).join('')}</div><div class="s muted" style="margin-bottom:8px">${U.impArt==='F'?'Jede Zeile wird ein Haushalt, z. B. „Müller“ mit Vornamen „Anna und Bernd“. Die App legt den Haushalt und jede Person einzeln an und erkennt Haushalte, die es schon gibt, an Name und Adresse.':U.impArt==='P'?'Jede Zeile wird eine einzelne Person, auch wenn mehrere Vornamen darin stehen.':'Die App erkennt Haushalte an „Familie …“ oder an mehreren Vornamen wie „Anna und Bernd“.'}</div>`+body;
-  if(t!=='linkedin'&&!(t==='foto'&&U.fotoArt==='bild'))body+=`<div class="eyebrow" style="margin-top:10px">Gruppen für alle Kontakte aus diesem Import</div>${grpPick('im-g',U.impGrp)}<div class="s muted">Optional. Du kannst die Gruppen im Eingang je Kontakt noch ändern.</div>`;
+  // Gruppe vorab (Wunsch 21.12.2026): steht oben, bleibt beim Wechsel der Art und beim Wählen der Datei erhalten
+  const grpTop=t==='foto'&&U.fotoArt==='bild'?'':`<div class="imp-grp"><div class="eyebrow" style="margin:0 0 4px">Gruppe für diesen Import</div>${grpPick('im-g',U.impGrp,null,null,'Keine Gruppe gewählt: die Kontakte kommen ohne Gruppe in den Eingang')}<div class="s muted">Gilt für alle Kontakte aus diesem Import, neue und schon vorhandene. Im Eingang kannst du sie je Kontakt noch ändern.</div></div>`;
   if(t==='excel'||t==='vcard')body+=`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="im-voll" data-chg="imVoll" ${U.impVoll?'checked':''}> <span>Die Datei enthält alle aktuellen Kontakte. Danach zeigen, wer darin nicht mehr vorkommt, und Nichtbenötigte ins Archiv legen.</span></label>`;
-  modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${body}`,
+  modal('Erfassen oder importieren',`<div class="seg" role="group" style="flex-wrap:wrap">${tabs.map(([k,l])=>`<button data-act="imTab" data-k="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>${grpTop}${body}`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="imDo">Vorschläge erstellen</button>`);
 }
 const MAPT=[['','nicht übernehmen'],['vorname','Vorname'],['nachname','Nachname'],['name','Name (ganz)'],['email','E-Mail privat'],['emailg','E-Mail geschäftlich'],['tel','Telefon privat'],['telg','Telefon geschäftlich'],['mobil','Mobil'],['strasse','Straße'],['plz','PLZ'],['ort','Ort'],['firma','Firma'],['funktion','Funktion'],['geb','Geburtstag'],['eltern','Vornamen (Haushalt)'],['anrede','Ansprache'],['land','Land'],['hochzeit','Hochzeitstag'],['notiz','Notiz'],['gruppe','Gruppen'],['geaendert','Zuletzt geändert']];
@@ -1919,24 +1915,24 @@ function drawCard(){const c=document.createElement('canvas');c.width=700;c.heigh
   x.fillStyle='#1d6470';x.font='bold 24px Helvetica, Arial';x.fillText('Praxis am Elbufer GmbH',50,180);x.fillStyle='#15242a';x.font='21px Helvetica, Arial';
   ['Terrassenufer 5, 01069 Dresden','Zentrale: +49 351 0000800    Mobil: 0172 0000 801','katrin.vogel@praxis-elbufer.example','www.praxis-elbufer.example'].forEach((l,i)=>x.fillText(l,50,230+i*38));return c.toDataURL('image/png')}
 const IMP_ACT={
-  importOpen:()=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';fotoReset();importDlg('text')},
+  importOpen:()=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';U.impGrp=[];fotoReset();importDlg('text')},
   imTab:d=>{importDlg(d.k)},
   imSample:d=>{if(d.k==='text'){$('#im-t').value='Von: Tobias Krause\nBetreff: Re: Sommerfest\n\nDanke für die Einladung!\n\n--\nTobias Krause\nProjektleiter\nElbe Solar GmbH\nTel. Büro: +49 351 0000550\nMobil: 0151 0000 333\nt.krause@elbe-solar.example';$('#im-q').value='Mail'}
     if(d.k==='vcard')$('#im-t').value=SAMPLE_VCF;
     if(d.k==='linkedin')$('#im-t').value=SAMPLE_LI;
     if(d.k==='excel'){U.impRows=tabPrep(SAMPLE_CSV.split('\n').map(l=>l.split(';')));U.impMap=null;$('#im-map').innerHTML=mapHtml()}
     if(d.k==='foto'){U.fotoArt='text';U.fotoFiles=[];U.impImg=drawCard();$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Beispiel-Visitenkarte" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`;$('#im-t').value=SAMPLE_CARD}},
-  imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?(U.impQ&&U.impQ.rows===U.impRows?U.impQ.name:'Excel'):'Foto',text='';
+  imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=impGrpRead();let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?(U.impQ&&U.impQ.rows===U.impRows?U.impQ.name:'Excel'):'Foto',text='';
     if(t==='text'||t==='foto'){text=$('#im-t').value.trim();if(!text){toast('Bitte Text einfügen');return}recs=[parseText(text)];recs[0]._roh={art:'text'}}
     if(t==='vcard'){text=$('#im-t').value.trim();recs=parseVcard(text);if(!recs.length){toast('Keine vCard gefunden');return}const bl=vcBloecke(text);if(bl.length===recs.length)recs.forEach((r,i)=>{if(bl[i].length<12000)r._roh={art:'vcard',t:bl[i]}})}
     if(t==='excel'){if(!U.impRows){toast('Bitte zuerst eine Datei wählen');return}if(U.impMapTouched)(S.mapSaved2=S.mapSaved2||{})[U.impRows[0].join('|')]=U.impMap.slice();U.impMapTouched=false;recs=rowsToRecs()}
-    if(t==='linkedin'){const r=liImport($('#im-t').value,$('#im-alle').checked);if(!r)return;log('LinkedIn-Abgleich: '+r.n+' Vorgänge, '+r.skip+' Kontakte ohne Treffer übersprungen');save();closeModal();go('eingang');toast(r.n+' Vorschläge aus LinkedIn zum Prüfen');return}
+    if(t==='linkedin'){const n0=S.vorg.length;const r=liImport($('#im-t').value,$('#im-alle').checked);if(!r)return;if(impG.length)S.vorg.slice(n0).forEach(v=>{v.grp=impG.slice()});log('LinkedIn-Abgleich: '+r.n+' Vorgänge, '+r.skip+' Kontakte ohne Treffer übersprungen'+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');toast(r.n+' Vorschläge aus LinkedIn zum Prüfen');return}
     if((t==='text')&&parseBounce(text)){const b=mkBounce(text,quelle,U.user);log('Rückläufer erfasst ('+b.id+')');save();closeModal();go('eingang');toast('Rückläufer im Eingang');return}
     if(t==='excel'||t==='vcard')recs.forEach(r=>{if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true});
     const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten '+(U.impQ&&U.impQ.rows===U.impRows?'Tabelle aus „'+U.impQ.datei+'“':'Liste')+': '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
     vs.forEach((v,i)=>{const g=[...new Set([...impG,...((recs[i]||{}).grp||[])])];if(g.length)v.grp=g});
     const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
-    U.impBericht={quelle,datei:t==='excel'&&U.impQ&&U.impQ.rows===U.impRows?U.impQ.datei:'',n:vs.length,same,ids:vs.map(v=>v.id),spalten:t==='excel'?U.impRows[0].filter((h,i)=>!U.impMap[i]&&U.impRows.slice(1).some(r=>String(r[i]||'').trim())).map(String):[]};
+    U.impBericht={quelle,grp:impG.slice(),datei:t==='excel'&&U.impQ&&U.impQ.rows===U.impRows?U.impQ.datei:'',n:vs.length,same,ids:vs.map(v=>v.id),spalten:t==='excel'?U.impRows[0].filter((h,i)=>!U.impMap[i]&&U.impRows.slice(1).some(r=>String(r[i]||'').trim())).map(String):[]};
     log(vs.length+' Vorgänge aus '+quelle+' importiert'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');
     toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' schon aktuell':''):(same===1?'Keine Neuigkeiten: '+ownerName(vs[0].ziel)+' ist schon aktuell':'Keine Neuigkeiten: alle '+same+' schon aktuell'));
     if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
@@ -2277,7 +2273,7 @@ function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
 function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v);if(v.status!=='offen'||v.ziel!=='neu'||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
 // Vorgang ohne offene Punkte (alles schon vorhanden): abschließen, damit er nicht im Eingang hängen bleibt
 function vNothing(v){return v&&v.status==='offen'&&!v.fam&&!v.bounce&&!v.items.some(i=>i.status==='offen')}
-function vClose(v,why){if(!vNothing(v))return false;if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));v.status='erledigt';log('Vorgang '+v.id+': '+(why||'nichts Neues, schon aktuell'));return true}
+function vClose(v,why){if(!vNothing(v))return false;if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));else if(/^F-/.test(v.ziel||'')&&(v.grp||[]).length&&F(v.ziel))gsAdd(F(v.ziel),v.grp,'Vorgang '+v.id);v.status='erledigt';log('Vorgang '+v.id+': '+(why||'nichts Neues, schon aktuell'));return true}
 function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche Firma)$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)&&!isArch(v.ziel)}
 /* Vorab-Prüfung auf Dubletten: bevor der Eingang Vorgang für Vorgang durchgeht, wird jeder neue Kontakt gegen den Bestand geprüft.
    hoch = wahrscheinlich Dublette eines vorhandenen Kontakts: eigener Abschnitt oben, zur Entscheidung steht nur, was neu ist oder abweicht.
@@ -2629,7 +2625,7 @@ function auSorted(hits,a){const k=a.sort||'name';if(k==='name')return hits;const
 function auPanel(){const a=auDef();const hits=auHits();const act=hits.filter(h=>!a.ex.includes(h.id));const bz=BANDS.zeit,bo=BANDS.ort;
   const f=(id,l,inner)=>`<div class="fl"><label for="${id}">${l}</label>${inner}</div>`;
   const hint=a.pick?'':`<div class="aw-link"><span class="aw-link-i" aria-hidden="true">${ICON.auswertung}</span><div class="grow"><div class="t">Auswahl nach Wohnort, Alter und mehr</div><div class="s">Übersichten zeigen Karte und Verteilungen, auf Wunsch nur für bestimmte Gruppen. Ein Klick auf einen Ort, eine Altersstufe oder einen Kreis bringt genau diese Kontakte hierher.</div></div><button class="btn sm" data-act="go" data-v="auswertung">Zu Übersichten</button></div>`;
-  return `${hint}<div class="panel" id="auPanel"><div class="panel-h"><h3>Kriterien</h3></div>${a.pick?`<div class="aw-pick"><span class="chip acc">${a.pick.src==='start'?'Von Start':'Aus Übersichten'}: ${esc(a.pick.label)}${a.pick.kind==='O'?' (Ansprechpartner)':''}</span><button class="btn ghost sm" data-act="auPickOff">Aufheben</button>${a.pick.src==='start'?'<button class="btn ghost sm" data-act="go" data-v="start">Zurück zu Start</button>':'<button class="btn ghost sm" data-act="go" data-v="auswertung">Zurück zu Übersichten</button>'}</div>`:''}
+  return `${hint}<div class="panel" id="auPanel"><div class="panel-h"><h3>Kriterien</h3></div>${a.pick?`<div class="aw-pick"><span class="chip acc">${a.pick.src==='start'?'Von Start':a.pick.src==='anlass'?'Aus Anlass':'Aus Übersichten'}: ${esc(a.pick.label)}${a.pick.kind==='O'?' (Ansprechpartner)':''}</span><button class="btn ghost sm" data-act="auPickOff">Aufheben</button>${a.pick.src==='start'?'<button class="btn ghost sm" data-act="go" data-v="start">Zurück zu Start</button>':'<button class="btn ghost sm" data-act="go" data-v="auswertung">Zurück zu Übersichten</button>'}</div>`:''}
    ${grpToggles(a,'au')}
    <div class="filterbar">
     ${f('au-unit','Adressieren',`<select id="au-unit" data-chg="auSet" data-k="unit">${UNIT.map(([k,l])=>`<option value="${k}" ${a.unit===k?'selected':''}>${l}</option>`).join('')}</select>`)}
@@ -2664,20 +2660,22 @@ function auGrpDo(){const sel=($('#ag-g')||{}).value||'';const nn=(($('#ag-n')||{
   bulkSnap(grpSnapIds(t),'');if(neu)U.undoBulk.newKat=g;BULK++;try{grpApplyTargets(t,g,true)}finally{BULK--}
   const wer=tgtTxt(t);if(hit.length)log(wer+' zur Gruppe „'+g+'“ hinzugefügt (Gruppen › Auswählen): '+hit.slice(0,20).map(grpObjName).join(', ')+(hit.length>20?' …':''));
   U.undoBulk.label=(hit.length?wer:'Niemand')+' zu „'+g+'“ hinzugefügt';U.undoBulk.au=true;save();closeModal();render();toast(U.undoBulk.label)}
-function auSendDlg(){const a=auDef();const hits=auHits().filter(h=>!a.ex.includes(h.id));
+function auSendDlg(){const x=auSendHtml();modal('Mail oder Nachricht an '+x.n,x.html,`<button class="btn" data-act="close">Schließen</button>`);
+  log('Auswahl: Versand vorbereitet für '+x.n+' Empfänger ('+x.m+' Mail, '+x.w+' WhatsApp)');save()}
+// E-Mail und WhatsApp der Auswahl: im Dialog „E-Mail-Verteiler“ (ein Weg statt zwei, Wunsch 21.12.2026)
+function auSendHtml(){const a=auDef();const hits=auHits().filter(h=>!a.ex.includes(h.id));
   const mails=hits.map(h=>({h,v:reachOf(h.id,'mail')})).filter(x=>x.v);
   const wa=hits.map(h=>({h,v:reachOf(h.id,'whatsapp')||reachOf(h.id,'mobil')})).filter(x=>x.v);
   const waNum=v=>{let d=v.replace(/[^\d+]/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('0'))d='49'+d.slice(1);return d};
-  modal('Mail oder Nachricht an '+hits.length,`<div class="eyebrow">E-Mail (${mails.length} von ${hits.length})</div>
+  return {n:hits.length,m:mails.length,w:wa.length,html:`<div class="eyebrow">E-Mail (${mails.length} von ${hits.length})</div>
    <div class="s muted">Alle Adressen als Blindkopie (BCC), damit niemand die anderen sieht. ${hits.length-mails.length?esc(hits.length-mails.length+' ohne E-Mail: '+hits.filter(h=>!mails.some(m=>m.h===h)).map(h=>h.name).join(', ')):''}</div>
    <div class="toolbar"><a class="btn primary sm" href="mailto:?bcc=${encodeURIComponent(mails.map(m=>m.v).join(','))}">Mail-Programm öffnen</a><button class="btn sm" data-act="auCopy" data-t="${esc(mails.map(m=>m.v).join(', '))}">Adressen kopieren</button></div>
    <div class="eyebrow" style="margin-top:8px">WhatsApp (${wa.length})</div>
    <div class="s muted">WhatsApp erlaubt keine Sammelnachricht per Link. Tippe die Namen nacheinander an, oder lege in WhatsApp eine Broadcast-Liste mit diesen Nummern an.</div>
-   <div class="rows" style="max-height:200px;overflow:auto">${wa.map(x=>`<a class="row clickable" href="https://wa.me/${waNum(x.v)}" target="_blank" rel="noopener"><div class="grow"><div class="t">${esc(x.h.name)}</div><div class="s">${esc(x.v)}</div></div><span class="chip ok">öffnen</span></a>`).join('')||'<div class="empty">Niemand mit WhatsApp oder Mobilnummer.</div>'}</div>`,
-   `<button class="btn" data-act="close">Schließen</button>`);
-  log('Auswahl: Versand vorbereitet für '+hits.length+' Empfänger ('+mails.length+' Mail, '+wa.length+' WhatsApp)');save()}
+   <div class="rows" style="max-height:200px;overflow:auto">${wa.map(x=>`<a class="row clickable" href="https://wa.me/${waNum(x.v)}" target="_blank" rel="noopener"><div class="grow"><div class="t">${esc(x.h.name)}</div><div class="s">${esc(x.v)}</div></div><span class="chip ok">öffnen</span></a>`).join('')||'<div class="empty">Niemand mit WhatsApp oder Mobilnummer.</div>'}</div>`}}
 // Reihenfolge wie unter Gruppen › Exportieren: Listen (Spalten wählbar) · Briefe und Post · Digital
-const EXF=[['excel','Excel-Liste'],['post','Etiketten (CSV)'],['tabelle','Tabelle (Word)'],['word','Serienbrief (Word)'],['umschlag','Umschläge (Word)'],['mail','E-Mail-Verteiler'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
+const expTitel=()=>'Exportieren: '+((EXF.find(x=>x[0]===U.auFmt)||[,'Liste'])[1]);
+const EXF=[['excel','Excel-Liste'],['post','Etiketten (CSV)'],['tabelle','Tabelle (Word)'],['word','Serienbrief (Word)'],['umschlag','Umschläge (Word)'],['mail','E-Mail und WhatsApp'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
 // Festnetz: bevorzugte Telefonnummer (keine Mobilnummer) eines Kontakts
 const expTel=id=>{const k=activeKw(id,'Telefon').filter(k=>!k.flag);return k.length?(k.find(x=>x.bev)||k[0]).wert:''};
 // Name nur einmal (Wunsch 20.12.2026, Brief an eine Firma mit doppeltem Namen): Zeilen bzw. führende Teile der Anschrift, die nur den Empfänger nennen, fallen weg
@@ -2695,15 +2693,15 @@ function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels
   if(U.auFmt==='word'){wordExportDlg(rows);return}
   if(U.auFmt==='umschlag'){umsDlg(rows);return}
   if(U.auFmt==='tabelle'){tabDlg(rows);return}
-  if(U.auFmt==='excel'){const C=expCols();modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>${felderBox(true)}<div class="s">${rows.length} Zeilen mit ${C.length===1?'1 Spalte':C.length+' Spalten'}: ${esc(C.join(', '))}. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div>${[['Haushalte',rows.filter(r=>r.ID[0]==='F')],[PL,rows.filter(r=>r.ID[0]!=='F')]].map(([t,rs])=>`<div class="eyebrow" style="margin-top:8px">${t} (${rs.length})</div>${rs.length?`<div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="s muted">keine</div>'}`).join('')}<div class="s muted">In der Excel-Datei stehen Haushalte und Personen auf eigenen Blättern.</div>${anlBox()}`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
+  if(U.auFmt==='excel'){const C=expCols();modal(expTitel(),`${felderBox(true)}<div class="s">${rows.length} Zeilen mit ${C.length===1?'1 Spalte':C.length+' Spalten'}: ${esc(C.join(', '))}. Gut für eigene Listen, Serienbriefe und zum Weitergeben.</div>${[['Haushalte',rows.filter(r=>r.ID[0]==='F')],[PL,rows.filter(r=>r.ID[0]!=='F')]].map(([t,rs])=>`<div class="eyebrow" style="margin-top:8px">${t} (${rs.length})</div>${rs.length?`<div class="tblwrap"><table class="mini"><thead><tr>${C.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${C.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="s muted">keine</div>'}`).join('')}<div class="s muted">In der Excel-Datei stehen Haushalte und Personen auf eigenen Blättern.</div>${anlBox()}`,`<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auXlsx">Excel-Datei laden</button>`);return}
   // Haushalte und Personen getrennt: je ein eigener Block bzw. eine eigene Datei
   U.xbVermerkt=0;let parts=[];const split=r=>[r.filter(x=>x.ID[0]==='F'),r.filter(x=>x.ID[0]!=='F')];const fn=(w,ext)=>'ABC_Kontakte_'+w+'_'+T+'.'+ext;
   if(U.auFmt==='post'){const C=expCols();const [h,p]=split(rows.filter(x=>x.Anschrift));parts=[['auF','Haushalte',h.length,csvOf(h,C),fn('Haushalte_Post','csv'),'text/csv'],['auP',PL,p.length,csvOf(p,C),fn('Personen_Post','csv'),'text/csv']];info=(h.length+p.length)+' mit Postadresse.'}
   if(U.auFmt==='mail'){const [h,p]=split(rows.filter(x=>x['E-Mail']));parts=[['auF','Haushalte',h.length,h.map(x=>x['E-Mail']).join(', '),fn('Haushalte_Mail','txt'),'text/plain'],['auP',PL,p.length,p.map(x=>x['E-Mail']).join(', '),fn('Personen_Mail','txt'),'text/plain']];info=(h.length+p.length)+' mit E-Mail. „Alles kopieren“ nimmt beide Listen zusammen, etwa für eine Mail an alle.'}
   if(U.auFmt==='vcard'){const [h,p]=split(rows);parts=[['auF','Haushalte',h.length,h.map(x=>toVcard(x.ID)).join('\n'),fn('Haushalte','vcf'),'text/vcard'],['auP',PL,p.length,p.map(x=>toVcard(x.ID)).join('\n'),fn('Personen','vcf'),'text/vcard']];info='Jeder Haushalt ist eine eigene Karte mit gemeinsamer Adresse, Festnetz, E-Mail und Hochzeitstag, die Mitglieder stehen darin als verwandte Namen. In Apple Kontakte je Datei eine Gruppe anlegen, z. B. „Haushalte“ und „Personen“.'}
   out=parts.map(x=>x[3]).filter(Boolean).join(U.auFmt==='mail'?', ':'\n');
-  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
-   ${U.auFmt==='post'?felderBox(true):''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${anlBox()}`,
+  modal(expTitel(),`
+   ${U.auFmt==='post'?felderBox(true):''}${U.auFmt==='mail'?auSendHtml().html+'<div class="eyebrow" style="margin-top:14px">Als Liste kopieren oder speichern</div>':''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auExpCopy">Alles kopieren</button>`)}
 const MENU_ACT={
   auKat:d=>{const a=auDef();a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];a.ex=[];render()},
@@ -2718,7 +2716,7 @@ const MENU_ACT={
     const ids=d.ids.split(',').filter(Boolean);S.anl.push({id,name,datum,art:'Einladung',ebene:d.e,status:'in Vorbereitung',von:U.user});ids.forEach(x=>S.teil.push({a:id,typ:x[0]==='O'?'O':d.e,id:x,kanal:$('#aa-k').value,datum:'',rueck:'offen'}));
     log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;U.atab='anlaesse';go('anlaesse');toast('Anlass angelegt')},
   imCam:()=>{ACT.imOpenTab({k:'foto'});const c=$('#fo-cam');if(c)c.click()},
-  imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
+  imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';U.impGrp=[];fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
   imArt:d=>{U.impArt=d.k;const keep=U.impRows;const tx=($('#im-t')||{}).value;importDlg(U.impTab);if(tx&&$('#im-t'))$('#im-t').value=tx;U.impRows=keep;if(keep&&$('#im-map'))$('#im-map').innerHTML=mapHtml()},
   more:()=>moreDlg(),goMore:d=>{closeModal();go(d.v)}
 };
@@ -2798,7 +2796,7 @@ function stAoa(sh,d){const g=[];if(sh==='kont'){g.length=30;g.fill('');[[0,'Fami
 const tsvOf=rows=>rows.map(r=>r.map(c=>String(c??'').replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n');
 function stExportDlg(){const d=stData(stHouses());save();U.stSh=U.stSh||'kont';const sh=U.stSh;
   const miss=d.filter(x=>!x.prio).length,hin=d.filter(x=>x.hin).length;
-  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
+  modal(expTitel(),`
    <div class="s">Genau das Format eurer Einladungsliste: eine Zeile je Haushalt, Schlüssel ist der Familienname. <b>${d.length} Haushalte</b>, ${d.reduce((s,x)=>s+x.nA,0)} Erwachsene, ${d.reduce((s,x)=>s+x.nK,0)} Kinder.${miss?' '+miss+' noch ohne Priorität.':''}${hin?' '+hin+' mit Hinweis.':''}</div>
    <div class="seg" role="group" aria-label="Blatt" style="flex-wrap:wrap">${ST_SHEETS.map(([k,l])=>`<button data-act="stSh" data-s="${k}" aria-pressed="${sh===k}">${l}</button>`).join('')}</div>
    <div class="tblwrap"><table class="mini"><thead><tr>${ST_H[sh].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.map(x=>`<tr>${x[sh].map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${ST_H[sh].length}">Die Auswahl ist leer.</td></tr>`}</tbody></table></div>
@@ -2994,9 +2992,95 @@ const V7_ACT={
 /* V9: Excel-Export überall */
 const AU_COLS=['Typ','Anzeigename','Briefanrede','Vornamen','Nachname','Personen','Anschrift','Straße','PLZ','Ort','Land','E-Mail','Mobil','WhatsApp','Gruppen'];
 let DLNS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{DLNS=n},()=>{})}catch(e){}
-function fileSave(filename,data){
+function fileSave(filename,data){if(VS.on){VS.files.push({filename,data});VS.last=Date.now();return Promise.resolve(true)}
   if(DLNS)return DLNS.save({filename,data}).then(()=>true,e=>{toast(e&&e.code==='declined'?'Speichern abgebrochen':'Datei konnte hier nicht gespeichert werden');return false});
   const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return Promise.resolve(true)}
+/* Vorschau vor jedem Export (Wunsch 21.12.2026): Die Datei wird erst erzeugt und gezeigt, gespeichert und im Protokoll
+ * vermerkt wird erst nach „Speichern“. Technik: Export-Aktionen laufen „trocken“ (VS.on): fileSave sammelt die Dateien,
+ * Meldungen und Speichern warten. „Zurück“ setzt den Datenstand auf vorher zurück (z. B. Anlass-Vermerk, Protokoll). */
+const VS_ACTS=new Set(['vcSave','xbSave','stXlsx','kExcel','auXlsx','wbVerz','umsDo','wbBriefe','wbVorlage']);
+function vsRun(fn){if(VS.on){fn();return}
+  const snap=JSON.stringify(S);const xb=U.xbVermerkt;VS.on=true;VS.files=[];VS.toasts=[];VS.t0=Date.now();VS.last=0;BULK++;
+  try{fn()}catch(e){console.error(e)}
+  const done=()=>{const files=VS.files,toasts=VS.toasts;VS.on=false;VS.files=[];VS.toasts=[];BULK--;
+    if(!files.length){toasts.forEach(t=>toast(t));save();return}
+    vsShow(files,ok=>{if(ok){files.forEach((f,i)=>setTimeout(()=>fileSave(f.filename,f.data),i*400));toasts.forEach(t=>toast(t));save();render()}
+      else{const x=JSON.parse(snap);Object.keys(S).forEach(k=>{delete S[k]});Object.assign(S,x);U.xbVermerkt=xb;render();toast('Nicht gespeichert, nichts vermerkt')}})};
+  const tick=()=>{const now=Date.now();if((VS.files.length&&now-VS.last>=350)||(!VS.files.length&&now-VS.t0>=300)||now-VS.t0>8000)done();else setTimeout(tick,50)};setTimeout(tick,50)}
+const vsExt=n=>(String(n).match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
+const vsArt=n=>({docx:'Word',xlsx:'Excel',csv:'CSV (Etiketten, Excel)',vcf:'vCard',txt:'Text',json:'Datensicherung'})[vsExt(n)]||'Datei';
+function vsShow(files,cb){const old=document.getElementById('vsRoot');if(old)old.remove();
+  const root=document.createElement('div');root.id='vsRoot';root.className='scrim vs-scrim';
+  root.innerHTML=`<div class="vs-dlg" role="dialog" aria-modal="true" aria-labelledby="vsTitle"><div class="vs-h"><div class="grow"><h2 id="vsTitle">Vorschau</h2><div class="s muted">So sieht die Ausgabe aus. Erst „Speichern“ legt ${files.length===1?'die Datei':'die '+files.length+' Dateien'} ab und vermerkt den Export.</div></div></div>
+   ${files.length>1?`<div class="seg vs-tabs" role="tablist">${files.map((f,i)=>`<button type="button" data-vsf="${i}" aria-pressed="${i===0}">${esc(vsArt(f.filename))}: ${esc(f.filename)}</button>`).join('')}</div>`:`<div class="s vs-name"><b>${esc(vsArt(files[0].filename))}</b> · ${esc(files[0].filename)}</div>`}
+   <div class="vs-body" id="vsBody" tabindex="0"></div>
+   <div class="vs-f"><span class="s muted grow" id="vsInfo"></span><button type="button" class="btn" id="vsNo">Zurück</button><button type="button" class="btn primary" id="vsOk">${files.length===1?'Speichern':'Alle '+files.length+' speichern'}</button></div></div>`;
+  document.body.appendChild(root);let fertig=false;
+  const end=ok=>{if(fertig)return;fertig=true;document.removeEventListener('keydown',esc_,true);root.remove();cb(ok)};
+  const esc_=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();end(false)}};document.addEventListener('keydown',esc_,true);
+  root.addEventListener('click',ev=>{const t=ev.target;if(t.id==='vsOk')end(true);else if(t.id==='vsNo'||t===root)end(false);else{const b=t.closest('[data-vsf]');if(b){root.querySelectorAll('[data-vsf]').forEach(x=>x.setAttribute('aria-pressed',x===b));vsFile(files[+b.dataset.vsf])}}});
+  vsFile(files[0]);setTimeout(()=>{const b=document.getElementById('vsOk');if(b)b.focus()},30)}
+async function vsFile(f){const host=document.getElementById('vsBody'),info=document.getElementById('vsInfo');if(!host)return;host.innerHTML='<div class="s muted">Vorschau wird aufgebaut …</div>';info.textContent='';
+  const blob=f.data instanceof Blob?f.data:new Blob([f.data]);const e=vsExt(f.filename);
+  try{if(e==='docx')await vsDocx(blob,host,info);else if(e==='xlsx')await vsXlsx(blob,host,info);else{const t=(await blob.text()).replace(/^\uFEFF/,'');
+      if(e==='csv')vsTable(host,info,[['',vsCsv(t)]]);else if(e==='vcf')vsVcf(t,host,info);else{host.innerHTML=`<pre class="vs-pre">${esc(t)}</pre>`;info.textContent=t.length+' Zeichen'}}}
+  catch(err){console.error(err);host.innerHTML='<div class="s">Für diese Datei gibt es hier keine Vorschau. Speichern geht trotzdem.</div>'}}
+// Tabellen (Excel, CSV): je Blatt eine Tabelle, die ersten 300 Zeilen
+function vsCsv(t){const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}else if(c==='"')q=true;else if(c===';'){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(c!=='\r')cell+=c}
+  if(cell!==''||row.length){row.push(cell);rows.push(row)}return rows}
+async function vsXlsx(blob,host,info){const wb=XLSX.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});vsTable(host,info,wb.SheetNames.map(n=>[n,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false})]))}
+function vsTable(host,info,sheets){const MAX=300;const tbl=aoa=>{const [h,...r]=aoa;if(!h)return '<div class="s muted">leer</div>';return `<div class="vs-tw"><table class="mini vs-tbl"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.slice(0,MAX).map(z=>`<tr>${h.map((x,i)=>`<td>${esc(z[i]??'').replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${r.length>MAX?`<div class="s muted">… und ${r.length-MAX} weitere Zeilen</div>`:''}`};
+  host.innerHTML=sheets.map(([n,aoa])=>`${n||sheets.length>1?`<div class="eyebrow" style="margin-top:6px">${n?'Blatt „'+esc(n)+'“':''} · ${Math.max(0,aoa.length-1)} Zeilen</div>`:''}${tbl(aoa)}`).join('');
+  const z=sheets.reduce((a,[,x])=>a+Math.max(0,x.length-1),0);info.textContent=z+(z===1?' Zeile':' Zeilen')+(sheets.length>1?' auf '+sheets.length+' Blättern':'')+', Spaltenköpfe in der ersten Zeile'}
+// vCard: je Karte Name und die wichtigsten Angaben, lesbar statt Rohtext
+function vsVcf(t,host,info){const cards=t.replace(/\r/g,'').replace(/\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1);const L={TEL:'Telefon',EMAIL:'E-Mail',ADR:'Adresse',ORG:'Firma',TITLE:'Funktion',BDAY:'Geburtstag',ANNIVERSARY:'Jahrestag',URL:'Webseite',NOTE:'Notiz','X-ABRELATEDNAMES':'verwandt','X-ABDATE':'Datum'};
+  const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+  host.innerHTML=`<div class="vs-cards">${cards.slice(0,200).map(c=>{const ls=c.split('\n');let fn='';const rows=[];let foto=false;
+    ls.forEach(l=>{const m=l.match(/^(?:[\w-]+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i);if(!m)return;const k=m[1].toUpperCase();const TY={home:'privat',work:'geschäftlich',cell:'mobil',fax:'Fax',main:'Zentrale',iphone:'iPhone'};const typ=[...m[2].matchAll(/TYPE=([^;:]+)/gi)].flatMap(x=>x[1].toLowerCase().split(',')).map(x=>TY[x]).filter(Boolean).join(', ');
+      if(k==='FN')fn=un(m[3]);else if(k==='PHOTO')foto=true;else if(L[k]){let v=k==='ADR'?m[3].split(';').map(un).filter(x=>x.trim()).join(', '):un(m[3]);if(k==='ORG')v=v.replace(/;+$/,'').replace(/;/g,', ');if(k==='BDAY'||k==='ANNIVERSARY'){const d=v.match(/^(\d{4})-?(\d{2})-?(\d{2})/);if(d)v=d[3]+'.'+d[2]+'.'+(d[1]==='1604'?'':d[1])}if(v.trim())rows.push([L[k],k!=='ORG'?typ:'',v])}});
+    return `<div class="vs-card"><div class="t">${esc(fn||'ohne Namen')}${foto?' <span class="chip">mit Bild</span>':''}</div>${rows.map(([k,t,v])=>`<div class="s"><span class="muted vs-k">${esc(k)}</span>${t?` <span class="muted vs-k">(${esc(t)})</span>`:''} ${esc(v).replace(/\n/g,'<br>')}</div>`).join('')}</div>`}).join('')}</div>${cards.length>200?`<div class="s muted">… und ${cards.length-200} weitere Karten</div>`:''}`;
+  info.textContent=cards.length+(cards.length===1?' Karte':' Karten')}
+// Word: die Datei selbst lesen und Seite für Seite zeichnen (Seitengröße, Ränder, Spalten, Schrift, Tabellen, Rahmen)
+async function vsDocx(blob,host,info){const z=XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});const get=n=>{const e=XLSX.CFB.find(z,n);return e?new TextDecoder().decode(e.content):''};
+  const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';const dp=new DOMParser();const doc=dp.parseFromString(get('/word/document.xml'),'application/xml');const sty=dp.parseFromString(get('/word/styles.xml')||'<x/>','application/xml');
+  const kid=(el,n)=>el?[...el.children].find(c=>c.localName===n):null;const kids=(el,n)=>el?[...el.children].filter(c=>!n||c.localName===n):[];const at=(el,n)=>el?(el.getAttributeNS(NS,n)||el.getAttribute('w:'+n)):null;const deep=(el,n)=>el?el.getElementsByTagNameNS(NS,n)[0]:null;
+  const px=tw=>(+tw||0)/15;const body=deep(doc,'body');if(!body)throw new Error('kein Word-Inhalt');
+  const dr=deep(sty,'rPrDefault');const defFont=at(deep(dr,'rFonts'),'ascii')||'Calibri';const defSz=+(at(deep(dr,'sz'),'val')||22);const defLine=+(at(deep(deep(sty,'pPrDefault'),'spacing'),'line')||240);
+  const sp=kids(body,'sectPr').pop();const pgSz=kid(sp,'pgSz'),pgMar=kid(sp,'pgMar'),colsE=kid(sp,'cols');const W=px(at(pgSz,'w')||11906),H=px(at(pgSz,'h')||16838);
+  const M={t:px(at(pgMar,'top')||1418),r:px(at(pgMar,'right')||1418),b:px(at(pgMar,'bottom')||1134),l:px(at(pgMar,'left')||1418)};const nCols=+(at(colsE,'num')||1),colGap=px(at(colsE,'space')||709);
+  const fontCss=f=>`"${f}",${/Times|Georgia|Garamond/.test(f)?'"Times New Roman",Georgia,serif':'Carlito,Calibri,Arial,Helvetica,sans-serif'}`;
+  const run=(r,cls)=>{const rp=kid(r,'rPr');const st=[];const sz=at(kid(rp,'sz'),'val');if(sz)st.push('font-size:'+(+sz/2)+'pt');const f=at(kid(rp,'rFonts'),'ascii');if(f)st.push('font-family:'+fontCss(f));if(kid(rp,'b'))st.push('font-weight:700');if(kid(rp,'i'))st.push('font-style:italic');if(kid(rp,'u'))st.push('text-decoration:underline');
+    let h='',pb=false;kids(r).forEach(c=>{if(c.localName==='t')h+=esc(c.textContent);else if(c.localName==='tab')h+='<span class="vs-tab"></span>';else if(c.localName==='br'){if(at(c,'type')==='page')pb=true;else h+='<br>'}});
+    return {h:h?`<span${cls?` class="${cls}"`:''}${st.length?` style='${st.join(';')}'`:''}>${h}</span>`:'',pb}};
+  const para=p=>{const pp=kid(p,'pPr');const jc=at(kid(pp,'jc'),'val');const spc=kid(pp,'spacing');const fr=kid(pp,'framePr');let html='',pb=false;
+    const walk=(el,cls)=>kids(el).forEach(c=>{if(c.localName==='r'){const x=run(c,cls);html+=x.h;pb=pb||x.pb}else if(c.localName==='fldSimple')walk(c,'vs-fld');else if(c.localName==='hyperlink'||c.localName==='smartTag')walk(c,cls)});walk(p);
+    const d=document.createElement('div');d.className='vs-p';const after=at(spc,'after'),before=at(spc,'before'),line=at(spc,'line');
+    d.style.cssText=`${jc==='right'?'text-align:right;':jc==='center'?'text-align:center;':''}margin:${px(before)}px 0 ${px(after)}px;line-height:${((+line||defLine)/240*1.17).toFixed(2)}`;d.innerHTML=html||'&#8203;';
+    let box=null;if(fr){box=document.createElement('div');box.className='vs-frame';box.style.left=px(at(fr,'x'))+'px';box.style.top=px(at(fr,'y'))+'px';box.style.width=px(at(fr,'w'))+'px';if(at(fr,'h'))box.style.height=px(at(fr,'h'))+'px'}
+    return {k:'p',el:d,brk:!!kid(pp,'pageBreakBefore'),after:pb,frame:fr?['x','y','w','h'].map(n=>at(fr,n)).join(','):'',box,leer:!html}};
+  const table=t=>{const tp=kid(t,'tblPr');const bd=kid(tp,'tblBorders');const ln=n=>{const e=kid(bd,n);return e&&at(e,'val')&&!/nil|none/.test(at(e,'val'))?Math.max(1,Math.round(+(at(e,'sz')||4)/6))+'px solid #'+((at(e,'color')||'000000').replace('auto','000000')):'none'};
+    const mar=kid(tp,'tblCellMar');const pad=n=>px(at(kid(mar,n),'w')||(n==='left'||n==='right'?108:0));const grid=kids(kid(t,'tblGrid'),'gridCol').map(g=>px(at(g,'w')));
+    const shell=()=>{const tb=document.createElement('table');tb.className='vs-t';tb.style.cssText=`width:${grid.reduce((a,b)=>a+b,0)}px;border-top:${ln('top')};border-bottom:${ln('bottom')};border-left:${ln('left')};border-right:${ln('right')}`;tb.innerHTML=`<colgroup>${grid.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tbody></tbody>`;return tb};
+    const rows=kids(t,'tr').map(tr=>{const e=document.createElement('tr');kids(tr,'tc').forEach(tc=>{const td=document.createElement('td');td.style.cssText=`padding:${pad('top')}px ${pad('right')}px ${pad('bottom')}px ${pad('left')}px;border-top:${ln('insideH')};border-left:${ln('insideV')}`;kids(tc,'p').forEach(p=>td.appendChild(para(p).el));e.appendChild(td)});return {el:e,kopf:!!kid(kid(tr,'trPr'),'tblHeader')}});
+    return {k:'t',shell,rows}};
+  const blocks=kids(body).map(c=>c.localName==='p'?para(c):c.localName==='tbl'?table(c):null).filter(Boolean);
+  // Seiten bauen und füllen; Überlauf misst der Browser (Höhe bzw. bei Spalten die Breite)
+  const MAXP=30;host.innerHTML='';const wrap=document.createElement('div');wrap.className='vs-pages';host.appendChild(wrap);
+  const avail=Math.max(200,host.clientWidth-28);const zoom=Math.min(1,avail/W);let pages=[],cur=null,mehr=false;
+  const neu=()=>{if(pages.length>=MAXP){mehr=true;return false}const pg=document.createElement('div');pg.className='vs-page';pg.style.cssText=`width:${W}px;height:${H}px;zoom:${zoom};font-family:${fontCss(defFont)};font-size:${defSz/2}pt`;
+    const c=document.createElement('div');c.className='vs-c';c.style.cssText=`left:${M.l}px;top:${M.t}px;width:${W-M.l-M.r+2}px;height:${H-M.t-M.b}px${nCols>1?`;column-count:${nCols};column-gap:${colGap}px;column-fill:auto`:''}`;pg.appendChild(c);wrap.appendChild(pg);pages.push(pg);cur=c;return true};
+  const voll=()=>cur.scrollHeight>cur.clientHeight+1||cur.scrollWidth>cur.clientWidth+1;
+  neu();let lastFr=null;
+  for(const b of blocks){if(mehr)break;
+    if(b.k==='p'&&b.frame){if(!lastFr||lastFr.key!==b.frame||lastFr.page!==cur){b.box.appendChild(b.el);cur.parentNode.appendChild(b.box);lastFr={key:b.frame,page:cur,box:b.box}}else lastFr.box.appendChild(b.el);if(b.after&&!neu())break;continue}
+    lastFr=null;
+    if(b.k==='p'){if(b.brk&&cur.childNodes.length&&!neu())break;if(b.after&&b.leer){if(!neu())break;continue}cur.appendChild(b.el);if(voll()&&cur.childNodes.length>1){b.el.remove();if(!neu())break;cur.appendChild(b.el)}if(b.after&&!neu())break;continue}
+    // Tabelle: Zeile für Zeile, Kopfzeilen wiederholen sich auf jeder neuen Seite
+    const kopf=b.rows.filter(r=>r.kopf);let tb=b.shell();cur.appendChild(tb);let tbody=tb.tBodies[0];let n=0;kopf.forEach(r=>tbody.appendChild(r.el.cloneNode(true)));
+    for(const r of b.rows.filter(r=>!r.kopf)){tbody.appendChild(r.el);if(voll()&&(n>0||cur.childNodes.length>1)){r.el.remove();if(!n)tb.remove();if(!neu())break;tb=b.shell();cur.appendChild(tb);tbody=tb.tBodies[0];kopf.forEach(k=>tbody.appendChild(k.el.cloneNode(true)));tbody.appendChild(r.el);n=0}n++}}
+  pages=pages.filter((p,i)=>i===0||p.querySelector('.vs-c').childNodes.length||p.querySelector('.vs-frame'));wrap.querySelectorAll('.vs-page').forEach(p=>{if(!pages.includes(p))p.remove()});
+  pages.forEach((p,i)=>{const l=document.createElement('div');l.className='vs-pn s muted';l.textContent='Seite '+(i+1)+(mehr?'':' von '+pages.length);p.after(l)});
+  info.textContent=(mehr?'Die ersten '+pages.length+' Seiten':pages.length+(pages.length===1?' Seite':' Seiten'))+' · '+Math.round(W*15/56.7)+' × '+Math.round(H*15/56.7)+' mm'+(nCols>1?' · '+nCols+' Spalten je Seite':'')+' · Seitenumbrüche ungefähr wie in Word'+(doc.getElementsByTagNameNS(NS,'fldSimple').length?' · «Felder» füllt Word beim Seriendruck':'')}
 // Mehrere Blätter in einer Excel-Datei (ohne Excel-Bibliothek: eine CSV-Datei je Blatt)
 function xlsxSaveN(name,sheets){const file=name+'_'+T;
   if(window.XLSX){const wb=XLSX.utils.book_new();sheets.forEach(([n,aoa])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n.slice(0,31)));fileSave(file+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})));return 'xlsx'}
@@ -3017,7 +3101,6 @@ function kListRows(){const q=(U.q||'').toLowerCase();const m=U.kmode;
 Object.assign(V7_ACT,{
   kExcel:()=>{const rows=kListRows();const nm={A:'Kontakte',P:'Personen',F:'Familien',O:'Firmen'}[U.kmode];const t=U.kmode==='A'?xlsxSaveN('ABC_Kontakte_'+nm,[['Haushalte','Haushalt'],['Personen','Person'],['Firmen','Firma']].map(([n,ty])=>[n,[rows[0],...rows.slice(1).filter(r=>r[0]===ty)]]).filter(x=>x[1].length>1)):xlsxSave('ABC_Kontakte_'+nm,nm,rows);log('Export: '+nm+'-Liste als '+(t==='xlsx'?'Excel':'CSV')+', '+(rows.length-1)+' Zeilen'+(U.q||kFlActive()?' (gefiltert)':''));save();toast((rows.length-1)+' '+nm+' exportiert'+(t==='csv'?' (CSV, Excel-Modul nicht geladen)':''))},
   auXlsx:()=>{anlVermerk();const rows=auRows();const C=expCols();const sh=[['Haushalte',rows.filter(r=>r.ID[0]==='F')],['Personen',rows.filter(r=>r.ID[0]!=='F')]].filter(x=>x[1].length).map(([n,rs])=>[n,[C,...rs.map(r=>C.map(c=>r[c]??''))]]);const t=xlsxSaveN('ABC_Kontakte_Auswahl',sh.length?sh:[['Auswahl',[C]]]);log('Export-Protokoll: Auswahl als Excel-Liste, '+rows.length+' Einträge');save();toast(rows.length+' Zeilen exportiert'+(t==='csv'?' (CSV)':''))},
-  xXlsx:()=>{const a=A(MODAL.ctx.aid);const rows=U.xRows||[];const t=xlsxSave('Auszug_'+a.name.replace(/[^\wäöüÄÖÜß-]+/g,'_'),a.name,rows);log('Export: Auszug „'+a.name+'“ als '+(t==='xlsx'?'Excel':'CSV')+', '+Math.max(0,rows.length-1)+' Zeilen');save();toast('Exportiert')}
 });
 const V7_CHG={
   stFile:el=>{const f=el.files[0];if(!f)return;if(!window.XLSX){toast('Excel-Modul nicht geladen');return}f.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});const sh=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}):null;
@@ -3210,7 +3293,7 @@ function gHHDo(c){const l=grpHHCands(c);if(!l.length){closeModal();return}const 
 function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.id)).length;const ch=changedForApple().length;
   const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t">${t}</div><div class="s">${s}</div></div>${btn}</div>`;
   const b=(act,l,extra)=>`<button class="btn sm" data-act="${act}" ${extra||''}>${l}</button>`;
-  return `<div class="panel"><div class="panel-h"><h3>Aktuelle Auswahl</h3><span class="chip acc">${n}</span></div><div class="s muted">${a.kats.length?'Gruppen: '+esc(a.kats.map(katLabel).join(', ')):'Alle Gruppen'}${a.reach?' · nur erreichbar per '+esc((REACH.find(r=>r[0]===a.reach)||[,''])[1]):''}. Ändern unter „Auswählen“.</div></div>
+  return `<div class="panel"><div class="panel-h"><h3>Aktuelle Auswahl</h3><span class="chip acc">${n}</span></div><div class="s muted">${a.pick?esc((a.pick.src==='anlass'?'Aus Anlass':a.pick.src==='start'?'Von Start':'Aus Übersichten')+': '+a.pick.label):a.kats.length?'Gruppen: '+esc(a.kats.map(katLabel).join(', ')):'Alle Gruppen'}${critRules(a).length?' · '+esc(critTxt({kats:[],rules:a.rules,logic:a.logic})):''}${a.reach?' · nur erreichbar per '+esc((REACH.find(r=>r[0]===a.reach)||[,''])[1]):''}. Ändern unter „Auswählen“.</div></div>
    <div class="panel"><div class="panel-h"><h3>Listen</h3></div><div class="s muted">Welche Spalten in die Liste kommen, legst du unter „Felder“ fest.</div>${felderBox(false)}<div class="rows">
     ${row('Excel-Liste','Haushalte und Personen auf eigenen Blättern',b('auFmt','Exportieren','data-f="excel"'))}
     ${row('Etiketten (CSV)','nur mit Postadresse',b('auFmt','Exportieren','data-f="post"'))}
@@ -3219,8 +3302,7 @@ function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.i
     ${row('Serienbrief (Word)','fertige Briefe oder Vorlage mit Seriendruckfeldern, Format wählbar',b('auFmt','Exportieren','data-f="word"'))}
     ${row('Umschläge (Word)','ein Umschlag je Empfänger mit Absender, Land im Absender in der Sprache des Empfängerlandes',b('auFmt','Exportieren','data-f="umschlag"'))}</div></div>
    <div class="panel"><div class="panel-h"><h3>Digital</h3></div><div class="rows">
-    ${row('Mail oder Nachricht','Mail-Programm mit BCC, WhatsApp je Person',b('auSend','Öffnen'))}
-    ${row('E-Mail-Verteiler','Adressen für BCC',b('auFmt','Exportieren','data-f="mail"'))}
+    ${row('E-Mail und WhatsApp','Mail-Programm mit allen als BCC, Adressen kopieren oder als Liste, WhatsApp je Person',b('auFmt','Öffnen','data-f="mail"'))}
     ${row('vCard für Apple','Haushalte und Personen in getrennten Dateien',b('auFmt','Exportieren','data-f="vcard"'))}
     ${row('Stoffels.name Einladungsliste','eure drei Blätter, eine Zeile je Haushalt',b('auFmt','Exportieren','data-f="stoffels"'))}</div></div>
    <div class="panel"><div class="panel-h"><h3>Ganze Bestände</h3></div><div class="rows">
@@ -3348,7 +3430,11 @@ const RF={
  hat:{l:'Erreichbar per',t:'enum',opts:()=>[...REACH.filter(r=>r[0]).map(r=>[r[0],r[1]]),['tel','Telefon (Festnetz oder Mobil)']],g:null},
  status:{l:'Status',t:'enum',opts:()=>[['aktiv','aktiv'],['verstorben','verstorben']],g:p=>p.status==='verstorben'?'verstorben':'aktiv'},
  lz:{l:'Tage seit letztem Kontakt',t:'num',g:sinceOf},
- neu:{l:'Tage seit Anlage',t:'num',g:p=>p.angelegt?days(parse(p.angelegt),TODAY):null}};
+ neu:{l:'Tage seit Anlage',t:'num',g:p=>p.angelegt?days(parse(p.angelegt),TODAY):null},
+ // Anlass (Wunsch 21.12.2026, z. B. „alle, die den Weihnachtsbrief bekommen haben“): Person selbst oder ihr Haushalt steht im Anlass
+ anlass:{l:'Anlass erhalten',t:'list',opts:()=>anlSorted().map(a=>[a.id,a.name]),g:p=>anlOfP(p)}};
+const anlSorted=()=>[...(S.anl||[])].sort((x,y)=>String(y.datum||'').localeCompare(String(x.datum||'')));
+const anlOfP=p=>[...new Set((S.teil||[]).filter(t=>t.id===p.id||(p.famId&&t.id===p.famId)).map(t=>t.a))];
 // Haushalt-Arten: „ohne bekannte Mitbewohner“ umfasst beide Ein-Personen-Fälle (PR 43: nur bekannt / bestätigt)
 const HH_ARTEN=[['einzeln','ohne bekannte Mitbewohner'],['offen','nur diese Person bekannt'],['single','Single-Haushalt (bestätigt)'],['familie','wohnt mit anderen']];
 // Schnellwahl: fertige Bedingungen, gleich in Kontakte und Gruppen › Auswählen
@@ -3398,12 +3484,14 @@ function rulePanel(a,s){s=s||'au';const rs=a.rules||[];const ds=`data-s="${s}"`;
      :`<input type="${d.t==='num'?'number':'text'}" data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" value="${esc(r.v||'')}" placeholder="${d.t==='num'?'Zahl':'Wert'}" aria-label="Wert">`;
    return `<div class="rule"><select data-chg="ruleSet" ${ds} data-i="${i}" data-k="f" aria-label="Feld">${Object.entries(RF).map(([k,x])=>`<option value="${k}" ${r.f===k?'selected':''}>${x.l}</option>`).join('')}</select><select data-chg="ruleSet" ${ds} data-i="${i}" data-k="op" aria-label="Bedingung">${ops.map(([k,l])=>`<option value="${k}" ${r.op===k?'selected':''}>${l}</option>`).join('')}</select>${val}<button class="btn ghost sm danger" data-act="ruleDel" ${ds} data-i="${i}" aria-label="Bedingung löschen">Löschen</button></div>`};
   return `<div class="rules"><div class="rules-h"><span class="eyebrow" style="margin:0">Weitere Bedingungen</span>${rs.length>1?`<select data-chg="ruleLogic" ${ds} aria-label="Verknüpfung"><option value="und" ${a.logic!=='oder'?'selected':''}>alle müssen zutreffen</option><option value="oder" ${a.logic==='oder'?'selected':''}>mindestens eine trifft zu</option></select>`:''}</div>
-   ${rs.map(row).join('')}<div class="rules-f"><select data-chg="rulePre" ${ds} aria-label="Schnellwahl"><option value="">Schnellwahl …</option>${RPRE.map(([l],i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select><button class="btn sm" data-act="ruleAdd" ${ds}>+ Bedingung</button>${rs.length?`<button class="btn ghost sm" data-act="ruleClear" ${ds}>Alle entfernen</button>`:''}<span class="s muted rules-hint">z. B. PLZ beginnt mit 8 · Land ist nicht Deutschland · Haushalt ist Single-Haushalt (bestätigt)</span></div></div>`}
+   ${rs.map(row).join('')}<div class="rules-f"><select data-chg="rulePre" ${ds} aria-label="Schnellwahl"><option value="">Schnellwahl …</option>${rpre().map(([l],i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select><button class="btn sm" data-act="ruleAdd" ${ds}>+ Bedingung</button>${rs.length?`<button class="btn ghost sm" data-act="ruleClear" ${ds}>Alle entfernen</button>`:''}<span class="s muted rules-hint">z. B. PLZ beginnt mit 8 · Land ist nicht Deutschland · Anlass erhalten enthält Weihnachtsbrief</span></div></div>`}
 const V11_ACT=({ruleAdd:d=>{const a=critOf(d.s);(a.rules=a.rules||[]).push({f:'plz',op:'beginnt',v:''});render()},ruleDel:d=>{const a=critOf(d.s);a.rules.splice(+d.i,1);critTouched(d.s)},ruleClear:d=>{const a=critOf(d.s);a.rules=[];critTouched(d.s)},
   critKat:d=>{const a=critOf(d.s);a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];critTouched(d.s)}});
 const V11_CHG={};V11_CHG.ruleSet=el=>{const s=el.dataset.s;const a=critOf(s);const r=a.rules[+el.dataset.i];const k=el.dataset.k;r[k]=el.value;if(k==='f'){const d=RF[r.f];r.op=d.op0||ROPS[d.t][0][0];r.v=d.opts?d.opts()[0][0]:''}if(k==='op'&&['leer','voll'].includes(r.op))r.v='';critTouched(s)};
 V11_CHG.ruleLogic=el=>{critOf(el.dataset.s).logic=el.value;critTouched(el.dataset.s)};
-V11_CHG.rulePre=el=>{const x=RPRE[+el.value];if(!x)return;const a=critOf(el.dataset.s);(a.rules=a.rules||[]).push({...x[1]});critTouched(el.dataset.s)};
+// Schnellwahl samt der letzten Anlässe („Hat „Weihnachtsbrief 2026“ erhalten“)
+const rpre=()=>[...RPRE,...anlSorted().slice(0,6).map(a=>['Hat „'+a.name+'“ erhalten',{f:'anlass',op:'ist',v:a.id}])];
+V11_CHG.rulePre=el=>{const x=rpre()[+el.value];if(!x)return;const a=critOf(el.dataset.s);(a.rules=a.rules||[]).push({...x[1]});critTouched(el.dataset.s)};
 /* ---------- V11: Adressen vervollständigen ---------- */
 // Prototyp: kleine hinterlegte PLZ-Tabelle. Echte App: OpenPLZ API (Deutschland, Österreich, Schweiz, Liechtenstein), öffentlich und kostenlos.
 const PLZ_ORT={'01067':'Dresden','01099':'Dresden','01109':'Dresden','04109':'Leipzig','10117':'Berlin','20359':'Hamburg','20457':'Hamburg','28195':'Bremen','34117':'Kassel','69120':'Heidelberg','79098':'Freiburg im Breisgau','80333':'München','85045':'Ingolstadt','85049':'Ingolstadt','85057':'Ingolstadt','70173':'Stuttgart','81739':'München','69190':'Walldorf','10785':'Berlin'};
@@ -3704,9 +3792,7 @@ const ACT={
   addRec:d=>addRec(d.id),
   addRecDo:d=>{const ids=[...document.querySelectorAll('.pk:checked')].map(x=>x.value);const a=A(d.id);const k=S.teil.find(t=>t.a===a.id)?.kanal||'Post';ids.forEach(id=>S.teil.push({a:a.id,typ:a.ebene,id,kanal:k,datum:'',rueck:'offen'}));if(ids.length)log('„'+a.name+'“: '+ids.map(id=>label(a.ebene,id)).join(', ')+' hinzugefügt');save();closeModal();render()},
   rmRec:d=>{const t=S.teil[+d.i];const a=A(t.a);log('„'+a.name+'“: '+label(t.typ,t.id)+' entfernt');S.teil.splice(+d.i,1);save();render()},
-  export:d=>exportDlg(d.id),
-  expFmt:(d,el)=>{el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));MODAL.ctx.fmt=d.f;expUpdate()},
-  copyOut:()=>{const ta=$('#x-out');const v=ta.value;const done=()=>toast('In die Zwischenablage kopiert');const fb=()=>{ta.focus();ta.select();toast('Text markiert, jetzt mit ⌘C kopieren')};try{navigator.clipboard.writeText(v).then(done,fb)}catch(e){fb()};const a=A(MODAL.ctx.aid);log('Export-Protokoll: „'+a.name+'“, '+(MODAL.ctx.fmt==='post'?'Serienbrief':'E-Mail-Verteiler')+', '+($('#x-info').textContent.split(' ')[0])+' Datensätze');save()},
+  export:d=>anlExport(d.id),
   capture,
   vShow:d=>{const v=S.vorg.find(x=>x.id===d.v);modal('Vorgang '+v.id,vorgCard(v).replace(/^<div class="panel vorg">/,'<div class="vorg">'),'<button class="btn" data-act="close">Schließen</button>')},
   reviewDone:()=>{const n=openCount();S.lastReview=T;log('Wöchentliche Prüfung abgeschlossen'+(n?', '+n+' Hinweise bleiben offen':''));save();render();toast('Prüfung vermerkt')},
@@ -3720,7 +3806,7 @@ const CHG={
   aStatus:el=>{const a=A(el.dataset.id);a.status=el.value;if(el.value==='versendet')S.teil.filter(t=>t.a===a.id&&!t.datum).forEach(t=>t.datum=T);log('„'+a.name+'“: Status '+el.value);save();render()},
   tKanal:el=>{S.teil[+el.dataset.i].kanal=el.value;save();render()},
   tRueck:el=>{const t=S.teil[+el.dataset.i];t.rueck=el.value;log('„'+A(t.a).name+'“: Rückmeldung '+label(t.typ,t.id)+' = '+el.value);save();render()},
-  wiz:()=>wizUpdate(),exp:()=>expUpdate(),
+  wiz:()=>wizUpdate(),
   logWer:el=>{U.logWer=el.value;render()}
 };
 
@@ -5301,7 +5387,9 @@ function grpSync(pref){const st=grpState(pref);if(!st)return;const box=document.
 // Knopf für die Fußzeile eines Dialogs: zeigt die Auswahl dauerhaft, Antippen springt zur Gruppenauswahl
 function grpFoot(pref,sel,have){sel=sel||[];have=have||[];return `<button type="button" class="grp-foot" data-act="grpGo" data-p="${pref}" aria-label="Zur Gruppenauswahl"><b>Gruppen:</b><span data-grpsum="${pref}" data-short="1">${grpSumHtml(sel,have,'','',true)}</span></button>`}
 ACT.grpGo=d=>{const e=document.getElementById(d.p);if(!e)return;e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('grp-flash');void e.offsetWidth;e.classList.add('grp-flash')};
-['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id)grpSync(box.id)}));
+['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id){grpSync(box.id);if(box.id==='im-g'){const st=grpState('im-g');U.impGrp=[...st.sel,...(st.neu&&!st.sel.includes(st.neu)?[st.neu.replace(/[<>&"']/g,'')]:[])]}}}));
+// Gruppen eines Imports: neue Namen anlegen, Liste ohne Doppel
+function impGrpRead(){const g=document.getElementById('im-g')?grpRead('im-g'):(U.impGrp||[]);g.forEach(k=>{if(!S.kats.includes(k)){S.kats.push(k);log('Gruppe „'+k+'“ angelegt')}});U.impGrp=g;return g}
 // Gruppennamen ohne HTML-Zeichen (< > & " '), wie schon ohne Komma und Semikolon
 function grpRead(pref){const g=[...document.querySelectorAll('.'+pref+'-c:checked')].filter(x=>!x.disabled).map(x=>String(x.value).replace(/[<>&"']/g,''));const n=String((document.querySelector('.'+pref+'-n')||{}).value||'').replace(/[<>&"']/g,'').trim();
   if(n){if(!S.kats.includes(n)){S.kats.push(n);log('Gruppe „'+n+'“ angelegt')}g.push(n)}return [...new Set(g)]}
@@ -5447,7 +5535,7 @@ function vAuswertung(){AW_SETS={};const t=U.awT||'P';const l=awList();const locs
   return `<section class="view"><div class="view-head"><div><h1>Übersichten</h1><div class="sub">Karte und Verteilungen nach Ort, Alter, Gruppen und mehr, auf Wunsch nur für bestimmte Gruppen. Zahlen zum Bestand, Ehrentage und offene Aufgaben stehen auf Start.</div></div></div>
    <div class="aw-link"><span class="aw-link-i" aria-hidden="true">${ICON.gruppen}</span><div class="grow"><div class="t">Übersichten und Gruppen gehören zusammen</div><div class="s">Jede Zeile und jeder Kreis auf der Karte öffnet die Kontakte dahinter unter Gruppen › Auswählen. So wird aus „wohnt in Dresden“ oder „30 bis 39 Jahre“ eine Auswahl zum Exportieren, Anschreiben oder als neue Gruppe.</div></div><button class="btn sm" data-act="go" data-v="gruppen">Zu Gruppen</button></div>
    <div class="toolbar">${seg}</div>${flt}
-   <div class="panel"><div class="panel-h"><h3>${U.awT==='O'?'Wo sie sitzen':'Wo sie wohnen'}</h3><span class="muted" style="font-size:.8rem" id="awGeo"></span></div>
+   <div class="panel"><div class="panel-h"><h3>${U.awT==='O'?'Wo sie sitzen':'Wo sie wohnen'}</h3><span class="muted" style="font-size:.8rem" id="awGeo"></span></div>${fOn?`<div class="s aw-fon"><span class="chip acc">gefiltert</span> ${esc(critTxt(t==='O'?{kats:a.kats,rules:[]}:a))} · ${l.length} von ${base} ${art[1]}</div>`:''}
     <div id="awMap" class="aw-map" role="img" aria-label="Karte mit der Verteilung nach Postleitzahl"></div>
     <div class="s muted">Ein Kreis je Postleitzahl, größer bei mehr Kontakten. Ein Klick auf einen Kreis zeigt, wer dort wohnt, als Auswahl unter Gruppen, und öffnet den Ort auf Wunsch in Google Maps. Die App fragt nur Postleitzahl und Land bei OpenStreetMap ab, keine Namen.${ohne?' '+ohne+' ohne lesbare Adresse.':''}</div></div>
    <div class="s muted">Tippe auf eine Zeile, um die Kontakte dahinter unter Gruppen als Auswahl zu öffnen. Dort kannst du sie exportieren, anschreiben oder einer Gruppe hinzufügen.</div>
@@ -5490,7 +5578,7 @@ function anlBox(){const v=U.av||(U.av={on:false,n:'',d:T});
   return `<div class="fieldset anl-box" style="margin-top:10px"><label class="checks" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="av-on" data-chg="avOn" ${v.on?'checked':''}> <span>Als Anlass vermerken, damit bei jedem Kontakt steht, was er bekommen hat</span></label>
    <div class="form au-form" id="av-f" ${v.on?'':'hidden'}><label for="av-n">Anlass</label><input type="text" id="av-n" data-chg="avN" value="${esc(v.n)}" placeholder="z. B. Weihnachtskarten 2026"><label for="av-d">Datum</label>${datFeld({id:'av-d',art:'anlass',v:v.d||T,attr:'data-chg="avD"'})}</div></div>`}
 CHG.avOn=el=>{U.av=U.av||{};U.av.on=el.checked;const f=$('#av-f');if(f)f.hidden=!el.checked;if(el.checked&&$('#av-n'))$('#av-n').focus()};
-CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value};CHG.avD=el=>{U.av=U.av||{};const r=datParse(el.value,'anlass');if(r&&r.d)U.av.d=r.d};
+CHG.avN=el=>{U.av=U.av||{};U.av.n=el.value;const t=$('#lf-titel');if(t&&U.lfTitel==null)t.value=lfTitel()};CHG.avD=el=>{U.av=U.av||{};const r=datParse(el.value,'anlass');if(r&&r.d)U.av.d=r.d};
 
 /* ---------- Gruppenexport: Felder auswählen und Word-Serienbrief (Wunsch 20.12.2026) ----------
    Eine Feldauswahl für Excel-Liste, Etiketten und Word-Serienbrief, in der Mappe gespeichert (Einstellungen, Schlüssel expFelder).
@@ -5527,7 +5615,7 @@ function docxBlob(paras,top,pg){if(!window.XLSX||!XLSX.CFB)return null;
     'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     'word/styles.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Standard"><w:name w:val="Normal"/></w:style></w:styles>`,
     // DIN A4, Anschrift etwa auf Höhe des Fensters eines DL-Umschlags (oben 4,5 cm, links 2,5 cm)
-    'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${paras.join('')}<w:sectPr>${pg?`<w:pgSz w:w="${pg.w}" w:h="${pg.h}"${pg.w>pg.h?' w:orient="landscape"':''}/><w:pgMar w:top="${pg.t}" w:right="${pg.m}" w:bottom="${pg.m}" w:left="${pg.l}" w:header="567" w:footer="567" w:gutter="0"/>`:`<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${top||2552}" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>`}</w:sectPr></w:body></w:document>`};
+    'word/document.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${paras.join('')}<w:sectPr>${pg?`<w:pgSz w:w="${pg.w}" w:h="${pg.h}"${pg.w>pg.h?' w:orient="landscape"':''}/><w:pgMar w:top="${pg.t}" w:right="${pg.m}" w:bottom="${pg.m}" w:left="${pg.l}" w:header="567" w:footer="567" w:gutter="0"/>${pg.cols>1?`<w:cols w:num="${pg.cols}" w:space="${pg.space||567}"/>`:''}`:`<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${top||2552}" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>`}</w:sectPr></w:body></w:document>`};
   const z=XLSX.CFB.utils.cfb_new();Object.entries(files).forEach(([n,x])=>XLSX.CFB.utils.cfb_add(z,'/'+n,new TextEncoder().encode(x)));
   return new Blob([XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 // Aufbau eines Briefs aus den gewählten Feldern: Anschriftblock, Briefanrede mit Komma, Brieftext
@@ -5550,7 +5638,7 @@ const BRIEF_FMT={A4:{n:'A4 (für Fensterumschlag DL, C5 oder C4)',w:11906,h:1683
 const briefFmt=()=>BRIEF_FMT[S.briefFmt]?S.briefFmt:'A4';
 CHG.briefFmt=el=>{if(BRIEF_FMT[el.value]){S.briefFmt=el.value;save()}};
 function wordExportDlg(rows){const lay=wbLayout(EXP_BRIEF);const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschrift);
-  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
+  modal(expTitel(),`
    <div class="s"><b>${mit.length}</b> ${mit.length===1?'Brief':'Briefe'} an Empfänger mit Postadresse.${ohne.length?' Ohne Postadresse und deshalb nicht dabei: '+esc(ohne.slice(0,8).map(r=>r.Anzeigename).join(', '))+(ohne.length>8?' …':''):''}</div>
    <div class="s muted">Im Brief stehen Empfänger, Anschrift und Briefanrede. Die Empfängerliste für Word hat dazu Vornamen, Nachname, Straße, PLZ, Ort und Land als Seriendruckfelder.</div>
    <div class="form" style="margin-top:10px"><label for="wb-fmt">Format</label><select id="wb-fmt" data-chg="briefFmt">${Object.entries(BRIEF_FMT).map(([k,v])=>`<option value="${k}" ${k===briefFmt()?'selected':''}>${esc(v.n)}</option>`).join('')}</select><label for="wb-text">Brieftext (optional, für alle Briefe gleich)</label><textarea id="wb-text" class="wb-text" data-chg="wbText" placeholder="z. B. wir laden euch herzlich ein …&#10;&#10;Viele Grüße">${esc(U.wbText||'')}</textarea></div>
@@ -5567,7 +5655,7 @@ function verzRows(rows){const amp=r=>!!(r.Anschrift&&r['Land-Code']&&r['Land-Cod
   const nn=r=>r.ID[0]==='O'?(O(r.ID)||{}).name||r.Anzeigename:r.Nachname||'';
   return rows.map(r=>{const z=String(r.Anschrift||'').split('\n').filter(Boolean);if(r.Land&&z.length&&z[z.length-1]===r.Land)z[z.length-1]=landNorm(r.Land);else if(z.length)z.push('Deutschland');
     return {id:r.ID,nach:nn(r),vor:vn(r),adr:z,r}}).sort((a,b)=>a.nach.localeCompare(b.nach,'de')||a.vor.localeCompare(b.vor,'de'))}
-function verzTitel(){const v=U.av||{};const on=$('#av-on');if(on&&on.checked&&(($('#av-n')||{}).value||'').trim())return $('#av-n').value.trim();
+function verzTitel(){const v=U.av||{};const pk=auDef().pick;if(pk&&pk.src==='anlass'&&!($('#av-on')||{}).checked)return pk.label;const on=$('#av-on');if(on&&on.checked&&(($('#av-n')||{}).value||'').trim())return $('#av-n').value.trim();
   const a=auDef();return a.kats.length?a.kats.map(katLabel).join(', '):''}
 // Spalten der Tabelle aus der Feldauswahl (Wunsch 20.12.2026, Vorbild ausgedrucktes Adressverzeichnis): Nr. immer vorn,
 // Nachname und Vornamen wie im Verzeichnis, Anschrift zeilenweise mit Land; ist Anschrift gewählt, stecken Straße, PLZ, Ort, Ortszeile und Land darin.
@@ -5575,22 +5663,33 @@ const VERZ_IN_ADR=['Straße','PLZ','Ort','Ortszeile','Land','Land-Code'];
 // ohne eigene Feldauswahl (Standard) die Spalten des Adressverzeichnisses
 function verzCols(){if(!Array.isArray(S.expFelder)||!S.expFelder.length)return ['Nachname','Vornamen','Anschrift'];const C=expCols();const c=C.includes('Anschrift')?C.filter(k=>!VERZ_IN_ADR.includes(k)):C.slice();return c.length?c:['Nachname','Vornamen','Anschrift']}
 function verzVal(x,k){if(k==='Nachname')return [x.nach];if(k==='Vornamen')return [x.vor];if(k==='Anschrift')return x.adr;return String(x.r[k]??'').split('\n')}
-function verzDocx(list,titel,cols){cols=cols||['Nachname','Vornamen','Anschrift'];const B='<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/><w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/>';
-  // Breite: A4 hoch bis 4 Spalten, sonst quer; Anschrift und Vornamen breiter, Nr. schmal
-  const quer=cols.length>4;const total=quer?14286:9354;const wt=k=>k==='Anschrift'?3.2:k==='Vornamen'||k==='Empfänger'||k==='Briefanrede'||k==='Gruppen'?2.6:k==='Typ'||k==='PLZ'||k==='Anrede'||k==='Titel'||k==='Personen'||k==='Land-Code'?1:2;
-  const nr=560;const sum=cols.reduce((a,k)=>a+wt(k),0);const W=[nr,...cols.map(k=>Math.floor((total-nr)*wt(k)/sum))];const sz=cols.length>6?18:22;
-  const run=t=>t?`<w:r><w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${wxEsc(t)}</w:t></w:r>`:'';
-  const cell=(i,inner,right)=>`<w:tc><w:tcPr><w:tcW w:w="${W[i]}" w:type="dxa"/></w:tcPr>${inner.filter(t=>t!=='').length?inner.filter(t=>t!=='').map(t=>`<w:p>${right?'<w:pPr><w:jc w:val="right"/></w:pPr>':''}${run(t)}</w:p>`).join(''):'<w:p/>'}</w:tc>`;
-  const rows=list.map((x,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(0,[String(i+1)],true)}${cols.map((k,j)=>cell(j+1,verzVal(x,k))).join('')}</w:tr>`).join('');
-  const tbl=`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="20" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
-  const blob=docxBlob([`<w:p><w:pPr><w:spacing w:after="360"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t xml:space="preserve">${wxEsc(titel)}</w:t></w:r></w:p>`,tbl,'<w:p/>'],1134);
-  if(!blob||!quer)return blob;
-  return blob.arrayBuffer().then(b=>{const z=XLSX.CFB.read(new Uint8Array(b),{type:'array'});const e=XLSX.CFB.find(z,'/word/document.xml');
-    e.content=new TextEncoder().encode(new TextDecoder().decode(e.content).replace(/<w:pgSz [^>]*\/>/,'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>').replace(/<w:pgMar [^>]*\/>/,'<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>'));
-    return new Blob([XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})})}
-ACT.wbVerz=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const t=verzTitel();const titel='Adressverzeichnis'+(t?' '+t:'');
-  const blob=verzDocx(verzRows(rows),titel,verzCols());if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
-  anlVermerk();Promise.resolve(blob).then(bl=>fileSave(titel.replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+T+'.docx',bl));log('Export-Protokoll: Auswahl als Adressverzeichnis (Word), '+rows.length+' Einträge');save();toast('Adressverzeichnis mit '+rows.length+' Einträgen')};
+// Aussehen der Word-Liste (Wunsch 21.12.2026): Schrift, Größe, Spalten je Seite, Ausrichtung, Linien, Abstand, Nr., Spaltenköpfe.
+// Gespeichert in der Mappe (S.listFmt). „auto“ = wie bisher: ab 5 Spalten quer, ab 7 Spalten 9 pt.
+const LF_DEF={font:'Calibri',sz:'auto',spalten:1,orient:'auto',linien:'alle',abstand:'normal',nr:true,kopf:false};
+const LF_FONTS=['Calibri','Arial','Helvetica','Times New Roman','Georgia','Garamond'];
+const listFmt=()=>Object.assign({},LF_DEF,S.listFmt&&typeof S.listFmt==='object'?S.listFmt:{});
+function verzDocx(list,titel,cols,o){cols=cols||['Nachname','Vornamen','Anschrift'];o=Object.assign({},LF_DEF,o||{});
+  const line=k=>`<w:${k} w:val="single" w:sz="6" w:color="000000"/>`;const nil=k=>`<w:${k} w:val="nil"/>`;
+  const B=o.linien==='keine'?['top','left','bottom','right','insideH','insideV'].map(nil).join(''):o.linien==='waagerecht'?[line('top'),nil('left'),line('bottom'),nil('right'),line('insideH'),nil('insideV')].join(''):['top','left','bottom','right','insideH','insideV'].map(line).join('');
+  // Breite: A4 hoch bis 4 Spalten, sonst quer (oder wie gewählt); bei mehreren Spalten je Seite teilt sich die Breite
+  const quer=o.orient==='quer'||(o.orient==='auto'&&cols.length>4);const n=Math.max(1,Math.min(3,+o.spalten||1));const gap=567;
+  const total=Math.floor(((quer?14286:9354)-(n-1)*gap)/n);const wt=k=>k==='Anschrift'?3.2:k==='Vornamen'||k==='Empfänger'||k==='Briefanrede'||k==='Gruppen'?2.6:k==='Typ'||k==='PLZ'||k==='Anrede'||k==='Titel'||k==='Personen'||k==='Land-Code'?1:2;
+  const nr=o.nr?Math.min(560,Math.max(480,Math.floor(total*.1))):0;const sum=cols.reduce((a,k)=>a+wt(k),0);const W=[...(o.nr?[nr]:[]),...cols.map(k=>Math.floor((total-nr)*wt(k)/sum))];
+  const sz=o.sz==='auto'?(cols.length>6||n>1?18:22):Math.round(+o.sz*2)||22;const fnt=LF_FONTS.includes(o.font)?o.font:'Calibri';
+  const rf=`<w:rFonts w:ascii="${wxEsc(fnt)}" w:hAnsi="${wxEsc(fnt)}" w:cs="${wxEsc(fnt)}"/>`;
+  const run=(t,b)=>t?`<w:r><w:rPr>${rf}${b?'<w:b/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${wxEsc(t)}</w:t></w:r>`:'';
+  const cell=(i,inner,right,b)=>`<w:tc><w:tcPr><w:tcW w:w="${W[i]}" w:type="dxa"/></w:tcPr>${inner.filter(t=>t!=='').length?inner.filter(t=>t!=='').map(t=>`<w:p>${right?'<w:pPr><w:jc w:val="right"/></w:pPr>':''}${run(t,b)}</w:p>`).join(''):'<w:p/>'}</w:tc>`;
+  const off=o.nr?1:0;const pad=o.abstand==='kompakt'?[0,20]:o.abstand==='weit'?[80,140]:[20,60];
+  const kopf=o.kopf?`<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${o.nr?cell(0,['Nr.'],true,true):''}${cols.map((k,j)=>cell(j+off,[k],false,true)).join('')}</w:tr>`:'';
+  const rows=list.map((x,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${o.nr?cell(0,[String(i+1)],true):''}${cols.map((k,j)=>cell(j+off,verzVal(x,k))).join('')}</w:tr>`).join('');
+  const tbl=`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${pad[0]}" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="${pad[1]}" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${kopf}${rows}</w:tbl>`;
+  const pg=quer?{w:16838,h:11906,t:1134,m:1134,l:1418,cols:n,space:gap}:{w:11906,h:16838,t:1134,m:1134,l:1418,cols:n,space:gap};
+  const tsz=Math.max(sz+4,26);
+  return docxBlob([...(titel?[`<w:p><w:pPr><w:spacing w:after="360"/></w:pPr><w:r><w:rPr>${rf}<w:b/><w:sz w:val="${tsz}"/><w:szCs w:val="${tsz}"/></w:rPr><w:t xml:space="preserve">${wxEsc(titel)}</w:t></w:r></w:p>`]:[]),tbl,'<w:p/>'],1134,pg)}
+const lfTitel=()=>{const t=verzTitel();return 'Adressverzeichnis'+(t?' '+t:'')};
+ACT.wbVerz=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}const titel=U.lfTitel!=null?U.lfTitel.trim():lfTitel();
+  const blob=verzDocx(verzRows(rows),titel,verzCols(),listFmt());if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
+  anlVermerk();Promise.resolve(blob).then(bl=>fileSave((titel||'Liste').replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+T+'.docx',bl));log('Export-Protokoll: Auswahl als Adressverzeichnis (Word), '+rows.length+' Einträge');save();toast('Adressverzeichnis mit '+rows.length+' Einträgen')};
 
 // Abgleich mit einem vorhandenen Adressverzeichnis (Wunsch 20.12.2026): Word-Tabelle oder Excel mit Nachname, Vornamen, Anschrift.
 // Vergleich mit der aktuellen Auswahl (z. B. Gruppe „Christmas Letter“): gleich, Name oder Anschrift abweichend, nur im Verzeichnis, nur in der Auswahl.
@@ -5673,7 +5772,7 @@ function umsDocx(list,fk){const f=UMS_FMT[fk]||UMS_FMT.DL;const W='xmlns:w="http
 function umsDlg(rows){const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschrift);const fk=S.umsFmt&&UMS_FMT[S.umsFmt]?S.umsFmt:'DL';
   const isos=[...new Set(umsRows(mit).map(e=>e.iso).filter(x=>x&&x!=='DE'))];
   const bsp=isos.slice(0,4).map(i=>{const n=Object.keys(LAND_ISO).find(k=>LAND_ISO[k]===i)||i;return 'nach '+n+': „'+umsLandFuer(i)+'“'}).join(' · ');
-  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
+  modal(expTitel(),`
    <div class="s"><b>${mit.length}</b> ${mit.length===1?'Umschlag':'Umschläge'}, einer je Empfänger mit Postadresse, nach Nachnamen sortiert wie im Adressverzeichnis.${ohne.length?' Ohne Postadresse und deshalb nicht dabei: '+esc(ohne.slice(0,8).map(r=>r.Anzeigename).join(', '))+(ohne.length>8?' …':''):''}</div>
    <div class="form" style="margin-top:10px"><label for="ums-abs">Absender</label><textarea id="ums-abs" class="wb-text" style="min-height:96px" data-chg="umsAbs" placeholder="Vornamen Nachname&#10;Straße Hausnummer&#10;PLZ Ort&#10;Deutschland">${esc(S.absender||'')}</textarea>
    <label for="ums-fmt">Format</label><select id="ums-fmt" data-chg="umsFmt">${Object.entries(UMS_FMT).map(([k,v])=>`<option value="${k}" ${k===fk?'selected':''}>${esc(v.n)}</option>`).join('')}</select></div>
@@ -5687,16 +5786,34 @@ ACT.umsDo=()=>{const t=$('#ums-abs');if(t)CHG.umsAbs(t);const rows=wbRows(auRows
   const p=umsDocx(umsRows(rows),S.umsFmt||'DL');if(!p){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();p.then(blob=>{fileSave('ABC_Kontakte_Umschlaege_'+T+'.docx',blob);log('Export-Protokoll: Auswahl als Umschläge (Word, '+(S.umsFmt||'DL')+'), '+rows.length+' Umschläge');save();toast(rows.length+' Umschläge als Word-Datei')})};
 ACT.vglBack=()=>auExportDlg('tabelle');
-function tabDlg(rows){const mit=wbRows(rows);const cols=verzCols();
-  modal('Als Liste exportieren',`<div class="seg" role="group" style="flex-wrap:wrap">${EXF.map(([k,l])=>`<button data-act="auFmt" data-f="${k}" aria-pressed="${U.auFmt===k}">${l}</button>`).join('')}</div>
+function tabDlg(rows){if(!$('#lf-titel'))U.lfTitel=null;const mit=wbRows(rows);const cols=verzCols();
+  modal(expTitel(),`
    ${felderBox(true)}
    <div class="s"><b>${mit.length}</b> ${mit.length===1?'Eintrag':'Einträge'} mit Postadresse, nach Nachnamen sortiert. Spalten: Nr., ${esc(cols.join(', '))}.</div>
-   <div class="s muted">Wie das Adressverzeichnis: Rahmenlinien, Anschrift zeilenweise samt Land, Überschrift ist der Anlass, sonst die Gruppe. Ohne eigene Feldauswahl: Nachname, Vornamen, Anschrift („Wie Adressverzeichnis“). Ab 5 Spalten A4 quer.</div>
+   <div class="s muted">Wie das Adressverzeichnis: Anschrift zeilenweise samt Land. Welche Spalten die Tabelle hat, bestimmt die Feldauswahl oben; ohne eigene Feldauswahl Nachname, Vornamen, Anschrift („Wie Adressverzeichnis“).</div>
+   ${lfBox()}
    <div class="eyebrow" style="margin-top:12px">Abgleich</div>
    <div class="s muted">„Vergleichen“ liest ein vorhandenes Verzeichnis (Word oder Excel) und zeigt, wo Namen und Anschriften von der Auswahl abweichen. Abweichungen gehen auf Wunsch in den Eingang.</div>
    <div class="toolbar" style="margin-top:6px"><label class="btn sm">Mit Adressverzeichnis vergleichen …<input type="file" accept=".docx,.xlsx,.xls,.csv" data-chg="vglFile" class="sr-only"></label></div>
    ${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="wbVerz">Tabelle (.docx)</button>`)}
+// Aussehen der Word-Liste: alles sofort gespeichert, die Vorschau vor dem Speichern zeigt das Ergebnis
+function lfBox(){const o=listFmt();const sel=(k,opts)=>`<select id="lf-${k}" data-chg="lfSet" data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(String(v))}" ${String(o[k])===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const chk=(k,l)=>`<label class="lf-chk"><input type="checkbox" data-chg="lfSet" data-k="${k}" ${o[k]?'checked':''}> ${l}</label>`;
+  return `<div class="eyebrow" style="margin-top:12px">Aussehen</div><div class="form lf-form">
+   <label for="lf-titel">Überschrift</label><input type="text" id="lf-titel" data-chg="lfTitel" value="${esc(U.lfTitel!=null?U.lfTitel:lfTitel())}" placeholder="ohne Überschrift">
+   <label for="lf-font">Schrift</label>${sel('font',LF_FONTS.map(f=>[f,f]))}
+   <label for="lf-sz">Schriftgröße</label>${sel('sz',[['auto','automatisch (11 pt, bei vielen Spalten 9 pt)'],...[8,9,10,11,12,13,14,16].map(n=>[n,n+' pt'])])}
+   <label for="lf-spalten">Spalten je Seite</label>${sel('spalten',[[1,'1 (eine Tabelle über die ganze Breite)'],[2,'2 nebeneinander'],[3,'3 nebeneinander']])}
+   <label for="lf-orient">Ausrichtung</label>${sel('orient',[['auto','automatisch (ab 5 Tabellenspalten quer)'],['hoch','A4 hoch'],['quer','A4 quer']])}
+   <label for="lf-linien">Linien</label>${sel('linien',[['alle','alle Rahmenlinien'],['waagerecht','nur waagerecht'],['keine','keine']])}
+   <label for="lf-abstand">Zeilenabstand</label>${sel('abstand',[['kompakt','kompakt'],['normal','normal'],['weit','weit']])}
+   </div><div class="lf-chks">${chk('nr','Spalte „Nr.“')}${chk('kopf','Spaltenköpfe (wiederholen sich auf jeder Seite)')}</div>
+   <div class="toolbar" style="margin-top:4px"><button class="btn ghost sm" data-act="lfReset">Aussehen zurücksetzen</button></div>`}
+// Überschrift folgt dem Anlass bzw. der Gruppe, bis man sie selbst ändert
+CHG.lfTitel=el=>{U.lfTitel=el.value};
+CHG.lfSet=el=>{const o=listFmt();const k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:k==='spalten'?+el.value:el.value;S.listFmt=o;save()};
+ACT.lfReset=()=>{S.listFmt=Object.assign({},LF_DEF);save();if(U.auFmt==='tabelle')tabDlg(auRows());toast('Aussehen zurückgesetzt')};
 ACT.vglEin=()=>{const v=U.vgl;if(!v)return;const a=auDef();const grp=a.kats.length===1?a.kats[0]:'';let n=0;
   v.res.filter(x=>x.art==='abw'||x.art==='ausserhalb'||x.art==='neu').forEach(x=>{const d=x.d;
     const text='Abgleich mit dem Adressverzeichnis „'+v.file+'“: '+(x.art==='abw'?[x.name?'Name dort „'+d.nach+', '+d.vor+'“, in ABC Kontakte „'+x.m.nach+', '+x.m.vor+'“':'',x.adr?'Anschrift dort „'+d.adr.join(', ')+'“, in ABC Kontakte „'+x.m.adr.join(', ')+'“':''].filter(Boolean).join('; '):x.art==='ausserhalb'?'steht im Verzeichnis, ist in ABC Kontakte aber nicht in der Auswahl':'steht im Verzeichnis, nicht in ABC Kontakte');
@@ -5713,7 +5830,7 @@ ACT.wbVorlage=()=>{const rows=wbRows(auRows());if(!rows.length){toast('Niemand i
   const blob=docxBlob(wbParas(lay,k=>wxField(k),wbText()||'Hier steht der Brieftext.',true),0,BRIEF_FMT[briefFmt()]);if(!blob){toast('Word-Datei kann hier nicht erstellt werden (Excel-Modul nicht geladen)');return}
   anlVermerk();fileSave('ABC_Kontakte_Serienbrief_Vorlage_'+T+'.docx',blob);
   // Empfängerliste: ein Blatt, Spaltenköpfe so geschrieben, wie die Seriendruckfelder heißen
-  setTimeout(()=>{xlsxSave('ABC_Kontakte_Serienbrief_Empfaenger','Empfänger',[C.map(wfName),...rows.map(r=>C.map(c=>r[c]??''))])},400);
+  xlsxSave('ABC_Kontakte_Serienbrief_Empfaenger','Empfänger',[C.map(wfName),...rows.map(r=>C.map(c=>r[c]??''))]);
   log('Export-Protokoll: Auswahl als Word-Serienbrief (Vorlage und Empfängerliste), '+rows.length+' Empfänger');save();toast('Vorlage und Empfängerliste geladen')};
 // legt den Anlass mit allen exportierten Empfängern an; je Zeile Haushalt oder Person
 function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)return null;const name=(($('#av-n')||{}).value||v.n||'').trim();
@@ -6650,11 +6767,12 @@ async function dokOpen(files){files=[...files];if(!files.length)return;
   log('Dokument gelesen: '+U.dok.dateien.map(f=>f.art).join(', ')+', '+U.dok.blocks.length+' Anschriften, '+U.dok.listen.length+' Tabellen erkannt')}
 function dokDo(){const d=U.dok;if(!d||!d.dateien||d.busy){toast('Bitte zuerst eine Datei wählen');return}
   const pick=d.blocks.filter((b,i)=>d.sel[i]);if(!pick.length){toast(d.listen.length?'Bitte eine Tabelle zuordnen oder Anschriften auswählen':'Bitte mindestens eine Anschrift auswählen');return}
-  const impG=document.getElementById('im-g')?grpRead('im-g'):[];U.impGrp=impG;
+  const impG=impGrpRead();
   const vs=pick.map(b=>{const r=dokRec(b.lines);r._roh={art:'dok'};if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true;
     const v=mkVorg(r,b.quelle,'Aus „'+b.datei+'“ ('+b.ort+'):\n'+b.lines.join('\n'),U.user);if(impG.length)v.grp=impG.slice();return v});
   const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
   log(vs.length+' Vorgänge aus '+[...new Set(pick.map(b=>b.quelle))].join(', ')+' importiert ('+[...new Set(pick.map(b=>b.datei))].join(', ')+')'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));
+  U.impBericht={quelle:[...new Set(pick.map(b=>b.quelle))].join(', '),grp:impG.slice(),datei:[...new Set(pick.map(b=>b.datei))].join(', '),n:vs.length,same,ids:vs.map(v=>v.id),spalten:[]};
   U.dok=null;save();closeModal();go('eingang');
   toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' schon aktuell':''):'Keine Neuigkeiten: alle '+same+' schon aktuell')}
 const DOK_SAMPLE=`Elbe Solar GmbH · Kamenzer Straße 20 · 01099 Dresden
@@ -6705,7 +6823,7 @@ Object.assign(ACT,{
 if(/[?&]test=1\b/.test(location.search))window.KB_TAB_TEST={tabPrep,tabAuto,tabRec,tabKopf,tabIsHeaderCell,textTabelle,tabBeste,tabVorschau,pdfTabelle};
 if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
 if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName,nmSplit,hhParse,tabName,parseVcard,famBdayFix},window.KB_ANR_TEST={hhLike,nmImNach,nmNachCheck,nmNachIssues,pflegeThemen,takeItem,dubInfo,openOrdered,vNothing,vorgNeu,erkAuto,ERK,trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f)f(el.dataset,el,ev)});
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f){if(VS_ACTS.has(el.dataset.act))vsRun(()=>f(el.dataset,el,ev));else f(el.dataset,el,ev)}});
 document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeModal();else if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.st-link')){ev.preventDefault();ev.target.click()}});

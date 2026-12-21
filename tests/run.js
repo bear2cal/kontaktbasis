@@ -18,6 +18,10 @@ const ansicht = async pg => { if (!(await pg.locator('#kView').evaluate(d => d.o
 const ohneGrp = async pg => { const b = pg.locator('[data-act="ngGo"][data-m="ohne"]'); if (await b.count() && await b.first().isVisible()) { await b.first().click(); await pg.waitForTimeout(150); } };
 // Aktionen hinter „Mehr …“ (details.dmore): Menü öffnen, dann klicken
 const mehr = async (pg, sel) => { await pg.locator(sel).first().evaluate(e => { const d = e.closest('details'); if (d) d.open = true; }); await pg.click(sel); };
+// Exporte zeigen erst eine Vorschau: Knopf drücken, dann in der Vorschau „Speichern“ (liefert den Download)
+const vsDl = async (pg, sel) => (await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click(sel); await pg.click('#vsOk', { timeout: 8000 }); })()]))[0];
+// Format wählt man auf der Seite Gruppen › Exportieren (der Dialog hat keine zweite Formatwahl)
+const expFmt = async (pg, f) => { const c = pg.locator('.scrim [data-act="close"]'); if (await c.count()) await c.first().click(); await pg.waitForTimeout(150); await pg.click('#main [data-act="auFmt"][data-f="' + f + '"]'); };
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) fails++; };
 
 const server = http.createServer((req, res) => {
@@ -2324,27 +2328,27 @@ const server = http.createServer((req, res) => {
     ok(th.join('|') === 'Empfänger|Briefanrede|Anschrift|E-Mail', nm + ': Excel-Liste mit den gewählten Feldern ' + th.join('|'));
     ok(await pg.evaluate(() => JSON.stringify(window.KB_TEST_API.S().expFelder)) === '["Empfänger","Briefanrede","Anschrift","E-Mail"]', nm + ': Feldauswahl in der Mappe gespeichert (Einstellungen)');
     // Word-Serienbrief: fertige Briefe
-    await pg.click('.modal [data-act="auFmt"][data-f="word"]'); await pg.waitForTimeout(300);
+    await expFmt(pg, 'word'); await pg.waitForTimeout(300);
     ok(await pg.locator('.modal .exp-f').count() === 0, nm + ': Serienbrief ohne Feldauswahl (feste Angaben)');
     await pg.fill('#wb-text', 'Wir laden euch ein.\n\nViele Grüße'); await pg.dispatchEvent('#wb-text', 'change');
     const unzip = async d => { const p = await d.path(); const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const z = XL.CFB.read(fs.readFileSync(p), { type: 'buffer' }); const e = XL.CFB.find(z, '/word/document.xml'); return e ? Buffer.from(e.content).toString('utf8') : ''; };
-    const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
+    const d1 = await vsDl(pg, '[data-act="wbBriefe"]');
     const x1 = await unzip(d1);
     ok(/\.docx$/.test(d1.suggestedFilename()) && /Familie Brandt/.test(x1) && /Hallo Miriam und Jonas/.test(x1) && !/Leo/.test(x1) && /Wir laden euch ein\./.test(x1) && (x1.match(/pageBreakBefore/g) || []).length >= 5, nm + ': fertige Briefe als Word-Datei, ein Brief je Empfänger, Anrede ohne Kinder');
     // Format wählbar, z. B. C5 hoch
     await pg.selectOption('#wb-fmt', 'C5'); await pg.waitForTimeout(150);
-    const [dc5] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbBriefe"]')]);
+    const dc5 = await vsDl(pg, '[data-act="wbBriefe"]');
     const xc5 = await unzip(dc5);
     ok(/<w:pgSz w:w="9185" w:h="12984"\/>/.test(xc5) && await pg.evaluate(() => window.KB_TEST_API.S().briefFmt === 'C5'), nm + ': Briefe im Format C5, Format gespeichert');
     await pg.selectOption('#wb-fmt', 'A4'); await pg.waitForTimeout(150);
     // Vorlage mit Seriendruckfeldern und Empfängerliste
-    const dls = []; pg.on('download', d => dls.push(d)); await pg.click('[data-act="wbVorlage"]'); await pg.waitForTimeout(1500);
+    const dls = []; pg.on('download', d => dls.push(d)); await pg.click('[data-act="wbVorlage"]'); await pg.click('#vsOk', { timeout: 8000 }); await pg.waitForTimeout(1500);
     const vo = dls.find(d => /Vorlage.*\.docx$/.test(d.suggestedFilename())), el = dls.find(d => /Empfaenger.*\.xlsx$/.test(d.suggestedFilename()));
     const x2 = vo ? await unzip(vo) : '';
     let hd = []; if (el) { const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const wb = XL.read(fs.readFileSync(await el.path())); hd = XL.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] || []; }
     ok(/MERGEFIELD Empfänger/.test(x2) && /MERGEFIELD Briefanrede/.test(x2) && /MERGEFIELD Anschrift/.test(x2), nm + ': Vorlage mit Seriendruckfeldern Empfänger, Briefanrede, Anschrift');
     ok(/^Empfänger\|Briefanrede\|Anschrift\|Vornamen\|Nachname\|Stra/.test(hd.join('|')) && !/E_Mail/.test(hd.join('|')), nm + ': Empfängerliste mit festen Seriendruckfeldern, unabhängig von der Feldauswahl ' + hd.join('|'));
-    await pg.click('.modal [data-act="auFmt"][data-f="excel"]'); await pg.waitForTimeout(300);
+    await expFmt(pg, 'excel'); await pg.waitForTimeout(300);
     await pg.click('.modal [data-act="expFSet"][data-m="std"]').catch(async () => { await pg.locator('.modal .exp-f > summary').click(); await pg.click('.modal [data-act="expFSet"][data-m="std"]'); }); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => window.KB_TEST_API.S().expFelder === undefined), nm + ': „Standard“ stellt die Feldauswahl zurück');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -2358,13 +2362,13 @@ const server = http.createServer((req, res) => {
     await pg.click('#main [data-act="auFmt"][data-f="tabelle"]'); await pg.waitForTimeout(300);
     ok(await pg.locator('.modal .exp-f').count() === 1, nm + ': Tabelle (Word) mit Feldauswahl');
     await pg.check('#av-on'); await pg.fill('#av-n', 'Weihnachtsbrief 2026');
-    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbVerz"]')]);
+    const d = await vsDl(pg, '[data-act="wbVerz"]');
     const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const fp = await d.path();
     const x = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(fp), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
     ok(/^Adressverzeichnis_Weihnachtsbrief_2026_.*\.docx$/.test(d.suggestedFilename()) && /Adressverzeichnis Weihnachtsbrief 2026/.test(x) && /<w:tbl>/.test(x) && /Miriam und Jonas/.test(x) && /Deutschland/.test(x), nm + ': Adressverzeichnis mit Überschrift (Anlass), Tabelle, Vornamen, Land');
     // Spalten nach Feldauswahl: Nachname, Vornamen, Anschrift, E-Mail → 5 Spalten, A4 quer, schwarze Rahmenlinien
     await pg.evaluate(() => { window.KB_TEST_API.S().expFelder = ['Nachname', 'Vornamen', 'Anschrift', 'E-Mail']; });
-    const [d5] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="wbVerz"]')]);
+    const d5 = await vsDl(pg, '[data-act="wbVerz"]');
     const x5 = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(await d5.path()), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
     const cols5 = ((x5.match(/<w:tblGrid>(.*?)<\/w:tblGrid>/) || [, ''])[1].match(/gridCol/g) || []).length;
     ok(cols5 === 5 && !/w:orient="landscape"/.test(x5) && /w:color="000000"/.test(x5) && /example\.org/.test(x5), nm + ': Tabelle mit den gewählten Spalten (Nr. + 4), hoch, Rahmenlinien, E-Mail-Spalte');
@@ -2396,7 +2400,7 @@ const server = http.createServer((req, res) => {
     await pg.fill('#ums-abs', 'Anna und Ben Muster\nMusterweg 1\n12345 Musterstadt\nDeutschland'); await pg.dispatchEvent('#ums-abs', 'change');
     const abs = await pg.evaluate(() => { const A = window.KB_TEST_API; return { s: A.S().absender, fr: A.absFuer('FR').pop(), es: A.absFuer('ES').pop(), gb: A.absFuer('GB').pop(), de: A.absFuer('DE').pop() }; });
     ok(/Musterweg 1/.test(abs.s) && abs.fr === 'Allemagne' && abs.es === 'Alemania' && abs.gb === 'Germany' && abs.de === 'Deutschland', nm + ': Absender gespeichert, Land nach Empfängerland ' + JSON.stringify(abs));
-    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="umsDo"]')]);
+    const d = await vsDl(pg, '[data-act="umsDo"]');
     const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js')); const x = Buffer.from(XL.CFB.find(XL.CFB.read(fs.readFileSync(await d.path()), { type: 'buffer' }), '/word/document.xml').content).toString('utf8');
     ok(/w:w="12474" w:h="6237" w:orient="landscape"/.test(x) && /Miriam und Jonas Brandt/.test(x) && /Allemagne/.test(x) && /75002 PARIS/.test(x) && (x.match(/w:type="page"/g) || []).length >= 5, nm + ': Umschläge DL quer, Empfänger mit Vornamen und Nachnamen, „Allemagne“ nach Frankreich');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
@@ -2498,6 +2502,63 @@ const server = http.createServer((req, res) => {
       const solo = S.per.find(p => p.famId !== f.id && p.status === 'aktiv'); solo.kreise = (solo.kreise || []).concat('Testgruppe');
       U.au.kats = ['Testgruppe']; U.au.unit = 'alle'; const ids = A.auHits().map(h => h.id); U.au.kats = []; return { ids, f: f.id, solo: solo.id, ms: ms.map(p => p.id) }; });
     ok(g.ids.includes(g.f) && g.ids.includes(g.solo) && !g.ms.some(id => g.ids.includes(id)) && g.ids.length === 2, '„Alle“ mit Gruppe: nur die Einträge der Gruppe ' + JSON.stringify(g));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
+  console.log('57. Import mit Gruppe vorab, Übersichten nach Anlass, Word-Liste mit Aussehen, Vorschau vor jedem Export, Anlass-Export über Gruppen');
+  { const { ctx, pg, errs } = await page({ acceptDownloads: true }); const nm = 'Vorschau';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    // 1) Gruppe oben im Importdialog, bleibt beim Wechsel der Art erhalten, gilt für neue und vorhandene Kontakte
+    await pg.evaluate(() => { window.KB_TEST_API.S().vorg.forEach(v => { v.status = 'erledigt'; }); location.hash = 'eingang'; }); await pg.waitForTimeout(400);
+    await pg.click('[data-act="imOpenTab"][data-k="dok"]'); await pg.waitForTimeout(200);
+    const oben = await pg.evaluate(() => { const g = document.querySelector('.modal .imp-grp'), b = document.querySelector('.modal [data-act="dokSample"], .modal input[type=file]'); return !!g && !!b && (g.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; });
+    ok(oben, nm + ': Gruppe für diesen Import steht oben, vor der Dateiauswahl');
+    await pg.locator('.im-g-c[value="Verein"]').check(); await pg.fill('.im-g-n', 'Weihnachtsbrief');
+    await pg.click('[data-act="imTab"][data-k="excel"]'); await pg.click('[data-act="imSample"][data-k="excel"]'); await pg.waitForTimeout(200);
+    ok(await pg.locator('.im-g-c[value="Verein"]').isChecked() && await pg.locator('.im-g-c[value="Weihnachtsbrief"]').isChecked(), nm + ': gewählte Gruppen bleiben beim Wechsel zu Excel erhalten');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
+    const im = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const vs = (U.impBericht.ids || []).map(id => S.vorg.find(v => v.id === id)); const zu = vs.filter(v => v.status !== 'offen' && /^P-/.test(v.ziel)).map(v => S.per.find(p => p.id === v.ziel).kreise.join('+'));
+      return { alle: vs.map(v => (v.grp || []).join('+')), zu, kats: S.kats.includes('Weihnachtsbrief') }; });
+    ok(im.alle.length === 3 && im.alle.every(g => g === 'Verein+Weihnachtsbrief') && im.zu.every(g => /Verein/.test(g) && /Weihnachtsbrief/.test(g)) && im.kats, nm + ': alle 3 Vorgänge mit Gruppen, schon aktuelle Personen gleich eingetragen ' + JSON.stringify(im));
+    ok(/Verein/.test(await pg.locator('.trbericht').innerText()), nm + ': Importbericht nennt die vorgemerkte Gruppe');
+    // 2) Übersichten: Bedingung „Anlass erhalten“ über die Schnellwahl
+    await pg.evaluate(() => { location.hash = 'auswertung'; }); await pg.waitForTimeout(500);
+    const opts = await pg.locator('[data-chg="rulePre"][data-s="aw"] option').allInnerTexts(); const i = opts.findIndex(o => /Weihnachtskarten 2025/.test(o));
+    ok(i > 0, nm + ': Schnellwahl bietet „Hat „Weihnachtskarten 2025“ erhalten“');
+    await pg.selectOption('[data-chg="rulePre"][data-s="aw"]', { index: i }); await pg.waitForTimeout(400);
+    const aw = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const an = S.anl.find(a => a.name === 'Weihnachtskarten 2025'); const ids = new Set(S.teil.filter(t => t.a === an.id).map(t => t.id)); return S.per.filter(p => p.status === 'aktiv' && (ids.has(p.id) || ids.has(p.famId))).length; });
+    ok(new RegExp('^' + aw + ' von').test(await pg.locator('.aw-filter .chip').innerText()) && /Anlass erhalten/.test(await pg.locator('.aw-fon').innerText()), nm + ': Karte und Verteilungen nur mit Empfängern des Anlasses (' + aw + '), Filter an der Karte genannt');
+    // 3) Word-Liste: Aussehen einstellbar und in der Datei
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'export'; location.hash = 'gruppen'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(400);
+    await pg.click('#main [data-act="auFmt"][data-f="tabelle"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('.modal .seg [data-act="auFmt"]').count() === 0 && /Exportieren: Tabelle \(Word\)/.test(await pg.locator('.scrim').first().innerText()), nm + ': Dialog nennt das Format, keine zweite Formatwahl');
+    await pg.selectOption('#lf-font', 'Georgia'); await pg.selectOption('#lf-sz', '9'); await pg.selectOption('#lf-spalten', '2'); await pg.selectOption('#lf-linien', 'waagerecht');
+    await pg.locator('.modal input[data-k="kopf"]').check(); await pg.fill('#lf-titel', 'Liste Test'); await pg.dispatchEvent('#lf-titel', 'change'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => { const o = window.KB_TEST_API.S().listFmt; return o.font === 'Georgia' && o.sz === '9' && o.spalten === 2 && o.linien === 'waagerecht' && o.kopf === true; }), nm + ': Aussehen in der Mappe gespeichert');
+    // 4) Vorschau: erst ansehen, „Zurück“ speichert und vermerkt nichts
+    const log0 = await pg.evaluate(() => window.KB_TEST_API.S().log.length); let dlN = 0; pg.on('download', () => dlN++);
+    await pg.click('[data-act="wbVerz"]'); await pg.waitForSelector('#vsRoot .vs-page', { timeout: 8000 });
+    const pv = await pg.evaluate(() => ({ pages: document.querySelectorAll('#vsRoot .vs-page').length, txt: document.querySelector('#vsRoot .vs-page').innerText, font: getComputedStyle(document.querySelector('#vsRoot .vs-t td span')).fontFamily, cols: document.querySelector('#vsRoot .vs-c').style.columnCount, info: document.querySelector('#vsInfo').textContent }));
+    ok(pv.pages >= 1 && /Liste Test/.test(pv.txt) && /Nachname/.test(pv.txt) && /Georgia/.test(pv.font) && pv.cols === '2' && /2 Spalten je Seite/.test(pv.info), nm + ': Vorschau zeigt die Word-Seite mit Überschrift, Spaltenköpfen, Schrift und 2 Spalten ' + JSON.stringify(pv).slice(0, 160));
+    await pg.click('#vsNo'); await pg.waitForTimeout(400);
+    ok(dlN === 0 && await pg.evaluate(n => window.KB_TEST_API.S().log.length === n, log0) && await pg.locator('#vsRoot').count() === 0 && await pg.locator('#lf-font').count() === 1, nm + ': „Zurück“: keine Datei, nichts im Verlauf, Dialog bleibt offen');
+    const d = await vsDl(pg, '[data-act="wbVerz"]'); const XL = require(path.join(ROOT, 'vendor', 'xlsx.full.min.js'));
+    const doc = await (async () => { const z = XL.CFB.read(fs.readFileSync(await d.path()), { type: 'buffer' }); return Buffer.from(XL.CFB.find(z, '/word/document.xml').content).toString('utf8'); })();
+    ok(/Liste_Test/.test(d.suggestedFilename()) && /w:ascii="Georgia"/.test(doc) && /<w:sz w:val="18"\/>/.test(doc) && /<w:cols w:num="2"/.test(doc) && /<w:tblHeader\/>/.test(doc) && /<w:left w:val="nil"\/>/.test(doc), nm + ': Word-Datei mit Schrift, 9 pt, 2 Spalten, Kopfzeile, nur waagerechten Linien');
+    ok(await pg.evaluate(n => window.KB_TEST_API.S().log.length > n, log0), nm + ': nach „Speichern“ im Verlauf vermerkt');
+    // Vorschau auch für Excel und vCard
+    await expFmt(pg, 'excel'); await pg.waitForTimeout(300); await pg.click('[data-act="auXlsx"]'); await pg.waitForSelector('#vsRoot table.vs-tbl', { timeout: 8000 });
+    ok(/Zeilen/.test(await pg.locator('#vsInfo').innerText()) && await pg.locator('#vsRoot table.vs-tbl tbody tr').count() > 0, nm + ': Excel-Vorschau als Tabelle'); await pg.click('#vsNo'); await pg.waitForTimeout(200);
+    await expFmt(pg, 'vcard'); await pg.waitForTimeout(300); await pg.locator('[data-act="xbSave"]').first().click(); await pg.waitForSelector('#vsRoot .vs-card', { timeout: 8000 });
+    ok(/Karte/.test(await pg.locator('#vsInfo').innerText()), nm + ': vCard-Vorschau als Karten'); await pg.click('#vsNo'); await pg.waitForTimeout(200);
+    // 5) E-Mail und WhatsApp in einem Dialog, Anlass-Export über Gruppen › Exportieren
+    await expFmt(pg, 'mail'); await pg.waitForTimeout(300);
+    ok(/Mail-Programm öffnen/.test(await pg.locator('.scrim').first().innerText()) && await pg.locator('#main [data-act="auSend"]').count() === 0, nm + ': E-Mail und WhatsApp in einem Dialog, kein zweiter Weg');
+    await pg.locator('.scrim [data-act="close"]').first().click();
+    await pg.evaluate(() => { const U = window.KB_TEST_API.U(); U.gtab = 'versand'; window.KB_TEST_API.render(); }); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="openAnlass"]').first().click(); await pg.waitForTimeout(300); await pg.click('[data-act="export"]'); await pg.waitForTimeout(400);
+    const ax = await pg.evaluate(() => ({ gtab: window.KB_TEST_API.U().gtab, pick: (window.KB_TEST_API.U().au || {}).pick, txt: document.querySelector('#main').innerText }));
+    ok(ax.gtab === 'export' && ax.pick && ax.pick.src === 'anlass' && /Aus Anlass/.test(ax.txt), nm + ': Anlass › Exportieren öffnet Gruppen › Exportieren mit den Empfängern ' + JSON.stringify(ax.pick || {}).slice(0, 80));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
