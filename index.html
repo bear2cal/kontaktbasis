@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/BQ5HigFeVtrYv8hmVNzjDCYDMrXEo9ZUXk2zCi98l8=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-dV5IKEBFHTtXhYOA4owQOBSMakwApk3dzWroVsUiA9k='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3xvVvtTi0YVztWezRDEz4Lfpqoqd+9tlxxbV0mAsEdo=' 'sha256-6OwvQw/7stMELXOFsij8Ov8p9E7aznQY26k6ia3HZ6U=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -616,7 +616,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-21 09:25";</script>
+<script>window.KB_BUILD="2026-12-21 09:28";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1060,7 +1060,7 @@ function anlassDetail(a){
   <div class="panel"><div class="detail-head"><div style="flex:1;min-width:0"><div class="eyebrow">${esc(a.art)} · ${a.ebene==='F'?'adressiert je Haushalt':'adressiert je Person'}</div><h2>${esc(a.name)}</h2><div class="muted">${fmt(a.datum)} · verantwortlich: ${esc(a.von)} <span class="mono">${a.id}</span></div></div>
     <select id="aStatus" data-chg="aStatus" data-id="${a.id}" aria-label="Status">${ASTATUS.map(x=>`<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="stats"><div class="stat"><b class="num">${s.n}</b><span>Empfänger</span></div>${['offen','zugesagt','abgesagt','unzustellbar'].map(r=>`<div class="stat"><b class="num">${s.c[r]}</b><span>${r}</span></div>`).join('')}</div>
-   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${a.id}">Empfänger hinzufügen</button><button class="btn primary" data-act="export" data-id="${a.id}" title="Empfänger unter Gruppen › Exportieren ausgeben">Exportieren …</button><button class="btn ghost danger" data-act="anlDel" data-id="${a.id}">Anlass löschen</button></div>
+   <div class="toolbar"><button class="btn" data-act="addRec" data-id="${esc(a.id)}">Empfänger hinzufügen</button><button class="btn primary" data-act="export" data-id="${esc(a.id)}" title="Empfänger unter Gruppen › Exportieren ausgeben">Exportieren …</button><button class="btn ghost danger" data-act="anlDel" data-id="${esc(a.id)}">Anlass löschen</button></div>
    ${a.status==='in Vorbereitung'?`<div class="checkbox-line ${nw?'warnline':'okline'}">${nw?`Vor dem Versand prüfen: <b>${nw}</b> Empfänger mit Hinweisen (⚠ unten)`:'Prüfliste: keine Hinweise, alles bereit zum Versand'}</div>`:''}</div>
   <div class="panel"><div class="rtable">
    <div class="rrow head"><div>Empfänger</div><div>Adresse / E-Mail</div><div>Kanal</div><div>Rückmeldung</div><div></div></div>
@@ -2689,7 +2689,7 @@ function auSendHtml(){const a=auDef();const hits=auHits().filter(h=>!a.ex.includ
    <div class="toolbar"><a class="btn primary sm" href="mailto:?bcc=${encodeURIComponent(mails.map(m=>m.v).join(','))}">Mail-Programm öffnen</a><button class="btn sm" data-act="auCopy" data-t="${esc(mails.map(m=>m.v).join(', '))}">Adressen kopieren</button></div>
    <div class="eyebrow" style="margin-top:8px">WhatsApp (${wa.length})</div>
    <div class="s muted">WhatsApp erlaubt keine Sammelnachricht per Link. Tippe die Namen nacheinander an, oder lege in WhatsApp eine Broadcast-Liste mit diesen Nummern an.</div>
-   <div class="rows" style="max-height:200px;overflow:auto">${wa.map(x=>`<a class="row clickable" href="https://wa.me/${waNum(x.v)}" target="_blank" rel="noopener"><div class="grow"><div class="t">${esc(x.h.name)}</div><div class="s">${esc(x.v)}</div></div><span class="chip ok">öffnen</span></a>`).join('')||'<div class="empty">Niemand mit WhatsApp oder Mobilnummer.</div>'}</div>`}}
+   <div class="rows" style="max-height:200px;overflow:auto">${wa.map(x=>`<a class="row clickable" href="https://wa.me/${esc(waNum(x.v))}" target="_blank" rel="noopener"><div class="grow"><div class="t">${esc(x.h.name)}</div><div class="s">${esc(x.v)}</div></div><span class="chip ok">öffnen</span></a>`).join('')||'<div class="empty">Niemand mit WhatsApp oder Mobilnummer.</div>'}</div>`}}
 // Reihenfolge wie unter Gruppen › Exportieren: Listen (Spalten wählbar) · Briefe und Post · Digital
 const expTitel=()=>'Exportieren: '+((EXF.find(x=>x[0]===U.auFmt)||[,'Liste'])[1]);
 const EXF=[['excel','Excel-Liste'],['post','Etiketten (CSV)'],['tabelle','Tabelle (Word)'],['word','Serienbrief (Word)'],['umschlag','Umschläge (Word)'],['mail','E-Mail und WhatsApp'],['vcard','vCard für Apple (Gruppe)'],['stoffels','Stoffels.name Einladungsliste']];
