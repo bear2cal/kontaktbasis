@@ -2562,6 +2562,43 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('58. Verwerfen im Eingang: eindeutig, was gilt, und zurückholbar');
+  for (const [nm, vp] of [['Mac', { width: 1280, height: 900 }], ['iPhone', { width: 390, height: 844 }]]) { const { ctx, pg, errs } = await page({ viewport: vp });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const st = () => pg.evaluate(() => { const S = window.KB_TEST_API.S(); return JSON.stringify([S.per, S.fam, S.org, S.kw]); });
+    await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
+    const vor = await st(); const V = z => pg.evaluate(z => { const v = window.KB_TEST_API.S().vorg.find(x => x.ziel === z || x.id === z); return { id: v.id, status: v.status, items: v.items.map(i => ({ id: i.id, kind: i.kind, art: i.art, st: i.status })) }; }, z);
+    // Einzige Änderung verwerfen: Ergebnis steht sichtbar über dem nächsten Vorgang, der alte Wert ist nicht durchgestrichen
+    const a = await V('P-009'); await oeffne(pg, a.id); await pg.click(`#vorg-${a.id} [data-act="vDrop"]`); await pg.waitForTimeout(400);
+    let t = await pg.locator('#vErg').innerText();
+    ok(/verworfen/.test(t) && /Frank Hoffmann/.test(t) && /der Kontakt bleibt wie er war/.test(t) && /es bleibt bei:\s*Bergstraße 9/.test(t), nm + ': Ergebnis nennt Kontakt, Verworfenes und was weiter gilt');
+    ok(await pg.locator('#vErg s').allInnerTexts().then(x => x.length === 1 && /Karl-Heine/.test(x[0])), nm + ': durchgestrichen ist der Vorschlag, nicht der gespeicherte Wert');
+    const bb = await pg.locator('#vErg').boundingBox(); ok(bb && bb.y >= 0 && bb.y < vp.height - 100 && await st() === vor, nm + ': Ergebnis im Bild, Bestand unverändert');
+    await pg.click('#vErg [data-act="vHolen"]'); await pg.waitForTimeout(400);
+    ok((await V('P-009')).status === 'offen' && await pg.locator(`#vorg-${a.id}.vcur [data-act="vTake"]`).count() === 1 && await pg.locator('#vErg').count() === 0, nm + ': rückgängig, Vorgang wieder offen');
+    // Mehrere Änderungen: Zeile bleibt mit klarem Satz stehen, einzeln zurückholbar, Rest zählt mit
+    const s = await V('P-008'); await oeffne(pg, s.id); const n = s.items.filter(i => i.st === 'offen').length;
+    ok((await pg.locator(`#vorg-${s.id} [data-act="vDropAll"]`).innerText()).trim() === 'Alle ' + n + ' verwerfen', nm + ': Fußzeile „Alle ' + n + ' verwerfen“');
+    const m = s.items.find(i => i.art === 'Mobil' && i.st === 'offen'); await pg.click(`#vorg-${s.id} [data-act="vDrop"][data-i="${m.id}"]`); await pg.waitForTimeout(300);
+    ok(/Nicht gespeichert/.test(await pg.locator(`#vorg-${s.id} .vi.verworfen`).innerText()) && (await pg.locator(`#vorg-${s.id} [data-act="vDropAll"]`).innerText()).trim() === 'Restliche ' + (n - 1) + ' verwerfen', nm + ': Zeile „Nicht gespeichert“, Fußzeile „Restliche …“');
+    await pg.click(`#vorg-${s.id} [data-act="vHolen"]`); await pg.waitForTimeout(300); ok((await V('P-008')).items.find(i => i.id === m.id).st === 'offen', nm + ': einzelne Zeile zurückgeholt');
+    // Gemischt: eine übernehmen, Rest verwerfen
+    const ad = s.items.find(i => i.art === 'Adresse' && i.st === 'offen'); await pg.click(`#vorg-${s.id} [data-act="vTake"][data-i="${ad.id}"]`); await pg.waitForTimeout(300); await pg.click(`#vorg-${s.id} [data-act="vDropAll"]`); await pg.waitForTimeout(400);
+    t = await pg.locator('#vErg').innerText(); ok(new RegExp('1 Angabe übernommen, ' + (n - 1) + ' verworfen').test(t), nm + ': gemischtes Ergebnis mit Zahlen');
+    // Neue Person nicht anlegen: der ganze Vorgang ist erledigt, keine Sackgasse „erst Person anlegen“
+    const st1 = await st(); const k = await V('V-004'); await oeffne(pg, k.id); await pg.click(`#vorg-${k.id} [data-act="vDrop"][data-i="${k.items.find(i => i.kind === 'person').id}"]`); await pg.waitForTimeout(400);
+    ok((await V('V-004')).status === 'erledigt' && /die Person wurde nicht angelegt/.test(await pg.locator('#vErg').innerText()) && await st() === st1, nm + ': neue Person verworfen, nichts angelegt');
+    // Haushalt verwerfen, Gruppe vorgemerkt; Liste „Erledigt“ und Zurückholen von dort
+    const h = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Jana und Tim', nachname: 'Testhaus', emails: [{ typ: 'privat', wert: 'th@example.org' }] }, 'Mail', 'Jana und Tim Testhaus', 'Test'); v.grp = ['Verein']; A.render(); return { id: v.id, fam: !!v.fam }; }); await pg.waitForTimeout(400);
+    await pg.click(`#vorg-${h.id} [data-act="famDrop"]`); await pg.waitForTimeout(400); t = await pg.locator('#vErg').innerText();
+    ok(h.fam && /der Haushalt wurde nicht angelegt/.test(t) && await st() === st1, nm + ': Haushalt verworfen, nichts angelegt');
+    await pg.click('[data-act="ptab"][data-t="erledigt"]'); await pg.waitForTimeout(300);
+    const row = pg.locator(`[data-act="vShow"][data-v="${h.id}"]`); ok(/nichts gespeichert/.test(await row.innerText()) && /verworfen/.test(await row.innerText()), nm + ': „Erledigt“ zeigt den Haushalt als verworfen');
+    await row.click(); await pg.waitForTimeout(300); await pg.click('.scrim [data-act="vHolen"]'); await pg.waitForTimeout(400);
+    ok((await V(h.id)).status === 'offen' && await pg.locator(`#vorg-${h.id}.vcur`).count() === 1, nm + ': aus „Erledigt“ zurück in den Eingang');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
+    await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
