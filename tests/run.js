@@ -2599,6 +2599,67 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
+  console.log('59. Neue Angabe als „veraltet“ markiert: ersetzt nie die aktuelle, Häkchen geht nicht verloren, ersetzte Angaben zur Nachprüfung');
+  for (const [nm, vp] of [['Mac', { width: 1280, height: 900 }], ['iPhone', { width: 390, height: 844 }]]) {
+    const ALT = 'Altweg 3, 50667 Köln';
+    // Je Fall frische Demodaten: Vorgang mit einer alten Adresse zu einer Person im Haushalt
+    const fall = async (fn, rec) => { const { ctx, pg, errs } = await page({ viewport: vp }); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+      const d = await pg.evaluate(([w, rec]) => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1 && S.kw.some(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse' && k.typ === 'privat'));
+        const [p, q] = S.per.filter(p => p.famId === f.id); const mk = x => A.mkVorg(Object.assign({ vorname: x.vorname, nachname: x.nachname, adressen: [{ wert: w, typ: 'privat' }], famNo: true }, rec || {}), 'Mail', 'x', 'T');
+        const v = mk(p), v2 = mk(q); const k = S.kw.find(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse'); location.hash = 'pruefen'; return { v: v.id, v2: v2.id, p: p.id, q: q.id, f: f.id, k: k.id, kw: k.wert }; }, [ALT, rec]);
+      await pg.waitForTimeout(400); await oeffne(pg, d.v);
+      const adr = () => pg.evaluate(([d, w]) => { const S = window.KB_TEST_API.S(); const l = S.kw.filter(k => [d.f, d.p, d.q].includes(k.owner) && k.wert === w); return { akt: S.kw.find(k => k.id === d.k).status, alt: l.map(k => k.status).join() }; }, [d, ALT]);
+      await fn(pg, d, adr, '#vorg-' + d.v + ' '); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); };
+    const gut = a => a.akt === 'aktiv' && a.alt === 'archiviert';
+    await fall(async (pg, d, adr, q) => {
+      ok(/bisherige Angabe wird veraltet/.test(await pg.locator(q + '.vi-satz').innerText()), nm + ': ohne Häkchen steht da, dass die bisherige veraltet');
+      await pg.click(q + '[data-chg="vAltNew"]');
+      ok(/bleibt aktuell/.test(await pg.locator(q + '.vi-alt').innerText()) && await pg.locator(q + '.vi-alt.is-alt').count() === 0 && await pg.locator(q + '[data-chg="vAltOld"]').count() === 0, nm + ': mit Häkchen ist die bisherige nicht durchgestrichen, sondern „bleibt aktuell“');
+      if (process.env.SHOTS) await pg.locator(q).screenshot({ path: process.env.SHOTS + '/veraltet-neu-' + nm.toLowerCase() + '.png' });
+      await pg.click(q + '[data-act="vErk"]'); await pg.waitForTimeout(300);
+      ok(await pg.isChecked(q + '[data-chg="vAltNew"]'), nm + ': Häkchen bleibt nach „Neu erkennen“');
+      await pg.selectOption('#vz-' + d.v, d.q); await pg.waitForTimeout(300);
+      ok(await pg.isChecked(q + '[data-chg="vAltNew"]'), nm + ': Häkchen bleibt nach geändertem „Betrifft“');
+      await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); let a = await adr();
+      ok(gut(a), nm + ': aktuelle bleibt, neue getrennt als veraltet ' + JSON.stringify(a));
+      // Zweites Haushaltsmitglied bringt dieselbe alte Adresse
+      await oeffne(pg, d.v2); const q2 = '#vorg-' + d.v2 + ' ';
+      ok(await pg.isChecked(q2 + '[data-chg="vAltNew"]') && /Schon als veraltet gespeichert/.test(await pg.locator(q2 + '.vi-satz').innerText()), nm + ': dieselbe alte Adresse ist beim zweiten Haushaltsmitglied schon angekreuzt');
+      await pg.click(q2 + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); a = await adr();
+      ok(gut(a), nm + ': auch danach unverändert und nicht doppelt ' + JSON.stringify(a)); });
+    await fall(async (pg, d, adr, q) => { await pg.selectOption(q + '[data-chg="vTyp"]', 'geschäftlich'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300);
+      const a = await adr(); ok(a.akt === 'aktiv' && a.alt === 'aktiv', nm + ': geschäftliche Adresse ersetzt nicht die private ' + JSON.stringify(a)); });
+    // Eintippen im Bearbeiten-Fenster und „veraltet“
+    await fall(async (pg, d, adr) => { await pg.evaluate(id => window.KB_TEST_API.edHH(id), d.f); await pg.waitForTimeout(300); const r = pg.locator(`.modal .ed-row[data-id="${d.k}"]`);
+      await r.locator('.ed-wert').fill(ALT); await r.locator('[data-chg="edAlt"]').check(); ok((await r.innerText()).includes(d.kw), nm + ': Bearbeiten nennt die Adresse, die aktuell bleibt');
+      await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400); const a = await adr(); ok(gut(a), nm + ': Bearbeiten: Eingetipptes getrennt als veraltet ' + JSON.stringify(a)); });
+    await fall(async (pg, d, adr) => { await pg.evaluate(id => window.KB_TEST_API.edHH(id), d.f); await pg.waitForTimeout(300); await pg.click('.modal .ed-sec[data-kind="adr"] [data-act="edAdd"]'); const r = pg.locator('.modal .ed-sec[data-kind="adr"] .ed-rows .ed-row').last();
+      await r.locator('.ed-wert').fill(ALT); await r.locator('[data-chg="edAlt"]').check(); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(400); const a = await adr(); ok(gut(a), nm + ': Bearbeiten: neue Zeile gleich als veraltet ' + JSON.stringify(a)); });
+    // Nachprüfung: an dem Tag Ersetztes kommt einmal zurück in den Eingang
+    await fall(async (pg, d, adr, q) => { await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); ok((await adr()).akt === 'archiviert', nm + ': Ausgangslage: ersetzt');
+      const n = await pg.evaluate(d => { const A = window.KB_TEST_API; const t = A.S().kw.find(k => k.id === d.k).bis; A.S().altNeuGeprueft = ''; const n = [A.altNeuPruef(t), A.altNeuPruef(t)]; A.render(); return n; }, d); await pg.waitForTimeout(300);
+      ok(n.join() === '1,0', nm + ': genau einmal aufgeführt ' + n); const c = pg.locator('.vorg.vcur'); const t = await c.innerText();
+      ok(t.includes(d.kw) && t.includes(ALT) && (await adr()).akt === 'archiviert', nm + ': offen im Eingang mit beiden Adressen, Bestand noch unverändert'); ok(!/nicht übernommen|Fehlt noch/.test(t), nm + ': ohne Zuordnungs-Hinweise und Nachtrags-Knöpfe');
+      if (process.env.SHOTS) await c.screenshot({ path: process.env.SHOTS + '/veraltet-nachpruefung-' + nm.toLowerCase() + '.png' });
+      const vid = (await c.getAttribute('id')).slice(5); await c.locator('[data-act="vDrop"]').click(); await pg.waitForTimeout(300); ok((await adr()).akt === 'archiviert', nm + ': „So lassen“ ändert nichts');
+      await pg.click('#vErg [data-act="vHolen"]'); await pg.waitForTimeout(300); await pg.click(`#vorg-${vid} [data-act="vTake"]`); await pg.waitForTimeout(300); const a = await adr(); ok(gut(a), nm + ': „Zurücktauschen“: vorherige aktuell, neue als veraltet ' + JSON.stringify(a)); });
+  }
+  // Echte Mappe: Nachprüfung läuft beim ersten Start mit der neuen Version, wird gespeichert und kommt danach nicht noch einmal
+  { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb);
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+    const idle = async () => { for (let i = 0; i < 40; i++) { await wait(400); const s = await pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } };
+    await pg.goto(BASE); await pg.waitForTimeout(2000);
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); S.per.push({ id: 'P-001', famId: 'F-001', vorname: 'Anna', nachname: 'Test', kreise: [], status: 'aktiv', notiz: '' }); S.fam.push({ id: 'F-001', name: 'Test', eltern: 'Anna' });
+      const k = (id, wert, x) => S.kw.push(Object.assign({ id, owner: 'F-001', art: 'Adresse', typ: 'privat', wert, bev: false, status: 'aktiv', ab: '', bis: '', quelle: '', von: '' }, x));
+      k('K-0001', 'Aktuellweg 1, 01099 Dresden', { status: 'archiviert', bis: '2026-12-22' }); k('K-0002', 'Altweg 3, 50667 Köln', { bev: true, ab: '2026-12-22' });
+      S.vorg.push({ id: 'V-001', datum: '2026-12-22', quelle: 'Mail', von: 'Eltern', text: 'x', ziel: 'P-001', grund: '', status: 'erledigt', rec: { emails: [], phones: [], adressen: [] }, items: [{ id: 'i1', kind: 'kw', art: 'Adresse', typ: 'privat', status: 'übernommen', mode: 'ersetzen', alt: 'Aktuellweg 1, 01099 Dresden', altId: 'K-0001', neu: 'Altweg 3, 50667 Köln', label: 'Adresse' }] });
+      S.altNeuGeprueft = ''; KB_STORE.schedule(S); }); await idle();
+    const n = () => wb.tableObjs('tblVorgaenge').filter(r => r.Quelle === 'Ersetzte Angaben').map(r => r['Betrifft'] + ':' + r.Status).join();
+    await pg.reload(); await pg.waitForTimeout(2000); await idle(); ok(n() === 'F-001:offen', 'Mappe: ersetzte Angabe steht nach dem Start im Eingang ' + n());
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().kw.map(k => k.status).join()) === 'archiviert,aktiv', 'Mappe: Kontaktwege dabei unverändert');
+    await pg.reload(); await pg.waitForTimeout(2000); await idle(); ok(n() === 'F-001:offen', 'Mappe: beim nächsten Start nicht doppelt');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
