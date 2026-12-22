@@ -108,4 +108,16 @@ module.exports = [
     vn: 'Lotte', nn: 'Probe', geb: '2015-03-12', adr: 'Lindenweg 3, 50667 Köln' },
   { name: '„Vorname *Birthday Datum“ hinter dem Namen', text: 'Kai Probe\nKai *Birthday 3.4.1975\n+49 170 0000 123',
     vn: 'Kai', nn: 'Probe', geb: '1975-04-03', tel: ['M:491700000123'] },
+  // Einzelne Namen sind Personen, keine Firmen (gemeldet 22.12.2026, Foto-Import)
+  { name: 'Nur ein Vorname', text: 'Sabine\n0171 0000 555', vn: 'Sabine', nn: '', org: '', tel: ['M:01710000555'] },
+  { name: 'Vorname in Großbuchstaben mit Anschrift', text: 'SABINE\nMusterweg 3\n01099 Dresden', vn: 'Sabine', org: '', adr: 'Musterweg 3, 01099 Dresden' },
+  { name: 'Name klein geschrieben', text: 'sabine probst\n0171 0000 555', vn: 'Sabine', nn: 'Probst', org: '' },
+  { name: 'Name mit Emoji', text: 'Sabine Probst 🌸\n0171 0000 555', vn: 'Sabine', nn: 'Probst', org: '' },
+  { name: 'Nachname, Vorname', text: 'Probst, Sabine\n0351 0000 12', vn: 'Sabine', nn: 'Probst', org: '' },
+  { name: 'Frau und Nachname', text: 'Frau Probst\n0351 0000 12', vn: '', nn: 'Probst', org: '' },
+  { name: 'Vorname und Nachname untereinander', text: 'Sabine\nKrautwickel\n0171 0000 555', vn: 'Sabine', nn: 'Krautwickel', org: '' },
+  { name: 'Vorname, darunter Firma', text: 'Sabine\nAlpenbau AG\n0171 0000 555', vn: 'Sabine', nn: '', org: 'Alpenbau AG' },
+  { name: 'Vorname, Nachname aus der E-Mail', text: 'Sabine\nsabine.probst@web.de', vn: 'Sabine', nn: 'Probst', org: '' },
+  { name: 'Bildschirmfoto eines iPhone-Kontakts', text: 'Sabine\nNachricht\nAnrufen\nVideo\nMail\nmobil\n+49 171 0000 555', vn: 'Sabine', nn: '', org: '', tel: ['M:491710000555'] },
+  { name: 'Firma allein bleibt Firma', text: 'Restaurant Adria\nHauptstr. 3\n01099 Dresden', vn: '', nn: '', org: 'Restaurant Adria' },
 ];
