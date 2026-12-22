@@ -121,11 +121,11 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 
 ## Noch nicht getestet
 
-Die Firmendaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnten vorab nicht online getestet werden. Fallen sie aus, arbeitet die App ohne sie weiter.
+Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnten vorab nicht online getestet werden. Fallen sie aus, arbeitet die App ohne sie weiter.
 
 ## Wie die Mappe aufgebaut ist
 
-- Ein Blatt mit Tabelle je Bereich: Familien, Personen, Firmen, Kontaktwege, Anlässe, Eingang, Eigene Kontakte, Protokoll, Bilder, Papierkorb, Einstellungen.
+- Ein Blatt mit Tabelle je Bereich: Familien, Personen, Firmen (in der App „Organisationen“), Kontaktwege, Anlässe, Eingang, Eigene Kontakte, Protokoll, Bilder, Papierkorb, Einstellungen.
 - Archivierte Kontakte bleiben in ihren Blättern (Familien, Personen, Firmen, Kontaktwege) und tragen in „Weitere Daten“ den Vermerk `archiv` mit Datum, Bearbeiter und Grund. Die App zeigt sie nur unter **Einstellungen › Archiv**.
 - Gelöschte Kontakte stehen mit allen Angaben im Blatt **Papierkorb** (Tabelle `tblPapierkorb`), bis sie dort endgültig gelöscht werden. Die App legt das Blatt beim ersten Öffnen selbst an.
 - Je Anlass ein eigenes Blatt (Tabelle `tblA_…`) mit Ebene, Versanddatum, Rückmeldung und Notiz.

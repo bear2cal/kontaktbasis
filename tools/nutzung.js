@@ -10,14 +10,14 @@ const NZ_NAME={wrStart:'Wochenrunde begonnen',wrDone:'Wochenrunde abgeschlossen'
   importOpen:'Import geöffnet',eingImp:'Import aus dem Eingang',imDo:'Import übernommen',vcard:'vCard geöffnet',vcSave:'vCard gespeichert',
   vTake:'Vorschlag übernommen',vTakeAll:'Alle Vorschläge übernommen',vDrop:'Vorschlag verworfen',vDropAll:'Alle Vorschläge verworfen',
   safeAll:'Sichere Vorschläge gesammelt',safeAllDo:'Sichere Vorschläge übernommen',
-  newAny:'Neu (Auswahl)',newPerson:'Neue Person',newFam:'Neuer Haushalt',newOrg:'Neue Firma',quickNew:'Schnell erfassen',
-  savePerson:'Person gespeichert',saveFam:'Haushalt gespeichert',saveOrg:'Firma gespeichert',editPerson:'Person bearbeiten',editFam:'Haushalt bearbeiten',editOrg:'Firma bearbeiten',
+  newAny:'Neu (Auswahl)',newPerson:'Neue Person',newFam:'Neuer Haushalt',newOrg:'Neue Organisation',quickNew:'Schnell erfassen',
+  savePerson:'Person gespeichert',saveFam:'Haushalt gespeichert',saveOrg:'Organisation gespeichert',editPerson:'Person bearbeiten',editFam:'Haushalt bearbeiten',editOrg:'Organisation bearbeiten',
   dupOpen:'Dubletten geöffnet',dupMerge:'Dubletten zusammengeführt',dupIgnore:'Dublette ignoriert',kwDupCheck:'Dubletten-Suche Kontaktwege',
   export:'Export geöffnet',expFmt:'Exportformat gewählt',copyOut:'Export kopiert',xXlsx:'Excel-Export',appleExp:'Apple-Export geöffnet',appleExpDo:'Apple-Export erstellt',
   createAnlass:'Als Anlass vermerkt',auAnlassDo:'Anlass aus Auswertung',bulkOpen:'Sammeländerung geöffnet',bulkDo:'Sammeländerung ausgeführt',bulkUndo:'Sammeländerung rückgängig',
   loeschDlg:'Löschen geöffnet',loeschDo:'Gelöscht',delUndo:'Löschen rückgängig',bakNow:'Sicherung von Hand',bakDo:'Sicherung wiederhergestellt',bakExtern:'Kopie außerhalb OneDrive',
-  adrCheck:'Adressen prüfen',firmPflege:'Firmen ohne Webseite/Logo',firmCheck:'Firmendaten suchen',telDo:'Telefonnummern vereinheitlicht',
-  bildDlg:'Bild ändern',cropOk:'Bild zugeschnitten',assignSave:'Firma zugeordnet',tagSave:'Ehrentag gespeichert',kidSave:'Eigener Kontakt gespeichert',
+  adrCheck:'Adressen prüfen',firmPflege:'Organisationen ohne Webseite/Logo',firmCheck:'Organisationsdaten suchen',telDo:'Telefonnummern vereinheitlicht',
+  bildDlg:'Bild ändern',cropOk:'Bild zugeschnitten',assignSave:'Organisation zugeordnet',tagSave:'Ehrentag gespeichert',kidSave:'Eigener Kontakt gespeichert',
   gSugDo:'Gruppenvorschlag übernommen',gRenDo:'Gruppe umbenannt',gDelDo:'Gruppe gelöscht',kbFlush:'Speichern erneut versucht',confPick:'Gleichzeitige Änderung entschieden',kbReload:'Neu geladen'};
 // Klicks ohne Aussagekraft für Abläufe
 const NZ_IGN=new Set(['sel','unsel','unselA','nDrag','checked','flToggle','kdir','vMore','dMore','lMore','goMore','nToggle','ehrY','ehrM','themeSet','close','nzBericht','nzKopie','nzAus','nzAn']);
@@ -63,7 +63,7 @@ function nzBericht(mon){const {sum,geraete,nutzer}=nzSumme(mon);const rows=Objec
   const logM=(S.log||[]).filter(l=>String(l.ts).slice(0,7)===mon).length;
   const n=(S.per||[]).length+(S.fam||[]).length+(S.org||[]).length;
   const L=[];L.push('# ABC Kontakte · Nutzungsbericht '+mon,'','Erstellt am '+new Date().toISOString().slice(0,10)+' mit App-Version '+(window.KB_BUILD||'Demo')+'. Enthält nur Zähler, keine Kontaktdaten.','',
-    '## Rahmen','',`- Geräte mit Nutzung: ${geraete}, Nutzer: ${nutzer}`,`- Kontakte gesamt (Personen, Haushalte, Firmen): ${n}`,
+    '## Rahmen','',`- Geräte mit Nutzung: ${geraete}, Nutzer: ${nutzer}`,`- Kontakte gesamt (Personen, Haushalte, Organisationen): ${n}`,
     `- Offene Vorgänge im Eingang: ${offen.length}, davon älter als 14 Tage: ${alt}`,`- Änderungen laut Protokoll in diesem Monat: ${logM}`,
     `- Tage seit letzter Wochenrunde: ${nzTage(S.wrLast||S.lastReview)??'–'}, seit letzter Sicherung: ${nzTage(S.backupPlan&&S.backupPlan.last)??'–'}`,'',
     '## Abläufe','','| Ablauf | technischer Name | genutzt | abgebrochen | Abbruchquote |','|---|---|---:|---:|---:|');
