@@ -2699,7 +2699,39 @@ const server = http.createServer((req, res) => {
     ok(w.c[0] === 1 && w.c[1] === 'ok,ok,ok' && w.c[2] === '0351 0000777,Hund heißt Bello', nm + ': im Haushalt zuordnen ' + JSON.stringify(w.c));
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
-  console.log('61. „Organisation“ statt „Firma“: Beschriftungen, gespeicherte Feldauswahl und ältere Vorgänge, Daten bleiben unverändert');
+  console.log('61. Person oder Firma: einzelne Namen werden Personen, im Zweifel fragt der Vorgang nach der Art');
+  for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}); const nm = mobil ? 'iPhone' : 'Mac';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const art = await pg.evaluate(() => { const A = KB_ANR_TEST, P = KB_SIG_TEST; const vc = (n, fn, org, x) => 'BEGIN:VCARD\nVERSION:3.0\nN:' + n + '\nFN:' + fn + '\nORG:' + org + '\n' + (x || '') + 'TEL;TYPE=CELL:+49 171 0000999\nEND:VCARD';
+      const f = (r, q, t) => { const v = A.mkVorg(r, q, t); return (v.artFrage ? 'Frage' + v.artFrage.vor : v.fam ? 'F' : v.ziel) + ':' + [v.rec.vorname, v.rec.nachname].filter(Boolean).join(' ') + '|' + v.rec.org; };
+      const t = x => f(P.parseText(x), 'Foto', x), c = (...a) => f(P.parseVcard(vc(...a))[0], 'vCard', 'x');
+      return { sab: t('Sabine\n0171 0000 555'), ag: t('Alpenbau AG\n0351 0000 12'), nn: t('Probst\n0351 0000 13'), bk: t('Bäckerei Schulze\n0351 0000 14'), bund: t('Sabine Bund\n0171 0000 511'),
+        vEq: c(';;;;', 'Sabine Probst', 'Sabine Probst'), vN: c('Probst;Sabine;;;', 'Sabine Probst', 'Sabine Probst'), vFn: c(';;;;', 'Sabine Probst', 'Alpenbau GmbH'), vAg: c(';;;;', 'Alpenbau AG', 'Alpenbau AG', 'X-ABShowAs:COMPANY\n'), vMark: c('Probst;Sabine;;;', 'Sabine Probst', 'Alpenbau AG', 'X-ABShowAs:COMPANY\n') }; });
+    const soll = { sab: 'neu:Sabine|', ag: 'neu-org:|Alpenbau AG', nn: 'Frage:Probst|', bk: 'FrageO:Bäckerei Schulze|', bund: 'FrageP:Sabine Bund|', vEq: 'neu:Sabine Probst|', vN: 'neu:Sabine Probst|', vFn: 'neu:Sabine Probst|Alpenbau GmbH', vAg: 'neu-org:|Alpenbau AG', vMark: 'FrageO:|Alpenbau AG' };
+    for (const k in soll) ok(art[k] === soll[k], nm + ': ' + k + ' ' + art[k] + (art[k] === soll[k] ? '' : ' statt ' + soll[k]));
+    const neu = async t => { const id = await pg.evaluate(t => { const v = KB_ANR_TEST.mkVorg(KB_SIG_TEST.parseText(t), 'Foto', t); location.hash = 'start'; return v.id; }, t); await pg.waitForTimeout(250); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300); await oeffne(pg, id); return id; };
+    const z = id => pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(v => v.id === id); return { frage: !!v.artFrage, ziel: v.ziel, fam: v.fam ? v.fam.nach : '', vn: v.rec.vorname, nn: v.rec.nachname, org: v.rec.org, typ: v.items.filter(i => i.kind === 'kw').map(i => i.typ).join(), st: v.status }; }, id);
+    // ohne Wahl wird nichts übernommen
+    let id = await neu('Quastenflosser\n0351 0000 21'); let q = '#vorg-' + id + ' ';
+    ok(await pg.locator(q + '.artfrage [data-act="vArt"]').count() === 3 && await pg.locator(q + '[data-act="vTakeAll"], ' + q + '[data-act="vTake"]').count() === 0, nm + ': drei Knöpfe, kein „Übernehmen“ vor der Wahl');
+    if (process.env.SHOTS) await pg.locator(q).screenshot({ path: process.env.SHOTS + '/art-frage-' + nm.toLowerCase() + '.png' });
+    ok(await pg.evaluate(id => { const A = KB_ANR_TEST, v = A.S().vorg.find(v => v.id === id); return v.items.every(i => !A.takeItem(v, i, true)); }, id) && (await z(id)).st === 'offen', nm + ': auch auf anderem Weg nicht übernommen');
+    await pg.click(q + '[data-act="vErk"]'); await pg.waitForTimeout(250); ok((await z(id)).frage, nm + ': Frage bleibt nach „Neu erkennen“ offen');
+    await pg.click(q + '.artfrage [data-m="O"]'); await pg.waitForTimeout(250); let v = await z(id); ok(!v.frage && v.ziel === 'neu-org' && v.org === 'Quastenflosser' && !v.vn && !v.nn, nm + ': als Firma ' + JSON.stringify(v));
+    await pg.click(q + '[data-act="vArt"][data-m="P"]'); await pg.waitForTimeout(250); v = await z(id); ok(v.ziel === 'neu' && v.nn === 'Quastenflosser' && !v.org && v.typ === 'privat', nm + ': zurück zu Person, Firma leer ' + JSON.stringify(v));
+    await pg.click(q + '[data-act="vErk"]'); await pg.waitForTimeout(250); ok(!(await z(id)).frage, nm + ': nach der Wahl fragt „Neu erkennen“ nicht noch einmal');
+    await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
+    ok(await pg.evaluate(() => { const S = KB_ANR_TEST.S(); return S.per.some(p => p.nachname === 'Quastenflosser') && !S.org.some(o => o.name === 'Quastenflosser'); }), nm + ': als Person angelegt, keine Firma');
+    id = await neu('Krautwickler\n0351 0000 22'); q = '#vorg-' + id + ' '; await pg.click(q + '.artfrage [data-m="F"]'); await pg.waitForTimeout(250); v = await z(id); ok(v.fam === 'Krautwickler' && !v.frage, nm + ': als Haushalt ' + JSON.stringify(v));
+    id = await neu('Zwirnberger\n0351 0000 23'); q = '#vorg-' + id + ' '; await pg.selectOption('#vz-' + id, 'neu'); await pg.waitForTimeout(250); v = await z(id); ok(!v.frage && v.ziel === 'neu' && v.nn === 'Zwirnberger', nm + ': Wahl auch über „Betrifft“ ' + JSON.stringify(v));
+    // Vorgang aus der Zeit vor der Korrektur: beim Start neu ausgewertet
+    const alt = await pg.evaluate(() => { const A = KB_ANR_TEST; const mk = (rec, x) => { const v = A.mkVorg({ vorname: 'X', nachname: 'Y' }, 'Foto', x.text || ''); Object.assign(v, { rec: Object.assign({ vorname: '', nachname: '', titel: '', funktion: '', emails: [], phones: [], adressen: [], web: '', geburtstag: '' }, rec), ziel: 'neu-org', grund: '', erk: 5, items: [{ id: 'o1', status: 'offen', kind: 'org', label: 'Neue Firma anlegen', neu: rec.org }] }, x); return v; };
+      const a = mk({ org: 'Sabine' }, { text: 'Sabine\n0171 0000 556', roh: { art: 'text' } }), b = mk({ org: 'Sabine Probst', firma: true }, { quelle: 'Apple Kontakte' }), c = mk({ org: 'Salon Schön' }, { text: 'Sabine\n0171 0000 557', roh: { art: 'text' }, zielFest: true, nameHand: { org: 'Salon Schön' } }); A.erkAuto();
+      return [a, b, c].map(v => v.ziel + ':' + v.rec.vorname + ' ' + v.rec.nachname + '|' + v.rec.org); });
+    ok(alt.join() === 'neu:Sabine |,neu:Sabine Probst|,neu-org: |Salon Schön', nm + ': offene ältere Vorgänge korrigiert, von Hand Gewähltes bleibt ' + JSON.stringify(alt));
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('62. „Organisation“ statt „Firma“: Beschriftungen, gespeicherte Feldauswahl und ältere Vorgänge, Daten bleiben unverändert');
   { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { const S = KB_TEST_API.S(); S.expFelder = ['Firma', 'Ort'];
       S.vorg.push({ id: 'V-900', datum: '2026-12-20', quelle: 'Firmenrecherche', von: 'x', text: 'alt', ziel: 'O-001', grund: 'Firma in ABC Kontakte', status: 'offen', rec: { emails: [], phones: [], adressen: [] }, items: [{ id: 'a1', status: 'offen', kind: 'foto', label: 'Firmenlogo', neu: 'Logo' }] }); location.hash = 'pruefen'; });
