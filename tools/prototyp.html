@@ -5743,8 +5743,9 @@ ACT.vArt=d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v)return;const r=v.rec;v.han
   else{recAlsPerson(r);v.ziel='neu';v.grund='als Person'}
   buildItems(v);save();render()};
 // Vorgänge aus älteren Importen: Apple-Organisationskarten (Name = Name der Organisation) nachträglich als Organisation behandeln
-(S.vorg||[]).forEach(v=>{const r=v.rec;if(v.status!=='offen'||v.ziel!=='neu'||!r||!r.org||r.firma!==undefined||v.fam||(v.items||[]).some(i=>i.status==='übernommen')||(nmEinzel(r.org)||{}).kenn)return;
-  if((r.vorname+' '+r.nachname).trim().toLowerCase()===r.org.trim().toLowerCase()){const o=S.org.find(o=>o.name.toLowerCase()===r.org.toLowerCase());r.vorname='';r.nachname='';r.firma=true;v.ziel=o?o.id:'neu-org';v.grund='Organisationskarte';buildItems(v)}});
+// Läuft erst beim Start (unten bei migrate…), nicht hier: die Namenserkennung braucht Listen wie TAB_VN, die weiter unten stehen
+function firmKartenAlt(){(S.vorg||[]).forEach(v=>{try{const r=v.rec;if(v.status!=='offen'||v.ziel!=='neu'||!r||!r.org||r.firma!==undefined||v.fam||(v.items||[]).some(i=>i.status==='übernommen')||(nmEinzel(r.org)||{}).kenn)return;
+  if((r.vorname+' '+r.nachname).trim().toLowerCase()===r.org.trim().toLowerCase()){const o=S.org.find(o=>o.name.toLowerCase()===r.org.toLowerCase());r.vorname='';r.nachname='';r.firma=true;v.ziel=o?o.id:'neu-org';v.grund='Organisationskarte';buildItems(v)}}catch(e){console.error(e)}})}
 /*V20-START*/
 /* ---------- V20: Ehrentage (Kalender) und Auswertungen (Karte, Grafiken) ---------- */
 const MON_K=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
@@ -7125,7 +7126,7 @@ window.addEventListener('resize',layout);
 function fromHash(){let h=location.hash.slice(1);const a=ALIAS[h];if(a){h=a[0];if(a[1])U[a[2]||'vtab']=a[1]}if(VIEWS.some(v=>v[0]===h)&&(h!==U.view||a)){U.view=h;render()}}
 window.addEventListener('hashchange',fromHash);
 let h0=location.hash.slice(1);if(ALIAS[h0]){if(ALIAS[h0][1])U[ALIAS[h0][2]||'vtab']=ALIAS[h0][1];h0=ALIAS[h0][0]}if(VIEWS.some(v=>v[0]===h0))U.view=h0;
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();erkAuto();syncLegacy();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();syncLegacy();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 })();
 </script>

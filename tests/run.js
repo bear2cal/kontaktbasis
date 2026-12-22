@@ -128,6 +128,18 @@ const server = http.createServer((req, res) => {
     ok(outside.length === 0, 'keine Verbindung nach außen ' + outside.slice(0, 3).join(' '));
     await ctx.close(); }
 
+  console.log('4a. Start mit offenen Vorgängen aus älteren Importen (Name = Firmenname)');
+  { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb);
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+    const idle = async () => { for (let i = 0; i < 40; i++) { await wait(400); const s = await pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } };
+    await pg.goto(BASE); await pg.waitForTimeout(2000);
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = (id, vorname, nachname, org) => S.vorg.push({ id, datum: '2026-12-10', quelle: 'vCard', von: 'T', text: '', ziel: 'neu', grund: '', status: 'offen', erk: 5, items: [], rec: { vorname, nachname, org, emails: [], phones: [], adressen: [] } });
+      v('V-001', 'Zimtwerk', 'Nord', 'Zimtwerk Nord'); v('V-002', 'Miriam', 'Brandt', 'Miriam Brandt'); v('V-003', 'Jonas', 'Keller', 'Zimtwerk Nord'); KB_STORE.schedule(S); }); await idle();
+    await pg.reload(); await pg.waitForTimeout(2500);
+    ok(await pg.locator('#kbSplash').count() === 0 && (await pg.locator('#main').innerText()).length > 50, 'App startet, Startbild verschwindet');
+    ok(await pg.evaluate(() => window.KB_TEST_API && window.KB_TEST_API.S().vorg.length === 3), 'alle Vorgänge sind noch da');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   console.log('4b. Eigene Änderungen gelten nie als „Gleichzeitig geändert“ (Notizprüfung im Eingang)');
   { const wb = new MockWB(); const { ctx, pg, errs } = await page();
     await attach(pg, wb);
