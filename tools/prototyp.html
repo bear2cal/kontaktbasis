@@ -1558,7 +1558,7 @@ function vAltSuche(v,i){const owner=ownerFor(v.ziel,{art:i.art,typ:i.typ});const
 // Was mit neuer und bisheriger Angabe passiert, in einem Satz unter der Zeile
 function vAltSatz(i){return i.mode==='archiv'?(i.schonAlt?'Schon als veraltet gespeichert. Häkchen nur entfernen, wenn die Angabe wieder gilt.':i.alt?'Wird nur als veraltet abgelegt, die bisherige Angabe bleibt aktuell.':'Wird nur als veraltet abgelegt.'):!i.alt||!i.altId?'':i.mode==='zusätzlich'?'Kommt dazu, beide Angaben sind aktuell.':'Wird aktuell, die bisherige Angabe wird veraltet.'}
 // Eingang neu zeichnen; noch nicht übernommene Eingaben in diesem Vorgang bleiben stehen, der Fokus auch
-function vZeile(v,i,chg){const pre='vi-'+v.id+'-';const alt=[...document.querySelectorAll('#vorg-'+v.id+' [id^="'+pre+'"]')].map(e=>[e.id,e.value]);render();
+function vZeile(v,i,chg){const pre='vi-'+v.id+'-';const karte=document.getElementById('vorg-'+v.id);const alt=(karte?[...karte.querySelectorAll('input,select,textarea')]:[]).filter(e=>e.id.startsWith(pre)).map(e=>[e.id,e.value]);render();
   alt.forEach(([id,w])=>{const e=document.getElementById(id);if(e&&e.value!==w)e.value=w});
   const n=document.getElementById(pre+i.id);const c=n&&n.closest('.vi').querySelector('[data-chg="'+chg+'"]');if(c)c.focus({preventScroll:true})}
 function buildItems(v){if(vPruef(v))return;vAltSeed(v);
