@@ -5628,7 +5628,7 @@ function grpSync(pref){const st=grpState(pref);if(!st)return;const box=document.
 // Knopf für die Fußzeile eines Dialogs: zeigt die Auswahl dauerhaft, Antippen springt zur Gruppenauswahl
 function grpFoot(pref,sel,have){sel=sel||[];have=have||[];return `<button type="button" class="grp-foot" data-act="grpGo" data-p="${pref}" aria-label="Zur Gruppenauswahl"><b>Gruppen:</b><span data-grpsum="${pref}" data-short="1">${grpSumHtml(sel,have,'','',true)}</span></button>`}
 ACT.grpGo=d=>{const e=document.getElementById(d.p);if(!e)return;e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('grp-flash');void e.offsetWidth;e.classList.add('grp-flash')};
-['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id){grpSync(box.id);if(box.id==='im-g'){const st=grpState('im-g');U.impGrp=[...st.sel,...(st.neu&&!st.sel.includes(st.neu)?[st.neu.replace(/[<>&"']/g,'')]:[])]}}}));
+['change','input'].forEach(t=>document.addEventListener(t,ev=>{const el=ev.target;const box=el&&el.closest&&el.closest('.grp-pick');if(box&&box.id){grpSync(box.id);if(box.id==='im-g'){const st=grpState('im-g');U.impGrp=[...new Set([...st.sel,st.neu].map(k=>k.replace(/[<>&"']/g,'').trim()).filter(Boolean))]}}}));
 // Gruppen eines Imports: neue Namen anlegen, Liste ohne Doppel
 function impGrpRead(){const g=document.getElementById('im-g')?grpRead('im-g'):(U.impGrp||[]);g.forEach(k=>{if(!S.kats.includes(k)){S.kats.push(k);log('Gruppe „'+k+'“ angelegt')}});U.impGrp=g;return g}
 // Gruppennamen ohne HTML-Zeichen (< > & " '), wie schon ohne Komma und Semikolon
@@ -6020,7 +6020,7 @@ function umsDlg(rows){const mit=wbRows(rows);const ohne=rows.filter(r=>!r.Anschr
    <div class="s muted">Der Absender bleibt gespeichert. Bei Post ins Ausland steht das Land des Absenders in der Sprache des Empfängerlandes${bsp?': '+esc(bsp):', z. B. nach Frankreich „Allemagne“'}.</div>
    ${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="umsDo">Umschläge (.docx)</button>`)}
-CHG.umsAbs=el=>{const v=el.value.replace(/[<>]/g,'').slice(0,400);if(v!==(S.absender||'')){S.absender=v;log('Absender für Umschläge geändert');save()}};
+CHG.umsAbs=el=>{const v=el.value.replace(/[<>"]/g,'').slice(0,400);if(v!==(S.absender||'')){S.absender=v;log('Absender für Umschläge geändert');save()}};
 CHG.umsFmt=el=>{if(UMS_FMT[el.value]){S.umsFmt=el.value;save()}};
 ACT.umsDo=()=>{const t=$('#ums-abs');if(t)CHG.umsAbs(t);const rows=wbRows(auRows());if(!rows.length){toast('Niemand in der Auswahl hat eine Postadresse');return}
   if(!absZeilen().length){toast('Bitte erst den Absender eintragen');if(t)t.focus();return}

@@ -2740,6 +2740,9 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => KB_TEST_API.S().vorg.find(v => v.id === 'V-900').quelle) === 'Firmenrecherche', 'gespeicherte Quelle bleibt unverändert');
     await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(300); await pg.locator('[data-act="gtab"]', { hasText: 'Exportieren' }).click().catch(() => {}); await pg.waitForTimeout(300);
     const f = pg.locator('[data-chg="expFeld"][value="Organisation"]'); ok(await f.count() > 0 && await f.first().isChecked() && await pg.locator('[data-chg="expFeld"][value="Firma"]').count() === 0, 'früher gewähltes Exportfeld „Firma“ gilt als „Organisation“ weiter');
+    // Sicherheits-Scan (CodeQL): Eingaben ohne HTML-Zeichen speichern
+    const ab = await pg.evaluate(() => { const el = document.createElement('textarea'); el.dataset.chg = 'umsAbs'; el.value = 'Miriam & Jonas "Brandt" <b>\nElbweg 1'; document.body.append(el); el.dispatchEvent(new Event('change', { bubbles: true })); el.remove(); return KB_TEST_API.S().absender; });
+    ok(ab === 'Miriam & Jonas Brandt b\nElbweg 1', 'Absender ohne < > " gespeichert ' + JSON.stringify(ab));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
