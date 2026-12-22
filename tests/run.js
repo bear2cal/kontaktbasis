@@ -666,7 +666,7 @@ const server = http.createServer((req, res) => {
     const box = pg.locator(`#vorg-${v.id} .trbox`);
     ok(await box.count() === 1 && /2 Angaben nicht übernommen/.test(await box.innerText()) && /Fax 0351 0000568\s*nicht übernommen/.test(await box.innerText()), 'Vorgang zeigt, was nicht übernommen wird');
     ok(/→ Firma Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
-    ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel \(2\)/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
+    ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel\s+2 Angaben noch ohne Ziel/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
     await pg.locator(`[data-act="trNotiz"][data-v="${v.id}"]`).click(); await pg.waitForTimeout(200);
     const n = await pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(x => x.id === id); return [v.items.find(i => i.feld === 'notiz').neu, KB_ANR_TEST.trAbdeckung(v).filter(x => x.st === 'nein').length]; }, v.id);
     ok(n[0] === 'Fax 0351 0000568\nUSt-IdNr. DE000456789' && n[1] === 0, 'Nicht Übernommenes als Notiz vorgemerkt, danach alles zugeordnet ' + JSON.stringify(n));
@@ -2660,6 +2660,44 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => window.KB_TEST_API.S().kw.map(k => k.status).join()) === 'archiviert,aktiv', 'Mappe: Kontaktwege dabei unverändert');
     await pg.reload(); await pg.waitForTimeout(2000); await idle(); ok(n() === 'F-001:offen', 'Mappe: beim nächsten Start nicht doppelt');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('60. Letzter Import: „Bearbeiten“ öffnet den Vorgang auch bei vielen offenen, jede Angabe ohne Ziel lässt sich zuordnen');
+  for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}); const nm = mobil ? 'iPhone' : 'Mac';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { for (let i = 0; i < 70; i++) KB_ANR_TEST.mkVorg({ vorname: 'Vorn' + i, nachname: 'Fuell' + i, emails: [{ typ: 'privat', wert: 'f' + i + '@fuell.example' }], phones: [], adressen: [] }, 'Apple Kontakte', 'x'); location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
+    const lies = async t => { await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200); await pg.fill('#im-t', t); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500); return pg.evaluate(() => { const l = KB_ANR_TEST.S().vorg; return l[l.length - 1].id; }); };
+    const vid = await lies('Sabine Probst\nsabine@probst.example\nTennisclub Blau\nFax 0351 0000568\nZimmer 12 links'); const card = '#vorg-' + vid;
+    ok(await pg.locator(card + '.vcur').count() === 1, nm + ': frisch Eingelesenes ist bei über 50 offenen Vorgängen aufgeklappt');
+    // anderen Vorgang öffnen, zurück über den Bericht
+    await pg.locator('.vmini [data-act="vOpen"]').first().click(); await pg.waitForTimeout(200); ok(await pg.locator(card + '.vcur').count() === 0, nm + ': anderer Vorgang offen');
+    if (process.env.SHOTS) { await pg.locator('.trbericht').scrollIntoViewIfNeeded(); await pg.screenshot({ path: process.env.SHOTS + '/letzter-import-' + nm.toLowerCase() + '.png' }); }
+    await pg.locator('.trbericht [data-act="trZeig"]').click(); await pg.waitForTimeout(300);
+    const y = await pg.evaluate(c => { const r = document.querySelector(c).getBoundingClientRect(); return r.top >= -5 && r.top < innerHeight / 2; }, card);
+    ok(await pg.locator(card + '.vcur').count() === 1 && y, nm + ': „Bearbeiten“ klappt den Vorgang auf und zeigt ihn');
+    ok(await pg.evaluate(() => location.hash) === '#pruefen', nm + ': Adresse der Seite bleibt');
+    if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/letzter-import-zuordnen-' + nm.toLowerCase() + '.png' });
+    const st = () => pg.evaluate(id => KB_ANR_TEST.trAbdeckung(KB_ANR_TEST.S().vorg.find(v => v.id === id)).map(x => x.wert + '=' + x.st).join('|'), vid);
+    const zu = async (txt, art) => { await pg.locator(card + ' .trbox .row').filter({ hasText: txt }).locator('.tr-sel').selectOption(art); await pg.waitForTimeout(250); };
+    await zu('Fax 0351', 'Fax'); await zu('Zimmer 12', '-');
+    if (/Tennisclub Blau=(nein|teil)/.test(await st())) await zu('Tennisclub', 'Firma');
+    ok(!/=(nein|teil)/.test(await st()), nm + ': danach hat jede Angabe ein Ziel ' + await st());
+    ok(await pg.locator(card + ' .nt-man input[type="text"]').first().inputValue() === '0351 0000568', nm + ': Fax-Zeile mit der Nummer ohne Beschriftung');
+    ok(await pg.locator('.trbericht').innerText().then(t => /alles zugeordnet/.test(t)), nm + ': Bericht zieht nach');
+    await pg.click(card + ' [data-act="vErk"]'); await pg.waitForTimeout(300); ok(!/=(nein|teil)/.test(await st()), nm + ': Zuordnung bleibt nach „Neu erkennen“ ' + await st());
+    await pg.click(card + ' [data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
+    const f = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const p = S.per.find(p => p.nachname === 'Probst' && p.vorname === 'Sabine'); return p ? S.kw.filter(k => k.owner === p.id && k.art === 'Fax').map(k => k.wert).join() : 'keine Person'; });
+    ok(f === '+49 351 0000568', nm + ': übernommen: Fax am Kontakt ' + f);
+    ok(/nichts mehr offen/.test(await pg.locator('.trbericht').innerText()) && await pg.locator('.trbericht [data-act="trZeig"]').count() === 0, nm + ': Bericht sagt, dass nichts mehr offen ist');
+    // Namen und Notiz direkt zuordnen
+    const w = await pg.evaluate(() => { const A = KB_ANR_TEST; const mk = (rec, t) => A.mkVorg(Object.assign({ emails: [], phones: [], adressen: [] }, rec), 'Foto', t); const ab = v => A.trAbdeckung(v).map(x => x.st).join();
+      const a = mk({ vorname: 'Sabine', famNo: true }, 'Sabine\nKrautwickel\nliest gern'); A.trZuordnen(a, 1, 'Nachname'); A.trZuordnen(a, 2, 'Notiz');
+      const p = A.S().per.find(p => p.status === 'aktiv' && p.nachname && p.vorname); const b = mk({ vorname: p.vorname, nachname: p.nachname }, p.vorname + ' ' + p.nachname + '\nNeuername\nam 03.04.1980'); b.ziel = p.id; A.trZuordnen(b, 1, 'Nachname'); A.trZuordnen(b, 2, 'Geburtstag');
+      const c = mk({ vorname: 'Ute und Jan', nachname: 'Quast', famForce: true }, 'Ute und Jan Quast\nTel 0351 0000777\nHund heißt Bello'); const n = c.fam ? 1 : 0; A.trZuordnen(c, 1, 'Telefon'); A.trZuordnen(c, 2, 'Notiz');
+      return { a: [a.rec.vorname, a.rec.nachname, ab(a), a.items.filter(i => i.feld === 'notiz').map(i => i.neu).join()], b: [b.rec.nachname, (b.items.find(i => i.kind === 'name') || {}).status, (b.items.find(i => i.manuell) || {}).neu, p.nachname], c: [n, ab(c), c.fam && c.fam.items.map(i => i.wert).join()] }; });
+    ok(w.a.join('|') === 'Sabine|Krautwickel|ok,ok,ok|liest gern', nm + ': Nachname und Notiz zugeordnet ' + JSON.stringify(w.a));
+    ok(w.b[0] === 'Neuername' && w.b[1] === 'offen' && w.b[2] === '03.04.1980' && w.b[3] !== 'Neuername', nm + ': vorhandener Kontakt: neuer Name nur als Vorschlag ' + JSON.stringify(w.b));
+    ok(w.c[0] === 1 && w.c[1] === 'ok,ok,ok' && w.c[2] === '0351 0000777,Hund heißt Bello', nm + ': im Haushalt zuordnen ' + JSON.stringify(w.c));
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 
