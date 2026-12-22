@@ -117,6 +117,8 @@
     if (!n.parentElement || skipped(n.parentElement)) return;
     const r = t(v);
     n[DE_TEXT] = v;
+    // Auswahllisten ohne eigenes value liefern sonst den übersetzten Text als Wert („private“ statt „privat“) und der landet in den Daten
+    const o = n.parentElement; if (r !== v && o && o.tagName === 'OPTION' && !o.hasAttribute('value')) o.setAttribute('value', v.replace(/\s+/g, ' ').trim());
     if (r !== v) { n[EN_TEXT] = r; n.nodeValue = r; } else n[EN_TEXT] = v;
   }
   function doAttrs(el) {

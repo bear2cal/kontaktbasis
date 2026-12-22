@@ -2731,6 +2731,133 @@ const server = http.createServer((req, res) => {
     ok(alt.join() === 'neu:Sabine |,neu:Sabine Probst|,neu-org: |Salon Schön', nm + ': offene ältere Vorgänge korrigiert, von Hand Gewähltes bleibt ' + JSON.stringify(alt));
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('62. Verwerfen bleibt verworfen: Vorschläge immer gegen den heutigen Stand, keine überholten Fragen, vorherige Angabe direkt zurückholen');
+  { const NEU = 'Neuweg 9, 85139 Musterdorf', mitte = 'Zwischengasse 4, 04103 Leipzig';
+    for (const [nm, vp] of [['Mac', { width: 1280, height: 900 }], ['iPhone', { width: 390, height: 844 }]]) {
+      const fall = async (titel, fn) => { const { ctx, pg, errs } = await page({ viewport: vp }); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1000);
+        const d = await pg.evaluate(w => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1 && S.kw.some(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse' && k.typ === 'privat'));
+          const [p, q] = S.per.filter(p => p.famId === f.id); const mk = x => A.mkVorg({ vorname: x.vorname, nachname: x.nachname, adressen: [{ wert: w, typ: 'privat' }], famNo: true }, 'Mail', 'x', 'T').id;
+          const r = { v1: mk(p), v2: mk(q), f: f.id, p: p.id, q: q.id, alt: S.kw.find(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse').wert }; location.hash = 'pruefen'; return r; }, NEU);
+        await pg.waitForTimeout(300);
+        d.d = Object.assign({}, d); d.kw = () => pg.evaluate(() => JSON.stringify(window.KB_TEST_API.S().kw));
+        d.adr = () => pg.evaluate(f => window.KB_TEST_API.S().kw.filter(k => k.owner === f && k.art === 'Adresse').map(k => k.wert + ':' + k.status).sort().join(' | '), d.f);
+        d.z = v => pg.locator('#vorg-' + v + ' .vi').filter({ hasText: 'Adresse' }).first();
+        d.kl = async (v, a) => { await oeffne(pg, v); await d.z(v).locator('[data-act="' + a + '"]').click(); await pg.waitForTimeout(200); };
+        d.item = v => pg.evaluate(v => { const i = window.KB_TEST_API.S().vorg.find(x => x.id === v).items.find(i => i.art === 'Adresse'); return i.status + ':' + (i.mode || ''); }, v);
+        await fn(pg, d, nm + ': ' + titel); ok(errs.length === 0, nm + ': ' + titel + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); };
+      const beides = (a, n) => [a + ':aktiv', n + ':archiviert'].sort().join(' | ');
+
+      await fall('Frage klar', async (pg, d, t) => { await oeffne(pg, d.v1); const x = await d.z(d.v1).innerText();
+        ok(/Jetzt gespeichert/.test(x) && x.includes(d.alt) && /Vorschlag/.test(x) && /Übernehmen:\s*Wird aktuell/.test(x) && /Verwerfen:\s*Nichts wird geändert/.test(x), t + ': Gespeichertes, Vorschlag und Folge beider Knöpfe stehen da');
+        ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), t + ': nichts ragt seitlich heraus');
+        if (process.env.SHOTS) await d.z(d.v1).screenshot({ path: process.env.SHOTS + '/verwerfen-stabil-frage-' + nm.toLowerCase() + '.png' });
+        const vor = await d.kw(); await d.kl(d.v1, 'vDrop'); ok(await d.kw() === vor, t + ': Verwerfen ändert nichts am Bestand');
+        await d.kl(d.v2, 'vDrop'); ok(await d.kw() === vor && await d.adr() === d.alt + ':aktiv', t + ': auch beim zweiten Haushaltsmitglied nicht');
+        await pg.reload(); await pg.waitForTimeout(1000); ok(await d.kw() === vor, t + ': auch nach dem Neuladen nicht'); });
+
+      await fall('schon über das andere Haushaltsmitglied gespeichert', async (pg, d, t) => { await d.kl(d.v1, 'vTake'); await oeffne(pg, d.v2); const x = await d.z(d.v2).innerText();
+        ok(/schon gespeichert/i.test(x) && /gespeichert seit/.test(x) && /Vorher galt/.test(x) && x.includes(d.alt), t + ': Herkunft und vorherige Adresse genannt');
+        ok(await d.z(d.v2).locator('[data-act="vTake"],[data-act="vDrop"]').count() === 0 && !/Jetzt gespeichert/.test(x), t + ': keine überholte Frage mehr');
+        if (process.env.SHOTS) await d.z(d.v2).screenshot({ path: process.env.SHOTS + '/verwerfen-stabil-schon-' + nm.toLowerCase() + '.png' });
+        await d.kl(d.v2, 'vTausch'); ok(await d.adr() === beides(d.alt, NEU), t + ': ein Klick macht die vorherige wieder aktuell ' + await d.adr());
+        ok((await pg.locator('#vErg').innerText()).replace(/\s+/g, ' ').includes('es bleibt bei: ' + d.alt), t + ': Ergebnis nennt die vorherige als gültig');
+        ok(await pg.evaluate(f => { const S = window.KB_TEST_API.S(); return S.kw.filter(k => k.owner === f && k.art === 'Adresse' && k.bev).map(k => k.status).join() + S.fam.find(x => x.id === f).strasse; }, d.f).then(s => s.startsWith('aktiv') && d.alt.startsWith(s.slice(5))), t + ': auch Haushalt und Etiketten zeigen die vorherige'); });
+
+      await fall('früher Verworfenes', async (pg, d, t) => { // wie gemeldet: Zeile verworfen, „bleibt bei“ zeigte denselben Wert
+        await pg.evaluate(([d, w]) => { const A = window.KB_TEST_API, S = A.S(); const T = '2026-12-22'; const a = S.kw.find(k => k.owner === d.f && k.wert === d.alt); a.status = 'archiviert'; a.bis = T; a.bev = false;
+          S.kw.push({ id: 'K-9001', owner: d.f, art: 'Adresse', typ: 'privat', wert: w, bev: true, status: 'aktiv', ab: T, bis: '', quelle: 'Mail', von: 'T' });
+          const v = S.vorg.find(v => v.id === d.v1); v.items.push({ id: 'ix', kind: 'feld', feld: 'funktion', label: 'Funktion', neu: 'Tester', alt: '', status: 'offen' }); const i = v.items.find(i => i.art === 'Adresse'); Object.assign(i, { status: 'verworfen', von: 'T', alt: w, altId: 'K-9001' }); A.syncLegacy(); A.render(); }, [d.d, NEU]);
+        await oeffne(pg, d.v1); const x = (await d.z(d.v1).innerText()).replace(/\s+/g, ' ');
+        ok(!/bleibt bei/.test(x) && /Dein Verwerfen hat nichts geändert.*schon gespeichert/.test(x) && x.includes(d.alt), t + ': sagt, dass der Wert schon gespeichert ist, und was vorher galt');
+        if (process.env.SHOTS) await d.z(d.v1).screenshot({ path: process.env.SHOTS + '/verwerfen-stabil-verworfen-' + nm.toLowerCase() + '.png' });
+        await d.kl(d.v1, 'vTausch'); ok(await d.adr() === beides(d.alt, NEU) && await d.item(d.v1) === 'verworfen:ersetzen', t + ': vorherige zurückgeholt ' + await d.adr());
+        ok(/es bleibt bei:/.test(await d.z(d.v1).innerText()) && await d.z(d.v1).locator('[data-act="vTausch"]').count() === 0, t + ': danach stimmt „es bleibt bei“'); });
+
+      await fall('Verwerfen und Zurückholen', async (pg, d, t) => { await d.kl(d.v1, 'vDrop'); await d.kl(d.v2, 'vTake'); await pg.evaluate(v => { const b = document.createElement('button'); b.dataset.act = 'vHolen'; b.dataset.v = v; b.id = 'tst'; document.querySelector('#main').append(b); }, d.v1);
+        await pg.click('#tst'); await pg.waitForTimeout(250); const vor = await d.kw(); const x = await d.z(d.v1).innerText();
+        ok(/schon gespeichert/i.test(x) && await d.z(d.v1).locator('[data-act="vTake"]').count() === 0, t + ': inzwischen Gespeichertes wird nicht erneut gefragt'); ok(await d.kw() === vor, t + ': nichts doppelt'); });
+
+      await fall('Kontakt inzwischen geändert', async (pg, d, t) => { await pg.evaluate(([d, m]) => { const A = window.KB_TEST_API, S = A.S(); const a = S.kw.find(k => k.owner === d.f && k.wert === d.alt); a.status = 'archiviert'; a.bis = '2026-12-01'; a.bev = false;
+          S.kw.push({ id: 'K-9002', owner: d.f, art: 'Adresse', typ: 'privat', wert: m, bev: true, status: 'aktiv', ab: '2026-12-01', bis: '', quelle: 'App', von: 'T' }); }, [d.d, mitte]);
+        // Bildschirm noch alt, die Person drückt „Übernehmen“: erst neu zeigen, nichts ersetzen
+        const vor = await d.kw(); await d.kl(d.v1, 'vTake'); ok(await d.kw() === vor, t + ': überholter Bildschirm ändert nichts, Zeile wird neu gezeigt');
+        const x = await d.z(d.v1).innerText(); ok(x.includes(mitte) && !x.includes(d.alt) && /beide Angaben sind aktuell/.test(x), t + ': zeigt den heutigen Wert und ersetzt ihn nicht ungefragt');
+        await d.kl(d.v1, 'vTake'); ok((await d.adr()).includes(mitte + ':aktiv') && (await d.adr()).includes(NEU + ':aktiv'), t + ': nach Übernehmen gelten beide ' + await d.adr()); });
+
+      await fall('Wert von Hand auf den gespeicherten geändert', async (pg, d, t) => { await oeffne(pg, d.v1); const vor = await d.kw(); await d.z(d.v1).locator('input[type="text"]').fill(d.alt); await d.kl(d.v1, 'vTake'); ok(await d.kw() === vor, t + ': nichts veraltet, nichts doppelt'); });
+
+      await fall('Alles übernehmen und Kategorie', async (pg, d, t) => { await pg.evaluate(([d, w]) => { const v = window.KB_TEST_API.S().vorg.find(v => v.id === d.v1); const i = v.items.find(i => i.art === 'Adresse'); v.items.push(Object.assign({}, i, { id: 'idopp' })); window.KB_TEST_API.render(); }, [d.d, NEU]);
+        await oeffne(pg, d.v1); await pg.click('#vorg-' + d.v1 + ' [data-act="vTakeAll"]'); await pg.waitForTimeout(250); ok(await d.adr() === [d.alt + ':archiviert', NEU + ':aktiv'].sort().join(' | '), t + ': dieselbe Adresse zweimal im Vorgang wird einmal gespeichert ' + await d.adr());
+        ok(await pg.evaluate(v => window.KB_TEST_API.S().vorg.find(x => x.id === v).status, d.v1) === 'erledigt', t + ': Vorgang ist erledigt'); });
+
+      await fall('Neu erkennen und Betrifft', async (pg, d, t) => { await pg.evaluate(v => { const x = window.KB_TEST_API.S().vorg.find(x => x.id === v); x.items.push({ id: 'ix', kind: 'feld', feld: 'funktion', label: 'Funktion', neu: 'Tester', alt: '', status: 'offen' }); window.KB_TEST_API.render(); }, d.v1); const vor = await d.kw(); await d.kl(d.v1, 'vDrop');
+        await pg.click('#vorg-' + d.v1 + ' [data-act="vErk"]'); await pg.waitForTimeout(250); ok(await d.item(d.v1) === 'verworfen:ersetzen' && await d.kw() === vor, t + ': Verworfenes bleibt nach „Neu erkennen“ verworfen');
+        if (await pg.locator('#vz-' + d.v1).count()) { await pg.selectOption('#vz-' + d.v1, d.q); await pg.waitForTimeout(250); }
+        ok(await d.item(d.v1) === 'verworfen:ersetzen' && await d.kw() === vor, t + ': auch nach anderem „Betrifft“'); }); }
+
+    // Zufällige Abläufe: nach jedem Schritt gelten die Zusagen
+    { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1000); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+      const r = await pg.evaluate(async () => { const A = window.KB_TEST_API; let seed = 7; const rnd = n => (seed = (seed * 48271) % 2147483647) % n; const bad = new Set(); let schritte = 0; const zahl = {};
+        const norm = w => w.toLowerCase().replace(/\W/g, '');
+        const kw0 = JSON.stringify(A.S().kw);
+        for (let lauf = 0; lauf < 40; lauf++) { const S = A.S(); S.kw = JSON.parse(kw0); S.vorg = []; A.syncLegacy(); const f = S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1)[lauf % 2]; const ps = S.per.filter(p => p.famId === f.id);
+          for (let n = 0; n < 4; n++) { const p = ps[rnd(2)]; const dop = rnd(3) === 0; const w = 'Zufallsweg ' + (1 + rnd(4)) + ', 01099 Dresden'; const m = 'z' + rnd(4) + '@example.org';
+            A.mkVorg({ vorname: p.vorname, nachname: p.nachname, famNo: true, adressen: [{ wert: w, typ: rnd(4) ? 'privat' : 'geschäftlich' }].concat(dop ? [{ wert: 'Zufallsweg ' + (1 + rnd(4)) + ', 01099 Dresden', typ: 'privat' }] : []), emails: [{ wert: m, typ: 'privat' }] }, 'Mail', 'x', 'T'); }
+          A.render(); await 0;
+          for (let s = 0; s < 14; s++) { const l = [...document.querySelectorAll('#main .vorg [data-act]')].filter(b => ['vTake', 'vDrop', 'vHolen', 'vTausch', 'vDropAll', 'vTakeAll', 'vOpen', 'vClose', 'vNext', 'vErk'].includes(b.dataset.act)).concat([...document.querySelectorAll('#main .vorg [data-chg="vAltOld"], #main .vorg [data-chg="vAltNeu"], #main .vorg [data-chg="vAltNew"]')]).concat([...document.querySelectorAll('#vErg [data-act="vHolen"]')]); if (!l.length) break;
+            const k = [...new Set(l.map(b => b.dataset.act || b.dataset.chg))]; const ka = k[rnd(k.length)]; const lk = l.filter(b => (b.dataset.act || b.dataset.chg) === ka); const e = lk[rnd(lk.length)], a = e.dataset.act || e.dataset.chg; const vor = JSON.stringify(S.kw); const vid = e.dataset.v; e.click(); await 0; schritte++; zahl[a] = (zahl[a] || 0) + 1;
+            if (!['vTake', 'vTakeAll', 'vTausch'].includes(a) && JSON.stringify(S.kw) !== vor) bad.add(a + ' ändert den Bestand');
+            const da = new Set(); S.kw.filter(k => k.status === 'aktiv' && /zufallsweg|@example\.org$/i.test(k.wert) && /Zufalls|^z\d@/.test(k.wert)).forEach(k => { const x = k.owner + k.art + norm(k.wert); if (da.has(x)) bad.add('doppelt aktuell nach ' + a); da.add(x); });
+            document.querySelectorAll('#main .vorg .vi').forEach(z => { const lb = z.querySelector('.vi-alt .vi-lb'); if (!lb) return; const w = z.querySelector('.vi-alt .t').textContent; if (!S.kw.some(k => k.status === 'aktiv' && k.wert === w)) bad.add('„Jetzt gespeichert“ stimmt nicht nach ' + a); const i = z.querySelector('.vi-n input'); if (i && norm(i.value) === norm(w)) bad.add('Frage mit gleichem Wert nach ' + a); });
+            document.querySelectorAll('#main .vi-erg, #vErg .vi-erg').forEach(z => { const b = z.querySelector('b'); const s = z.parentElement.querySelector('s'); if (b && s && /bleibt bei/.test(z.textContent) && norm(b.textContent) === norm(s.textContent)) bad.add('„bleibt bei“ zeigt das Verworfene nach ' + a); }); } }
+        return { schritte, zahl, bad: [...bad] }; });
+      ok(r.schritte > 300 && ['vTake', 'vDrop', 'vHolen', 'vTausch', 'vTakeAll'].every(a => r.zahl[a] > 3) && r.bad.length === 0, r.schritte + ' zufällige Schritte ohne Widerspruch ' + JSON.stringify(r.zahl) + ' ' + r.bad.join('; '));
+      ok(errs.length === 0, 'zufällige Abläufe: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Übrige Zeilenarten und Haushaltskarte
+    { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1000); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
+      const r = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per.find(p => S.kw.some(k => k.owner === p.id)); p.funktion = 'Alt'; p.notiz = 'Chor'; const o = S.org.length;
+        const it = [{ id: 'a', kind: 'feld', feld: 'funktion', label: 'Funktion', alt: 'Alt', neu: 'Neu' }, { id: 'b', kind: 'feld', feld: 'notiz', label: 'Notiz', alt: 'Chor', neu: 'Chor\n\nSegelt gern' }, { id: 'c', kind: 'org', label: 'Firma', neu: S.org[0].name.toUpperCase() }].map(i => Object.assign(i, { status: 'offen' }));
+        const v = A.mkVorg({ vorname: 'Xaver', nachname: 'Unbekanntmann', famNo: true }, 'Mail', 'x', 'T'); v.ziel = p.id; v.zielFest = true; v.items = it; p.funktion = 'Neu'; p.notiz = 'Chor\n\nMag Tee'; A.render(); const out = { a: it[0].status, b: it[1].neu, c: it[2].status };
+        A.takeItem(v, it[2], true); out.org = S.org.length - o; A.takeItem(v, it[1], true); out.notiz = p.notiz;
+        const f = S.fam.find(f => S.kw.some(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse')); const k = S.kw.find(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse'); const n = S.kw.length;
+        const h = A.mkVorg({ vorname: 'x', nachname: f.name, famNo: true }, 'Mail', 'x', 'T'); h.items = []; h.fam = { nach: f.name, fid: f.id, persons: S.per.filter(p => p.famId === f.id).map(p => ({ vorname: p.vorname, pid: p.id })), items: [{ id: 'n1', kind: 'kw', art: 'Adresse', typ: 'privat', wert: k.wert, to: 'F' }] };
+        A.famTake(h, true); out.fam = S.kw.length - n; return out; });
+      ok(r.a === 'gleich' && r.c === 'gleich' && r.org === 0, 'schon gespeicherte Funktion und Firma: keine Frage, keine zweite Firma ' + JSON.stringify(r));
+      ok(/Mag Tee/.test(r.notiz) && /Segelt gern/.test(r.notiz), 'inzwischen ergänzte Notiz geht beim Übernehmen nicht verloren'); ok(r.fam === 0, 'Haushaltskarte legt eine schon gespeicherte Adresse nicht doppelt an');
+      ok(errs.length === 0, 'übrige Zeilen: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Englisch
+    { const { ctx, pg } = await page(); await pg.addInitScript(() => localStorage.setItem('kb-lang', 'en')); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1000);
+      const v = await pg.evaluate(w => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1 && S.kw.some(k => k.owner === f.id && k.status === 'aktiv' && k.art === 'Adresse')); const l = S.per.filter(p => p.famId === f.id).slice(0, 2).map(x => A.mkVorg({ vorname: x.vorname, nachname: x.nachname, adressen: [{ wert: w, typ: 'privat' }], famNo: true }, 'Mail', 'x', 'T').id); location.hash = 'pruefen'; return l; }, NEU);
+      await pg.waitForTimeout(400); await oeffne(pg, v[0]); const a = await pg.locator('#vorg-' + v[0] + ' .vitems').innerText(); await pg.locator('#vorg-' + v[0] + ' .vi [data-act="vTake"]').first().click(); await pg.waitForTimeout(300); await oeffne(pg, v[1]); const e = await pg.locator('#vorg-' + v[1] + ' .vitems').innerText();
+      ok(/Currently saved/.test(a) && /Suggestion/.test(a) && /Discard:/.test(a) && /already saved/i.test(e) && /saved since/.test(e) && /Previously valid/.test(e) && !/gespeichert|Vorher|Quelle/.test(a + e), 'auf Englisch vollständig übersetzt ' + (a + e).replace(/\s+/g, ' ').slice(0, 400)); await ctx.close(); }
+
+    // Auswahllisten auf Englisch: gespeichert wird immer der deutsche Begriff, sonst fände die App die bisherige Angabe nicht
+    { const { ctx, pg } = await page(); await pg.addInitScript(() => localStorage.setItem('kb-lang', 'en')); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1000);
+      const n = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const p = S.per[0]; A.mkVorg({ vorname: p.vorname, nachname: p.nachname, emails: [{ wert: 'neu@example.org', typ: 'privat' }], famNo: true }, 'Mail', 'x', 'T'); location.hash = 'pruefen'; return p.id; }); await pg.waitForTimeout(400);
+      const o = await pg.locator('.vcur .vi-katsel').first().evaluate(e => [e.value, e.selectedOptions[0].textContent].join()); await pg.locator('.vcur [data-act="vTake"]').first().click(); await pg.waitForTimeout(200);
+      ok(o === 'privat,private' && await pg.evaluate(() => window.KB_TEST_API.S().kw.find(k => k.wert === 'neu@example.org').typ) === 'privat', 'auf Englisch: Kategorie wird als „privat“ gespeichert ' + o); await ctx.close(); }
+
+    // Zwei Geräte, eine Mappe: eines übernimmt, das andere verwirft den noch offenen Vorgang
+    { const wb = new MockWB(); const ger = async () => { const g = await page(); await attach(g.pg, wb); await g.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+        g.idle = async () => { for (let i = 0; i < 40; i++) { await wait(300); const s = await g.pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } }; await g.pg.goto(BASE + '#pruefen'); await g.pg.waitForTimeout(1500); return g; };
+      const A = await ger(); const ALT = 'Altplatz 1, 01099 Dresden';
+      await A.pg.evaluate(([alt, neu]) => { const T = window.KB_TEST_API, S = T.S(); S.fam.push({ id: 'F-001', name: 'Test', eltern: 'Anna', land: 'Deutschland' }); S.per.push({ id: 'P-001', famId: 'F-001', vorname: 'Anna', nachname: 'Test', kreise: [], status: 'aktiv' });
+        S.kw.push({ id: 'K-001', owner: 'F-001', art: 'Adresse', typ: 'privat', wert: alt, bev: true, status: 'aktiv', ab: '2026-01-01', bis: '', quelle: 'App', von: 'T' }); T.syncLegacy(); T.mkVorg({ vorname: 'Anna', nachname: 'Test', adressen: [{ wert: neu, typ: 'privat' }], famNo: true }, 'Mail', 'x', 'T'); KB_STORE.schedule(S); T.render(); }, [ALT, NEU]); await A.idle();
+      const B = await ger(); const zeile = g => g.pg.locator('.vorg .vi').filter({ hasText: 'Adresse' }).first();
+      ok(await zeile(B).locator('[data-act="vDrop"]').count() === 1, 'zwei Geräte: beide sehen den offenen Vorgang');
+      await zeile(A).locator('[data-act="vTake"]').click(); await A.idle();
+      await zeile(B).locator('[data-act="vDrop"]').click(); await B.idle(); await B.pg.waitForTimeout(300); await B.idle();
+      const C = await ger(); const stand = await C.pg.evaluate(() => window.KB_TEST_API.S().kw.map(k => k.wert + ':' + k.status).sort().join(' | ')); const soll = [ALT + ':archiviert', NEU + ':aktiv'].sort().join(' | ');
+      ok(stand === soll, 'zwei Geräte: Übernahme des ersten bleibt, nichts doppelt ' + stand); ok(await C.pg.locator('.modal [data-act="confPick"]').count() === 0, 'zwei Geräte: kein Dialog');
+      await C.pg.evaluate(() => { window.KB_TEST_API.U().ptab = 'erledigt'; window.KB_TEST_API.render(); }); await C.pg.locator('[data-act="vShow"]').first().click(); await C.pg.waitForTimeout(200); const x = await C.pg.locator('.modal').innerText(); const verw = await C.pg.evaluate(() => window.KB_TEST_API.S().vorg[0].items.find(i => i.art === 'Adresse').status);
+      ok(verw === 'übernommen' ? /übernommen/.test(x) : /schon gespeichert/.test(x) && x.includes(ALT), 'zwei Geräte: der Vorgang sagt, dass die Adresse gespeichert ist (' + verw + ')');
+      if (verw === 'verworfen') { await C.pg.locator('.modal [data-act="vTausch"]').click(); await C.idle(); const D = await ger(); ok(await D.pg.evaluate(() => window.KB_TEST_API.S().kw.map(k => k.wert + ':' + k.status).sort().join(' | ')) === [ALT + ':aktiv', NEU + ':archiviert'].sort().join(' | '), 'zwei Geräte: vorherige Adresse aus „Erledigt“ zurückgeholt und gespeichert'); ok(D.errs.length === 0, 'viertes Gerät ohne Fehler'); await D.ctx.close();
+        ok(!/Dein Verwerfen/.test(await C.pg.locator('.modal').innerText().catch(() => '')), 'Fenster zeigt danach nicht mehr den alten Stand'); }
+      ok([A, B, C].every(g => g.errs.length === 0), 'zwei Geräte: keine Fehler im Browser ' + [A, B, C].map(g => g.errs.join()).join(' | ')); for (const g of [A, B, C]) await g.ctx.close(); } }
+
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
