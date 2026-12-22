@@ -2,6 +2,10 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Person, Haushalt oder Firma?": "Person, household or company?",
+  "Das ist nicht eindeutig. Bitte wählen, danach kannst du übernehmen.": "This is not clear. Please choose, then you can apply it.",
+  "Neuer Kontakt, Art noch wählen": "New contact, type still to be chosen",
+  "erst Person, Haushalt oder Firma wählen": "choose person, household or company first",
   "Zuordnen …": "Assign …",
   "Firmenname": "Company name",
   "von dir so entschieden": "your decision",
