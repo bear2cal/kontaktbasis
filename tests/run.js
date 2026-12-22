@@ -2616,6 +2616,7 @@ const server = http.createServer((req, res) => {
       await pg.click(q + '[data-chg="vAltNew"]');
       ok(/bleibt aktuell/.test(await pg.locator(q + '.vi-alt').innerText()) && await pg.locator(q + '.vi-alt.is-alt').count() === 0 && await pg.locator(q + '[data-chg="vAltOld"]').count() === 0, nm + ': mit Häkchen ist die bisherige nicht durchgestrichen, sondern „bleibt aktuell“');
       if (process.env.SHOTS) await pg.locator(q).screenshot({ path: process.env.SHOTS + '/veraltet-neu-' + nm.toLowerCase() + '.png' });
+      const ein = pg.locator(q + '.vi-n input[type="text"]').first(); await ein.fill('Tippweg 9, 50667 Köln'); await pg.click(q + '[data-chg="vAltNew"]'); await pg.click(q + '[data-chg="vAltNew"]'); ok(await ein.inputValue() === 'Tippweg 9, 50667 Köln', nm + ': Häkchen verwirft Getipptes nicht'); await ein.fill(ALT);
       await pg.click(q + '[data-act="vErk"]'); await pg.waitForTimeout(300);
       ok(await pg.isChecked(q + '[data-chg="vAltNew"]'), nm + ': Häkchen bleibt nach „Neu erkennen“');
       await pg.selectOption('#vz-' + d.v, d.q); await pg.waitForTimeout(300);
