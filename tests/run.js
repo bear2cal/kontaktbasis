@@ -677,7 +677,7 @@ const server = http.createServer((req, res) => {
     ok(v.st === 'ign,ok,ok,ok,ok,ok,nein,ok,nein', 'jede Zeile mit Ergebnis: Fax und USt-Id nicht übernommen ' + v.st);
     const box = pg.locator(`#vorg-${v.id} .trbox`);
     ok(await box.count() === 1 && /2 Angaben nicht übernommen/.test(await box.innerText()) && /Fax 0351 0000568\s*nicht übernommen/.test(await box.innerText()), 'Vorgang zeigt, was nicht übernommen wird');
-    ok(/→ Firma Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
+    ok(/→ Organisation Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
     ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel\s+2 Angaben noch ohne Ziel/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
     await pg.locator(`[data-act="trNotiz"][data-v="${v.id}"]`).click(); await pg.waitForTimeout(200);
     const n = await pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(x => x.id === id); return [v.items.find(i => i.feld === 'notiz').neu, KB_ANR_TEST.trAbdeckung(v).filter(x => x.st === 'nein').length]; }, v.id);
@@ -751,7 +751,7 @@ const server = http.createServer((req, res) => {
     await pg.fill('#im-t', 'Nadja Nowak\nLeitung Kommunikation und Philanthropie\nChance Global Deutschland');
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
     const it = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return v.items.map(i => i.label + '=' + i.neu); });
-    ok(it.includes('Firma und Funktion=Chance Global Deutschland · Leitung Kommunikation und Philanthropie') && it.includes('Neue Person anlegen=Nadja Nowak'), 'Eingang: Person mit Funktion und Organisation ' + JSON.stringify(it));
+    ok(it.includes('Organisation und Funktion=Chance Global Deutschland · Leitung Kommunikation und Philanthropie') && it.includes('Neue Person anlegen=Nadja Nowak'), 'Eingang: Person mit Funktion und Organisation ' + JSON.stringify(it));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
 
@@ -1267,7 +1267,7 @@ const server = http.createServer((req, res) => {
     const kat = card.locator('select[aria-label="Kategorie"]');
     ok(await kat.count() === 4, nm + ': jede erkannte Angabe (E-Mail, Telefon, Adresse, Web) hat eine Kategorie zum Ändern');
     ok(await card.locator('text=erst Person anlegen').count() === 0 && await card.locator('.vi-ziel:visible').count() === 1, nm + ': kein „erst Person anlegen“ je Zeile, Ziel nur wo es abweicht (Web → Firma)');
-    ok(await card.locator('.vi-l b').filter({ hasText: 'Auch als Firmenkontakt' }).count() === 0 && await card.locator('#vo-' + vid).count() === 1, nm + ': Firmenkontakt als Häkchen bei „Firma und Funktion“, keine eigene Zeile');
+    ok(await card.locator('.vi-l b').filter({ hasText: 'Auch als Organisation' }).count() === 0 && await card.locator('#vo-' + vid).count() === 1, nm + ': Firmenkontakt als Häkchen bei „Firma und Funktion“, keine eigene Zeile');
     // E-Mail und Adresse auf privat, Web auf geschäftlich: Ziel wechselt von der Firma zur Person
     await kat.nth(0).selectOption('privat'); await kat.nth(2).selectOption('privat'); await kat.nth(3).selectOption('geschäftlich'); await pg.waitForTimeout(150);
     ok(await card.locator('.vi-ziel:visible').count() === 1 && /Haushalt/.test(await card.locator('.vi-ziel:visible').innerText()), nm + ': Ziel passt sich der Kategorie an (private Adresse → Haushalt, Web jetzt bei der Person)');
@@ -1604,7 +1604,7 @@ const server = http.createServer((req, res) => {
       U.au.unit = 'org'; const nur = A.auHits().map(h => h.id); U.au.unit = 'fam'; U.au.reach = 'post'; const row = A.auRows().find(r => r.ID === 'O-001'); U.au.reach = '';
       U.au.kats = []; const alle = A.auHits().some(h => h.id[0] === 'O'); return { fam, nur, row: row && row.Anschrift, typ: row && row.Typ, vcf: A.toVcard('O-001'), alle }; });
     ok(fi.fam.includes('O-001') && fi.nur.join() === 'O-001', nm + ': Firma in der Gruppe steht in der Auswahl, „Nur Firmen“ zeigt nur sie ' + JSON.stringify(fi.fam));
-    ok(fi.typ === 'Firma' && /^Lenz Architekten GmbH\n/.test(fi.row), nm + ': Export-Zeile der Firma mit Firmenname in der Anschrift');
+    ok(fi.typ === 'Organisation' && /^Lenz Architekten GmbH\n/.test(fi.row), nm + ': Export-Zeile der Firma mit Firmenname in der Anschrift');
     ok(/X-ABShowAs:COMPANY/.test(fi.vcf) && /CATEGORIES:Familie/.test(fi.vcf), nm + ': vCard der Firma als Firmenkarte mit Gruppe');
     ok(!fi.alle, nm + ': ohne gewählte Gruppe kommen keine Firmen dazu');
     // Verstorbene: nicht mehr in der Ansprache, Hochzeitstag ruht, Rückfrage nach dem Speichern
@@ -1958,7 +1958,7 @@ const server = http.createServer((req, res) => {
           if (!/[A-Za-zÄÖÜäöüß0-9]/.test(t)) out.push('nur Symbol: ' + t + ' (' + a + ')');
           else if (/^[a-zäöü]/.test(t) && e.tagName === 'BUTTON' && !/btn\b/.test('') && !e.closest('.seg, .kmode, [role="group"]')) out.push('klein: ' + t + ' (' + a + ')'); });
         const txt = document.body.innerText;
-        [/Familie öffnen/i, /je Familie\b/i, /Alle Familien/, /Datenpflege/i, /Abgleich\b/i, /Familien, wo vorhanden/, /Vermerk löschen/, /Heute geprüft/, /verzogen unbekannt/].forEach(re => { if (re.test(txt)) out.push('alter Begriff: ' + re.source); });
+        [/Familie öffnen/i, /je Familie\b/i, /Alle Familien/, /Datenpflege/i, /Abgleich\b/i, /Familien, wo vorhanden/, /Vermerk löschen/, /Heute geprüft/, /verzogen unbekannt/, /\bFirm(a|en)/].forEach(re => { if (re.test(txt)) out.push('alter Begriff: ' + re.source); });
         return out; }); r.forEach(x => bad.add(wo + ': ' + x)); };
     for (const v of ['start', 'kontakte', 'pruefen', 'gruppen', 'ehrentage', 'einstellungen']) { await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(300); await pruefe(v); }
     await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(200); await pg.locator('[data-act="gtab"]', { hasText: 'Bearbeiten' }).click(); await pg.waitForTimeout(300); await pruefe('Gruppen bearbeiten');
@@ -2691,7 +2691,7 @@ const server = http.createServer((req, res) => {
     const st = () => pg.evaluate(id => KB_ANR_TEST.trAbdeckung(KB_ANR_TEST.S().vorg.find(v => v.id === id)).map(x => x.wert + '=' + x.st).join('|'), vid);
     const zu = async (txt, art) => { await pg.locator(card + ' .trbox .row').filter({ hasText: txt }).locator('.tr-sel').selectOption(art); await pg.waitForTimeout(250); };
     await zu('Fax 0351', 'Fax'); await zu('Zimmer 12', '-');
-    if (/Tennisclub Blau=(nein|teil)/.test(await st())) await zu('Tennisclub', 'Firma');
+    if (/Tennisclub Blau=(nein|teil)/.test(await st())) await zu('Tennisclub', 'Organisation');
     ok(!/=(nein|teil)/.test(await st()), nm + ': danach hat jede Angabe ein Ziel ' + await st());
     ok(await pg.locator(card + ' .nt-man input[type="text"]').first().inputValue() === '0351 0000568', nm + ': Fax-Zeile mit der Nummer ohne Beschriftung');
     ok(await pg.locator('.trbericht').innerText().then(t => /alles zugeordnet/.test(t)), nm + ': Bericht zieht nach');
@@ -2869,6 +2869,20 @@ const server = http.createServer((req, res) => {
         ok(!/Dein Verwerfen/.test(await C.pg.locator('.modal').innerText().catch(() => '')), 'Fenster zeigt danach nicht mehr den alten Stand'); }
       ok([A, B, C].every(g => g.errs.length === 0), 'zwei Geräte: keine Fehler im Browser ' + [A, B, C].map(g => g.errs.join()).join(' | ')); for (const g of [A, B, C]) await g.ctx.close(); } }
 
+
+  console.log('63. „Organisation“ statt „Firma“: Beschriftungen, gespeicherte Feldauswahl und ältere Vorgänge, Daten bleiben unverändert');
+  { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { const S = KB_TEST_API.S(); S.expFelder = ['Firma', 'Ort'];
+      S.vorg.push({ id: 'V-900', datum: '2026-12-20', quelle: 'Firmenrecherche', von: 'x', text: 'alt', ziel: 'O-001', grund: 'Firma in ABC Kontakte', status: 'offen', rec: { emails: [], phones: [], adressen: [] }, items: [{ id: 'a1', status: 'offen', kind: 'foto', label: 'Firmenlogo', neu: 'Logo' }] }); location.hash = 'pruefen'; });
+    await pg.waitForTimeout(300); await oeffne(pg, 'V-900'); const tx = await pg.locator('#vorg-V-900').innerText();
+    ok(/Organisationsrecherche/.test(tx) && /Organisation in ABC Kontakte/.test(tx) && !/Firm/.test(tx), 'älterer Vorgang zeigt das neue Wort');
+    ok(await pg.evaluate(() => KB_TEST_API.S().vorg.find(v => v.id === 'V-900').quelle) === 'Firmenrecherche', 'gespeicherte Quelle bleibt unverändert');
+    await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(300); await pg.locator('[data-act="gtab"]', { hasText: 'Exportieren' }).click().catch(() => {}); await pg.waitForTimeout(300);
+    const f = pg.locator('[data-chg="expFeld"][value="Organisation"]'); ok(await f.count() > 0 && await f.first().isChecked() && await pg.locator('[data-chg="expFeld"][value="Firma"]').count() === 0, 'früher gewähltes Exportfeld „Firma“ gilt als „Organisation“ weiter');
+    // Sicherheits-Scan (CodeQL): Eingaben ohne HTML-Zeichen speichern
+    const ab = await pg.evaluate(() => { const el = document.createElement('textarea'); el.dataset.chg = 'umsAbs'; el.value = 'Miriam & Jonas "Brandt" <b>\nElbweg 1'; document.body.append(el); el.dispatchEvent(new Event('change', { bubbles: true })); el.remove(); return KB_TEST_API.S().absender; });
+    ok(ab === 'Miriam & Jonas Brandt b\nElbweg 1', 'Absender ohne < > " gespeichert ' + JSON.stringify(ab));
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 
