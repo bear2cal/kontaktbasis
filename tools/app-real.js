@@ -18,7 +18,10 @@ function confRows(c){const a=c.theirs||{},b=c.mine||{};const ks=[...new Set([...
 // Eingangsvorgänge sind Arbeitsstände, keine Kontaktdaten: hier nie fragen. Erledigt schlägt offen (sonst würde
 // ein schon übernommener Vorgang wieder aufgehen und die Arbeit daran verloren wirken), sonst gilt die Fassung auf diesem Gerät.
 function confAuto(c){if(c.k!=='vorg'||!c.mine)return null;if(!c.theirs)return 'meine';const fin=x=>!!x.status&&x.status!=='offen';return fin(c.theirs)&&!fin(c.mine)?'mappe':'meine'}
-function kbConflict(list){const rest=[];list.forEach(c=>{const w=confAuto(c);if(!w){rest.push(c);return}KBS.resolve(c,w);log('Eingang '+c.id+': in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
+function kbConflict(list){const rest=[];list.forEach(c=>{const w=confAuto(c);if(!w){rest.push(c);return}KBS.resolve(c,w);
+  // Hier verworfen, auf dem anderen Gerät aber schon übernommen: das nie stillschweigend umdrehen
+  if(w==='mappe'){const weg=new Set((c.mine.items||[]).filter(i=>i.status==='verworfen').map(i=>i.id));const doch=(c.theirs.items||[]).filter(i=>weg.has(i.id)&&i.status==='übernommen');if(doch.length)setTimeout(()=>toast('Von dir verworfen, aber auf einem anderen Gerät schon übernommen: '+doch.map(i=>i.neu).join(', ')),1500)}
+  log('Eingang '+c.id+': in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
   if(rest.length<list.length)render();if(!rest.length)return;U.conf=(U.conf||[]).concat(rest);confDlg()}
 function confDlg(){const l=U.conf||[];if(!l.length){closeModal();return}
   modal('Gleichzeitig geändert',`<div class="s">Jemand hat ${l.length===1?'diesen Eintrag':'diese Einträge'} in der Mappe geändert, während du hier auch geändert hast. Nichts wurde überschrieben. Bitte je Eintrag wählen, welche Fassung gilt.</div>
