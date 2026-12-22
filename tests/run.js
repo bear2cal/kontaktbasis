@@ -11,7 +11,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // Im Eingang ist immer nur ein Vorgang aufgeklappt: diesen hier öffnen
 const oeffne = async (pg, vid) => { const b = pg.locator(`[data-act="vOpen"][data-v="${vid}"]`); if (await b.count()) { await b.first().click(); await pg.waitForTimeout(200); } };
 // „Weitere Angabe …“ aufklappen, falls die gesuchte Art dort steht (bei Dubletten erst „Selbst etwas ergänzen …“)
-const ntKnopf = async (card, act, k) => { await card.locator('details.vnt-dub').evaluate(d => { d.open = true; }).catch(() => {}); const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
+const ntKnopf = async (card, act, k) => { await card.locator('details.vnt-dub').evaluateAll(l => l.forEach(d => { d.open = true; })); const b = card.locator(`[data-act="${act}"][data-k="${k}"]`); if (!(await b.isVisible())) await card.locator('.nt-more > summary').click(); await b.click(); };
 // Kontakte: Sortierung, Filter, Darstellung und Auswahl stecken im Menü „Ansicht …“
 const ansicht = async pg => { if (!(await pg.locator('#kView').evaluate(d => d.open).catch(() => true))) await pg.click('#kView > summary'); };
 // Neuer Kontakt ohne Gruppe: die Nachfrage mit „Ohne Gruppe übernehmen“ beantworten, falls sie kommt
