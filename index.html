@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-f+nbNAK5Aqo3pOrzHgIsaYS0Gq7+HtBkvGmXg0+UEN4=' 'sha256-tiRzYMkUg3Tebl7JKksyrqYt66yzv2cUZycdLTMH0AM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-53gvVQeI/vUR814T6iKQtnZJC8d7Tc8vkkXzvEn+TbY=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-r9FLFV2loqFSM+zWyOTAnvKF2hFwHrzO6/ZYwa/zCL8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -630,7 +630,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-23 15:24";</script>
+<script>window.KB_BUILD="2026-12-23 15:27";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -4550,7 +4550,7 @@ function edPerson(id,famPre,rolle){const fp=!id&&famPre&&F(famPre);
     <div class="ed-f" style="grid-column:1/-1"><label for="e-firma">Organisation (optional)</label>${orgFeld({id:'e-firma',val:org?org.name:(p.firma||''),orig:id?firmOf(p):'',ph:'vorhandene suchen oder neue eingeben, leer lassen, wenn privat',chk:`<label class="ed-chk"><input type="checkbox" id="e-orgneu"${id?'':' checked'}> auch als eigene Organisation anlegen</label>`})}</div>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></details></fieldset>
    ${edSec('tel',(id?by(own,'tel').map(k=>edRow('tel',k)):[edRow('tel',null)]).concat(by(fkE,'tel').map(k=>edRow('tel',k,true))),'',edArchBox('tel',archIds,f&&f.id),roBox('tel'))}
    ${edSec('mail',(id?by(own,'mail').map(k=>edRow('mail',k)):[edRow('mail',null)]).concat(by(fkE,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.',edArchBox('mail',archIds,f&&f.id),roBox('mail'))}
-   ${edSec('adr',by(fkE,'adr').map(k=>edRow('adr',k,true)).concat(id?by(own,'adr').map(k=>edRow('adr',k)):famPre?[]:[edRow('adr',null)]),others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')+(id&&fk.concat(own).some(k=>k.art==='Adresse')?' Umgezogen? Einfach die alte Adresse überschreiben, sie bleibt als veraltet erhalten.':'',edArchBox('adr',archIds,f&&f.id),roBox('adr'))}
+   ${edSec('adr',by(fkE,'adr').map(k=>edRow('adr',k,true)).concat(id?by(own,'adr').map(k=>edRow('adr',k)):famPre?[]:[edRow('adr',null)]),(others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')+(id&&fk.concat(own).some(k=>k.art==='Adresse')?' Umgezogen? Einfach die alte Adresse überschreiben, sie bleibt als veraltet erhalten.':''),edArchBox('adr',archIds,f&&f.id),roBox('adr'))}
    ${edSec('web',by(own,'web').map(k=>edRow('web',k)),'',edArchBox('web',archIds,f&&f.id))}
    <fieldset class="ed-sec"><legend>Geburtstag und Ehrentage</legend><div class="ed-grid">
     <label class="ed-f"><span>Geburtstag</span>${datFeld({id:'e-geb',art:'geb',v:p.geburtstag?(p.gebOJ?'1900'+p.geburtstag.slice(4):p.geburtstag):''})}</label>
