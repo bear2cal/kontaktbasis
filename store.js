@@ -712,19 +712,46 @@
     },
     // Erster Start: Mappen im eigenen OneDrive anbieten, damit niemand erst einen Link kopieren muss.
     // Liest nur Dateinamen, die nach der Mappe klingen, und nur im Laufwerk des angemeldeten Kontos.
+    // Mehrere Mappen: Ordner und Zahl der Personen dazu, damit die richtige erkennbar ist. Auszüge, Exporte und Listen ohne Kontakttabelle fallen weg.
     async findeMappen() {
       const el = document.getElementById('kbFund'); if (!el || el.dataset.an) return; el.dataset.an = '1';
       if (!this.fund) try {
         const r = await call('GET', GRAPH + "/me/drive/root/search(q='Kontakt')?$select=id,name,lastModifiedDateTime,parentReference&$top=50");
-        this.fund = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name))
-          .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 5);
+        const l = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name) && !/^ABC Kontakte (Familie für|Vorschläge von) |^Einladungsliste_/.test(x.name))
+          .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 8);
+        el.textContent = l.length ? 'Mappen in diesem OneDrive werden angesehen …' : '';
+        this.fund = (await Promise.all(l.map(x => this.sieheMappe(x)))).filter(Boolean).sort((a, b) => (b.n == null ? -1 : b.n) - (a.n == null ? -1 : a.n));
       } catch (e) { this.fund = []; }
-      const box = document.getElementById('kbFund'); if (!box || !this.fund.length) return;
-      box.replaceChildren(...this.fund.map((x, i) => { const row = document.createElement('div'); row.className = 'row'; const g = document.createElement('div'); g.className = 'grow';
-        const t = document.createElement('div'); t.className = 't'; t.setAttribute('translate', 'no'); t.textContent = x.name; const s = document.createElement('div'); s.className = 's'; s.textContent = 'In diesem OneDrive gefunden, zuletzt geändert ' + new Date(x.lastModifiedDateTime).toLocaleDateString('de-DE');
-        g.append(t, s); const b = document.createElement('button'); b.className = 'btn primary'; b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; }));
+      const box = document.getElementById('kbFund'); if (!box) return;
+      const F = this.fund; const mk = (c, t) => { const d = document.createElement('div'); d.className = c; if (t) d.textContent = t; return d; };
+      // Empfehlung nur, wenn eine Mappe sowohl die meisten Personen hat als auch zuletzt geändert wurde
+      const best = F.length > 1 && F[0].n > 0 && F.every((x, i) => !i || (x.n != null && x.n < F[0].n && String(x.lastModifiedDateTime) < String(F[0].lastModifiedDateTime)));
+      const rows = F.map((x, i) => { const row = mk('row'), g = mk('grow'), t = mk('t', x.name); t.setAttribute('translate', 'no'); g.append(t);
+        if (best && !i) g.append(mk('s', 'Wahrscheinlich eure Mappe: die meisten Personen und zuletzt geändert'));
+        g.append(mk('s', x.n == null ? 'Inhalt gerade nicht lesbar' : x.n === 0 ? 'Leer, noch keine Personen' : x.n === 1 ? '1 Person' : x.n + ' Personen'));
+        if (x.ordner) { const o = mk('s', x.ordner); o.setAttribute('translate', 'no'); const z = mk('s', 'Ordner:'); z.append(' ', o); o.style.display = 'inline'; g.append(z); }
+        g.append(mk('s', 'Zuletzt geändert ' + new Date(x.lastModifiedDateTime).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })));
+        const b = document.createElement('button'); b.className = 'btn' + (F.length === 1 || (best && !i) ? ' primary' : ''); b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; });
+      if (F.length > 1) rows.unshift(mk('s', 'In diesem OneDrive liegen mehrere Mappen. Alle Geräte müssen dieselbe öffnen, sonst laufen die Kontakte auseinander. Öffnen löscht nichts.'));
+      box.replaceChildren(...rows);
     },
-    nimm(x) { localStorage.setItem(CONN_KEY, JSON.stringify({ driveId: x.parentReference.driveId, itemId: x.id, name: x.name, parentId: x.parentReference.id })); location.reload(); },
+    // Nur die Spalte Personen-ID lesen, ohne Sitzung und ohne etwas zu ändern. null = keine Mappe dieser App
+    async sieheMappe(x) {
+      const item = GRAPH + '/drives/' + encodeURIComponent(x.parentReference.driveId) + '/items/' + encodeURIComponent(x.id);
+      const [n, p] = await Promise.all([
+        call('GET', item + '/workbook/' + tableRef(SCHEMA.per.table) + "/columns('" + encodeURIComponent('Personen-ID') + "')/range?$select=values").then(r => r.values.slice(1).filter(v => String(v[0] ?? '').trim()).length, e => e.status === 404 ? -1 : null),
+        x.parentReference.path ? x.parentReference : call('GET', item + '?$select=parentReference').then(r => r.parentReference, () => null)]);
+      if (n === -1) return null;
+      return Object.assign({}, x, { n, ordner: this.ordnerText(p) });
+    },
+    ordnerText(p) { let o = String((p && p.path) || ''); if (!o) return ''; try { o = decodeURIComponent(o); } catch (e) {} return 'OneDrive' + o.replace(/^.*?root:/, '').replace(/\//g, ' › '); },
+    // Einstellungen: Ordner der geöffneten Mappe, damit gleichnamige Dateien unterscheidbar sind
+    async zeigeOrdner() {
+      if (this.ordner == null) try { this.ordner = this.ordnerText((await this.wb.meta()).parentReference); } catch (e) { return; }
+      document.querySelectorAll('.kbOrdner').forEach(el => { el.textContent = this.ordner; el.parentElement.hidden = !this.ordner; });
+    },
+    nimm(x) { const typ = (document.querySelector('input[name="kbTyp"]:checked') || {}).value;
+      localStorage.setItem(CONN_KEY, JSON.stringify({ driveId: x.parentReference.driveId, itemId: x.id, name: x.name, parentId: x.parentReference.id, typ })); location.reload(); },
     disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
     setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString(window.KB_I18N ? window.KB_I18N.locale() : 'de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
@@ -739,8 +766,9 @@
     panelHtml(esc) {
       const acc = Auth.account; const f = this.file;
       const ROLE = { eltern: 'Eltern: du darfst alles ändern', kind: 'Eigene Mappe eines Kindes', lesen: 'Nur lesen: die Mappe gehört einem anderen Konto' };
+      if (this.mode === 'graph') setTimeout(() => this.zeigeOrdner(), 0);
       if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ${this.readOnly ? 'gold' : 'ok'}">${this.readOnly ? 'nur lesen' : 'verbunden'}</span></div><div class="rows">
-        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · ${esc(ROLE[this.role] || '')} · <span id="kbStoreStatus">${esc(this.status)}</span></div></div></div></div>
+        <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · ${esc(ROLE[this.role] || '')} · <span id="kbStoreStatus">${esc(this.status)}</span></div><div class="s" hidden>Ordner: <span class="kbOrdner" translate="no"></span></div></div></div></div>
         <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
       if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
@@ -772,7 +800,8 @@
         kbRelogin: () => Auth.relogin(),
         kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); const ty = (document.querySelector('input[name="kbTyp"]:checked') || {}).value; try { await this.connect(v, ty); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
         kbNimm: d => { const x = (this.fund || [])[+d.i]; if (x) this.nimm(x); },
-        kbDisconnect: () => this.disconnect(),
+        // Ungespeichertes geht beim Trennen verloren: erst speichern, sonst warnen
+        kbDisconnect: async () => { if (this.offenN && !this.trennen) { try { await this.flush(); } catch (e) {} if (this.offenN) { this.trennen = true; h.toast('Noch nicht alles gespeichert. Noch einmal tippen trennt trotzdem, dann gehen diese Änderungen verloren.'); return; } } this.disconnect(); },
         kbReload: async () => { h.toast('Daten werden neu geladen …'); await this.flush();
           if (this.pending) { h.toast('Erst speichern: ' + (this.error || 'es gibt noch offene Änderungen')); return; }
           try { const S = await this.load(true); if (!S) { h.toast('Bitte noch einmal versuchen'); return; } h.replace(S); h.toast('Daten neu geladen'); } catch (e) { h.toast('Laden fehlgeschlagen: ' + e.message); } }

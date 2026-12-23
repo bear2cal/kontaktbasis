@@ -3270,11 +3270,24 @@ const server = http.createServer((req, res) => {
 
   console.log('73. Erster Start: Mappen im eigenen OneDrive werden angeboten');
   { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb);
-    wb.suche = [{ id: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', lastModifiedDateTime: '2026-12-20T10:00:00Z', parentReference: { driveId: 'D1', id: 'ROOT', path: '/drive/root:' } }, { id: 'X', name: 'Kontaktbasis 2026-12-19 1000.xlsx', lastModifiedDateTime: '2026-12-21T10:00:00Z', parentReference: { driveId: 'D1', id: 'S', path: '/drive/root:/Kontaktbasis Sicherungen' } }];
+    const d = (id, name, tag, path) => ({ id, name, lastModifiedDateTime: '2026-12-' + tag + 'T10:00:00Z', parentReference: { driveId: 'D1', id: 'ROOT', path: '/drive/root:' + path } });
+    wb.suche = [d('LEER', 'Kontaktbasis.xlsx', '18', ''), d('ITEM1', 'Kontaktbasis_Test.xlsx', '20', '/Kontaktbasis'), d('DEMO', 'Kontaktbasis_Demo.xlsx', '05', ''), d('X', 'Kontaktbasis 2026-12-19 1000.xlsx', '21', '/Kontaktbasis Sicherungen'),
+      d('AUSZ', 'ABC Kontakte Familie für Clara (nur lesen).xlsx', '22', ''), d('LISTE', 'Kontakte Sommerfest.xlsx', '22', ''), d('ZU', 'Kontakte alt.xlsx', '01', '')];
+    wb.inhalt = { LEER: 0, ITEM1: 240, DEMO: 14, X: 240, ZU: null };
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; }); await pg.goto(BASE); await pg.waitForTimeout(1500);
-    ok(await pg.locator('[data-act="kbNimm"]').count() >= 1 && !/2026-12-19/.test(await pg.locator('#kbFund').first().innerText()), 'gefundene Mappe steht zur Wahl, Sicherungen nicht');
+    const tx = await pg.locator('#kbFund').first().innerText();
+    ok(await pg.locator('#kbFund').first().locator('[data-act="kbNimm"]').count() === 4 && !/2026-12-19|Clara|Sommerfest/.test(tx), 'nur echte Mappen stehen zur Wahl, keine Sicherung, kein Auszug, keine Liste');
+    ok(/240 Personen/.test(tx) && /Leer, noch keine Personen/.test(tx) && /nicht lesbar/.test(tx) && /OneDrive › Kontaktbasis/.test(tx) && /mehrere Mappen/.test(tx), 'Zahl der Personen und Ordner stehen dabei');
+    ok(tx.indexOf('Kontaktbasis_Test.xlsx') < tx.indexOf('240 Personen') && tx.indexOf('240 Personen') < tx.indexOf('Kontaktbasis_Demo.xlsx') && !/Wahrscheinlich/.test(tx), 'größte Mappe oben, ohne Empfehlung, solange eine nicht lesbar ist');
+    ok(!wb.calls.some(c => /^(POST|PATCH|PUT|DELETE)/.test(c)), 'das Ansehen ändert keine Mappe');
+    wb.inhalt.ZU = 3; await pg.reload(); await pg.waitForTimeout(1500);
+    ok(/Kontaktbasis_Test\.xlsx\s+Wahrscheinlich eure Mappe/.test(await pg.locator('#kbFund').first().innerText()) && await pg.locator('#kbFund').first().locator('.btn.primary').count() === 1, 'eindeutige Mappe wird empfohlen');
+    if (process.env.BILD) { await pg.setViewportSize({ width: 390, height: 844 }); await pg.locator('#kbFund').first().screenshot({ path: process.env.BILD }); }
     await pg.locator('[data-act="kbNimm"]').first().click(); await pg.waitForTimeout(2200);
-    ok(await pg.evaluate(() => KB_STORE.mode === 'graph' && KB_STORE.file.itemId === 'ITEM1'), 'ein Tipp öffnet die Mappe, ohne Link'); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+    ok(await pg.evaluate(() => KB_STORE.mode === 'graph' && KB_STORE.file.itemId === 'ITEM1'), 'ein Tipp öffnet die Mappe, ohne Link');
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'go'; b.dataset.v = 'einstellungen'; document.body.append(b); b.click(); b.remove(); }); await pg.waitForTimeout(300);
+    const kt = pg.locator('#main').getByText('Konten', { exact: true }).first(); if (!await pg.locator('.kbOrdner').count() && await kt.count()) await kt.click(); await pg.waitForTimeout(600);
+    ok(await pg.locator('.kbOrdner').first().innerText() === 'OneDrive › Kontaktbasis', 'Einstellungen zeigen den Ordner der geöffneten Mappe'); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 

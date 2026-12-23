@@ -64,7 +64,7 @@ Für einen ersten Blick mit Beispieldaten gibt es `Kontaktbasis_Demo.xlsx`. Die 
 Dann auf jedem Gerät einmal:
 
 1. **Einstellungen › Konten › Mit Microsoft anmelden** (gemeinsames Konto der Eltern). Microsoft fragt einmal um Zustimmung.
-2. Den Link aus Schritt 4 einfügen, **Mappe verbinden**.
+2. Die App zeigt die Mappen, die sie in diesem OneDrive findet, mit Ordner, Zahl der Personen und letzter Änderung. Auf jedem Gerät **dieselbe** Mappe öffnen. Welche ein schon verbundenes Gerät benutzt, steht dort unter **Einstellungen › Konten**. Wird keine gefunden: den Link aus Schritt 4 einfügen, **Verbinden**.
 3. **Einstellungen › Familie & Rechte**: Namen eintragen. Wer etwas geändert hat, steht danach unter **Verlauf**.
 
 Der Test läuft zuerst nur mit den Eltern. Clara bekommt eine eigene Mappe und liest die Familienkontakte nur (siehe nächster Abschnitt).
