@@ -3066,13 +3066,13 @@ const BENCH_ACT={
   bulkMode:()=>{U.bulkOn=!U.bulkOn;U.bulk=[];render()},
   bulkAll:()=>{const ids=[...document.querySelectorAll('#klist [data-id]')].map(e=>e.dataset.id);U.bulk=U.bulk.length===ids.length?[]:ids;fillKList();updBulkBar()},
   bulkOpen:()=>{if(!U.bulk.length){toast('Bitte zuerst Personen auswählen');return}bulkDlg()},
-  delOne:d=>{U.bulkOn=false;U.bulk=[d.id];ACT.delOpen()},
+  delOne:d=>{const o=anyObj(d.id);if(!o)return;U.bulkOn=false;U.bulk=[o.id];ACT.delOpen()},
   delOpen:()=>{const ids=(U.bulk||[]).slice();if(!ids.length){toast('Bitte zuerst Kontakte auswählen');return}
     const pI=ids.filter(id=>id[0]==='P'),fI=ids.filter(id=>id[0]==='F'),oI=ids.filter(id=>id[0]==='O');
     const emptyFam=pI.length?emptyFamsFor(pI,fI):[];
     const cnt=[[pI,'Person','Personen'],[fI,'Haushalt','Haushalte'],[oI,'Organisation','Organisationen']].filter(x=>x[0].length).map(([l,a,b])=>l.length+' '+(l.length===1?a:b)).join(', ');
     const what=[pI.length?'Bei Personen: ihre Kontaktwege, Ehrentage und Teilnahmen an Anlässen.':'',fI.length?'Bei Haushalten: Postadresse, gemeinsame Kontaktwege und Teilnahmen. Die Mitglieder bleiben als Personen erhalten.':'',oI.length?'Bei Organisationen: ihre Kontaktwege. Personen bleiben erhalten, die Zuordnung zur Organisation entfällt.':''].filter(Boolean).join(' ');
-    modal(cnt+' löschen',`<div class="rows">${ids.slice(0,300).map(id=>`<div class="row"><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s mono">${id}</div></div></div>`).join('')}${ids.length>300?`<div class="s muted">… und ${ids.length-300} weitere</div>`:''}</div>
+    modal(cnt+' löschen',`<div class="rows">${ids.slice(0,300).map(id=>`<div class="row"><div class="grow"><div class="t">${esc(ownerName(id))}</div></div></div>`).join('')}${ids.length>300?`<div class="s muted">… und ${ids.length-300} weitere</div>`:''}</div>
       <div class="s" style="margin-top:8px">Gelöscht werden auch: ${what}</div>
       ${emptyFam.length?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="del-fam" checked> Dadurch leere Haushalte mitlöschen (${emptyFam.length}: ${esc(emptyFam.slice(0,5).map(fname).join(', '))}${emptyFam.length>5?' …':''})</label>`:''}
       <div class="s muted" style="margin-top:8px">Gelöschte Kontakte kommen in den Papierkorb (Einstellungen › Archiv) und lassen sich dort mit allen Angaben wiederherstellen. Direkt danach geht auch „Rückgängig“. Wer einen Kontakt nur nicht mehr braucht, archiviert ihn besser.</div>`,
@@ -4511,7 +4511,7 @@ function edArchBox(kind,ids,hhId){const l=S.kw.filter(k=>ids.includes(k.owner)&&
 function edSec(kind,rows,note,arch,pre){const d=EDK[kind];return `<fieldset class="ed-sec" data-kind="${kind}"><legend>${d.t}</legend>${pre||''}<div class="ed-rows">${rows.join('')}</div>${note?`<div class="s muted">${note}</div>`:''}<button type="button" class="btn ghost sm" data-act="edAdd" data-k="${kind}">+ ${d.add}</button>${arch||''}</fieldset>`}
 const tagRow=t=>{t=t||{};return `<div class="ed-row" data-id="${t.id||''}"><select class="ed-tart" aria-label="Art">${optList(TAG_ART,t.art||'Namenstag')}</select><input type="text" class="ed-tlabel" value="${esc(t.label||'')}" placeholder="Bezeichnung (optional)">${datFeld({cls:'ed-tdat',art:'geb',v:t.datum?(t.ohneJahr?'1900'+t.datum.slice(4):t.datum):'',lbl:'Datum (ohne Jahr: einfach weglassen)'})}<button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
 const relRow=r=>{r=r||{};return `<div class="ed-row"><select class="ed-rl" aria-label="Beziehung">${optList(REL_ART,r.label||'Partner/in')}</select><input type="text" class="ed-rn" list="ed-pers" value="${esc(r.ref?ownerName(r.ref):r.name||'')}" placeholder="Name"><button type="button" class="btn ghost sm danger" data-act="edDel">Löschen</button></div>`};
-function edPerson(id,famPre,rolle){const fp=!id&&famPre&&F(famPre);
+function edPerson(id,famPre,rolle){const fp=!id&&famPre&&F(famPre);famPre=fp?fp.id:'';rolle=rolle==='Kind'?'Kind':'';
   const p=id?P(id):{id:'',anrede:'',titel:'',vorname:'',nachname:fp?fp.name:'',suffix:'',spitzname:'',geburtsname:'',phonVor:'',phonNach:'',orgId:'',abteilung:'',funktion:'',geburtstag:'',gebOJ:false,beziehung:rolle||'',status:'aktiv',notiz:'',kreise:[],tage:[],rel:[],famId:famPre||''};
   const own=id?activeKw(id):[];const f=id&&F(p.famId);const fk=f?activeKw(f.id):[];const archIds=id?[id,...(f?[f.id]:[])]:[];U.edGone=[];
   // Gemeinsame Angaben eines Haushalts mit mehreren Personen werden nur dort geändert (H5); allein im Haushalt: hier bearbeitbar
