@@ -357,7 +357,7 @@ body.phone-preview .exit-preview{display:inline-flex;position:fixed;top:calc(14p
 #app.mobile .vi>.vi-l{grid-area:l}#app.mobile .vi>.vi-v{grid-area:v}#app.mobile .vi>.vi-a{grid-area:a;justify-content:flex-end;align-self:start}
 #app.mobile .vi-kat select{max-width:42%}#app.mobile .vi-kat:has(input){flex-wrap:wrap}#app.mobile .vi-kat input{flex:1 1 230px}
 .vi-a{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.vi.same{opacity:.6}.vi.verworfen s,.verg s{color:var(--muted);overflow-wrap:anywhere}.vi-erg{font-size:.88rem;overflow-wrap:anywhere}
+.vi.same{opacity:.6}.vent .vi.same{opacity:1}.vent .vi-a{align-items:center}.vi.verworfen s,.verg s{color:var(--muted);overflow-wrap:anywhere}.vi-erg{font-size:.88rem;overflow-wrap:anywhere}
 .vi-erg.vi-hin{border-left:3px solid var(--gold,#b7862b);padding-left:10px}.vi-da{display:flex;flex-direction:column;gap:6px;margin-top:4px}.vi-vor{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
 .vi-lb{font-size:.78rem}.vi-alt.is-alt .t{text-decoration:none;color:var(--ink)}.vi-alt:has(.alt-chk) .vi-lb,.vi-alt:has(.alt-bleibt) .vi-lb{flex:1 0 100%}.vi-tut{display:block}
 .verg{border-left:4px solid var(--accent);display:flex;flex-direction:column;gap:8px;scroll-margin-top:12px}.verg-h{display:flex;gap:8px;align-items:center}.verg-h b{flex:1;min-width:0;overflow-wrap:anywhere}.verg-l{display:flex;flex-direction:column;gap:6px}.verg .toolbar{margin:0}.vergline{background:var(--surface-2);margin:6px 0}
@@ -1235,7 +1235,9 @@ const KW_TYP=['privat','geschäftlich','Schule','Zentrale','sonstige'];
 const O=id=>(S.org||[]).find(o=>o.id===id)||(S.archO||[]).find(o=>o.id===id);
 const ownerName=id=>!id?'':id[0]==='P'?pname(P(id)):id[0]==='F'?fname(F(id)):id[0]==='O'?(O(id)||{}).name||id:id;
 const normPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+49'+d.slice(1);return d.replace(/\D/g,'').slice(-9)};
-const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+// gleiche Webseite: ohne https://, www. und Schrägstrich am Ende
+const webKey=v=>String(v||'').toLowerCase().trim().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/+$/,'');
+const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):art==='Web'?webKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
 // gleiche Postadresse erkennen, auch wenn sie anders geschrieben ist (Str./Straße, Land, Ortsteil)
 function adrKey(v){const s=String(v||'').replace(/\n/g,', ');let n=null;try{n=normAdrStr(s)}catch(e){}const f=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse\b/g,'str').replace(/[^a-z0-9äöü]/g,'');return n?f(n.strasse)+'|'+n.plz:f(s)}
 const TEL_ART=['Mobil','Telefon','Fax']; // Arten einer Nummer, im Eingang gegeneinander austauschbar
@@ -1625,8 +1627,8 @@ function vFrischI(v,i,idx){const z=v.ziel||'';if(!/^[PFO]-/.test(z)||v.fam)retur
   if(i.kind==='orglink'&&p){const c=firmaTxt(p);if(c&&c.toLowerCase()===String(i.neu||'').toLowerCase())da();else i.alt=c;return}
   if(i.kind==='tag'&&i.tag){const own=i.tag.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):o;if(own&&(i.tag.art==='Hochzeitstag'&&own.hochzeitstag===i.tag.datum||(own.tage||[]).some(x=>x.art===i.tag.art&&(x.label||'')===(i.tag.label||'')&&x.datum===i.tag.datum)))da();return}
   if(i.kind==='rel'&&i.rel&&(o.rel||[]).some(y=>y.label===i.rel.label&&(y.name===i.rel.name||y.ref&&ownerName(y.ref)===i.rel.name)))da()}
-function vFrisch(v,idx){if(v&&v.status==='offen')(v.items||[]).forEach(i=>vFrischI(v,i,idx))}
-function vFrischAlle(){const l=openVorg();if(l.length){const idx=kwNach();l.forEach(v=>vFrisch(v,idx))}}
+function vFrisch(v,idx){if(v&&v.status==='offen'){(v.items||[]).forEach(i=>vFrischI(v,i,idx));entPruef(v)}}
+function vFrischAlle(){ENT=null;const l=openVorg();if(l.length){const idx=kwNach();l.forEach(v=>vFrisch(v,idx))}}
 // Woher ein schon gespeicherter Wert kommt und was vorher galt; die vorherige Angabe lässt sich hier direkt zurückholen
 function vDaHtml(v,i,k){const a=vVorher(k,i);const at=[k.ab?'gespeichert seit '+fmt(k.ab):'',k.quelle&&k.quelle!=='Bestand'?'Quelle: '+k.quelle:'',k.von?'eingetragen von '+k.von:''].filter(Boolean);
   return `<div class="vi-da">${at.length?`<div class="s muted">${at.map(x=>`<span>${esc(x)}</span>`).join(' · ')}</div>`:''}${a?`<div class="vi-vor"><span><span class="muted">Vorher galt</span> <b translate="no">${esc(a.wert)}</b> <span class="chip">veraltet</span></span><button class="btn sm" data-act="vTausch" data-v="${esc(v.id)}" data-i="${esc(i.id)}">Vorherige wieder aktuell machen</button></div>`:''}</div>`}
@@ -1673,15 +1675,15 @@ function buildItems(v){if(vPruef(v))return;vAltSeed(v);
   if(r.geburtstag&&!(p&&(p.geburtstag===r.geburtstag||r.gebOJ&&p.geburtstag&&p.geburtstag.slice(5)===r.geburtstag.slice(5))))it({kind:'feld',feld:'geburtstag',label:'Geburtstag',alt:p&&p.geburtstag?gTxt(p.geburtstag,p.gebOJ):'',neu:gTxt(r.geburtstag,r.gebOJ)});
   // von Hand Nachgetragenes bleibt beim Wechsel der Zuordnung erhalten (bei Organisationen nur Kontaktwege, Typ dann Zentrale)
   man.forEach(i=>{const org=isO||zid==='neu-org';if(org&&i.kind!=='kw')return;if(org&&(i.typ==='privat'||i.typ==='geschäftlich'))i.typ='Zentrale';items.push(i)});
-  v.items=items;
+  v.items=items;if(v.status==='offen')entPruef(v);
 }
 function ownerFor(zid,k){if(!zid||zid==='neu'||zid==='neu-org')return null;if(zid[0]==='P'&&k.typ==='Zentrale'){const p=P(zid);return p&&p.orgId?p.orgId:zid}if(zid[0]==='P'&&k.art==='Adresse'&&k.typ==='privat'){const p=P(zid);return p&&p.famId?p.famId:zid}return zid}
 function mkVorg(rec,quelle,text,von,datum){
   rec=Object.assign({vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},rec);
   const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:datum||T,quelle,von:von||U.user,text,rec,ziel:'neu',grund:'',status:'offen',items:[]};
   const foto=rec.foto;delete rec.foto;if(rec._quelle){v.teile=rec._quelle;delete rec._quelle}if(rec._roh){v.roh=rec._roh;delete rec._roh}
-  if(vorgAuswerten(v)){S.vorg.push(v);vNeu(v);return v}
-  if(foto){v.items.push({id:'i'+(++itN),status:'offen',kind:'foto',label:/^O-|neu-org/.test(v.ziel)?'Logo':'Profilbild',neu:'Bild aus '+quelle});vorgFoto(v,foto)}S.vorg.push(v);vNeu(v);return v;
+  if(vorgAuswerten(v)){S.vorg.push(v);entAufPlus(v);vNeu(v);return v}
+  if(foto){v.items.push({id:'i'+(++itN),status:'offen',kind:'foto',label:/^O-|neu-org/.test(v.ziel)?'Logo':'Profilbild',neu:'Bild aus '+quelle});vorgFoto(v,foto)}S.vorg.push(v);entAufPlus(v);vNeu(v);return v;
 }
 /* Person, Haushalt oder Organisation: was sicher ist, wird direkt zugeordnet; im Zweifel fragt der Vorgang (v.artFrage), statt zu raten.
    artKlar bringt den Datensatz in Ordnung und liefert null (klar) oder {vor:'P'|'O'|''} (nachfragen, mit oder ohne Vorschlag). */
@@ -1719,12 +1721,172 @@ function vorgAuswerten(v){const rec=v.rec;v.erk=ERK();
   if(!rec.geburtstag&&((rec.felder||{}).notiz||(rec.tage||[]).some(t=>t.vn))){const kn=kidsFromNote(recNote(rec),rec.nachname);const v0=vnTeile(rec.vorname||'').length<2&&fold((rec.vorname||'').split(/\s+/)[0]||'');const own=v0&&kn.find(k=>k.geb&&fold(k.vorname.split(/\s+/)[0])===v0);const k=kn.self&&kn.self.d?kn.self:own?{d:own.geb}:null;if(k&&k.d){rec.geburtstag=k.d;if(k.d.startsWith('1900-'))rec.gebOJ=true}}
   // ohne Original steht der Name schon umgezogen im Datensatz: die offene Frage bleibt
   const q0=v.artFrage;delete v.artFrage;const q=v.zielFest?null:artKlar(rec,(v.roh||{}).art==='tab'||!!v.teile)||(q0&&!erkRoh(v)?q0:null);
-  const m=v.zielFest?null:matchRec(rec);
+  const m0=v.zielFest?null:matchRec(rec);const m=v.zielFest?null:entZiel(v,m0)||m0;
   if(q){if(!m||m.id==='neu-org'){artFrageSetz(v,q);buildItems(v);return false}if(m.id[0]==='P')recAlsPerson(rec)}
   if(!v.zielFest){v.ziel=m?m.id:'neu';v.grund=m?m.grund:'kein passender Kontakt gefunden'}
-  if(!v.zielFest&&!rec.famNo&&(rec.famForce||!m||(rec.uid&&S.fam.some(f=>f.appleUid===rec.uid)))&&famPrep(v))return true;
+  if(!v.zielFest&&!rec.famNo&&(rec.famForce||!m||entHH(rec)||(rec.uid&&S.fam.some(f=>f.appleUid===rec.uid)))&&famPrep(v))return true;
   buildItems(v);return false}
 const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
+
+/* Schon Entschiedenes nicht noch einmal fragen (Wunsch 23.12.2026). Bringt ein neuer Import eine Angabe, über die bei diesem Kontakt schon entschieden
+   wurde (verworfen, übernommen und danach geändert, als veraltet geführt), steht sie nicht mehr zur Entscheidung, sondern eingeklappt unter
+   „schon früher entschieden“, mit „Doch anbieten“. Das Gedächtnis ist der Eingang selbst: alle Vorgänge bleiben gespeichert, auch von anderen Geräten.
+   Nie betroffen: von Hand Eingetragenes und die Vorschläge der Bestandsprüfungen (die merken sich Abgelehntes selbst). */
+const ENT_OHNE=['Ersetzte Angaben','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung'];
+const entGeht=v=>!!v&&!v.bounce&&!!v.rec&&!ENT_OHNE.includes(altWort(v.quelle));
+const entId=id=>{let n=0;while(S.merged&&S.merged[id]&&n++<9)id=S.merged[id];return id};
+const ENT_NORM=new Map();
+function entNorm(art,wert){const k=art+'|'+wert;let w=ENT_NORM.get(k);if(w===undefined){if(ENT_NORM.size>50000)ENT_NORM.clear();w=normVal(art,wert);ENT_NORM.set(k,w)}return w}
+const entKw=(art,wert)=>{const w=entNorm(art,wert);return w?'kw|'+(art==='Telefon'?'Mobil':art)+'|'+w:''};
+const entTxt=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
+// Schlüssel einer Zeile: worum es geht und welcher Wert aus der Quelle; '' = nicht vergleichbar, dann immer fragen
+function entKey(v,i){const t=entTxt(i.neu);
+  if(i.kind==='kw')return entKw(i.art,i.neu);
+  if(i.feld==='notiz'){const n=i.label==='Notiz'?entTxt(((v.rec||{}).felder||{}).notiz):'';return n?'notiz|'+n:''}
+  if(!t)return '';
+  if(i.kind==='feld'||i.kind==='anyfeld'||i.kind==='orgfeld')return 'feld|'+i.feld+'|'+t;
+  if(i.kind==='name')return 'name|'+fold(i.neu);
+  if(i.kind==='org'||i.kind==='orglink')return i.kind+'|'+fold(i.neu);if(i.kind==='uid')return 'uid|'+t;
+  if(i.kind==='rel')return 'rel|'+entTxt((i.rel||{}).label)+'|'+t;
+  if(i.kind==='tag'&&i.tag)return 'tag|'+i.tag.art+'|'+entTxt(i.tag.label)+'|'+i.tag.datum;
+  if(i.kind==='famfeld')return 'famfeld|'+i.sub+'|'+t;
+  return ''}
+function entFamKey(v,i){
+  if(i.kind==='kw'||i.kind==='alt')return entKw(i.art,i.wert);
+  if(i.kind==='geb')return 'feld|geburtstag|'+entTxt(famVal(i));
+  if(i.kind==='notiz'){const n=entTxt(i.roh);return n?'notiz|'+n:''}
+  if(i.kind==='org')return 'orglink|'+fold(i.wert);
+  if(i.kind==='anrede')return 'ansprache|'+entTxt(i.wert);
+  if(i.kind==='tag'&&i.tag)return 'tag|'+i.tag.art+'|'+entTxt(i.tag.label)+'|'+(i.wert||entTxt(i.teil));
+  return ''}
+// Kontaktwege und übrige Angaben eines Datensatzes als Schlüssel (ohne Namen)
+function entRecKw(r){return [...(r.emails||[]).map(e=>entKw('E-Mail',e.wert)),...(r.phones||[]).map(e=>entKw(e.art,e.wert)),...(r.adressen||[]).map(e=>entKw('Adresse',e.wert))].filter(Boolean)}
+function entRecKeys(r){const f=r.felder||{};return [...entRecKw(r),r.web?entKw('Web',r.web):'',...(r.social||[]).map(x=>entKw('Social Media',x.wert)),...(r.im||[]).map(x=>entKw('Messenger',x.wert)),
+  r.geburtstag?'geb|'+r.geburtstag:'',r.org?'org|'+fold(r.org):'',r.funktion?'funktion|'+entTxt(r.funktion):'',...Object.keys(f).map(k=>f[k]?'feld|'+k+'|'+entTxt(f[k]):''),...(r.tage||[]).map(t=>'tag|'+t.art+'|'+t.datum),...(r.rel||[]).map(x=>'rel|'+entTxt(x.label)+'|'+entTxt(x.name))].filter(Boolean)}
+// Name, wie ihn die Quelle nannte (vor einer Korrektur von Hand); bei älteren Vorgängen aus dem Original gelesen
+const ENT_QN=new WeakMap();
+function entQuellName(v){const r=v.nameQ||v.rec||{};const n=fold(recName(r)||r.org||'');if(v.nameQ||!v.nameHand)return n;
+  if(ENT_QN.has(v))return ENT_QN.get(v);let q=n;
+  // Übernehmen vermerkt den Namen immer; neu gelesen wird nur, wenn er so nicht im Original steht (sonst dauert der Start bei vielen Vorgängen)
+  const im=new Set(fold(v.text||'').split(/[^a-z0-9]+/));if(n.split(/[^a-z0-9]+/).every(w=>im.has(w))){ENT_QN.set(v,n);return n}
+  try{const x=erkRec(Object.assign({},v,{nameHand:null,recFest:false,rec:JSON.parse(JSON.stringify(v.rec||{}))}));q=fold(recName(x)||x.org||'')||n}catch(e){console.error(e)}ENT_QN.set(v,q);return q}
+// Eintrag ohne Namen: zählt über seine Angaben, ohne Angaben über den Text
+const entWer=v=>entQuellName(v)||(entRecKeys(v.rec).length?'–':entTxt(v.text)?'„'+entTxt(v.text).slice(0,300):'');
+const entFamId=fm=>fold(fm.nach)+'|'+fm.persons.filter(p=>p.vorname).map(p=>fold(p.vorname)).sort().join(',');
+/* Nachschlagewerk aus allen Vorgängen: Kontakt + Schlüssel → Entscheidung. Es zeigt auf die Zeilen selbst; ob sie (noch) entschieden sind,
+   wird beim Nachsehen geprüft. Nach jeder Entscheidung ENT=null, beim nächsten Nachsehen wird es neu aufgebaut. */
+let ENT=null;
+function entPlus(m,k,x){const l=m.get(k);if(l)l.push(x);else m.set(k,[x])}
+function entAdd(v,i){const z=entId(v.ziel||'');if(!/^[PFO]-/.test(z))return;const k=entKey(v,i),x={v,i};
+  const ow=new Set([z,i.kind==='kw'?ownerFor(z,{art:i.art,typ:i.typ}):'',i.kind==='famfeld'?entId(i.fam||''):'']);
+  if(k)ow.forEach(o=>{if(o)entPlus(ENT.k,o+'§'+k,x)});
+  // die abgelöste Angabe ist damit auch entschieden (Kontaktwege stehen dafür als veraltet im Bestand)
+  if(i.alt&&i.status==='übernommen'&&i.feld!=='notiz'&&['feld','anyfeld','orgfeld','name','orglink'].includes(i.kind)){const a=entKey(v,Object.assign({},i,{neu:i.alt}));if(a)ow.forEach(o=>{if(o)entPlus(ENT.k,o+'§'+a,{v,i,alt:true})})}
+  if(i.kind==='name'||i.kind==='person'){const q=entQuellName(v);if(q)entPlus(ENT.k,z+'§name|'+q,x)}
+  if(i.kind==='person'&&v.rec.titel)entPlus(ENT.k,z+'§feld|titel|'+entTxt(v.rec.titel),x)}
+// Abgeschlossener Vorgang: auch was damals schon so gespeichert war, ist bekannt (danach in der App Geändertes nicht aus der alten Quelle zurückfragen)
+function entBekannt(v){const z=entId(v.ziel||'');if(v.status==='offen'||v.entDop||!/^[PO]-/.test(z)||!anyObj(z))return;const r=v.rec,x={v,i:null,bek:true};const zu=new Set((v.items||[]).filter(i=>i.ent).map(i=>entKey(v,i)));
+  const add=(o,k)=>{if(o&&k&&!zu.has(k))entPlus(ENT.k,o+'§'+k,x)};const f=(k,w)=>w&&add(z,'feld|'+k+'|'+entTxt(w));const kw=(art,typ,w)=>{const k=entKw(art,w);add(z,k);const o=ownerFor(z,{art,typ});if(o!==z)add(o,k)};
+  (r.emails||[]).forEach(e=>kw('E-Mail',e.typ,e.wert));(r.phones||[]).forEach(e=>kw(e.art,e.typ,e.wert));(r.adressen||[]).forEach(e=>kw('Adresse',e.typ,e.wert));if(r.web)kw('Web',r.org?'Zentrale':'geschäftlich',r.web);(r.social||[]).forEach(e=>kw('Social Media','',e.wert));(r.im||[]).forEach(e=>kw('Messenger','',e.wert));
+  f('titel',r.titel);f('abteilung',r.abteilung);f('anrede',r.anrede);if(r.geburtstag)f('geburtstag',r.gebOJ?r.geburtstag.slice(8)+'.'+r.geburtstag.slice(5,7)+'.':fmt(r.geburtstag));
+  Object.entries(r.felder||{}).forEach(([k,w])=>{if(k!=='notiz')f(k,w);else if(w)add(z,'notiz|'+entTxt(w))});if(r.org){add(z,'orglink|'+fold(r.org+(r.funktion?' · '+r.funktion:'')));add(z,'org|'+fold(r.org))}
+  if(r.uid)add(z,'uid|'+entTxt(r.uid));if(z[0]==='P'){const q=entQuellName(v);if(q)add(z,'name|'+q)}}
+function entFamAdd(v,kw){const fid=entId(/^F-/.test(v.ziel||'')?v.ziel:v.fam.fid||'');if(!F(fid))return;const verw=famVerw(v);const ms=members(F(fid)).map(m=>m.id);
+  const da=new Set([fid,...ms].flatMap(o=>kw.get(o)||[]).map(k=>entKw(k.art,k.wert)));const x={v,verw};
+  const ks=new Set([...v.fam.items.filter(i=>!i.manuell).map(i=>entFamKey(v,i)),...entRecKw(v.rec),((v.rec.felder||{}).notiz)?'notiz|'+entTxt(v.rec.felder.notiz):'']);
+  // im Haushalt Gespeichertes erkennt der Abgleich selbst, dort gehört es genau einer Person
+  ks.forEach(k=>{if(k&&!da.has(k))entPlus(ENT.k,fid+'§'+k,x)});
+  v.fam.persons.forEach(p=>{if(!p.pid&&p.vorname)entPlus(ENT.k,fid+'§pers|'+fold(p.vorname),x)})}
+// Offene Vorgänge, um doppelt Eingelesenes zu erkennen
+function entAufPlus(v){if(ENT&&entGeht(v))entPlus(ENT.auf,v.fam?'F|'+entFamQ(v):'P|'+entWer(v),v)}
+function entIdx(){if(ENT&&ENT.src===S.vorg)return ENT;ENT={src:S.vorg,k:new Map(),neu:new Map(),wer:new Map(),auf:new Map()};const kw=kwNach();
+  (S.vorg||[]).forEach(v=>{try{if(!entGeht(v))return;
+    if(v.fam){if(v.entDop)return;if(v.status==='offen')entAufPlus(v);else{entFamAdd(v,kw);if(!famVerw(v))entPlus(ENT.wer,'H|'+entFamQ(v),v);if(!v.fam.fid&&famVerw(v))entPlus(ENT.neu,'F|'+entFamId(v.fam),v);if(!famVerw(v)&&recName(v.rec))entPlus(ENT.wer,'F|'+fold(recName(v.rec)),v)}return}
+    entBekannt(v);(v.items||[]).forEach(i=>{if(i.status==='verworfen'||i.status==='übernommen')entAdd(v,i)});
+    const n=entWer(v);if(!n)return;if(v.status==='offen'){entAufPlus(v);return}if(v.entDop)return;
+    if((v.items||[]).some(i=>i.status==='verworfen'&&(i.kind==='person'||i.kind==='org'&&v.ziel==='neu-org')))entPlus(ENT.neu,'P|'+n,v);
+    if(/^[PO]-/.test(v.ziel||''))entPlus(ENT.wer,n,v)}catch(e){console.error(e)}});
+  return ENT}
+const entWas=(v,i,st)=>({v:v.id,st,am:i&&i.am||v.am||''});
+function entSuche(owners,k){const m=entIdx().k;for(const o of owners){const l=m.get(o+'§'+k);if(l)for(let n=l.length-1;n>=0;n--){const x=l[n];
+  if(x.i){if(x.i.status==='verworfen')return entWas(x.v,x.i,'verworfen');if(x.i.status==='übernommen')return entWas(x.v,x.i,x.alt?'ersetzt':'übernommen')}else if(x.v.status!=='offen')return entWas(x.v,null,x.bek?'bekannt':famVerw(x.v)?'verworfen':'übernommen')}}return null}
+const entAn=(v,k)=>v.entAus===true||(v.entAn||[]).includes(k);
+// Ist über diese offene Zeile schon entschieden? null = bitte fragen
+function entFind(v,i){if(i.manuell||i.vonHand||i.altHand||v.entAus===true)return null;const z=v.ziel||'';if(!/^[PFO]-/.test(z)||!anyObj(z)||isArch(z))return null;
+  if(i.kind==='foto')return v.foto&&!entAn(v,'foto')?entFoto(v):null;
+  const k=entKey(v,i);if(!k||entAn(v,k))return null;const p=P(z);
+  if(i.kind==='kw'){const ow=vAltOwners(v,i);if(altSchon(ow,i.art,i.neu))return {st:'veraltet'};return entSuche(ow,k)}
+  return entSuche([z,i.kind==='famfeld'&&i.fam||'',i.kind==='tag'&&p&&p.famId||''].filter(Boolean),k)}
+function entFoto(v){const o=(S.vorg||[]).find(x=>x!==v&&x.id!==v.id&&x.foto===v.foto&&entId(x.ziel||'')===v.ziel&&(x.items||[]).some(i=>i.kind==='foto'&&(i.status==='verworfen'||i.status==='übernommen')));
+  if(!o)return null;const i=o.items.find(i=>i.kind==='foto');return entWas(o,i,i.status)}
+// Neuer Kontakt, der so schon einmal ganz verworfen wurde: gleicher Name und keine Angabe, die damals nicht dabei war
+function entNeu(v){if(v.entAus===true||(v.items||[]).some(i=>i.status==='übernommen'||i.manuell||i.vonHand)||v.hand||v.nameHand)return null;const z=v.ziel||'';if(!/^neu/.test(z)&&!/^[PO]-/.test(z))return null;
+  const n=entWer(v);if(!n)return null;const ks=entRecKeys(v.rec);
+  // Kontakt im Archiv, schon einmal „Im Archiv lassen“ gewählt und nichts Neues dabei
+  if(/^[PO]-/.test(z)&&isArch(z)){const o=(entIdx().wer.get(n)||[]).find(o=>o.id!==v.id&&entId(o.ziel)===z&&(o.items||[]).some(i=>i.status==='verworfen')&&!vTakenN(o)&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));return o?entWas(o,null,'verworfen'):null}
+  const l=entIdx().neu.get('P|'+n);if(!l)return null;
+  const o=l.slice().reverse().find(o=>o.id!==v.id&&o.status!=='offen'&&(/^neu/.test(z)||o.dubNein)&&(o.items||[]).some(i=>i.status==='verworfen'&&(i.kind==='person'||i.kind==='org'))&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));
+  return o?entWas(o,o.items.find(i=>i.status==='verworfen'),'verworfen'):null}
+// Wohin gehörte derselbe Eintrag beim letzten Mal? Gilt für von Hand Zugeordnetes, „Andere Person“ und danach umbenannte Kontakte
+const ENT_WER='früher so zugeordnet';
+function entZiel(v,m){if(/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID)$/.test(m&&m.grund||''))return null;
+  const n=entWer(v);const l=n&&entIdx().wer.get(n);if(!l)return null;const kw=entRecKw(v.rec);
+  const o=l.slice().reverse().find(o=>{if(o.id===v.id)return false;const z=entId(o.ziel);if(!anyObj(z)||isArch(z))return false;
+    const hand=/^(von Hand zugeordnet|von Hand: keine Dublette|früher so zugeordnet)$/.test(o.grund||'');if(!hand&&m&&m.id!=='neu-org')return false;
+    const alt=entRecKw(o.rec);return v.rec.uid&&v.rec.uid===o.rec.uid||kw.some(k=>alt.includes(k))||n!=='–'&&!kw.length&&!alt.length||z[0]==='O'&&!recName(v.rec)});
+  return o?{id:entId(o.ziel),grund:ENT_WER}:null}
+// Haushalt, den genau dieser Eintrag schon einmal angelegt hat (auch umbenannt oder ohne Kontaktdaten)
+function entFamZiel(v,qid){const l=entIdx().wer.get('H|'+qid);if(!l)return null;const ks=entRecKeys(v.rec);const o=l.slice().reverse().find(o=>o.id!==v.id&&F(entId(o.ziel))&&!isArch(entId(o.ziel))&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));return o?{f:F(entId(o.ziel)),grund:ENT_WER}:null}
+const entFamQ=v=>v.fam.qid||entFamId(v.fam);
+/* Derselbe Eintrag liegt schon unbearbeitet im Eingang (zweimal eingelesen): nur einmal fragen. Der frühere bleibt, außer der andere bringt mehr mit.
+   Angefangene Vorgänge bleiben immer stehen. */
+const entFrei=v=>!v.hand&&!v.zielFest&&!v.recFest&&!v.nameHand&&v.entAus!==true&&!(v.entAn||[]).length&&!(v.kwArch||[]).length&&!Object.keys(v.trZu||{}).length&&!(v.items||[]).some(i=>i.manuell||i.vonHand||i.altHand||i.status==='übernommen'||i.status==='verworfen');
+function entDoppelt(v){if(!v||v.status!=='offen'||!entGeht(v)||!entFrei(v))return null;const n=v.fam?'F|'+entFamQ(v):'P|'+entWer(v);const l=entIdx().auf.get(n);if(!l||n==='P|')return null;
+  const ks=entRecKeys(v.rec),nr=x=>+x.id.slice(2);return l.find(o=>{if(o.id===v.id||o.status!=='offen'||!!o.fam!==!!v.fam||v.rec.uid&&o.rec.uid&&v.rec.uid!==o.rec.uid)return false;const ko=new Set(entRecKeys(o.rec));
+    return ks.every(k=>ko.has(k))&&(nr(o)<nr(v)||ko.size>new Set(ks).size)&&(!v.foto||!!o.foto)})||null}
+function entDopZu(v){const o=entDoppelt(v);if(!o)return false;if((v.grp||[]).length)o.grp=[...new Set([...(o.grp||[]),...v.grp])];v.entDop=o.id;v.am=T;v.status='erledigt';if(!v.fam)v.items.forEach(i=>{if(i.status==='offen'){i.status='gleich';i.ent=entWas(o,null,'offen')}});else v.fam.entNeu=entWas(o,null,'offen');
+  log('Vorgang '+v.id+' ('+vTitle(v)+'): derselbe Eintrag liegt schon als '+o.id+' im Eingang');return true}
+// Dieselbe Karte wurde schon als Haushalt übernommen und den Haushalt gibt es noch: wieder als Haushalt vergleichen, nicht mit einer einzelnen Person
+function entHH(r){if(r.famNo||!recName(r)||!entIdx().wer.has('F|'+fold(recName(r))))return false;const sp=famSplit(r);return !!(sp&&famFind(r,sp))}
+// Einen offenen Vorgang abgleichen: Entschiedenes aus der Entscheidung nehmen, Zurückgenommenes wieder anbieten
+function entPruef(v){if(!v||v.status!=='offen'||!entGeht(v))return;if(v.fam){entFamPruef(v);return}
+  const l=v.items||[];if(!l.some(i=>i.ent||i.status==='offen'))return;const g=entNeu(v);
+  l.forEach(i=>{if(i.status!=='offen'&&!(i.status==='gleich'&&i.ent))return;const e=g||entFind(v,i);
+    if(e){i.status='gleich';i.ent=e}else if(i.ent){i.status='offen';delete i.ent}})}
+// Haushalt: Entschiedenes wandert nach v.fam.ent, Personen behalten ihre Nummer (p.ent), weil die Angaben darauf zeigen
+function entFamPruef(v){const fm=v.fam;if(v.entAus===true)return;const f=fm.fid&&F(fm.fid);
+  if(!f){if(fm.fid||v.hand)return;const l=entIdx().neu.get('F|'+entFamId(fm));const ks=l&&entRecKeys(v.rec);const o=l&&l.slice().reverse().find(o=>o.id!==v.id&&famVerw(o)&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));
+    if(o)fm.entNeu=entWas(o,null,'verworfen');else delete fm.entNeu;return}
+  if(isArch(f.id))return;const ow=[f.id,...members(f).map(m=>m.id)];
+  fm.persons.forEach(p=>{if(p.pid||p.leer||!p.vorname)return;const e=v.hand&&!p.ent?null:entSuche([f.id],'pers|'+fold(p.vorname));if(e)p.ent=e;else delete p.ent});
+  const offen=[],zu=[];[...fm.items,...(fm.ent||[])].forEach(i=>{const k=i.manuell||i.altHand||i.trNotiz?'':entFamKey(v,i);const e=!k?null:(i.kind==='kw'||i.kind==='alt')&&altSchon(ow,i.art,i.wert)?{st:'veraltet'}:entSuche(ow,k);
+    if(e){i.ent=e;zu.push(i)}else{delete i.ent;if(typeof i.to==='number'&&fm.persons[i.to]&&fm.persons[i.to].ent){i.to='F';i.guess=true}offen.push(i)}});
+  fm.items=offen;if(zu.length)fm.ent=zu;else delete fm.ent}
+const entFamLeer=v=>!!v.fam&&(!!v.fam.entNeu||!!(v.fam.ent||v.fam.persons.some(p=>p.ent))&&!v.fam.items.length&&v.fam.persons.every(p=>p.pid||p.ent));
+const entListe=v=>v.fam?[...(v.fam.ent||[]).map(i=>({l:famLbl(i),w:famVal(i),e:i.ent})),...v.fam.persons.filter(p=>p.ent).map(p=>({l:'Person',w:p.vorname,e:p.ent})),...(v.fam.entNeu?[{l:'Haushalt',w:v.fam.nach,e:v.fam.entNeu}]:[])]
+  :(v.items||[]).filter(i=>i.ent).map(i=>({l:i.kind==='kw'?i.art:altWort(i.label),w:i.kind==='foto'?'':i.neu,e:i.ent,id:i.id}));
+// Viele Vorgänge nacheinander: erst am Ende einmal speichern (der Aufrufer ruft save()), sonst dauern große Neuimporte Minuten
+const amStueck=fn=>{BULK++;try{return fn()}finally{BULK--}};
+// Vorgang, in dem nur noch schon Entschiedenes steht: abschließen, er bleibt unter „Erledigt“ mit „Doch anbieten“
+function entZu(v){if(!v||v.status!=='offen')return false;if(v.fam){if(!entFamLeer(v))return entDopZu(v);if(v.fam.entNeu)v.verw=true;v.status='erledigt';if(v.fam.fid&&(v.grp||[]).length&&F(v.fam.fid))gsAdd(F(v.fam.fid),v.grp,'Vorgang '+v.id);log('Vorgang '+v.id+' ('+vTitle(v)+'): nichts Neues, alles schon früher entschieden');return true}
+  return (v.items||[]).some(i=>i.ent)&&vClose(v,'nichts Neues, alles schon früher entschieden')||!vNothing(v)&&entDopZu(v)}
+// Beim Start: alle Vorgänge im Eingang einmal abgleichen
+function entAuto(){let n=0,k=0;try{ENT=null;const idx=kwNach();amStueck(()=>openVorg().forEach(v=>{try{const vor=entListe(v).length;vFrisch(v,idx);const d=entListe(v).length-vor;if(d>0)n+=d;if(entZu(v))k++}catch(e){console.error(e)}}))}catch(e){console.error(e)}
+  if(n||k){log('Eingang abgeglichen: '+n+' schon früher entschiedene Angaben werden nicht mehr gefragt, '+k+' Vorgänge ohne Neues abgeschlossen');
+    setTimeout(()=>toast(n===1?'1 schon entschiedene Angabe aus dem Eingang genommen':n+' schon entschiedene Angaben aus dem Eingang genommen'),2000)}return {n,k}}
+const ENT_ST={verworfen:'von dir verworfen',übernommen:'schon einmal übernommen',ersetzt:'schon einmal ersetzt',bekannt:'schon bekannt, danach geändert',offen:'liegt schon im Eingang',veraltet:'als veraltet gespeichert'};
+function entHtml(v){const l=entListe(v);if(!l.length)return '';const geht=!v.fam||v.status==='offen'||!/^F-/.test(v.ziel||'');
+  return `<details class="vsame vent"><summary class="s muted">${l.length===1?'1 Angabe schon früher entschieden':l.length+' Angaben schon früher entschieden'}</summary><div class="s muted">Darüber wurde bei einem früheren Import schon entschieden. Deshalb wird hier nicht noch einmal gefragt.</div>
+   ${l.map(x=>`<div class="vi same"><div class="vi-l"><b>${esc(x.l)}</b></div><div class="vi-v"><span class="muted" translate="no" style="overflow-wrap:anywhere">${esc(x.w)}</span></div><div class="vi-a"><span class="chip">${ENT_ST[x.e.st]||''}</span>${x.e.am?`<span class="s muted">${fmt(x.e.am)}</span>`:''}${x.id&&geht?`<button class="btn sm" data-act="entAn" data-v="${esc(v.id)}" data-i="${esc(x.id)}">Doch anbieten</button>`:''}</div></div>`).join('')}
+   ${geht&&(v.fam||l.length>1)?`<div class="toolbar end"><button class="btn sm" data-act="entAn" data-v="${esc(v.id)}">Alle doch anbieten</button></div>`:''}</details>`}
+// „Doch anbieten“: eine Zeile oder alles wieder zur Entscheidung stellen, auch aus „Erledigt“
+function entAnbieten(v,iid){if(/^[PFO]-/.test(v.ziel||'')&&!anyObj(v.ziel)||v.fam&&v.fam.fid&&!F(v.fam.fid)){toast('Geht nicht mehr: den Kontakt gibt es so nicht mehr');return false}
+  delete v.entDop;if(v.fam){v.entAus=true;delete v.verw;const fm=v.fam;delete fm.entNeu;fm.persons.forEach(p=>{delete p.ent});fm.items.push(...(fm.ent||[]));delete fm.ent;fm.items.forEach(i=>{delete i.ent})}
+  else{const i=iid&&v.items.find(x=>x.id===iid);const k=i&&(i.kind==='foto'?'foto':entKey(v,i));
+    // eine Angabe eines nicht angelegten Kontakts geht nur mit dem ganzen Kontakt
+    if(!k||/^neu/.test(v.ziel||''))v.entAus=true;else(v.entAn=v.entAn||[]).push(k);
+    v.items.forEach(x=>{if(x.ent&&(v.entAus===true||x===i)){delete x.ent;x.status='offen'}})}
+  v.status='offen';vFrisch(v);log('Vorgang '+v.id+' ('+vTitle(v)+'): schon Entschiedenes noch einmal zur Entscheidung gestellt');return true}
 
 /* Freigabe */
 function itemBlocked(v,i){
@@ -1797,13 +1959,13 @@ function takeItem(v,i,quiet){
     log(ownerName(owner)+': '+i.art+' '+typ+(alt&&mode==='ersetzen'?' '+alt.wert+' → '+neu+' (bisheriger Wert veraltet)':' '+neu+' hinzugefügt')+' ('+src+')')}
   if(v.rec&&v.rec.geaendert&&/^[PFO]-/.test(v.ziel||''))stampRev(anyObj(v.ziel),v.rec.geaendert);
   if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));
-  i.status='übernommen';i.von=U.user;if(neu!==String(i.neu||'').trim())i.wahl=neu;
+  i.status='übernommen';i.von=U.user;i.am=T;ENT=null;if(neu!==String(i.neu||'').trim())i.wahl=neu;
   if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';
   syncLegacy();save();if(!quiet){render();toast('Übernommen')}return true;
 }
 /* Verwerfen heißt immer: der Vorschlag wird nicht gespeichert, am Kontakt ändert sich nichts. Das sagt die App an drei Stellen gleich:
    an der Zeile, nach dem letzten Entscheid als Ergebnis über dem nächsten Vorgang (vErgHtml) und unter „Erledigt“. Überall lässt es sich zurückholen. */
-function dropMark(v,i){vFrischI(v,i);delete i.frisch;i.status='verworfen';i.von=U.user}
+function dropMark(v,i){vFrischI(v,i);delete i.frisch;delete i.ent;i.status='verworfen';i.von=U.user;i.am=T;ENT=null}
 // Zeile verwerfen. „Neue Person/Organisation anlegen“ verwerfen heißt: gar nicht anlegen, also entfallen auch alle übrigen Angaben
 function dropItem(v,i){if(!i||i.status!=='offen')return;if(i.kind==='person'||i.kind==='org'&&v.ziel==='neu-org'){dropAll(v);return}
   if(i.kind==='orglink'){const o=vOrgItem(v);if(o){dropMark(v,o);o.mitZeile=true}}
@@ -1811,10 +1973,10 @@ function dropItem(v,i){if(!i||i.status!=='offen')return;if(i.kind==='person'||i.
   U.vErg=v.id;save();render();if(v.status==='offen')toast('Verworfen, nicht gespeichert')}
 function dropAll(v){const o=vOrgItem(v);if(o)o.mitZeile=true;v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));
   v.items.forEach(i=>{if(i.status==='offen'){if(i.manuell)i.neu=ntVal(v,i);dropMark(v,i)}});
-  if(v.fam)v.verw=true;v.status='erledigt';log('Vorgang '+v.id+' ('+vTitle(v)+') verworfen. '+vErgSatz(v));U.vErg=v.id;save();render()}
+  if(v.fam)v.verw=true;v.am=T;v.status='erledigt';ENT=null;log('Vorgang '+v.id+' ('+vTitle(v)+') verworfen. '+vErgSatz(v));U.vErg=v.id;save();render()}
 const vNeuTxt=i=>i.kind==='bounce'||i.kind==='kwdup'||i.kind==='altneu'?i.alt:i.kind==='notizneu'?'Vorschlag':i.neu;
 // Haushalt im Eingang: verworfen oder angelegt? Übernommene zeigen auf ihren Haushalt (v.ziel)
-function famVerw(v){return !!v.fam&&v.status!=='offen'&&(!!v.verw||!/^F-/.test(v.ziel||'')&&!(v.fam.fid&&!v.fam.items.length&&v.fam.persons.every(p=>p.pid)))}
+function famVerw(v){return !!v.fam&&!v.entDop&&v.status!=='offen'&&(!!v.verw||!/^F-/.test(v.ziel||'')&&!(v.fam.fid&&!v.fam.items.length&&v.fam.persons.every(p=>p.pid||p.ent)))}
 const vVerwItems=v=>(v.items||[]).filter(i=>i.status==='verworfen'&&!i.mitZeile);
 const vTakenN=v=>(v.items||[]).filter(i=>i.status==='übernommen').length;
 const vVerw=v=>famVerw(v)||v.status!=='offen'&&!!vVerwItems(v).length&&!vTakenN(v);
@@ -1856,11 +2018,11 @@ function vErgHtml(){const v=vErgV();if(!v)return '';const d=vVerwItems(v);const 
 // Verworfenes zurückholen (eine Zeile oder alles): wieder offen im Eingang, „bisher“ auf dem heutigen Stand
 function vHolen(v,iid){const weg=()=>{toast('Geht nicht mehr: den Kontakt gibt es so nicht mehr');return false};
   if(/^[PFO]-/.test(v.ziel||'')&&!anyObj(v.ziel))return weg();
-  if(v.fam){if(!famVerw(v))return false;if(v.fam.fid&&!F(v.fam.fid)||v.fam.persons.some(p=>p.pid&&!P(p.pid)))return weg();delete v.verw;v.status='offen'}
+  if(v.fam){if(!famVerw(v))return false;if(v.fam.fid&&!F(v.fam.fid)||v.fam.persons.some(p=>p.pid&&!P(p.pid)))return weg();entAnbieten(v)}
   else{let l=(v.items||[]).filter(i=>i.status==='verworfen'&&(!iid||i.id===iid));
     if(iid&&l[0]&&l[0].kind==='orglink')l=l.concat(v.items.filter(i=>i.mitZeile));else if(!iid)l=l.filter(i=>!i.mitZeile||v.items.some(x=>x.kind==='orglink'&&x.status==='verworfen'));
     l=l.filter(i=>vAltNeu(v,i));if(!l.length)return weg();
-    l.forEach(i=>{i.status='offen';delete i.von;delete i.mitZeile});v.status='offen';vFrisch(v)}
+    l.forEach(i=>{i.status='offen';delete i.von;delete i.am;delete i.mitZeile;const k=i.kind==='foto'?'foto':entKey(v,i);if(k&&!entAn(v,k))(v.entAn=v.entAn||[]).push(k)});if(/^neu/.test(v.ziel||''))v.entAus=true;v.status='offen';vFrisch(v)}
   log('Vorgang '+v.id+' ('+vTitle(v)+'): Verwerfen rückgängig gemacht, wieder offen im Eingang');return true}
 // Bisherigen Wert einer zurückgeholten Zeile neu nachsehen; false = die Zeile passt nicht mehr zum Bestand
 function vAltNeu(v,i){const akt=id=>S.kw.find(k=>k.id===id&&k.status==='aktiv');
@@ -1942,15 +2104,15 @@ function trItemZiel(v,i){const r=v.rec||{};const z=v.ziel||'neu';const neuP='neu
   if(i.kind==='anyfeld'||i.kind==='kwdup'||i.kind==='altneu')return trZielName(z);
   return z==='neu'?neuP:trZielName(z)}
 // Alles, was der Vorgang übernimmt, mit Ziel; von Hand Verworfenes mit TR_VERW
-const TR_VERW='von dir verworfen';
+const TR_VERW='von dir verworfen',TR_ENT='schon früher entschieden';
 function trZiele(v){const out=[];const add=(ziel,...w)=>w.filter(x=>x!=null&&String(x).trim()).forEach(x=>out.push({ziel,txt:String(x)}));const r=v.rec||{};
   if(v.fam){const fm=v.fam;const hh='Haushalt '+fm.nach;add(hh,fm.nach,fm.anrede,r.briefanrede,r.land);
     fm.persons.forEach((p,k)=>add('Person '+[p.vorname,p.nachname||fm.nach].filter(Boolean).join(' '),p.vorname,p.nachname,p.anrede,p.geb,p.teil,...(p.gebAlt||[])));
-    fm.items.forEach(i=>{const to=i.to;const z=to==='F'?hh:fm.persons[to]?'Person '+[fm.persons[to].vorname,fm.persons[to].nachname||fm.nach].filter(Boolean).join(' '):hh;add(z,i.wert,i.teil,i.kind==='kw'?'':'')})}
+    fm.items.forEach(i=>{const to=i.to;const z=to==='F'?hh:fm.persons[to]?'Person '+[fm.persons[to].vorname,fm.persons[to].nachname||fm.nach].filter(Boolean).join(' '):hh;add(z,i.wert,i.teil,i.kind==='kw'?'':'')});(fm.ent||[]).forEach(i=>add(i.ent.st==='verworfen'?TR_VERW:TR_ENT,i.wert,i.teil,i.roh))}
   else{const zp=v.ziel==='neu'?'neue Person '+[r.vorname,r.nachname].filter(Boolean).join(' '):v.ziel==='neu-org'?'neue Organisation '+(r.org||''):trZielName(v.ziel);
-    const weg=f=>v.items.some(i=>i.status==='verworfen'&&f(i));const wf=x=>weg(i=>i.feld===x);
+    const weg=f=>v.items.some(i=>(i.status==='verworfen'||i.ent&&i.ent.st==='verworfen')&&f(i));const wf=x=>weg(i=>i.feld===x);
     add(zp,wf('titel')?'':r.titel,r.vorname,r.nachname,wf('anrede')?'':r.anrede,wf('geburtstag')?'':r.geburtstag,r.briefanrede,r.land);if(r.org&&!weg(i=>i.kind==='orglink'))add(v.ziel==='neu-org'?zp:'Organisation '+r.org,r.org,r.funktion);
-    v.items.forEach(i=>add(i.status==='verworfen'?TR_VERW:trItemZiel(v,i)+(i.status==='gleich'?' (schon vorhanden)':''),i.neu,i.kind==='feld'&&i.feld==='geburtstag'?r.geburtstag:''))}
+    v.items.forEach(i=>add(i.status==='verworfen'||i.ent&&i.ent.st==='verworfen'?TR_VERW:i.ent?TR_ENT:trItemZiel(v,i)+(i.status==='gleich'?' (schon vorhanden)':''),i.neu,i.kind==='feld'&&i.feld==='geburtstag'?r.geburtstag:''))}
   (r.tage||[]).forEach(t=>add(v.fam?'Haushalt '+v.fam.nach:'Person',t.datum));Object.values(r.felder||{}).forEach(x=>add(v.fam?'Haushalt '+v.fam.nach:'Person',x));
   if((v.grp||r.grp||[]).length)add('Gruppen',...(v.grp||r.grp));
   return out}
@@ -2022,6 +2184,7 @@ function impBericht(){const b=U.impBericht;if(!b)return '';const vs=b.ids.map(id
   const offen=vs.filter(v=>v.status==='offen');const zeig=[...offen.filter(v=>mitM.has(v)),...offen.filter(v=>!mitM.has(v))].slice(0,5);
   return `<div class="panel trbericht"><div class="panel-h"><h3>Letzter Import: ${esc(b.quelle)}${b.datei?' „'+esc(b.datei)+'“':''}</h3><button class="btn sm ghost" data-act="impBerichtZu" aria-label="Bericht schließen">✕</button></div><div class="rows">
    <div class="row"><div class="grow s">${b.n} ${b.n===1?'Eintrag':'Einträge'} gelesen → ${b.n-b.same} ${b.n-b.same===1?'Vorgang':'Vorgänge'} im Eingang${b.same?', '+b.same+' ohne Neuigkeiten (schon aktuell)':''}.${tot?` ${ok} von ${tot} Angaben zugeordnet.`:''}</div></div>
+   ${(k=>k?`<div class="row"><div class="grow s"><span class="chip ok">nicht erneut gefragt</span> <span>${k===1?'1 Angabe wurde schon früher entschieden.':k+' Angaben wurden schon früher entschieden.'}</span></div></div>`:'')(vs.reduce((n,v)=>n+entListe(v).length,0))}
    ${(k=>k?`<div class="row"><div class="grow s"><span class="chip gold">Dubletten</span> ${k===1?'1 Vorgang betrifft wahrscheinlich einen vorhandenen Kontakt. Dort steht nur Neues zur Entscheidung.':k+' Vorgänge betreffen wahrscheinlich vorhandene Kontakte. Dort steht nur Neues zur Entscheidung.'}</div></div>`:'')(vs.filter(dubHoch).length)}
    ${(b.grp||[]).length?`<div class="row"><div class="grow s"><span class="chip acc">Gruppe</span> <span>${b.n===1?'Für diesen Kontakt vorgemerkt:':'Für alle '+b.n+' Kontakte aus diesem Import vorgemerkt:'}</span> ${b.grp.map(g=>'<b>'+esc(g)+'</b>').join(', ')} <span class="muted">Im Vorgang je Kontakt änderbar.</span></div></div>`:''}
    ${b.spalten&&b.spalten.length?`<div class="row"><div class="grow s"><span class="chip bad">nicht übernommen</span> Spalten ohne Zuordnung: ${esc(b.spalten.join(', '))}</div></div>`:''}
@@ -2036,13 +2199,13 @@ function vorgCard(v,ctx){if(vorgKidFix(v))setTimeout(save,0);if(v.fam)return fam
   const open=v.items.filter(i=>i.status==='offen'&&i!==vOrgItem(v)).length,fr=!!v.artFrage&&v.status==='offen';
   const acts=fr?`<button class="btn sm" data-act="vDropAll" data-v="${esc(v.id)}">Verwerfen</button>`:open&&!isArch(v.ziel)?`<button class="btn sm" data-act="vDropAll" data-v="${esc(v.id)}" title="Nichts davon speichern, der Kontakt bleibt wie er ist">${vPruef(v)?'So lassen':vDropLbl(v)}</button><button class="btn sm primary" data-act="vTakeAll" data-v="${esc(v.id)}">${vPruef(v)?'Zurücktauschen':'Übernehmen'} (${open})</button>`:vNothing(v)?`<button class="btn sm primary" data-act="vClose" data-v="${esc(v.id)}">Nichts Neues, erledigt</button>`:'';
   // erst nach dem Einlesen gespeichert: sichtbar lassen, sonst verschwindet eine Frage ohne Erklärung
-  const zeigDa=i=>i.frisch||i.weg;const same=v.items.filter(i=>i.status==='gleich'&&!zeigDa(i)&&i!==vOrgItem(v)),rest=v.items.filter(i=>(i.status!=='gleich'||zeigDa(i))&&!i.mitZeile&&i!==vOrgItem(v)&&!(fr&&['person','org','orglink'].includes(i.kind)));
+  const zeigDa=i=>i.frisch||i.weg;const same=v.items.filter(i=>i.status==='gleich'&&!i.ent&&!zeigDa(i)&&i!==vOrgItem(v)),rest=v.items.filter(i=>!i.ent&&(i.status!=='gleich'||zeigDa(i))&&!i.mitZeile&&i!==vOrgItem(v)&&!(fr&&['person','org','orglink'].includes(i.kind)));
   const dub=dubHoch(v);
   return `<div class="panel vorg${ctx?' vcur':''}${dub?' vdub':''}" id="vorg-${esc(v.id)}">${vHead(v)}${vErgLine(v)}${dubLine(v)}
    ${v.quelle==='Notizprüfung'?'':`<details ${dub||v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>`}${artFrageHtml(v)}${fr?'':trHtml(v)}
    <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${esc(v.id)}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)||(v.quelle==='Notizprüfung'||vPruef(v))&&/^[PFO]-/.test(v.ziel||'')&&anyObj(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${esc(v.ziel)}">${esc(ownerName(v.ziel))}</button>`:`<select id="vz-${esc(v.id)}" data-chg="vZiel" data-v="${esc(v.id)}">${zielOpts}</select>`}${v.status==='offen'&&!fr&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${esc(v.id)}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Organisation</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}${v.status==='offen'&&/^P-/.test(v.ziel||'')&&P(v.ziel)&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&!v.items.some(x=>x.kind==='name'&&x.status==='offen')?`<button class="btn sm" data-act="vNameEdit" data-v="${esc(v.id)}" title="Vor- oder Nachnamen dieses Kontakts korrigieren">Name ändern</button>`:''}<span class="s muted">${esc(altWort(v.grund||''))}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Organisation kommt sonst in „Beruf“':'')}`:''}</div>
    ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${esc(v.id)}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${esc(v.ziel)}">Wieder aktivieren</button></div>`:''}
-   <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}</div>${vBisHtml(v)}${dub&&ntHtml(v)?`<details class="vnt-dub"><summary class="s muted">Selbst etwas ergänzen …</summary>${ntHtml(v)}</details>`:fr?'':ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
+   <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length||entListe(v).length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}${entHtml(v)}</div>${vBisHtml(v)}${dub&&ntHtml(v)?`<details class="vnt-dub"><summary class="s muted">Selbst etwas ergänzen …</summary>${ntHtml(v)}</details>`:fr?'':ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
 }
 /* Bisher gespeicherte Adressen, E-Mails und Telefone des Kontakts (und seines Haushalts) im Eingang:
    je Zeile das Häkchen „veraltet“ (wirkt sofort), etwa wenn eine neue Adresse die alte ablöst (gleich wie beim Bearbeiten).
@@ -2077,7 +2240,7 @@ function vCur(open){if(!open.length)return null;const ids=open.map(v=>v.id);
   if(!c){const ord=U.vOrd||[];const k=ord.indexOf(U.vOpen);const old=S.vorg.findIndex(v=>v.id===U.vOpen);c=(k>=0&&ord.slice(k+1).map(id=>open.find(v=>v.id===id)).find(Boolean))||(old>=0&&open.find(v=>S.vorg.indexOf(v)>old))||open[0];if(old>=0)U.vJump=c.id;U.vOpen=c.id}
   U.vOrd=open.map(v=>v.id);return c}
 function vTitle(v){const r=v.rec||{};if(v.fam)return 'Haushalt '+v.fam.nach;if(v.ziel==='neu')return [r.vorname,r.nachname].filter(Boolean).join(' ')||'Neue Person';if(v.ziel==='neu-org')return r.org||'Neue Organisation';return ownerName(v.ziel)||[r.vorname,r.nachname].filter(Boolean).join(' ')||r.org||v.id}
-function vWas(v){if(v.fam){const n=v.fam.persons.filter(p=>!p.skip).length;return n===1?'1 Person':n+' Personen'}
+function vWas(v){if(v.fam){const n=v.fam.persons.filter(p=>!p.skip&&!p.ent).length;return n===1?'1 Person':n+' Personen'}
   const o=v.items.filter(i=>i.status==='offen'&&i!==vOrgItem(v));if(!o.length)return 'nichts Neues';const nur=dubHoch(v)?'nur Neues · ':'';
   const arts=[...new Set(o.map(i=>i.kind==='kw'||i.kind==='adr'?i.art:altWort(i.label)).filter(Boolean))];
   return nur+(o.length===1?'1 Änderung':o.length+' Änderungen')+': '+arts.slice(0,4).join(', ')+(arts.length>4?' …':'')}
@@ -2206,10 +2369,10 @@ const IMP_ACT={
     if(t==='excel'||t==='vcard')recs.forEach(r=>{if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true});
     const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten '+(U.impQ&&U.impQ.rows===U.impRows?'Tabelle aus „'+U.impQ.datei+'“':'Liste')+': '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
     vs.forEach((v,i)=>{const g=[...new Set([...impG,...((recs[i]||{}).grp||[])])];if(g.length)v.grp=g});
-    const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
+    const same=amStueck(()=>vs.filter(v=>v.status!=='offen'||entZu(v)||vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':'')))).length;const neu=vs.length-same;
     U.impBericht={quelle,grp:impG.slice(),datei:t==='excel'&&U.impQ&&U.impQ.rows===U.impRows?U.impQ.datei:'',n:vs.length,same,ids:vs.map(v=>v.id),spalten:t==='excel'?U.impRows[0].filter((h,i)=>!U.impMap[i]&&U.impRows.slice(1).some(r=>String(r[i]||'').trim())).map(String):[]};
     log(vs.length+' Vorgänge aus '+quelle+' importiert'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');
-    toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' schon aktuell':''):(same===1?'Keine Neuigkeiten: '+ownerName(vs[0].ziel)+' ist schon aktuell':'Keine Neuigkeiten: alle '+same+' schon aktuell'));
+    toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' ohne Neues':''):vs.some(v=>entListe(v).length)?'Nichts Neues: alles schon aktuell oder früher entschieden':(same===1?'Keine Neuigkeiten: '+ownerName(vs[0].ziel)+' ist schon aktuell':'Keine Neuigkeiten: alle '+same+' schon aktuell'));
     if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
   vTake:d=>{const v=S.vorg.find(x=>x.id===d.v);U.vErg=v.id;takeItem(v,v.items.find(i=>i.id===d.i))},
   vDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);dropItem(v,v.items.find(i=>i.id===d.i))},
@@ -2552,7 +2715,7 @@ function quickRes(q){q=q.toLowerCase().trim();const qn=q.replace(/\D/g,'');
   if(/[\d@]/.test(q)&&q.length>8&&/[a-zäöü]{2}/.test(q))cmds.unshift(`<div class="row clickable qk-hit" data-act="quickNew"><div class="kwart">Neu</div><div class="grow"><div class="t">Als neuen Kontakt erfassen</div><div class="s">Die App zerlegt Name, Nummer, Mail und Adresse. Du gibst im Eingang frei.</div></div></div>`);
   const own=[...S.per.map(p=>p.id),...S.fam.map(f=>f.id),...S.org.map(o=>o.id)].filter(id=>ownerName(id).toLowerCase().includes(q)||qField(id,q)||S.kw.some(k=>k.owner===id&&(k.wert.toLowerCase().includes(q)||qn.length>4&&(k.art==='Mobil'||k.art==='Telefon')&&normPhone(k.wert).includes(qn.slice(-9))))).slice(0,12);
   return own.map(id=>{const hit=S.kw.find(k=>k.owner===id&&k.wert.toLowerCase().includes(q));const fh=!hit&&!ownerName(id).toLowerCase().includes(q)&&qField(id,q);return `<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${id[0]==='P'?'Person':id[0]==='F'?'Haushalt':'Organisation'}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div>${hit?`<div class="s">${esc(hit.wert)}${hit.status==='archiviert'?' · veraltet':''}</div>`:fh?`<div class="s">${esc(fh)}</div>`:''}</div></div>`}).concat(archQuickIds(q).slice(0,6).map(id=>`<div class="row clickable qk-hit" data-act="openRef" data-id="${id}"><div class="kwart">${archKind(id)}</div><div class="grow"><div class="t">${esc(ownerName(id))}</div><div class="s">im Archiv seit ${fmt((anyObj(id)||{}).archiv)}</div></div><span class="chip gold">Archiv</span></div>`),cmds).join('')||'<div class="empty">Nichts gefunden.</div>'}
-function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v);if(v.status!=='offen'||v.ziel!=='neu'||v.artFrage||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
+function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)return v.status==='offen'&&!famGuessy(v)&&!entFamLeer(v);if(v.status!=='offen'||v.ziel!=='neu'||v.artFrage||v.bounce||v.quelle==='LinkedIn'||(v.rec&&v.rec.nurVorschlag)||!v.items.some(i=>i.status==='offen'))return false;const r=v.rec||{};const k=([r.vorname,r.nachname].filter(Boolean).join(' ')+'|'+(r.org||'')).toLowerCase().trim();if(k==='|'||seen.has(k))return false;seen.add(k);return true})}
 // Vorgang ohne offene Punkte (alles schon vorhanden): abschließen, damit er nicht im Eingang hängen bleibt
 function vNothing(v){return v&&v.status==='offen'&&!v.fam&&!v.bounce&&!v.items.some(i=>i.status==='offen')}
 function vClose(v,why){if(!vNothing(v))return false;if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));else if(/^F-/.test(v.ziel||'')&&(v.grp||[]).length&&F(v.ziel))gsAdd(F(v.ziel),v.grp,'Vorgang '+v.id);v.status='erledigt';log('Vorgang '+v.id+': '+(why||'nichts Neues, schon aktuell'));return true}
@@ -2571,7 +2734,7 @@ function dubInfo0(v){const r=v.rec||{};
   if(v.fam){const f=v.fam.fid&&F(v.fam.fid);return f&&!isArch(f.id)?{stufe:'hoch',id:f.id,gruende:[(v.grund||'').replace(/^Haushalt schon vorhanden \((.*)\)$/,'$1')||'Haushalt schon vorhanden']}:null}
   const z=v.ziel||'';
   if(/^[PO]-/.test(z)){const o=anyObj(z);if(!o||isArch(z))return null;
-    const g=[];let sicher=/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID)$/.test(v.grund||'');if(sicher)g.push(v.grund);
+    const g=[];let sicher=/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|früher so zugeordnet)$/.test(v.grund||'');if(sicher)g.push(v.grund);
     const p=z[0]==='P'?o:null;const own=[z].concat(p&&p.famId?[p.famId]:[]);const kw=S.kw.filter(k=>own.includes(k.owner)&&k.status!=='gelöscht');
     const hat=(arten,wert)=>kw.some(k=>arten.includes(k.art)&&normVal(k.art,k.wert)===normVal(arten[0],wert));
     let stark=0;
@@ -2612,15 +2775,17 @@ function dubLine(v){const d=dubInfo(v);if(!d||v.status!=='offen')return '';const
 // Zuordnung ändern wie über „Betrifft“: schon Entschiedenes bleibt
 function vZielSet(v,id,grund){v.ziel=id;v.grund=grund;v.zielFest=true;const done=v.items.filter(i=>i.status!=='offen'&&i.status!=='gleich');buildItems(v);v.items=done.concat(v.items.filter(i=>!done.some(d=>d.neu===i.neu&&d.label===i.label)))}
 const PFL_ACT={
+  // schon früher Entschiedenes doch noch einmal anbieten
+  entAn:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!entAnbieten(v,d.i))return;save();closeModal();U.ptab='neu';vGoto(v.id);toast('Steht wieder zur Entscheidung')},
   // Vorab-Prüfung auf Dubletten
-  dubLeer:()=>{const n=openVorg().filter(v=>dubHoch(v)&&vNothing(v)).filter(v=>vClose(v,'Dublette ohne Neues, '+ownerName(v.ziel)+' ist schon aktuell')).length;if(n){save();render();toast(n===1?'1 Dublette ohne Neues abgeschlossen':n+' Dubletten ohne Neues abgeschlossen')}},
+  dubLeer:()=>{const n=amStueck(()=>openVorg().filter(v=>dubHoch(v)&&vNothing(v)).filter(v=>vClose(v,'Dublette ohne Neues, '+ownerName(v.ziel)+' ist schon aktuell')).length);if(n){save();render();toast(n===1?'1 Dublette ohne Neues abgeschlossen':n+' Dubletten ohne Neues abgeschlossen')}},
   dubJa:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!anyObj(d.id))return;vZielSet(v,d.id,'von Hand zugeordnet');log('Vorgang '+v.id+': als Dublette von '+ownerName(d.id)+' bestätigt');save();render()},
   dubNein:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v)return;v.dubNein=true;const org=v.ziel==='neu-org'||/^O-/.test(v.ziel||'')||!(v.rec||{}).vorname&&!(v.rec||{}).nachname&&(v.rec||{}).org;vZielSet(v,org?'neu-org':'neu','von Hand: keine Dublette');log('Vorgang '+v.id+': keine Dublette, wird neu angelegt');save();render()},
   dupOpen:d=>dupDlg(d.a,d.b),dupMerge:d=>doMerge(d.a,d.b),
   dupIgnore:d=>{(S.dupIgn=S.dupIgn||[]).push(d.a+'|'+d.b);log(ownerName(d.a)+' und '+ownerName(d.b)+': als keine Dublette markiert');save();closeModal();render()},
   dupProceed:()=>{const f=U.pendingNew;U.pendingNew=null;closeModal();if(f)f()},
   quick:()=>quickDlg(),goEin:()=>{closeModal();go('eingang')},
-  safeAll:()=>{const done=S.vorg.filter(v=>safeVorg(v)&&vClose(v)).length;if(done){save();if(!S.vorg.some(safeVorg)){render();toast(done===1?'Alles aktuell, nichts Neues zu übernehmen':'Alles aktuell: '+done+' Vorgänge ohne Neuigkeiten erledigt');return}}const vs=S.vorg.filter(safeVorg);const n=vs.reduce((s,v)=>s+v.items.filter(i=>i.status==='offen').length,0);
+  safeAll:()=>{const done=amStueck(()=>S.vorg.filter(v=>safeVorg(v)&&vClose(v)).length);if(done){save();if(!S.vorg.some(safeVorg)){render();toast(done===1?'Alles aktuell, nichts Neues zu übernehmen':'Alles aktuell: '+done+' Vorgänge ohne Neuigkeiten erledigt');return}}const vs=S.vorg.filter(safeVorg);const n=vs.reduce((s,v)=>s+v.items.filter(i=>i.status==='offen').length,0);
     modal('Eindeutige Vorgänge übernehmen',`<div>${vs.length} Vorgänge mit ${n} Änderungen sind eindeutig zugeordnet (gleiche E-Mail, Nummer oder gleicher Name):</div><div class="rows">${vs.map(v=>`<div class="row"><div class="grow"><div class="t">${esc(ownerName(v.ziel))}</div><div class="s">${v.id} · ${esc(altWort(v.quelle))} · ${v.items.filter(i=>i.status==='offen').map(i=>esc(altWort(i.label)+': '+i.neu)).join(' · ')}</div></div></div>`).join('')}</div><div class="s muted">Ersetzte Werte bleiben als veraltet erhalten. Unklare Vorgänge, neue Personen und Rückläufer bleiben zur Einzelprüfung im Eingang.</div>`,
      `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="safeAllDo" ${n?'':'disabled'}>${n} Änderungen übernehmen</button>`)},
   newAll:()=>{const vs=newVorgs();modal('Neue Kontakte übernehmen',`<div>${vs.length} Vorgänge legen neue Kontakte an, für die es im Bestand keinen passenden Eintrag gibt:</div><div class="rows">${vs.slice(0,400).map(v=>`<div class="row"><div class="grow"><div class="t">${esc([v.rec.vorname,v.rec.nachname].filter(Boolean).join(' ')||v.rec.org||'?')}</div><div class="s">${v.id} · ${esc(altWort(v.quelle))} · ${v.items.length} Angaben</div></div></div>`).join('')}</div><div class="s muted">Gedacht für die Erstbefüllung. Doppelte Namen innerhalb der Lieferung, Rückläufer und unklare Vorgänge bleiben zur Einzelprüfung im Eingang.</div><div class="eyebrow" style="margin-top:10px">Zusätzlich diese Gruppen für alle</div>${grpPick('na-g')}`,
@@ -2806,7 +2971,7 @@ function migrate5(){
   S.filter=S.filter||[{id:'fl1',name:'Nachbarn in Dresden',kat:'Nachbarn',q:'dresden'}];
 }
 function liImport(text,alle){const recs=liRecs(text);if(!recs){toast('Keine LinkedIn-Kontaktliste erkannt');return null}let n=0,skip=0;
-  recs.forEach(r=>{const m=liMatch(r);if(!m&&!alle){skip++;return}const v=mkVorg(r,'LinkedIn','LinkedIn-Kontakt: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:'')+(r.funktion?' · '+r.funktion:'')+(r.seit?' · verbunden seit '+r.seit:''),U.user);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v)}n++});
+  amStueck(()=>recs.forEach(r=>{const m=liMatch(r);if(!m&&!alle){skip++;return}const v=mkVorg(r,'LinkedIn','LinkedIn-Kontakt: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:'')+(r.funktion?' · '+r.funktion:'')+(r.seit?' · verbunden seit '+r.seit:''),U.user);if(m){v.ziel=m.id;v.grund=m.grund;buildItems(v)}if(entZu(v)){skip++;return}n++}));
   return{n,skip}}
 const BENCH_ACT={
   appleExp:()=>appleExportDlg(),
@@ -3093,7 +3258,7 @@ function stFind(key,code){key=String(key||'').trim().toLowerCase();code=String(c
 function stVorg(text,ziel,grund,items){const v={id:'V-'+String((S.vorg.length?Math.max(...S.vorg.map(x=>+x.id.slice(2))):0)+1).padStart(3,'0'),datum:T,quelle:'Stoffels.name',von:U.user,text,rec:{emails:[],phones:[],adressen:[]},ziel,grund,status:'offen',items:items.map(x=>Object.assign({id:'i'+(++itN),status:'offen',kind:'famfeld'},x))};S.vorg.push(v);return v}
 const proposed=val=>S.vorg.some(v=>v.status==='offen'&&v.items.some(i=>i.status==='offen'&&String(i.neu).toLowerCase()===String(val).toLowerCase()));
 function stImport(einl,kont,tool,src){let nV=0,nR=0,nP=0;const unk=[];const q='Stoffels.name';
-  const keep=v=>{if(!v.items.some(x=>x.status==='offen')){S.vorg=S.vorg.filter(x=>x!==v);return false}nV++;return true};
+  const keep=v=>{entPruef(v);if(!v.items.some(x=>x.status==='offen')){S.vorg=S.vorg.filter(x=>x!==v);return false}nV++;return true};
   if(einl){const i=hdrIdx(einl,'Familienname');einl.slice(i+1).filter(r=>r[0]).forEach(r=>{const f=stFind(r[0]);if(!f)return;const pr=+r[4]||'';if(pr&&f.prio!==pr){f.prio=pr;nP++}if(r[5]&&f.stBem!==r[5])f.stBem=String(r[5])})}
   if(kont){const i=hdrIdx(kont,'Familie (wie Blatt 1)');kont.slice(i+1).filter(r=>String(r[0]||'').trim()).forEach(r=>{
     const key=String(r[0]).trim(),code=String(r[26]||'').trim();const f=stFind(key,code);const s=c=>String(r[c]??'').trim();
@@ -3113,7 +3278,7 @@ function stImport(einl,kont,tool,src){let nV=0,nR=0,nP=0;const unk=[];const q='S
       else if(g){const t=toIsoGeb(g);if(t&&!t.ca&&t.d!==p.geburtstag)fi.push({sub:'kgeb',label:'Geburtstag '+p.vorname,alt:gebTxt(p),neu:g,fam:f.id,pid:p.id})}}
     const kNow=f.kanal||stData([f])[0].kont[25];if(s(25)&&s(25)!==kNow)fi.push({sub:'kanal',label:'Bevorzugter Kanal',alt:kNow,neu:s(25),fam:f.id});
     const sp=/^en/i.test(s(29))?'EN':'DE';if(sp!==(f.sprache||'DE'))fi.push({sub:'sprache',label:'Sprache',alt:f.sprache||'DE',neu:sp,fam:f.id});
-    if(fi.length){stVorg('Einladungsliste „'+key+'“, Angaben zum Haushalt',(ms[0]||{}).id||'neu','Haushalt '+f.name+' (Code '+f.code+')',fi);nV++}})}
+    if(fi.length)keep(stVorg('Einladungsliste „'+key+'“, Angaben zum Haushalt',(ms[0]||{}).id||'neu','Haushalt '+f.name+' (Code '+f.code+')',fi))})}
   if(tool){const i=hdrIdx(tool,'Familie');const H=(tool[i]||[]).map(x=>String(x).trim());const c=n=>H.indexOf(n);
     const rows=tool.slice(i+1).filter(r=>String(r[0]||'').trim());
     let an=S.anl.find(a=>a.stoffels);if(!an&&rows.length){an={id:'A-2027-30J',name:'30 Jahre (Stoffels.name)',datum:'2027-06-19',art:'Einladung',ebene:'F',status:'versendet',von:U.user,stoffels:true};S.anl.push(an)}
@@ -5195,10 +5360,11 @@ function famFind(r,sp){if(r.uid){const f=S.fam.find(f=>f.appleUid===r.uid);if(f)
   const nk=fold(sp.nach);if(!nk)return null;const cand=S.fam.filter(f=>fold(f.name)===nk);if(!cand.length)return null;
   const ak=(r.adressen||[]).map(a=>normVal('Adresse',a.wert)).filter(Boolean);
   const byAdr=cand.find(f=>ak.length&&activeKw(f.id,'Adresse').some(k=>ak.includes(normVal('Adresse',k.wert))));if(byAdr)return {f:byAdr,grund:'gleicher Name und gleiche Adresse'};
+  const ks=new Set(entRecKw(r));const byKw=ks.size&&cand.find(f=>{const ow=[f.id,...members(f).map(m=>m.id)];return S.kw.some(k=>ow.includes(k.owner)&&ks.has(entKw(k.art,k.wert)))});if(byKw)return {f:byKw,grund:'gleicher Name und gleiche oder frühere Kontaktdaten'};
   const vn=sp.persons.filter(p=>p.vorname).map(p=>fold(p.vorname));const byVn=vn.length&&cand.find(f=>{const ms=members(f).map(m=>fold(m.vorname));return vn.filter(x=>ms.includes(x)).length>=Math.min(2,vn.length)});if(byVn)return {f:byVn,grund:'gleicher Name und gleiche Vornamen'};
   return null}
 function famPrep(v){vAltSeed(v);const r=v.rec;const sp=famSplit(r);if(!sp)return false;
-  const fx=famFind(r,sp);const ex=fx&&fx.f;if(ex)sp.persons=sp.persons.filter(p=>!p.leer);
+  const qid=entFamId({nach:sp.nach,persons:sp.persons});const fx=famFind(r,sp)||entFamZiel(v,qid);const ex=fx&&fx.f;if(ex)sp.persons=sp.persons.filter(p=>!p.leer&&p.vorname);
   if(ex){members(ex).forEach(m=>{const i=sp.persons.findIndex(p=>fold(p.vorname)===fold(m.vorname));if(i>=0)sp.persons[i].pid=m.id;else sp.persons.push({vorname:m.vorname,kind:false,geb:'',pid:m.id})})}
   r._hochzeit=sp.hochzeit||'';r._hochzeitTeil=sp.hochzeitTeil||'';r._alt=sp.alt||[];let items=famItems(r,sp.persons);
   if(ex){const have=S.kw.filter(k=>k.status==='aktiv'&&(k.owner===ex.id||members(ex).some(m=>m.id===k.owner)));items=items.filter(i=>!(i.kind==='kw'&&have.some(k=>sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert))));
@@ -5207,10 +5373,10 @@ function famPrep(v){vAltSeed(v);const r=v.rec;const sp=famSplit(r);if(!sp)return
     items=items.filter(i=>{if(i.kind==='geb')return !ms.some(m=>m.geburtstag===i.wert);if(i.kind==='alt')return !S.kw.some(k=>(k.owner===ex.id||ms.some(m=>m.id===k.owner))&&sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert));if(i.kind==='tag'&&i.teil)return !ex.hochzeitstag;if(i.kind==='tag')return !(ex.hochzeitstag===i.wert||[ex,...ms].some(o=>(o.tage||[]).some(t=>t.datum===i.wert)));
       if(i.kind==='notiz')return ![ex,...ms].some(o=>(o.notiz||'').includes(i.wert.trim()));if(i.kind==='org'){const p=pOf(i);return !(p&&p.orgId)}return true})}
   if(ex&&r.briefanrede&&r.briefanrede!==(ex.briefanrede||''))items.push({id:'f'+(items.length+90),kind:'anrede',wert:r.briefanrede,to:'F'});
-  v.fam={nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items,anrede:ex?'':r.briefanrede||'',land:r.land||'',force:!!sp.force};items.forEach(i=>{const w=i.kind==='kw'&&(v.altWahl||{})[awKey(i.art,i.wert)];if(w){i.altHand=true;if(w==='archiv')i.veraltet=true}else famAltVorab(v,i)});v.ziel='neu';v.grund=ex?'Haushalt schon vorhanden ('+fx.grund+')':sp.force?'als Haushalt eingelesen':'Haushalt erkannt';v.items=[];
-  if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt'}
+  v.fam={qid,nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items,anrede:ex?'':r.briefanrede||'',land:r.land||'',force:!!sp.force};items.forEach(i=>{const w=i.kind==='kw'&&(v.altWahl||{})[awKey(i.art,i.wert)];if(w){i.altHand=true;if(w==='archiv')i.veraltet=true}else famAltVorab(v,i)});v.ziel='neu';v.grund=ex?'Haushalt schon vorhanden ('+fx.grund+')':sp.force?'als Haushalt eingelesen':'Haushalt erkannt';v.items=[];
+  if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt'}else entPruef(v);
   return true}
-const famGuessy=v=>v.fam&&(v.fam.items.some(i=>i.guess)||v.fam.persons.some(p=>p.guess&&!p.pid));
+const famGuessy=v=>v.fam&&(v.fam.items.some(i=>i.guess)||v.fam.persons.some(p=>p.guess&&!p.pid&&!p.ent));
 
 // Haushalt im Eingang korrigieren: Eingaben der Karte sichern, Personen aufteilen, Kinder oder Personen ergänzen, zurück zur Einzelperson
 function famSync(v){const fm=v.fam,id=v.id;v.hand=true;const el=x=>document.getElementById(x);fm.persons.forEach((p,k)=>{if(p.pid)return;const g=x=>el('vf-'+x+'-'+id+'-'+k);
@@ -5528,7 +5694,7 @@ function erkRoh(v){const t=v.text||'';const r=v.roh;
   if(/^Aus „/.test(t)&&t.includes('\n'))return {art:'dok',lines:t.split('\n').slice(1)};
   if(ERK_TEXT.includes(v.quelle)&&t.trim())return {art:'text',t:v.quelle==='Schnelleingabe'?t.replace(/\s*,\s*/g,'\n'):t};
   return null}
-function vNameSet(v,nm){v.nameHand=Object.assign(v.nameHand||{},nm);Object.assign(v.rec,nm);
+function vNameSet(v,nm){if(!v.nameQ&&!v.nameHand){const q=v.rec||{};v.nameQ={vorname:q.vorname||'',nachname:q.nachname||'',org:q.org||''}}v.nameHand=Object.assign(v.nameHand||{},nm);Object.assign(v.rec,nm);
   const i=v.items.find(x=>(x.kind==='person'||x.kind==='name')&&x.status==='offen');if(i)i.neu=[v.rec.titel,v.rec.vorname,v.rec.nachname].filter(Boolean).join(' ');
   const o=v.ziel==='neu-org'&&v.items.find(x=>x.kind==='org'&&x.status==='offen');if(o&&nm.org!=null)o.neu=nm.org}
 function erkNameHand(v,r){const h=v.nameHand;if(!h)return r;['vorname','nachname','org'].forEach(k=>{if(h[k]!=null)r[k]=h[k]});
@@ -5614,28 +5780,28 @@ function famBdayFix(v){const fm=v&&v.fam;if(!fm||!Array.isArray(fm.persons)||v.s
   (fm.items||[]).forEach(it=>{if(typeof it.to==='number'){const k=keep.indexOf(it.to);it.to=k>=0?k:'F'}});
   fm.persons=neu;return true}
 function famCard(v,ctx){if(famBdayFix(v))setTimeout(save,0);const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
-  const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
+  const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>p.ent?'':`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
   const acts=o?`<button class="btn sm" data-act="famDrop" data-v="${esc(id)}" title="Nichts davon speichern">Alles verwerfen</button><button class="btn sm" data-act="famAsOne" data-v="${esc(id)}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button><button class="btn sm primary" data-act="famTake" data-v="${esc(id)}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:'';
   return `<div class="panel vorg famv${ctx?' vcur':''}" id="vorg-${esc(v.id)}">${vHead(v)}${vErgLine(v)}${dubLine(v)}
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>${trHtml(v)}
    <div class="s">${fm.persons.some(p=>p.leer)?'<b>Vornamen fehlen in der Liste.</b> Bitte unten eintragen, sonst wird nur der Haushalt angelegt. ':''}Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
    <div class="form" style="grid-template-columns:110px minmax(0,1fr)">${o?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span><div>${grpPick('vg-'+id,v.grp,['vGrp',id])}${(famGsCfg(v),gsBox('vg-'+id).replace('></div>','>'+gsInner('vg-'+id,v.grp||[])+'</div>'))}</div>`:''}<label for="vf-n-${id}">Haushalt</label>${ex?`<div><b>${esc(fname(ex))}</b> <span class="muted">schon vorhanden</span></div>`:`<input type="text" id="vf-n-${id}" value="${esc(fm.nach)}" placeholder="Nachname" data-chg="vfSync" data-v="${id}">`}</div>
-   <div class="rows">${fm.persons.map((p,k)=>`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label>${p.pid?'':`<select id="vf-pa-${id}-${k}" aria-label="Anrede" title="Anrede, aus dem Vornamen vorgeschlagen. Kinder unter 16: keine Anrede, Ansprache mit Vornamen" style="flex:0 0 auto">${[['','–'],['Frau','Frau'],['Herr','Herr'],['Divers','Divers']].map(([o,l])=>`<option value="${o}" ${o===famAnr(p)?'selected':''}>${l}</option>`).join('')}</select>`}<input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" aria-label="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':'data-chg="vfSync" data-v="'+id+'"'}><input type="text" id="vf-pn-${id}-${k}" value="${esc(p.nachname||fm.nach)}" placeholder="Nachname" aria-label="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':'data-chg="vfSync" data-v="'+id+'"'}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag laut Notiz nur „${esc(p.teil)}“: wird so als ungefähr gespeichert, genaues Datum gern eintragen</span>`:''}${p.apx&&p.geb?'<span class="chip gold">laut Notiz nur ungefähr: bitte prüfen</span>':''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}>${p.pid?'':`<select id="vf-pk-${id}-${k}" aria-label="Erwachsen oder Kind" style="flex:0 0 auto"><option value="0" ${p.kind?'':'selected'}>Erwachsen</option><option value="1" ${p.kind?'selected':''}>Kind</option></select>${vnTeile(p.vorname).length>1?`<button class="btn sm" data-act="famPSplit" data-v="${id}" data-k="${k}" title="Mehrere Vornamen in diesem Feld: in einzelne Personen aufteilen">In ${vnTeile(p.vorname).length} Personen aufteilen</button>`:''}`}</div>`).join('')}</div>${o?`<div class="row famadd" style="flex-wrap:wrap;gap:6px;margin-top:4px"><input type="text" id="vf-add-${id}" placeholder="Fehlt jemand? z. B. Ida 2015, Mats" aria-label="Weitere Personen oder Kinder" style="flex:1 1 200px;min-width:0"><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="1">+ Kind(er)</button><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="0">+ Erwachsene Person</button></div>`:''}
-   <div class="vitems">${fm.items.map(i=>o&&(i.manuell||i.kind==='kw')?ntFamItem(v,i,opts):`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v">${o&&!i.teil?famEd(v,i):`<span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>`}${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}</div>${o?vBisHtml(v):''}${o?ntBox(v,'vfAdd',ntFamArten(v)):''}${vFoot(v,ctx,0,acts)}</div>`}
+   <div class="rows">${fm.persons.map((p,k)=>p.ent?'':`<div class="row${p.guess&&!p.pid?' guess':''}" style="flex-wrap:wrap;gap:6px"><label class="ed-chk"><input type="checkbox" id="vf-pc-${id}-${k}" ${p.pid||p.skip?'':'checked'} ${p.pid?'disabled':''}> ${p.pid?'vorhanden':'anlegen'}</label>${p.pid?'':`<select id="vf-pa-${id}-${k}" aria-label="Anrede" title="Anrede, aus dem Vornamen vorgeschlagen. Kinder unter 16: keine Anrede, Ansprache mit Vornamen" style="flex:0 0 auto">${[['','–'],['Frau','Frau'],['Herr','Herr'],['Divers','Divers']].map(([o,l])=>`<option value="${o}" ${o===famAnr(p)?'selected':''}>${l}</option>`).join('')}</select>`}<input type="text" id="vf-pv-${id}-${k}" value="${esc(p.vorname)}" placeholder="Vorname" aria-label="Vorname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':'data-chg="vfSync" data-v="'+id+'"'}><input type="text" id="vf-pn-${id}-${k}" value="${esc(p.nachname||fm.nach)}" placeholder="Nachname" aria-label="Nachname" style="flex:1 1 120px;min-width:0" ${p.pid?'disabled':'data-chg="vfSync" data-v="'+id+'"'}>${p.kind?(p.guess?'<span class="chip gold">aus der Notiz, unsicher: bitte prüfen</span>':'<span class="chip">Kind, aus der Notiz</span>'):''}${p.teil&&!p.geb?`<span class="chip gold">Geburtstag laut Notiz nur „${esc(p.teil)}“: wird so als ungefähr gespeichert, genaues Datum gern eintragen</span>`:''}${p.apx&&p.geb?'<span class="chip gold">laut Notiz nur ungefähr: bitte prüfen</span>':''}${(p.gebAlt||[]).length?`<span class="chip gold">Notiz nennt auch ${esc(p.gebAlt.map(gebStr).join(', '))}: bitte prüfen</span>`:''}<input type="text" id="vf-pg-${id}-${k}" value="${esc(p.geb?gebStr(p.geb):p.teil||'')}" placeholder="Geburtstag TT.MM.JJJJ" aria-label="Geburtstag" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="flex:0 1 150px;min-width:0" ${p.pid?'disabled':''}>${p.pid?'':`<select id="vf-pk-${id}-${k}" aria-label="Erwachsen oder Kind" style="flex:0 0 auto"><option value="0" ${p.kind?'':'selected'}>Erwachsen</option><option value="1" ${p.kind?'selected':''}>Kind</option></select>${vnTeile(p.vorname).length>1?`<button class="btn sm" data-act="famPSplit" data-v="${id}" data-k="${k}" title="Mehrere Vornamen in diesem Feld: in einzelne Personen aufteilen">In ${vnTeile(p.vorname).length} Personen aufteilen</button>`:''}`}</div>`).join('')}</div>${o?`<div class="row famadd" style="flex-wrap:wrap;gap:6px;margin-top:4px"><input type="text" id="vf-add-${id}" placeholder="Fehlt jemand? z. B. Ida 2015, Mats" aria-label="Weitere Personen oder Kinder" style="flex:1 1 200px;min-width:0"><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="1">+ Kind(er)</button><button class="btn sm" data-act="famPAdd" data-v="${id}" data-kind="0">+ Erwachsene Person</button></div>`:''}
+   <div class="vitems">${fm.items.map(i=>o&&(i.manuell||i.kind==='kw')?ntFamItem(v,i,opts):`<div class="vi ${i.guess?'guess':''}"><div class="vi-l"><b>${esc(famLbl(i))}</b>${i.guess?' <span class="chip gold">bitte prüfen</span>':''}</div><div class="vi-v">${o&&!i.teil?famEd(v,i):`<span style="overflow-wrap:anywhere${i.kind==='notiz'?';white-space:pre-line':''}">${esc(famVal(i))}</span>`}${i.teil&&o?`<input type="text" id="vf-td-${id}-${i.id}" placeholder="TT.MM.JJJJ" aria-label="${esc(famLbl(i))}: vollständiges Datum" class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" style="display:block;margin-top:4px;max-width:160px">`:''}</div><div class="vi-a">${o?`<select id="vf-to-${id}-${i.id}" class="sm-sel" aria-label="Gehört zu">${opts(i.to)}</select>`:''}</div></div>`).join('')||'<div class="empty">Keine weiteren Angaben.</div>'}${entHtml(v)}</div>${o?vBisHtml(v):''}${o?ntBox(v,'vfAdd',ntFamArten(v)):''}${vFoot(v,ctx,0,acts)}</div>`}
 // „Wem zuordnen?“ im Eingang: Personen der Karte (nur die angelegt werden), Wahl bleibt am Vorgang (v.gs)
 function famGsCfg(v){const fm=v.fam,id=v.id;const el=x=>document.getElementById(x);v.gs=v.gs||{};
   return gsSetup('vg-'+id,{store:v.gs,onChg:()=>save(),dflt:g=>({m:gsDef(g,'A'),sel:null}),
-    src:()=>fm.persons.map((p,k)=>{const c=el('vf-pc-'+id+'-'+k),n=el('vf-pv-'+id+'-'+k);if(!p.pid&&(c?!c.checked:p.skip))return null;
+    src:()=>fm.persons.map((p,k)=>{const c=el('vf-pc-'+id+'-'+k),n=el('vf-pv-'+id+'-'+k);if(p.ent||!p.pid&&(c?!c.checked:p.skip))return null;
       const l=p.pid&&P(p.pid)?P(p.pid).vorname||pname(P(p.pid)):(n?n.value.trim():p.vorname)||'Person '+(k+1);return {key:'k'+k,label:l+(p.kind?' (Kind)':'')}}).filter(Boolean)})}
 function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
   const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
   if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:fm.anrede||'',strasse:'',plz:'',ort:'',land:fm.land||'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
   if(v.rec.uid&&!f.appleUid)f.appleUid=v.rec.uid;
   const kinds=fm.persons.map((p,k)=>String(dv('vf-pk-'+id+'-'+k,p.kind?'1':'0'))==='1');
-  const pids=fm.persons.map((p,k)=>{if(p.pid)return p.pid;if(!dv('vf-pc-'+id+'-'+k,true))return null;const vn=String(dv('vf-pv-'+id+'-'+k,p.vorname)).trim();if(!vn)return null;const nn=String(dv('vf-pn-'+id+'-'+k,p.nachname||nach)).trim()||p.nachname||nach;const gIn=dv('vf-pg-'+id+'-'+k,null);const g=gIn===null?(p.geb||''):gebParse(gIn);const gT=!g?String(gIn===null?p.teil||'':gIn).trim():'';
+  const pids=fm.persons.map((p,k)=>{if(p.pid)return p.pid;if(p.ent)return null;if(!dv('vf-pc-'+id+'-'+k,true))return null;const vn=String(dv('vf-pv-'+id+'-'+k,p.vorname)).trim();if(!vn)return null;const nn=String(dv('vf-pn-'+id+'-'+k,p.nachname||nach)).trim()||p.nachname||nach;const gIn=dv('vf-pg-'+id+'-'+k,null);const g=gIn===null?(p.geb||''):gebParse(gIn);const gT=!g?String(gIn===null?p.teil||'':gIn).trim():'';
     const kidN=kinds[k]&&!(g&&!g.startsWith('1900-')&&anrAlter(g)>=16)||(g&&!g.startsWith('1900-')&&anrAlter(g)<16);const anr=kidN?'':String(dv('vf-pa-'+id+'-'+k,famAnr(Object.assign({},p,{vorname:vn,geb:g})))).trim();
     const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:anr,vorname:vn,nachname:nn,geburtstag:g,gebOJ:g.startsWith('1900-'),...(gT?{gebTeil:gT}:{}),email:'',mobil:'',kategorie:'',beziehung:kinds[k]?'Kind':'',status:'aktiv',geprueft:T,kreise:[],letzter:T,angelegt:T,tage:[],rel:[]};S.per.push(np);log(pname(np)+' als neue Person im Haushalt '+fname(f)+' angelegt ('+src+')');return np.id});
-  const adultsN=fm.persons.filter((p,k)=>!p.kind&&pids[k]).map((p,k)=>p.vorname);if(!f.eltern)f.eltern=fm.persons.map((p,k)=>!kinds[k]&&pids[k]&&P(pids[k])?P(pids[k]).vorname:'').filter(Boolean).join(' und ');
+  if(!f.eltern)f.eltern=fm.persons.map((p,k)=>!kinds[k]&&pids[k]&&P(pids[k])?P(pids[k]).vorname:'').filter(Boolean).join(' und ');
   fm.items.forEach(i=>{let to=dv('vf-to-'+id+'-'+i.id,String(i.to));if(to==='x')return;if((i.manuell||i.kind==='kw')&&!ntFamRead(v,i))return;if(!famEdRead(v,i))return;const owner=to==='F'?f.id:pids[+to];if(!owner){if(to!=='F')log('Vorgang '+v.id+': '+famLbl(i)+' '+famVal(i)+' nicht übernommen, Person wurde nicht angelegt');return}
     famAltVorab(v,i);if(i.kind==='kw'&&i.veraltet){if(altSchon([f.id,...members(f).map(m=>m.id)],i.art,i.wert)){log(ownerName(owner)+': '+i.art+' '+i.wert+' war schon als veraltet gespeichert, nichts geändert ('+src+')');return}addKw(owner,i.art,i.typ||'privat',i.wert,{status:'archiviert',bev:false,ab:'',bis:T,quelle:v.quelle,dienst:i.dienst||''});log(ownerName(owner)+': '+i.art+' '+i.wert+' als veraltet übernommen ('+src+')')}
     else if(i.kind==='kw'&&S.kw.some(k=>k.status==='aktiv'&&(k.owner===owner||k.owner===f.id)&&sameArt(k.art,i.art)&&normVal(i.art,k.wert)===normVal(i.art,i.wert)))log(ownerName(owner)+': '+i.art+' '+i.wert+' ist schon gespeichert, nichts geändert ('+src+')');
@@ -5649,7 +5815,7 @@ function famTake(v,quiet){const fm=v.fam;const id=v.id;const src=v.quelle+', Vor
     else if(i.kind==='org'){const p=P(owner);if(!p)return;const [on,fu]=i.wert.split(' · ');let o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:on,rechtsform:(on.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);log('Organisation „'+on+'“ angelegt ('+src+')')}p.orgId=o.id;p.funktion=fu||'';log(pname(p)+': Organisation '+i.wert+' ('+src+')')}});
   const rv=v.rec.geaendert;if(rv){stampRev(f,rv);pids.forEach(x=>x&&stampRev(P(x),rv))}
   {const plan=gsPlan(famGsCfg(v),v.grp||[]);const why='Vorgang '+v.id;gsAdd(f,plan.hh,why);Object.entries(plan.per).forEach(([k,gs])=>{const x=pids[+k.slice(1)];if(x)gsAdd(P(x),gs,why)})}
-  v.status='erledigt';v.ziel=f.id;syncLegacy();save();if(!quiet){render();toast('Haushalt '+fname(f)+' mit '+pids.filter(Boolean).length+' Personen übernommen')}return true}
+  v.status='erledigt';v.am=T;v.ziel=f.id;ENT=null;syncLegacy();save();if(!quiet){render();toast('Haushalt '+fname(f)+' mit '+pids.filter(Boolean).length+' Personen übernommen')}return true}
 Object.assign(V15_ACT,{
   famTake:d=>{const v=S.vorg.find(x=>x.id===d.v);famTake(v)},
   famDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||v.status!=='offen')return;famSync(v);dropAll(v)},
@@ -6110,11 +6276,11 @@ CHG.lfTitel=el=>{U.lfTitel=el.value};
 CHG.lfSet=el=>{const o=listFmt();const k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:k==='spalten'?+el.value:el.value;S.listFmt=o;save()};
 ACT.lfReset=()=>{S.listFmt=Object.assign({},LF_DEF);save();if(U.auFmt==='tabelle')tabDlg(auRows());toast('Aussehen zurückgesetzt')};
 ACT.vglEin=()=>{const v=U.vgl;if(!v)return;const a=auDef();const grp=a.kats.length===1?a.kats[0]:'';let n=0;
-  v.res.filter(x=>x.art==='abw'||x.art==='ausserhalb'||x.art==='neu').forEach(x=>{const d=x.d;
+  amStueck(()=>v.res.filter(x=>x.art==='abw'||x.art==='ausserhalb'||x.art==='neu').forEach(x=>{const d=x.d;
     const text='Abgleich mit dem Adressverzeichnis „'+v.file+'“: '+(x.art==='abw'?[x.name?'Name dort „'+d.nach+', '+d.vor+'“, in ABC Kontakte „'+x.m.nach+', '+x.m.vor+'“':'',x.adr?'Anschrift dort „'+d.adr.join(', ')+'“, in ABC Kontakte „'+x.m.adr.join(', ')+'“':''].filter(Boolean).join('; '):x.art==='ausserhalb'?'steht im Verzeichnis, ist in ABC Kontakte aber nicht in der Auswahl':'steht im Verzeichnis, nicht in ABC Kontakte');
     if(S.vorg.some(o=>o.status==='offen'&&o.quelle==='Adressverzeichnis'&&o.text===text))return;
     const rec={vorname:d.vor,nachname:d.nach,adressen:d.adr.length?[{wert:d.adr.join(', '),typ:'privat'}]:[]};if(grp&&x.art!=='abw')rec.grp=[grp];
-    const o=mkVorg(rec,'Adressverzeichnis',text);if(o&&x.art==='abw'&&x.m&&!o.fam&&o.ziel!==x.m.id)vZielSet(o,x.m.id,'aus dem Abgleich mit dem Adressverzeichnis');n++});
+    const o=mkVorg(rec,'Adressverzeichnis',text);if(o&&x.art==='abw'&&x.m&&!o.fam&&o.ziel!==x.m.id)vZielSet(o,x.m.id,'aus dem Abgleich mit dem Adressverzeichnis');if(entZu(o))return;n++}));
   log('Abgleich mit Adressverzeichnis „'+v.file+'“: '+n+' Vorgänge im Eingang');save();closeModal();U.ptab='neu';go('pruefen');toast(n?n+' Vorgänge im Eingang':'Alles schon im Eingang')};
 
 function wbText(){const t=$('#wb-text');if(t)U.wbText=t.value;return U.wbText||''}
@@ -6201,7 +6367,7 @@ ACT.cropOk=()=>{const c=U.crop;if(!c)return;const W=BILD_GR[c.k][0];const r=W/CR
 // Profilbild aus einer vCard: wird beim Einlesen verkleinert und im Eingang zur Freigabe angeboten
 function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
 function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
-  bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
+  bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&i.status==='offen'&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';else entPruef(v);entZu(v);save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
 // Logo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
 // Mehrere Quellen der Reihe nach; das erste Bild, das sich laden lässt und groß genug ist, wird vorgeschlagen
 // Lädt ein Bild ohne Übernahme-Erlaubnis, um zu sehen, ob es überhaupt da ist (die Webseite sperrt dann nur das Übernehmen)
@@ -7065,11 +7231,11 @@ function dokDo(){const d=U.dok;if(!d||!d.dateien||d.busy){toast('Bitte zuerst ei
   const impG=impGrpRead();
   const vs=pick.map(b=>{const r=dokRec(b.lines);r._roh={art:'dok'};if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true;
     const v=mkVorg(r,b.quelle,'Aus „'+b.datei+'“ ('+b.ort+'):\n'+b.lines.join('\n'),U.user);if(impG.length)v.grp=impG.slice();return v});
-  const same=vs.filter(v=>vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':''))).length;const neu=vs.length-same;
+  const same=amStueck(()=>vs.filter(v=>v.status!=='offen'||entZu(v)||vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':'')))).length;const neu=vs.length-same;
   log(vs.length+' Vorgänge aus '+[...new Set(pick.map(b=>b.quelle))].join(', ')+' importiert ('+[...new Set(pick.map(b=>b.datei))].join(', ')+')'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));
   U.impBericht={quelle:[...new Set(pick.map(b=>b.quelle))].join(', '),grp:impG.slice(),datei:[...new Set(pick.map(b=>b.datei))].join(', '),n:vs.length,same,ids:vs.map(v=>v.id),spalten:[]};
   U.dok=null;save();closeModal();go('eingang');
-  toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' schon aktuell':''):'Keine Neuigkeiten: alle '+same+' schon aktuell')}
+  toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' ohne Neues':''):vs.some(v=>entListe(v).length)?'Nichts Neues: alles schon aktuell oder früher entschieden':'Keine Neuigkeiten: alle '+same+' schon aktuell')}
 const DOK_SAMPLE=`Elbe Solar GmbH · Kamenzer Straße 20 · 01099 Dresden
 
 Herrn
@@ -7126,7 +7292,7 @@ window.addEventListener('resize',layout);
 function fromHash(){let h=location.hash.slice(1);const a=ALIAS[h];if(a){h=a[0];if(a[1])U[a[2]||'vtab']=a[1]}if(VIEWS.some(v=>v[0]===h)&&(h!==U.view||a)){U.view=h;render()}}
 window.addEventListener('hashchange',fromHash);
 let h0=location.hash.slice(1);if(ALIAS[h0]){if(ALIAS[h0][1])U[ALIAS[h0][2]||'vtab']=ALIAS[h0][1];h0=ALIAS[h0][0]}if(VIEWS.some(v=>v[0]===h0))U.view=h0;
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();syncLegacy();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 })();
 </script>

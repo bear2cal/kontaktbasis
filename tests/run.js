@@ -563,8 +563,9 @@ const server = http.createServer((req, res) => {
     // Vorschläge erstellen: je Anschrift ein Vorgang, Quelle Word, einzeln freizugeben
     const n0 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
-    const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => ({ q: v.quelle, z: v.ziel, s: v.status, it: v.items.filter(i => i.status === 'offen').length })), n0);
-    ok(vs.length === 2 && vs.every(v => v.q === 'Word' && v.it > 0), 'zwei Vorgänge aus Word im Eingang, Änderungen einzeln offen ' + JSON.stringify(vs));
+    const vs = await pg.evaluate(n0 => window.KB_TEST_API.S().vorg.slice(n0).map(v => ({ q: v.quelle, z: v.ziel, s: v.status, dop: v.entDop, it: v.items.filter(i => i.status === 'offen').length })), n0);
+    // Katrin Vogel liegt mit denselben Angaben schon als Foto im Eingang und wird deshalb nicht ein zweites Mal gefragt
+    ok(vs.length === 2 && vs.every(v => v.q === 'Word') && vs[0].s === 'erledigt' && vs[0].dop === 'V-004' && vs[1].s === 'offen' && vs[1].it > 0, 'zwei Vorgänge aus Word: neuer Kontakt einzeln offen, schon im Eingang liegender nicht doppelt ' + JSON.stringify(vs));
     // Dublette: derselbe Brief noch einmal findet den Kontakt wieder, sobald er angelegt ist
     await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Word' && x.text.includes('Albrecht')); const i = v.items.find(x => x.kind === 'person'); const o = document.querySelector(`[data-act="vOpen"][data-v="${v.id}"]`); if (o) o.click(); document.querySelector(`[data-act="vTake"][data-v="${v.id}"][data-i="${i.id}"]`).click(); }); await ohneGrp(pg);
     await pg.waitForTimeout(300);
@@ -2637,7 +2638,8 @@ const server = http.createServer((req, res) => {
       ok(gut(a), nm + ': aktuelle bleibt, neue getrennt als veraltet ' + JSON.stringify(a));
       // Zweites Haushaltsmitglied bringt dieselbe alte Adresse
       await oeffne(pg, d.v2); const q2 = '#vorg-' + d.v2 + ' ';
-      ok(await pg.isChecked(q2 + '[data-chg="vAltNew"]') && /Schon als veraltet gespeichert/.test(await pg.locator(q2 + '.vi-satz').innerText()), nm + ': dieselbe alte Adresse ist beim zweiten Haushaltsmitglied schon angekreuzt');
+      ok(/schon früher entschieden/.test(await pg.locator(q2).innerText()) && await pg.locator(q2 + '[data-chg="vAltNew"]').count() === 0, nm + ': dieselbe alte Adresse wird beim zweiten Haushaltsmitglied nicht mehr gefragt'); await pg.locator(q2 + '.vent > summary').click(); await pg.click(q2 + '.vent [data-act="entAn"]'); await pg.waitForTimeout(300);
+      ok(await pg.isChecked(q2 + '[data-chg="vAltNew"]') && /Schon als veraltet gespeichert/.test(await pg.locator(q2 + '.vi-satz').innerText()), nm + ': „Doch anbieten“: sie ist dann schon als veraltet angekreuzt');
       await pg.click(q2 + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); a = await adr();
       ok(gut(a), nm + ': auch danach unverändert und nicht doppelt ' + JSON.stringify(a)); });
     await fall(async (pg, d, adr, q) => { await pg.selectOption(q + '[data-chg="vTyp"]', 'geschäftlich'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300);
@@ -2764,7 +2766,7 @@ const server = http.createServer((req, res) => {
         ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), t + ': nichts ragt seitlich heraus');
         if (process.env.SHOTS) await d.z(d.v1).screenshot({ path: process.env.SHOTS + '/verwerfen-stabil-frage-' + nm.toLowerCase() + '.png' });
         const vor = await d.kw(); await d.kl(d.v1, 'vDrop'); ok(await d.kw() === vor, t + ': Verwerfen ändert nichts am Bestand');
-        await d.kl(d.v2, 'vDrop'); ok(await d.kw() === vor && await d.adr() === d.alt + ':aktiv', t + ': auch beim zweiten Haushaltsmitglied nicht');
+        await oeffne(pg, d.v2); ok(/schon früher entschieden/.test(await pg.locator('#vorg-' + d.v2).innerText()) && await pg.locator('#vorg-' + d.v2 + ' .vi [data-act="vTake"]').count() === 0 && await d.kw() === vor && await d.adr() === d.alt + ':aktiv', t + ': dieselbe Adresse wird beim zweiten Haushaltsmitglied nicht noch einmal gefragt');
         await pg.reload(); await pg.waitForTimeout(1000); ok(await d.kw() === vor, t + ': auch nach dem Neuladen nicht'); });
 
       await fall('schon über das andere Haushaltsmitglied gespeichert', async (pg, d, t) => { await d.kl(d.v1, 'vTake'); await oeffne(pg, d.v2); const x = await d.z(d.v2).innerText();
@@ -2785,7 +2787,7 @@ const server = http.createServer((req, res) => {
         await d.kl(d.v1, 'vTausch'); ok(await d.adr() === beides(d.alt, NEU) && await d.item(d.v1) === 'verworfen:ersetzen', t + ': vorherige zurückgeholt ' + await d.adr());
         ok(/es bleibt bei:/.test(await d.z(d.v1).innerText()) && await d.z(d.v1).locator('[data-act="vTausch"]').count() === 0, t + ': danach stimmt „es bleibt bei“'); });
 
-      await fall('Verwerfen und Zurückholen', async (pg, d, t) => { await d.kl(d.v1, 'vDrop'); await d.kl(d.v2, 'vTake'); await pg.evaluate(v => { const b = document.createElement('button'); b.dataset.act = 'vHolen'; b.dataset.v = v; b.id = 'tst'; document.querySelector('#main').append(b); }, d.v1);
+      await fall('Verwerfen und Zurückholen', async (pg, d, t) => { await d.kl(d.v1, 'vDrop'); await oeffne(pg, d.v2); await pg.locator('#vorg-' + d.v2 + ' .vent > summary').click(); await pg.click('#vorg-' + d.v2 + ' .vent [data-act="entAn"]'); await pg.waitForTimeout(250); await d.kl(d.v2, 'vTake'); await pg.evaluate(v => { const b = document.createElement('button'); b.dataset.act = 'vHolen'; b.dataset.v = v; b.id = 'tst'; document.querySelector('#main').append(b); }, d.v1);
         await pg.click('#tst'); await pg.waitForTimeout(250); const vor = await d.kw(); const x = await d.z(d.v1).innerText();
         ok(/schon gespeichert/i.test(x) && await d.z(d.v1).locator('[data-act="vTake"]').count() === 0, t + ': inzwischen Gespeichertes wird nicht erneut gefragt'); ok(await d.kw() === vor, t + ': nichts doppelt'); });
 
@@ -2883,6 +2885,104 @@ const server = http.createServer((req, res) => {
     const ab = await pg.evaluate(() => { const el = document.createElement('textarea'); el.dataset.chg = 'umsAbs'; el.value = 'Miriam & Jonas "Brandt" <b>\nElbweg 1'; document.body.append(el); el.dispatchEvent(new Event('change', { bubbles: true })); el.remove(); return KB_TEST_API.S().absender; });
     ok(ab === 'Miriam & Jonas Brandt b\nElbweg 1', 'Absender ohne < > " gespeichert ' + JSON.stringify(ab));
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('64. Schon Entschiedenes wird nach einem neuen Import nicht noch einmal gefragt, auch nicht bei Vorgängen, die schon im Eingang liegen');
+  { // Knöpfe der App auslösen, ohne dass sie gerade zu sehen sind
+    const HELP = () => { window.T64 = { act: (a, d) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d); document.body.append(b); b.click(); b.remove(); },
+      vc: l => ['BEGIN:VCARD', 'VERSION:3.0', ...l, 'END:VCARD'].join('\n'),
+      // echter Import über den Dialog, liefert die neuen Vorgänge
+      imp: t => { const S = KB_TEST_API.S(), n = S.vorg.length; T64.act('imOpenTab', { k: 'vcard' }); document.querySelector('#im-t').value = t; T64.act('imDo', {}); return S.vorg.slice(n); },
+      offen: v => v.status !== 'offen' ? [] : v.items.filter(i => i.status === 'offen').map(i => i.neu) }; };
+    const start = async (vp, lang) => { const g = await page(vp ? { viewport: vp } : {}); if (lang) await g.pg.addInitScript(l => localStorage.setItem('kb-lang', l), lang); await g.pg.goto(BASE + '?demo=1&test=1'); await g.pg.waitForTimeout(1200); await g.pg.evaluate(HELP); return g; };
+
+    { const { ctx, pg, errs } = await start();
+      const r = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), o = {}; const p = S.per.find(p => p.famId && p.vorname && !p.funktion && S.kw.some(k => k.owner === p.id && k.art === 'E-Mail' && k.status === 'aktiv') && S.kw.some(k => k.owner === p.famId && k.art === 'Adresse' && k.status === 'aktiv'));
+        const N = `N:${p.nachname};${p.vorname};;;`, FN = `FN:${p.vorname} ${p.nachname}`; const card = T64.vc([N, FN, 'EMAIL;TYPE=HOME:verworfen@example.org', 'TEL;TYPE=CELL:+49 170 5550101', 'ADR;TYPE=HOME:;;Neue Gasse 7;Leipzig;;04109;Deutschland']);
+        const drop = (v, f) => T64.act('vDrop', { v: v.id, i: v.items.find(f).id });
+        const v1 = T64.imp(card)[0]; o.ziel = v1.ziel === p.id; drop(v1, i => i.neu === 'verworfen@example.org'); drop(v1, i => i.art === 'Mobil');
+        const a = v1.items.find(i => i.art === 'Adresse'); A.takeItem(v1, a, true); v1.items.filter(i => i.status === 'offen').forEach(i => drop(v1, x => x === i)); o.zu1 = v1.status;
+        // danach zieht der Haushalt weiter: die übernommene Adresse ist jetzt veraltet
+        const k = S.kw.find(k => k.wert.includes('Neue Gasse 7')); k.status = 'archiviert'; k.bis = '2026-12-01'; S.kw.push(Object.assign({}, k, { id: 'K-9901', wert: 'Letzter Weg 1, 04109 Leipzig', status: 'aktiv', bis: '' })); A.syncLegacy();
+        const v2 = T64.imp(card)[0]; o.wieder = T64.offen(v2); o.zu2 = v2.status; o.ent = v2.items.filter(i => i.ent).map(i => i.ent.st).sort().join();
+        // etwas wirklich Neues wird weiter gefragt, andere Schreibweise des Alten nicht
+        const v3 = T64.imp(T64.vc([N, FN, 'EMAIL;TYPE=HOME:VERWORFEN@example.org', 'TEL;TYPE=CELL:0170 5550101', 'EMAIL;TYPE=HOME:ganz-neu@example.org']))[0]; o.nurNeu = T64.offen(v3);
+        // Andere Person im selben Haushalt: eine abgelehnte E-Mail gilt nur für die eine Person
+        const q = S.per.find(x => x.famId === p.famId && x !== p); if (q) o.andere = T64.offen(A.mkVorg({ vorname: q.vorname, nachname: q.nachname, emails: [{ wert: 'verworfen@example.org', typ: 'privat' }], famNo: true }, 'Mail', 'x', 'T')).includes('verworfen@example.org');
+        o.v2 = v2.id; o.v3 = v3.id; o.p = p.id; return o; });
+      ok(r.ziel && r.zu1 === 'erledigt' && r.wieder.length === 0 && r.zu2 === 'erledigt', 'zweiter Import derselben Karte: keine Frage, Vorgang gleich abgeschlossen ' + JSON.stringify(r));
+      ok(/veraltet/.test(r.ent) && /verworfen/.test(r.ent), 'Verworfenes und als veraltet Geführtes gilt als entschieden');
+      ok(r.nurNeu.join() === 'ganz-neu@example.org', 'nur die wirklich neue E-Mail steht zur Entscheidung ' + r.nurNeu); ok(r.andere !== false, 'Ablehnung gilt nur für die eine Person');
+      await pg.evaluate(() => { location.hash = 'pruefen'; KB_TEST_API.render(); }); await pg.waitForTimeout(300); await oeffne(pg, r.v3); const c = pg.locator('#vorg-' + r.v3);
+      ok(/2 Angaben schon früher entschieden/.test(await c.innerText()) && await c.locator('.vi.offen').count() === 1, 'Vorgang zeigt Entschiedenes nur eingeklappt'); await c.locator('.vent > summary').click(); await pg.waitForTimeout(100);
+      ok(/von dir verworfen/.test(await c.locator('.vent').innerText()), 'aufgeklappt steht da, wie entschieden wurde'); if (process.env.SHOTS) await c.screenshot({ path: process.env.SHOTS + '/schon-entschieden-mac.png' });
+      await c.locator('.vent [data-act="entAn"][data-i]').first().click(); await pg.waitForTimeout(300); ok(await c.locator('.vi.offen').count() === 2 && /1 Angabe schon früher entschieden/.test(await c.innerText()), '„Doch anbieten“ stellt genau diese Angabe wieder zur Entscheidung');
+      // auch aus „Erledigt“
+      await pg.evaluate(() => { KB_TEST_API.U().ptab = 'erledigt'; KB_TEST_API.render(); }); await pg.locator(`[data-act="vShow"][data-v="${r.v2}"]`).click(); await pg.waitForTimeout(200); await pg.locator('.modal .vent > summary').click(); await pg.locator('.modal .vent [data-act="entAn"]:not([data-i])').click(); await pg.waitForTimeout(300);
+      ok(await pg.evaluate(v => { const x = KB_TEST_API.S().vorg.find(x => x.id === v); return x.status === 'offen' && x.items.filter(i => i.status === 'offen').length; }, r.v2) >= 3, '„Alle doch anbieten“ öffnet auch einen erledigten Vorgang');
+      ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Name, Titel, Notiz, übernommene und später geänderte Felder, neue Personen, Zuordnung von Hand
+    { const { ctx, pg, errs } = await start();
+      const r = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), o = {}; const all = v => { for (let n = 0; n < 4; n++) v.items.forEach(i => { if (i.status === 'offen') A.takeItem(v, i, true); }); };
+        const card = T64.vc(['N:Quellmann;Maria;;;', 'FN:Maria Quellmann', 'EMAIL;TYPE=HOME:maria.q@example.org', 'TITLE:Leiterin', 'ORG:Quelle Eins GmbH', 'NOTE:Mag Rosen und Tulpen']);
+        const v1 = T64.imp(card)[0]; o.neu = v1.ziel; all(v1); const p = S.per.find(x => x.id === v1.ziel); p.vorname = 'Marianne'; p.nachname = 'Anders'; p.funktion = 'Chefin'; p.notiz = 'Eigene Notiz';
+        const v2 = T64.imp(card)[0]; o.geaendert = T64.offen(v2); o.z2 = v2.ziel === p.id; o.name = p.vorname;
+        // vor dem Übernehmen von Hand korrigierter Name
+        const c2 = T64.vc(['N:Korrektur;Hana;;;', 'FN:Hana Korrektur', 'EMAIL;TYPE=HOME:hana.k@example.org']); const v3 = T64.imp(c2)[0]; A.vNameSet(v3, { vorname: 'Hanna', nachname: 'Korrektur' }); A.render(); all(v3); o.hanna = S.per.find(x => x.id === v3.ziel).vorname; const v4 = T64.imp(c2)[0]; o.korr = T64.offen(v4);
+        delete v3.nameQ; A.render(); o.korrAlt = T64.offen(T64.imp(c2)[0]); // älterer Vorgang ohne vermerkten Quellnamen: aus dem Original
+        // Neue Person ganz verworfen
+        const c3 = T64.vc(['N:Niemals;Nora;;;', 'FN:Nora Niemals', 'EMAIL;TYPE=HOME:nora@example.org']); const v5 = T64.imp(c3)[0]; T64.act('vDropAll', { v: v5.id }); const n = S.per.length; const v6 = T64.imp(c3)[0]; o.niemals = T64.offen(v6); o.z6 = v6.status; o.per = S.per.length === n;
+        o.mehr = T64.offen(T64.imp(T64.vc(['N:Niemals;Nora;;;', 'FN:Nora Niemals', 'EMAIL;TYPE=HOME:nora@example.org', 'TEL;TYPE=CELL:0171 2223334']))[0]).length;
+        T64.act('vHolen', { v: v5.id }); o.geholt = T64.offen(v5).length; T64.act('vDropAll', { v: v5.id });
+        // Dublette abgelehnt: „Andere Person, neu anlegen“
+        const x = S.per.find(x => S.kw.some(k => k.owner === x.id && k.art === 'E-Mail' && k.status === 'aktiv')); const m = S.kw.find(k => k.owner === x.id && k.art === 'E-Mail' && k.status === 'aktiv').wert;
+        const c4 = T64.vc(['N:Fremdling;Otto;;;', 'FN:Otto Fremdling', 'EMAIL;TYPE=HOME:' + m]); const v7 = T64.imp(c4)[0]; o.dub = v7.ziel === x.id; T64.act('dubNein', { v: v7.id }); all(v7); o.eigen = v7.ziel !== x.id && /^P-/.test(v7.ziel); const v8 = T64.imp(c4)[0]; o.dub2 = v8.ziel === v7.ziel; o.dubOffen = T64.offen(v8);
+        return o; });
+      ok(r.neu === 'neu' && r.z2 && r.geaendert.length === 0, 'übernommen und danach von Hand geändert (Name, Funktion, Notiz): keine Frage ' + JSON.stringify(r)); ok(r.name === 'Marianne', 'der geänderte Name bleibt');
+      ok(r.hanna === 'Hanna' && r.korr.length === 0 && r.korrAlt.length === 0, 'im Eingang korrigierter Name wird nicht wieder gefragt, auch bei älteren Vorgängen');
+      ok(r.niemals.length === 0 && r.z6 === 'erledigt' && r.per, 'ganz verworfene neue Person kommt nicht wieder'); ok(r.mehr > 2, 'mit einer neuen Angabe wird sie wieder angeboten ' + r.mehr); ok(r.geholt >= 2, 'Zurückholen wirkt trotz gleicher früherer Entscheidungen ' + r.geholt);
+      ok(r.dub && r.eigen && r.dub2 && r.dubOffen.length === 0, 'abgelehnte Dublette wird nicht wieder vorgeschlagen'); ok(errs.length === 0, 'Felder und Personen: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Haushalte: nicht übernommene Angaben, nicht angelegte Personen, ganz verworfen
+    { const { ctx, pg, errs } = await start();
+      const r = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), o = {}; const card = T64.vc(['N:Mustermix;Jan und Pia;;;', 'FN:Jan und Pia Mustermix', 'EMAIL;TYPE=HOME:familie.mustermix@example.org', 'EMAIL;TYPE=HOME:werbung@example.org', 'ADR;TYPE=HOME:;;Mixweg 3;Leipzig;;04109;Deutschland']);
+        const v1 = T64.imp(card)[0]; o.fam = !!v1.fam; v1.fam.items.find(i => i.wert === 'werbung@example.org').to = 'x'; v1.fam.persons[1].skip = true; A.U().vOpen = v1.id; A.U().ptab = 'neu'; A.render(); A.famTake(v1, true);
+        o.wer = S.per.filter(p => p.famId === v1.ziel).map(p => p.vorname).join(); const v2 = T64.imp(card)[0]; o.st = v2.status; o.items = v2.fam && v2.fam.items.length; o.pers = v2.fam && v2.fam.persons.filter(p => p.ent).map(p => p.vorname).join(); o.verw = /werbung/.test(JSON.stringify(v2.fam.ent || []));
+        const v3 = T64.imp(card.replace('END:VCARD', 'TEL;TYPE=HOME:0341 998877\nEND:VCARD'))[0]; o.neu = v3.status + ':' + v3.fam.items.map(i => i.wert).join(); A.U().vOpen = v3.id; A.render(); o.html = document.querySelector('#vorg-' + v3.id).innerText; A.famTake(v3, true); o.nach = S.per.filter(p => p.famId === v1.ziel).length;
+        const c2 = T64.vc(['N:Garnicht;Ute und Udo;;;', 'FN:Ute und Udo Garnicht', 'EMAIL;TYPE=HOME:ute.udo@example.org']); const v4 = T64.imp(c2)[0]; T64.act('famDrop', { v: v4.id }); const v5 = T64.imp(c2)[0]; o.garnicht = v5.status; T64.act('entAn', { v: v5.id }); o.wieder = v5.status; return o; });
+      ok(r.fam && r.wer === 'Jan', 'Ausgangslage: nur Jan angelegt ' + JSON.stringify(r)); ok(r.st === 'erledigt' && r.items === 0 && r.pers === 'Pia' && r.verw, 'Haushalt: Nichtübernommenes wird nicht wieder angeboten');
+      ok(r.neu === 'offen:0341 998877' || /^offen:[^,]*998877$/.test(r.neu), 'Haushalt: nur die neue Nummer steht da ' + r.neu); ok(/schon früher entschieden/.test(r.html) && r.nach === 1, 'Übernehmen legt die abgelehnte Person nicht an'); ok(r.garnicht === 'erledigt' && r.wieder === 'offen', 'ganz verworfener Haushalt kommt nicht wieder, „Doch anbieten“ geht');
+      ok(errs.length === 0, 'Haushalte: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Mappe aus der vorherigen Version: Entscheidungen von früher, offene Vorgänge liegen schon im Eingang
+    { const wb = new MockWB(); const { ctx, pg, errs } = await page({ viewport: { width: 390, height: 844 } }); await attach(pg, wb);
+      await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+      const idle = async () => { for (let i = 0; i < 40; i++) { await wait(300); const s = await pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } };
+      await pg.goto(BASE); await pg.waitForTimeout(1800);
+      await pg.evaluate(() => { const S = KB_TEST_API.S(); S.fam.push({ id: 'F-001', name: 'Test', eltern: 'Anna', land: 'Deutschland' }); S.per.push({ id: 'P-001', famId: 'F-001', vorname: 'Anna', nachname: 'Test', kreise: [], status: 'aktiv', notiz: '' });
+        const rec = m => ({ vorname: 'Anna', nachname: 'Test', titel: '', org: '', funktion: '', emails: m.map(wert => ({ wert, typ: 'privat' })), phones: [], adressen: [], web: '', geburtstag: '' }); const it = (id, neu, status) => ({ id, status, kind: 'kw', art: 'E-Mail', typ: 'privat', neu, dienst: '', alt: '', altId: '', mode: 'neu', label: 'E-Mail' });
+        const v = (id, status, items) => S.vorg.push({ id, datum: '2026-12-20', quelle: 'vCard', von: 'Eltern', text: 'vCard: Anna Test', ziel: 'P-001', grund: 'gleicher Name', status, erk: 6, rec: rec(items.map(i => i.neu)), items });
+        v('V-001', 'erledigt', [it('a', 'alt@example.org', 'verworfen')]); v('V-002', 'offen', [it('b', 'alt@example.org', 'offen')]); v('V-003', 'offen', [it('c', 'alt@example.org', 'offen'), it('d', 'neu@example.org', 'offen')]); KB_STORE.schedule(S); }); await idle();
+      await pg.goto(BASE + '#pruefen'); await pg.reload(); await pg.waitForTimeout(2000); await idle();
+      const s = await pg.evaluate(() => KB_TEST_API.S().vorg.map(v => v.id + ':' + v.status + ':' + v.items.map(i => i.status).join('+')).join(' | ')); ok(s === 'V-001:erledigt:verworfen | V-002:erledigt:gleich | V-003:offen:gleich+offen', 'offene Vorgänge beim ersten Start abgeglichen ' + s);
+      ok(wb.tableObjs('tblVorgaenge').find(r => r['Vorgang-ID'] === 'V-002').Status === 'erledigt', 'steht so auch in der Mappe'); ok(/1 Angabe schon früher entschieden/.test(await pg.locator('.vcur').innerText()), 'im Eingang bleibt nur Neues zur Entscheidung');
+      await pg.locator('.vcur .vent > summary').click(); if (process.env.SHOTS) await pg.locator('.vcur').screenshot({ path: process.env.SHOTS + '/schon-entschieden-iphone.png' });
+      ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'iPhone: nichts ragt über den Rand'); ok(errs.length === 0, 'Mappe: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+    // Englisch
+    { const { ctx, pg } = await start(null, 'en'); const id = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), p = S.per[0]; const mk = (...m) => A.mkVorg({ vorname: p.vorname, nachname: p.nachname, emails: m.map(wert => ({ wert, typ: 'privat' })), famNo: true }, 'Mail', 'x', 'T'); const v = mk('eins@example.org', 'zwei@example.org'); T64.act('vDropAll', { v: v.id }); const w = mk('eins@example.org', 'zwei@example.org', 'drei@example.org'); location.hash = 'pruefen'; return w.id; });
+      await pg.waitForTimeout(300); await oeffne(pg, id); await pg.locator('#vorg-' + id + ' .vent > summary').click(); const x = await pg.locator('#vorg-' + id + ' .vent').innerText(); ok(/2 details already decided earlier/.test(x) && /discarded by you/.test(x) && /Offer anyway/.test(x) && !/entschieden|anbieten|Import schon/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); } }
+
+  console.log('65. Neuimport: fast alles wird vollständig als schon bekannt erkannt');
+  { const pruefen = require('./neuimport-pruefen.js');
+    const jobs = []; for (const w of ['übernommen', 'verworfen', 'gemischt']) for (const v of ['gleich', 'schreibweise', 'dritter']) jobs.push([w, v]); jobs.push(['übernommen', 'apple'], ['übernommen', 'geaendert'], ['gemischt', 'geaendert'], ['übernommen', 'unbearbeitet'], ['übernommen', 'neues'], ['verworfen', 'neues'], ['gemischt', 'neues']);
+    await Promise.all([1, 2, 3].map(async () => { while (jobs.length) { const [w, v] = jobs.shift(); const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+      const r = await pruefen(pg, w, v); ok(r.n >= 276 && r.voll / r.n >= 0.99 && !r.rest.some(x => / :: FEHLER /.test(x)), w + ', ' + v + ': ' + r.voll + ' von ' + r.n + (v === 'neues' ? ' fragen genau das Neue ' : ' vollständig erkannt ') + r.rest.slice(0, 3).join(' || ')); ok(errs.length === 0, w + ', ' + v + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); } }));
+    // Große Liste noch einmal eingelesen: schnell, und nichts bleibt offen
+    { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+      const r = await pg.evaluate(() => { const A = KB_TEST_API, n = 1000, ab = 'abcdefghijklmnopqrstuvwxyz'; const imp = () => { const l = []; for (let i = 0; i < n; i++) l.push(A.mkVorg({ vorname: 'Kim', nachname: 'M' + ab[i % 26] + ab[(i / 26 | 0) % 26] + ab[(i / 676 | 0) % 26] + 'mann', emails: [{ wert: 'm' + i + '@example.org', typ: 'privat' }], phones: [], adressen: [{ wert: 'Weg ' + i + ', 04109 Leipzig', typ: 'privat' }] }, 'Apple Kontakte', 'vCard', 'T')); A.amStueck(() => l.forEach(v => A.entZu(v))); return l.filter(v => v.status === 'offen').length; };
+        const eins = imp(); const t = performance.now(); const zwei = imp(); return { eins, zwei, ms: Math.round(performance.now() - t) }; });
+      ok(r.eins === 1000 && r.zwei === 0, '1000 Einträge doppelt eingelesen: nur einmal im Eingang ' + JSON.stringify(r)); ok(r.ms < 8000, 'zweiter Import bleibt schnell: ' + r.ms + ' ms'); ok(errs.length === 0, 'große Liste: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); } }
 
   await b.close(); server.close();
 
