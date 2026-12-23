@@ -3051,6 +3051,23 @@ const server = http.createServer((req, res) => {
     await pg.fill('#e-firma', 'Quarzwerk'); await pg.waitForTimeout(200); x += await pg.locator('.modal fieldset:has(#e-firma)').innerText(); await pg.fill('#e-firma', 'Lenz Architekten GmbH'); await pg.waitForTimeout(200); x += await pg.locator('.modal .org-s').innerText();
     ok(/Does this organization already exist/.test(x) && !/Gibt es|Verwenden|andere|vorhanden|eingeben|anlegen|ähnlich|gleicher/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); }
 
+  console.log('67. Adressprüfung ohne Ping-Pong: Ortszusatz „(Allgäu)“ bleibt groß, mit und ohne PLZ-Verzeichnis');
+  { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    // Jeder Vorschlag ist endgültig: noch einmal geprüft ändert sich nichts, egal ob das Gerät das PLZ-Verzeichnis kennt
+    const r = await pg.evaluate(texte => { const A = KB_TEST_API, S = A.S(), o = {}; const n = w => (A.normAdrStr(w) || {}).txt; const kreis = () => texte.filter(w => { const x = n(w); return x && n(x) !== x; });
+      o.ohne = kreis(); const vz = (p, ...l) => { A.PLZ_ORT[p] = l[0]; A.PLZ_ALLE[p] = l; }; const W = 'Musterweg 5, ';
+      const gut = W + '87435 Kempten (Allgäu)', ohneVz = n(W + '87435 kempten (allgäu)'); vz('87435', 'Kempten (Allgäu)'); vz('88999', 'Erstdorf', 'Zweitdorf'); vz('87547', 'Musterstadt');
+      o.mit = kreis(); o.gleich = ohneVz === gut && n(ohneVz) === gut && n(W + '87435 Kempten') === gut; o.zweit = n(W + '88999 zweitdorf'); o.fremd = n(W + '88999 Falschdorf'); o.zusatz = n(W + '87547 Musterstadt (Allgäu)');
+      // Bestand: falsche Vorschläge liegen noch im Eingang, einer wurde früher übernommen
+      const fs = S.fam.filter(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')).slice(0, 2); const kw = f => S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); const klein = W + '87435 Kempten (allgäu)';
+      const v = (id, f, status, ist) => { const x = { id, datum: '2026-12-20', quelle: 'Adressprüfung', von: 'T', text: '', rec: { emails: [], phones: [], adressen: [] }, ziel: f.id, grund: '', status, items: [{ id: id + 'i', status: ist, kind: 'adr', art: 'Adresse', typ: 'privat', label: 'Adresse privat (Schreibweise Ort)', alt: gut, altId: kw(f).id, neu: klein, mode: 'ersetzen' }] }; S.vorg.push(x); return x; };
+      kw(fs[0]).wert = gut; kw(fs[1]).wert = klein; const a = v('V-901', fs[0], 'offen', 'offen'); v('V-902', fs[1], 'erledigt', 'übernommen');
+      o.heil = A.adrKleinAlt(); A.syncLegacy(); A.entAuto(); o.offen = a.status + ':' + a.items[0].status; o.werte = fs.map(f => kw(f).wert === gut); o.iss = A.adrIssues().filter(x => fs.some(f => f.id === x.owner) && !x.feld).length; o.nochmal = A.adrKleinAlt(); return o; },
+      require('./adressen.js').map(f => f.adr || f.norm || f.post).filter(Boolean));
+    ok(r.ohne.length === 0 && r.mit.length === 0, 'zweite Prüfung schlägt nichts mehr vor ' + JSON.stringify([r.ohne, r.mit])); ok(r.gleich, 'mit und ohne PLZ-Verzeichnis dieselbe Schreibweise');
+    ok(/Zweitdorf$/.test(r.zweit) && /Erstdorf$/.test(r.fremd), 'mehrere Orte je PLZ: der eingetragene bleibt ' + r.zweit); ok(/Musterstadt \(Allgäu\)$/.test(r.zusatz), 'Zusatz in Klammern bleibt stehen ' + r.zusatz);
+    ok(r.offen === 'erledigt:gleich', 'falscher Vorschlag verschwindet aus dem Eingang ' + r.offen); ok(r.heil === 1 && r.werte.every(Boolean) && r.iss === 0 && r.nochmal === 0, 'früher übernommene Kleinschreibung ist berichtigt, kein neuer Vorschlag ' + JSON.stringify(r)); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
