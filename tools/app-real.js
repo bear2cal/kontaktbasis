@@ -109,18 +109,22 @@ firmPflege=async function(quiet,max){if(!dienst('wd')&&!dienst('logo')){if(!quie
 // Postleitzahlen aus OpenPLZ (Deutschland), ergänzt die eingebaute Tabelle. Treffer bleiben im Browser gespeichert,
 // damit die Prüfung im Bestand auch ohne Netz weiß, dass z. B. 46397 Bocholt in Deutschland liegt.
 const PLZ_KEY='kb-plzort';try{const m=JSON.parse(localStorage.getItem(PLZ_KEY)||'{}')||{};Object.entries(m).forEach(([p,l])=>{if(Array.isArray(l)&&l[0]&&!PLZ_ORT[p]){PLZ_ORT[p]=l[0];PLZ_ALLE[p]=l}})}catch(e){}
-function plzSave(){try{const m=JSON.parse(localStorage.getItem(PLZ_KEY)||'{}')||{};Object.keys(PLZ_ALLE).forEach(p=>{if(PLZ_ALLE[p]&&PLZ_ALLE[p].length)m[p]=PLZ_ALLE[p]});localStorage.setItem(PLZ_KEY,JSON.stringify(m))}catch(e){}}
+// Postleitzahlen, die OpenPLZ in Deutschland nicht kennt (geantwortet, aber leer)
+const PLZ_LEER_KEY='kb-plzleer';try{(JSON.parse(localStorage.getItem(PLZ_LEER_KEY)||'[]')||[]).forEach(p=>PLZ_LEER.add(p))}catch(e){}
+function plzSave(){try{localStorage.setItem(PLZ_LEER_KEY,JSON.stringify([...PLZ_LEER]))}catch(e){}try{const m=JSON.parse(localStorage.getItem(PLZ_KEY)||'{}')||{};Object.keys(PLZ_ALLE).forEach(p=>{if(PLZ_ALLE[p]&&PLZ_ALLE[p].length)m[p]=PLZ_ALLE[p]});localStorage.setItem(PLZ_KEY,JSON.stringify(m))}catch(e){}}
 async function plzFetch(list){if(!dienst('plz'))return 0;const need=[...new Set(list)].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]).slice(0,60);
-  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():[]);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}if(need.length)plzSave();return need.length}
+  for(const p of need){try{const r=await fetch('https://openplzapi.org/de/Localities?postalCode='+p).then(r=>r.ok?r.json():null);if(Array.isArray(r)&&!r.length)PLZ_LEER.add(p);if(r&&r[0]&&r[0].name){PLZ_ORT[p]=r[0].name;PLZ_ALLE[p]=r.map(x=>x&&x.name).filter(Boolean)}}catch(e){}}if(need.length)plzSave();return need.length}
 // Land zur Adresse online prüfen, wenn PLZ und Ort nicht zu Deutschland passen und der Ort nicht bekannt ist.
 // Nominatim (OpenStreetMap), kostenlos; übermittelt nur PLZ und Ort, nie Straße oder Namen. Ergebnis bleibt im Browser gespeichert.
-async function landGeoFetch(){if(!dienst('geo'))return 0;const seen=new Set();const need=[];
-  S.kw.forEach(k=>{if(k.art!=='Adresse'||k.status!=='aktiv')return;const o=adrLandOffen(k.wert);if(o&&!(o.k in LAND_GEO)&&!seen.has(o.k)){seen.add(o.k);need.push(o)}});
+async function landGeoFetch(nur){if(!dienst('geo'))return 0;const seen=new Set();const need=[];
+  (nur!=null?[nur]:S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>k.wert)).forEach(w=>{const o=adrLandOffen(w);if(o&&!(o.k in LAND_GEO)&&!seen.has(o.k)){seen.add(o.k);need.push(o)}});
   for(const o of need.slice(0,25)){try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&postalcode='+encodeURIComponent(o.plz)+'&city='+encodeURIComponent(o.ort)).then(r=>r.ok?r.json():null);
       if(Array.isArray(j)){const cc=j[0]&&j[0].address&&j[0].address.country_code;const l=cc?ISO_LAND(cc):'';LAND_GEO[o.k]=l&&plzPasstLand(o.plz,l)?l:''}}catch(e){}
     await new Promise(r=>setTimeout(r,1100))}
   try{localStorage.setItem(LAND_GEO_KEY,JSON.stringify(LAND_GEO))}catch(e){}return need.length}
 {const _ac=ACT.adrCheck;ACT.adrCheck=()=>{const pl=S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>(k.wert.match(/,\s*(\d{5})\s/)||[])[1]).filter(Boolean);toast('Prüfe Postleitzahlen und Länder …');plzFetch(pl).then(()=>landGeoFetch()).then(()=>_ac(),()=>_ac())}}
+// Beim Eingeben einer Adresse: unbekannte fünfstellige PLZ erst im deutschen Verzeichnis, dann Land über PLZ und Ort nachschlagen
+landOnline=async w=>{const a=adrParts(w);if(!a||a.land||adrLand(a).sicher)return false;const n=await plzFetch([a.plz]);if(adrLand(a).sicher)return true;return (await landGeoFetch(w))+n>0};
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
@@ -211,6 +215,13 @@ async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'|
 ACT.vsSave=()=>{const v=($('#vs-link')||{}).value||'';if(!/^https:\/\//.test(v.trim())){toast('Bitte den Link einfügen');return}S.rechte.vorschlagLink=v.trim();save();vorschlagFetch(false).catch(e=>toast('Abholen fehlgeschlagen: '+e.message))};
 // Regelmäßige Datenpflege: einmal pro Woche bis zu 30 Organisationen ohne Webseite oder Logo nachschlagen (nur Organisationsdaten gehen nach außen)
 if(REAL&&ROLE==='eltern')setTimeout(()=>{if(S.firmAuto&&(!S.firmPflegeAm||days(parse(S.firmPflegeAm),TODAY)>=7)){S.firmPflegeAm=T;save();firmPflege(true,30).catch(()=>{})}},6000);
+// Alle vorhandenen Adressen einmal prüfen (landPruef): erst Verzeichnisse abfragen, dann Vorschläge in den Eingang. Frühere Suchen ohne Treffer noch einmal
+if(REAL&&ROLE==='eltern'&&S.landGeprueft!==LANDPRUEF_TAG)setTimeout(async()=>{if(navigator.onLine===false)return;try{Object.keys(LAND_GEO).forEach(k=>{if(!LAND_GEO[k])delete LAND_GEO[k]});
+  const pl=[...new Set(S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').map(k=>{const a=adrParts(k.wert);return a&&!a.land?a.plz:''}))].filter(p=>/^\d{5}$/.test(p)&&!PLZ_ORT[p]);
+  for(let i=0;i<pl.length;i+=60)await plzFetch(pl.slice(i,i+60));
+  for(let i=0;i<20;i++){const n=Object.keys(LAND_GEO).length;if(await landGeoFetch()<25||Object.keys(LAND_GEO).length===n)break}}catch(e){console.error(e)}
+  // nicht mitten in eine Eingabe hinein neu zeichnen
+  const fertig=()=>{if(document.querySelector('.scrim')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){setTimeout(fertig,4000);return}const r=landPruef();if(r){renderShell();render();landPruefMeldung(r)}};fertig()},5000);
 if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
 /* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
 let AZ_ROWS=null,AZ_ERR='';
@@ -244,4 +255,4 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
