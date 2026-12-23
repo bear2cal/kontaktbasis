@@ -1231,7 +1231,7 @@ const server = http.createServer((req, res) => {
       want: [S.per.length, S.fam.filter(f => S.per.filter(p => p.famId === f.id).length > 1).length, S.org.length, S.kats.length] }; });
     ok(JSON.stringify(kp.tiles) === JSON.stringify(kp.want), nm + ': Kacheln zeigen Personen, Haushalte, Firmen, Gruppen ' + kp.tiles.join('/'));
     const todo = await pg.locator('.st-todo').innerText();
-    ok(/Eingang/i.test(todo) && /Dubletten/i.test(todo) && /Weihnachtskarten 2026/.test(todo), nm + ': Zu erledigen nennt Eingang, offene Prüfthemen und laufende Anlässe');
+    ok(/Eingang/i.test(todo) && /doppelte Kontakte/i.test(todo) && /Weihnachtskarten 2026/.test(todo), nm + ': Zu erledigen nennt Eingang, offene Prüfthemen und laufende Anlässe');
     ok(await pg.locator('.panel:has(h3:text-is("Sicherung"))').count() === 0, nm + ': Sicherung nicht mehr als eigener Block auf Start (steht in Einstellungen)');
     ok(await pg.locator('.panel:has(h3:text-is("Ehrentage")) .row').count() > 0 && await pg.locator('.panel:has(h3:text-is("Vollständigkeit")) .st-q').count() === 5, nm + ': Ehrentage und Vollständigkeit sichtbar');
     // Prüfthema öffnet Eingang › Im Bestand mit dem Thema aufgeklappt
@@ -2192,11 +2192,11 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const ui = await pg.evaluate(ids => ({ panel: (document.querySelector('.dubpanel') || {}).innerText || '', sec: [...document.querySelectorAll('.vsec')].map(h => h.innerText),
       leer: !!document.querySelector('[data-act="dubLeer"]') }), r.ids);
-    ok(/Vorab geprüft/.test(ui.panel) && /wahrscheinlich/.test(ui.panel) && /mögliche Dublette/.test(ui.panel), 'Hinweis „Vorab geprüft: Dubletten“ über den Vorgängen');
-    ok(ui.sec.length === 2 && /Wahrscheinliche Dubletten/.test(ui.sec[0]) && /Neue und unklare/.test(ui.sec[1]), 'zwei Abschnitte: ' + ui.sec.join(' | '));
+    ok(/Vorab geprüft/.test(ui.panel) && /wahrscheinlich/.test(ui.panel) && /Vielleicht gibt es den Kontakt schon/.test(ui.panel), 'Hinweis „Vorab geprüft: Dubletten“ über den Vorgängen');
+    ok(ui.sec.length === 2 && /Wahrscheinlich schon vorhanden/.test(ui.sec[0]) && /Neue und unklare/.test(ui.sec[1]), 'zwei Abschnitte: ' + ui.sec.join(' | '));
     await oeffne(pg, r.ids.a);
     const card = pg.locator('#vorg-' + r.ids.a);
-    ok(/Wahrscheinlich Dublette/.test(await card.locator('.dubline').innerText()) && /Dublette/.test(await card.locator('.vhead').innerText()), 'Vorgang zeigt „Wahrscheinlich Dublette von …“');
+    ok(/Wahrscheinlich schon vorhanden/.test(await card.locator('.dubline').innerText()) && /schon vorhanden/.test(await card.locator('.vhead').innerText()), 'Vorgang zeigt „Wahrscheinlich Dublette von …“');
     ok(!(await card.evaluate(c => [...c.querySelectorAll(':scope > details')].some(d => d.open))), 'Original und Übersicht bei Dubletten eingeklappt');
     // mögliche Dublette bestätigen → wahrscheinliche Dublette dieser Person
     await oeffne(pg, r.ids.b); await pg.click(`#vorg-${r.ids.b} [data-act="dubJa"]`); await pg.waitForTimeout(250);
@@ -2995,7 +2995,7 @@ const server = http.createServer((req, res) => {
     const vor = await st(); const lenz = 'Lenz Architekten GmbH';
 
     // 1) Person anlegen: aus der Liste wählen
-    const anlegen = async nn => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; b.id = 'tmpNeu'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.fill('#e-vorname', 'Olga'); await pg.fill('#e-nachname', nn); };
+    const anlegen = async nn => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; b.id = 'tmpNeu'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.fill('#e-vorname', 'Olga'); await pg.fill('#e-nachname', nn); await pg.click('.modal details:has(#e-firma) > summary'); };
     await anlegen('Orgwahl'); await pg.click('#e-firma'); ok(await pg.locator('.modal .org-l .org-o').count() === vor.n, nm + ': Liste zeigt alle vorhandenen Organisationen');
     await pg.fill('#e-firma', 'lenz'); ok((await pg.locator('.modal .org-l .org-o').allInnerTexts()).join().startsWith(lenz), nm + ': Liste filtert beim Tippen'); await shot('liste');
     await pg.click('.modal .org-l .org-o'); ok(await pg.inputValue('#e-firma') === lenz && /vorhandene Organisation/.test(await pg.locator('.modal .org-s').innerText()) && !(await pg.locator('#e-orgneu').isVisible()), nm + ': gewählt, als vorhanden bestätigt');
@@ -3047,7 +3047,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
   // Englisch
   { const { ctx, pg } = await page(); await pg.addInitScript(() => localStorage.setItem('kb-lang', 'en')); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
-    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; document.body.appendChild(b); b.click(); }); await pg.fill('#e-firma', 'Lenz Architekten'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(300); let x = await pg.locator('.modal fieldset:has(#e-firma)').innerText() + await pg.getAttribute('#e-firma', 'placeholder');
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; document.body.appendChild(b); b.click(); }); await pg.click('.modal details:has(#e-firma) > summary'); await pg.fill('#e-firma', 'Lenz Architekten'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(300); let x = await pg.locator('.modal fieldset:has(#e-firma)').innerText() + await pg.getAttribute('#e-firma', 'placeholder');
     await pg.fill('#e-firma', 'Quarzwerk'); await pg.waitForTimeout(200); x += await pg.locator('.modal fieldset:has(#e-firma)').innerText(); await pg.fill('#e-firma', 'Lenz Architekten GmbH'); await pg.waitForTimeout(200); x += await pg.locator('.modal .org-s').innerText();
     ok(/Does this organization already exist/.test(x) && !/Gibt es|Verwenden|andere|vorhanden|eingeben|anlegen|ähnlich|gleicher/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); }
 
@@ -3214,6 +3214,61 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300); await pg.evaluate(() => document.querySelector('[data-act="openAnlass"]').click()); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => [...document.querySelectorAll('.rrow .rm button')].every(b => b.getBoundingClientRect().right <= b.closest('.panel').getBoundingClientRect().right)), nm + ': „Entfernen“ bleibt in der Anlass-Tabelle');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('72. Funde des Anfängertests: Anlass anlegen, Kind hinzufügen, Löschen, veraltet bleibt veraltet');
+  for (const [nm, vp] of [['Mac', { width: 1280, height: 800 }], ['iPhone', { width: 390, height: 844 }]]) { const { ctx, pg, errs } = await page({ viewport: vp });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const S = f => pg.evaluate(`(()=>{const S=KB_TEST_API.S();return ${f}})()`), geh = async v => { await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(300); };
+    const zeig = async (id, m) => { await pg.evaluate(([id, m]) => { const A = KB_TEST_API; A.U().kmode = m; A.U().sel = id; location.hash = 'kontakte'; A.render(); }, [id, m]); await pg.waitForTimeout(250); };
+    // Anlass direkt anlegen
+    await geh('gruppen'); await pg.click('[data-act="gtab"][data-t="versand"]'); await pg.click('[data-act="newAnlass"]'); await pg.fill('#w-name', 'Gartenfest');
+    ok(await pg.locator('#w-copy').isHidden() && await pg.locator('#w-grp').isVisible(), nm + ': Neuer Anlass zeigt nur die Auswahl nach Gruppen');
+    await pg.check('.w-kat[value="Freunde"]'); const zahl = +(await pg.locator('#w-res').innerText()).match(/^\d+/)[0]; await pg.click('[data-act="createAnlass"]'); await pg.waitForTimeout(300);
+    const an = await S(`(a=>({st:a.status,n:S.teil.filter(t=>t.a===a.id).length,d:S.teil.filter(t=>t.a===a.id&&t.datum).length}))(S.anl.find(a=>a.name==='Gartenfest'))`);
+    ok(zahl > 0 && an.n === zahl && an.st === 'in Vorbereitung' && an.d === 0, nm + ': Anlass „Gartenfest“ mit ' + zahl + ' Empfängern, noch nicht als versendet vermerkt');
+    // Kind hinzufügen
+    await zeig('F-002', 'F'); await pg.locator('[data-act="newPerson"][data-rolle="Kind"]:visible').first().click(); const nn = await pg.inputValue('#e-nachname');
+    await pg.fill('#e-vorname', 'Mila'); await pg.fill('#e-geb', '14.11.2024'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    const k = await S(`(p=>p&&[p.famId,p.beziehung,p.nachname].join())(S.per.find(p=>p.vorname==='Mila'))`); ok(nn.length > 1 && k === 'F-002,Kind,' + nn, nm + ': Kind mit Nachname und Haushalt vorbelegt ' + k);
+    // Neue Person: Telefon, E-Mail, Adresse stehen bereit; Leeres wird nicht gespeichert
+    await geh('kontakte'); await pg.evaluate(() => { KB_TEST_API.U().sel = null; KB_TEST_API.render(); }); await pg.locator('[data-act="newAny"]:visible').click(); await pg.click('.modal [data-act="newPerson"]');
+    await pg.fill('#e-vorname', 'Renate'); await pg.fill('#e-nachname', 'Vogelsang'); await pg.fill('.ed-sec[data-kind="tel"] .ed-wert', '0171 5550123'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    const re = await S(`(p=>S.kw.filter(k=>k.owner===p.id||k.owner===p.famId).map(k=>k.art+k.wert))(S.per.find(p=>p.vorname==='Renate'))`); ok(re.length === 1 && /^Mobil/.test(re[0]), nm + ': neue Person mit einem Tipp weniger, nur Ausgefülltes gespeichert ' + re);
+    // Handy ändern: WhatsApp mit derselben Nummer zieht mit
+    await pg.evaluate(() => { const S = KB_TEST_API.S(); S.kw = S.kw.filter(k => k.owner !== 'P-005' || !/Mobil|Messenger/.test(k.art)); [['Mobil', ''], ['Messenger', 'WhatsApp']].forEach(([art, dienst], i) => S.kw.push({ id: 'KT' + i, owner: 'P-005', art, typ: 'privat', wert: '+49 160 0000202', dienst, status: 'aktiv', bev: true, ab: '', bis: '', quelle: '' })); });
+    await zeig('P-005', 'P'); await pg.locator('[data-act="editPerson"]:visible').first().click(); await pg.fill('.ed-row[data-id="KT0"] .ed-wert', '+49 160 0000303'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
+    const wa = await S(`S.kw.filter(k=>k.owner==='P-005'&&k.status==='aktiv'&&/Mobil|Messenger/.test(k.art)).map(k=>k.wert)`); ok(wa.length === 2 && wa.every(x => /303$/.test(x)), nm + ': WhatsApp-Nummer folgt dem Handy ' + wa);
+    // Auswahlmodus: Zeile kreuzt an
+    await geh('kontakte'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.sel = null; U.bulkOn = true; U.bulk = []; KB_TEST_API.render(); }); await pg.locator('#klist .item .t').first().click();
+    ok(await pg.locator('#bulkN').innerText() === '1 ausgewählt', nm + ': Tippen auf die Zeile wählt aus'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.bulk = []; KB_TEST_API.render(); });
+    // Einzeln löschen, Papierkorb zeigt einen Eintrag, Wiederherstellen bringt Person und Haushalt
+    await S(`(S.per.find(p=>p.vorname==='Renate').kreise=['Freunde'],1)`); const rid = await S(`S.per.find(p=>p.vorname==='Renate').id`); await zeig(rid, 'P');
+    await pg.locator('.dhead-acts .dmore summary:visible').first().click(); { const r = await pg.locator('.dhead-acts .dmore-m').boundingBox(); ok(r.x >= 0 && r.x + r.width <= vp.width, nm + ': Menü „Mehr …“ ganz im Bild'); } await pg.locator('[data-act="delOne"]:visible').click(); await pg.click('[data-act="delDo"]'); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { KB_TEST_API.U().stab = 'archiv'; location.hash = 'einstellungen'; }); await pg.waitForTimeout(300); const kn = await pg.locator('[data-act="korbRestore"]').count();
+    await pg.locator('[data-act="korbRestore"]').first().click(); await pg.waitForTimeout(300);
+    ok(kn === 1 && await S(`(p=>!!p&&S.fam.some(f=>f.id===p.famId)&&S.korb.length===0)(S.per.find(p=>p.vorname==='Renate'))`), nm + ': gelöscht ist ein Eintrag (' + kn + '), alles kommt zurück');
+    await geh('kontakte'); ok(await pg.locator('[data-act="delUndo"]').count() === 0, nm + ': „Rückgängig“ verschwindet nach dem Zurückholen');
+    // Menü Eingang beginnt bei Neu
+    await geh('pruefen'); await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.locator('#nav [data-v="pruefen"]:visible, #tabbar [data-v="pruefen"]:visible').first().click(); await pg.waitForTimeout(250);
+    ok(await pg.locator('[data-act="ptab"][data-t="neu"][aria-pressed="true"], [data-act="ptab"][data-t="neu"][aria-selected="true"]').count() === 1, nm + ': Menü „Eingang“ zeigt die neuen Vorgänge');
+    // Zusammenführen: beim Ziel Veraltetes wird nicht wieder aktuell. Nur geschäftliche Adresse: keine Lücke, steht im Export
+    await pg.evaluate(() => { const S = KB_TEST_API.S(); const kw = (id, owner, typ, wert, status) => S.kw.push({ id, owner, art: 'Adresse', typ, wert, dienst: '', status, bev: status === 'aktiv', ab: '', bis: '', quelle: '' });
+      const per = (id, famId, vorname) => { S.fam.push({ id: famId, name: 'Umzug', eltern: vorname, briefanrede: '', strasse: '', plz: '', ort: '', land: 'Deutschland', email: '', festnetz: '', hochzeitstag: '' }); S.per.push({ id, famId, anrede: 'Frau', vorname, nachname: 'Umzug', geburtstag: '', email: '', mobil: '', kategorie: '', beziehung: '', status: 'aktiv', kreise: ['Umzugsgruppe'], tage: [], rel: [] }); };
+      per('P-901', 'F-901', 'Uta'); per('P-902', 'F-902', 'Uta'); per('P-903', 'F-903', 'Bea'); S.kats.push('Umzugsgruppe');
+      kw('KU1', 'F-901', 'privat', 'Altweg 1, 01099 Dresden', 'archiviert'); kw('KU2', 'F-901', 'privat', 'Neuweg 2, 04109 Leipzig', 'aktiv'); kw('KU3', 'F-902', 'privat', 'Altweg 1, 01099 Dresden', 'aktiv'); kw('KU4', 'P-903', 'geschäftlich', 'Hafenstraße 12, 20457 Hamburg', 'aktiv');
+      const b = document.createElement('button'); b.dataset.act = 'dupOpen'; b.dataset.a = 'P-901'; b.dataset.b = 'P-902'; document.body.append(b); b.click(); b.remove(); }); await pg.waitForTimeout(250); await pg.click('.modal [data-act="dupMerge"]'); await pg.waitForTimeout(300);
+    const ad = await S(`S.kw.filter(k=>k.owner==='F-901'&&k.status==='aktiv').map(k=>k.wert)`); ok(ad.join() === 'Neuweg 2, 04109 Leipzig', nm + ': nach dem Zusammenführen gilt nur die neue Adresse ' + ad.join(' | '));
+    await geh('pruefen'); await pg.click('[data-act="ptab"][data-t="bestand"]'); const lue = pg.locator('#pt-gap [data-act="pTog"]'); if (await lue.count()) await lue.first().click();
+    ok(!/Bea Umzug: keine Postadresse/.test(await pg.locator('#main').innerText()), nm + ': nur geschäftliche Adresse gilt nicht als fehlend');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('73. Erster Start: Mappen im eigenen OneDrive werden angeboten');
+  { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb);
+    wb.suche = [{ id: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', lastModifiedDateTime: '2026-12-20T10:00:00Z', parentReference: { driveId: 'D1', id: 'ROOT', path: '/drive/root:' } }, { id: 'X', name: 'Kontaktbasis 2026-12-19 1000.xlsx', lastModifiedDateTime: '2026-12-21T10:00:00Z', parentReference: { driveId: 'D1', id: 'S', path: '/drive/root:/Kontaktbasis Sicherungen' } }];
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; }); await pg.goto(BASE); await pg.waitForTimeout(1500);
+    ok(await pg.locator('[data-act="kbNimm"]').count() >= 1 && !/2026-12-19/.test(await pg.locator('#kbFund').first().innerText()), 'gefundene Mappe steht zur Wahl, Sicherungen nicht');
+    await pg.locator('[data-act="kbNimm"]').first().click(); await pg.waitForTimeout(2200);
+    ok(await pg.evaluate(() => KB_STORE.mode === 'graph' && KB_STORE.file.itemId === 'ITEM1'), 'ein Tipp öffnet die Mappe, ohne Link'); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 

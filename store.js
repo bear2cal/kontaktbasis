@@ -710,6 +710,21 @@
       localStorage.setItem(CONN_KEY, JSON.stringify(file));
       location.reload();
     },
+    // Erster Start: Mappen im eigenen OneDrive anbieten, damit niemand erst einen Link kopieren muss.
+    // Liest nur Dateinamen, die nach der Mappe klingen, und nur im Laufwerk des angemeldeten Kontos.
+    async findeMappen() {
+      const el = document.getElementById('kbFund'); if (!el || el.dataset.an) return; el.dataset.an = '1';
+      if (!this.fund) try {
+        const r = await call('GET', GRAPH + "/me/drive/root/search(q='Kontakt')?$select=id,name,lastModifiedDateTime,parentReference&$top=50");
+        this.fund = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name))
+          .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 5);
+      } catch (e) { this.fund = []; }
+      const box = document.getElementById('kbFund'); if (!box || !this.fund.length) return;
+      box.replaceChildren(...this.fund.map((x, i) => { const row = document.createElement('div'); row.className = 'row'; const g = document.createElement('div'); g.className = 'grow';
+        const t = document.createElement('div'); t.className = 't'; t.setAttribute('translate', 'no'); t.textContent = x.name; const s = document.createElement('div'); s.className = 's'; s.textContent = 'In diesem OneDrive gefunden, zuletzt geändert ' + new Date(x.lastModifiedDateTime).toLocaleDateString('de-DE');
+        g.append(t, s); const b = document.createElement('button'); b.className = 'btn primary'; b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; }));
+    },
+    nimm(x) { localStorage.setItem(CONN_KEY, JSON.stringify({ driveId: x.parentReference.driveId, itemId: x.id, name: x.name, parentId: x.parentReference.id })); location.reload(); },
     disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
     setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString(window.KB_I18N ? window.KB_I18N.locale() : 'de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
@@ -730,9 +745,11 @@
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
       if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
       if (this.mode !== 'graph') {
+        setTimeout(() => this.findeMappen(), 0);
         const opt = (v, t, d, on) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;cursor:pointer"><input type="radio" name="kbTyp" value="${v}" ${on ? 'checked' : ''} style="margin-top:3px;flex:none"><span><span class="t" style="display:block;font-weight:600">${t}</span><span class="s muted">${d}</span></span></label>`;
         return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div>
         <div class="s">Angemeldet als ${esc(this.user)}.</div>
+        <div id="kbFund" class="rows" style="margin-top:8px" aria-live="polite"></div>
         ${this.error ? `<div class="s" style="color:var(--bad,#b3261e);margin-top:8px;overflow-wrap:anywhere">${esc(this.error)}</div>` : ''}
         <div class="t" style="margin:14px 0 6px;font-weight:600">1. Welche Mappe?</div>
         <div role="radiogroup" aria-label="Art der Mappe" style="display:grid;gap:8px">${opt('familie', 'Familienmappe', 'Die gemeinsame Mappe der Eltern', true)}${opt('kind', 'Eigene Mappe eines Kindes', 'Zum Beispiel Claras eigene Kontakte', false)}</div>
@@ -754,6 +771,7 @@
         kbLogout: () => Auth.logout(),
         kbRelogin: () => Auth.relogin(),
         kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); const ty = (document.querySelector('input[name="kbTyp"]:checked') || {}).value; try { await this.connect(v, ty); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
+        kbNimm: d => { const x = (this.fund || [])[+d.i]; if (x) this.nimm(x); },
         kbDisconnect: () => this.disconnect(),
         kbReload: async () => { h.toast('Daten werden neu geladen …'); await this.flush();
           if (this.pending) { h.toast('Erst speichern: ' + (this.error || 'es gibt noch offene Änderungen')); return; }
