@@ -720,29 +720,33 @@
         const l = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name) && !/^ABC Kontakte (Familie für|Vorschläge von) |^Einladungsliste_/.test(x.name))
           .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 8);
         el.textContent = l.length ? 'Mappen in diesem OneDrive werden angesehen …' : '';
-        this.fund = (await Promise.all(l.map(x => this.sieheMappe(x)))).filter(Boolean).sort((a, b) => (b.n == null ? -1 : b.n) - (a.n == null ? -1 : a.n));
+        this.fund = (await Promise.all(l.map(x => this.sieheMappe(x)))).filter(Boolean).sort((a, b) => (b.n > 0) - (a.n > 0) || b.ts.localeCompare(a.ts) || b.n - a.n);
       } catch (e) { this.fund = []; }
       const box = document.getElementById('kbFund'); if (!box) return;
       const F = this.fund; const mk = (c, t) => { const d = document.createElement('div'); d.className = c; if (t) d.textContent = t; return d; };
-      // Empfehlung nur, wenn eine Mappe sowohl die meisten Personen hat als auch zuletzt geändert wurde
-      const best = F.length > 1 && F[0].n > 0 && F.every((x, i) => !i || (x.n != null && x.n < F[0].n && String(x.lastModifiedDateTime) < String(F[0].lastModifiedDateTime)));
+      // Maßstab ist der letzte Eintrag im Verlauf, nicht das Dateidatum: Kopieren macht eine alte Mappe in OneDrive „neu“.
+      // Empfehlung nur, wenn alle lesbar sind, eine den neuesten Verlauf hat und nicht viel kleiner ist als die anderen.
+      const best = F.length > 1 && F[0].n > 0 && !!F[0].ts && F.every((x, i) => !i || (x.n != null && x.ts < F[0].ts && x.n <= F[0].n * 2));
       const rows = F.map((x, i) => { const row = mk('row'), g = mk('grow'), t = mk('t', x.name); t.setAttribute('translate', 'no'); t.style.cssText = 'white-space:normal;overflow-wrap:anywhere'; g.append(t);
-        if (best && !i) g.append(mk('s', 'Wahrscheinlich eure Mappe: die meisten Personen und zuletzt geändert'));
+        if (best && !i) g.append(mk('s', 'Aktuelle Mappe: hier wurde zuletzt gearbeitet'));
+        else if (best && x.n > 0) g.append(mk('s', 'Älterer Stand, bitte nicht benutzen'));
         g.append(mk('s', x.n == null ? 'Inhalt gerade nicht lesbar' : x.n === 0 ? 'Leer, noch keine Personen' : x.n === 1 ? '1 Person' : x.n + ' Personen'));
         if (x.ordner) { const o = mk('s', x.ordner); o.setAttribute('translate', 'no'); const z = mk('s', 'Ordner:'); z.append(' ', o); o.style.display = 'inline'; g.append(z); }
-        g.append(mk('s', 'Zuletzt geändert ' + new Date(x.lastModifiedDateTime).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })));
+        g.append(mk('s', (x.ts ? 'Letzter Eintrag im Verlauf ' : 'Datei zuletzt geändert ') + new Date(x.ts || x.lastModifiedDateTime).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })));
         const b = document.createElement('button'); b.className = 'btn' + (F.length === 1 || (best && !i) ? ' primary' : ''); b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; });
       if (F.length > 1) rows.unshift(mk('s', 'In diesem OneDrive liegen mehrere Mappen. Alle Geräte müssen dieselbe öffnen, sonst laufen die Kontakte auseinander. Öffnen löscht nichts.'));
       box.replaceChildren(...rows);
     },
-    // Nur die Spalte Personen-ID lesen, ohne Sitzung und ohne etwas zu ändern. null = keine Mappe dieser App
+    // Nur die Spalten Personen-ID und Zeitpunkt (Verlauf) lesen, ohne Sitzung und ohne etwas zu ändern. null = keine Mappe dieser App
     async sieheMappe(x) {
       const item = GRAPH + '/drives/' + encodeURIComponent(x.parentReference.driveId) + '/items/' + encodeURIComponent(x.id);
-      const [n, p] = await Promise.all([
-        call('GET', item + '/workbook/' + tableRef(SCHEMA.per.table) + "/columns('" + encodeURIComponent('Personen-ID') + "')/range?$select=values").then(r => r.values.slice(1).filter(v => String(v[0] ?? '').trim()).length, e => e.status === 404 ? -1 : null),
+      const spalte = (sp, name) => call('GET', item + '/workbook/' + tableRef(sp.table) + "/columns('" + encodeURIComponent(name) + "')/range?$select=values").then(r => r.values.slice(1).map(v => String(v[0] ?? '').trim()).filter(Boolean));
+      const [n, ts, p] = await Promise.all([
+        spalte(SCHEMA.per, 'Personen-ID').then(l => l.length, e => e.status === 404 ? -1 : null),
+        spalte(SCHEMA.log, 'Zeitpunkt').then(l => l.map(t => t.replace(' ', 'T')).filter(t => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t)).reduce((a, t) => t > a ? t : a, ''), () => ''),
         x.parentReference.path ? x.parentReference : call('GET', item + '?$select=parentReference').then(r => r.parentReference, () => null)]);
       if (n === -1) return null;
-      return Object.assign({}, x, { n, ordner: this.ordnerText(p) });
+      return Object.assign({}, x, { n, ts, ordner: this.ordnerText(p) });
     },
     ordnerText(p) { let o = String((p && p.path) || ''); if (!o) return ''; try { o = decodeURIComponent(o); } catch (e) {} return 'OneDrive' + o.replace(/^.*?root:/, '').replace(/\//g, ' › '); },
     // Einstellungen: Ordner der geöffneten Mappe, damit gleichnamige Dateien unterscheidbar sind

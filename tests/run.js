@@ -3271,17 +3271,19 @@ const server = http.createServer((req, res) => {
   console.log('73. Erster Start: Mappen im eigenen OneDrive werden angeboten');
   { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb);
     const d = (id, name, tag, path) => ({ id, name, lastModifiedDateTime: '2026-12-' + tag + 'T10:00:00Z', parentReference: { driveId: 'D1', id: 'ROOT', path: '/drive/root:' + path } });
-    wb.suche = [d('LEER', 'Kontaktbasis.xlsx', '18', ''), d('ITEM1', 'Kontaktbasis_Test.xlsx', '20', '/Kontaktbasis'), d('DEMO', 'Kontaktbasis_Demo.xlsx', '05', ''), d('X', 'Kontaktbasis 2026-12-19 1000.xlsx', '21', '/Kontaktbasis Sicherungen'),
+    // Alte Kopie (ALT) hat das neuere Dateidatum und mehr Personen, im Verlauf ist aber ITEM1 die aktuelle
+    wb.suche = [d('ALT', 'Kontaktbasis 2.xlsx', '24', '/Kontaktbasis'), d('ITEM1', 'Kontaktbasis_Test.xlsx', '23', '/Kontaktbasis'), d('LEER', 'Kontaktbasis neu.xlsx', '18', ''), d('X', 'Kontaktbasis 2026-12-19 1000.xlsx', '21', '/Kontaktbasis Sicherungen'),
       d('AUSZ', 'ABC Kontakte Familie für Clara (nur lesen).xlsx', '22', ''), d('LISTE', 'Kontakte Sommerfest.xlsx', '22', ''), d('ZU', 'Kontakte alt.xlsx', '01', '')];
-    wb.inhalt = { LEER: 0, ITEM1: 240, DEMO: 14, X: 240, ZU: null };
+    wb.inhalt = { LEER: 0, ITEM1: 240, ALT: 243, X: 240, ZU: null };
+    wb.verlauf = { ITEM1: ['2026-12-20T10:00', '2026-12-23T17:00', '2026-12-22T09:00'], ALT: ['2026-12-21T11:12'], LEER: [''] };
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; }); await pg.goto(BASE); await pg.waitForTimeout(1500);
-    const tx = await pg.locator('#kbFund').first().innerText();
+    let tx = await pg.locator('#kbFund').first().innerText();
     ok(await pg.locator('#kbFund').first().locator('[data-act="kbNimm"]').count() === 4 && !/2026-12-19|Clara|Sommerfest/.test(tx), 'nur echte Mappen stehen zur Wahl, keine Sicherung, kein Auszug, keine Liste');
-    ok(/240 Personen/.test(tx) && /Leer, noch keine Personen/.test(tx) && /nicht lesbar/.test(tx) && /OneDrive › Kontaktbasis/.test(tx) && /mehrere Mappen/.test(tx), 'Zahl der Personen und Ordner stehen dabei');
-    ok(tx.indexOf('Kontaktbasis_Test.xlsx') < tx.indexOf('240 Personen') && tx.indexOf('240 Personen') < tx.indexOf('Kontaktbasis_Demo.xlsx') && !/Wahrscheinlich/.test(tx), 'größte Mappe oben, ohne Empfehlung, solange eine nicht lesbar ist');
+    ok(/240 Personen/.test(tx) && /Leer, noch keine Personen/.test(tx) && /nicht lesbar/.test(tx) && /OneDrive › Kontaktbasis/.test(tx) && /23\.12\.2026, 17:00/.test(tx), 'Personen, Ordner und letzter Eintrag stehen dabei');
+    ok(tx.indexOf('Kontaktbasis_Test.xlsx') < tx.indexOf('Kontaktbasis 2.xlsx') && !/Aktuelle Mappe/.test(tx), 'neuester Verlauf oben, ohne Empfehlung, solange eine Mappe nicht lesbar ist');
     ok(!wb.calls.some(c => /^(POST|PATCH|PUT|DELETE)/.test(c)), 'das Ansehen ändert keine Mappe');
-    wb.inhalt.ZU = 3; await pg.reload(); await pg.waitForTimeout(1500);
-    ok(/Kontaktbasis_Test\.xlsx\s+Wahrscheinlich eure Mappe/.test(await pg.locator('#kbFund').first().innerText()) && await pg.locator('#kbFund').first().locator('.btn.primary').count() === 1, 'eindeutige Mappe wird empfohlen');
+    wb.inhalt.ZU = 3; await pg.reload(); await pg.waitForTimeout(1500); tx = await pg.locator('#kbFund').first().innerText();
+    ok(/Kontaktbasis_Test\.xlsx\s+Aktuelle Mappe/.test(tx) && /Kontaktbasis 2\.xlsx\s+Älterer Stand/.test(tx) && await pg.locator('#kbFund').first().locator('.btn.primary').count() === 1, 'aktuelle Mappe wird empfohlen, die alte Kopie als älterer Stand benannt');
     if (process.env.BILD) { await pg.setViewportSize({ width: 390, height: 844 }); await pg.locator('#kbFund').first().screenshot({ path: process.env.BILD }); }
     await pg.locator('[data-act="kbNimm"]').first().click(); await pg.waitForTimeout(2200);
     ok(await pg.evaluate(() => KB_STORE.mode === 'graph' && KB_STORE.file.itemId === 'ITEM1'), 'ein Tipp öffnet die Mappe, ohne Link');

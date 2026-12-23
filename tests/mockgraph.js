@@ -33,6 +33,7 @@ class MockWB{
     if(/\/items\/ROOT\/children$/.test(u)&&method==='POST'){this.folder=true;return {id:'FOLD'}}
     if(/\/items\/FOLD\/children/.test(u))return {value:this.files.map((n,i)=>({id:'B'+i,name:n,createdDateTime:'2026-12-0'+(i%9)+'T00:00'}))};
     if(/\/items\/B(\d+)$/.test(u)&&method==='DELETE'){this.files.splice(+u.match(/B(\d+)$/)[1],1);return null}
+    if(m0=u.match(/\/items\/([^/]+)\/workbook\/tables\('tblProtokoll'\)\/columns\('Zeitpunkt'\)\/range/)){const v=(this.verlauf||{})[m0[1]];if(!v)throw Object.assign(new Error('ItemNotFound'),{status:404});return {values:[['Zeitpunkt'],...v.map(x=>[x])]}}
     if(m0=u.match(/\/items\/([^/]+)\/workbook\/tables\('tblPersonen'\)\/columns\('Personen-ID'\)\/range/)){const n=(this.inhalt||{})[m0[1]];if(n===undefined)throw Object.assign(new Error('ItemNotFound'),{status:404});if(n===null)throw Object.assign(new Error('gesperrt'),{status:423});return {values:[['Personen-ID'],...(n?Array.from({length:n},(_,i)=>['P-'+i]):[['']])]}}
     let m;
     if(/\/workbook\/tables\?/.test(u))return {value:Object.keys(this.tables).map(n=>({name:n}))};
