@@ -2984,6 +2984,73 @@ const server = http.createServer((req, res) => {
         const eins = imp(); const t = performance.now(); const zwei = imp(); return { eins, zwei, ms: Math.round(performance.now() - t) }; });
       ok(r.eins === 1000 && r.zwei === 0, '1000 Einträge doppelt eingelesen: nur einmal im Eingang ' + JSON.stringify(r)); ok(r.ms < 8000, 'zweiter Import bleibt schnell: ' + r.ms + ' ms'); ok(errs.length === 0, 'große Liste: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); } }
 
+  console.log('66. Organisation auswählen oder neu eingeben, Dublettenprüfung für Organisationen');
+  for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { deviceScaleFactor: process.env.SHOTS ? 2 : 1 }); const nm = mobil ? 'iPhone' : 'Mac', dat = nm.toLowerCase();
+    const shot = async (n, l) => { if (process.env.SHOTS) await (l || pg).screenshot({ path: process.env.SHOTS + '/organisation-' + n + '-' + dat + '.png' }); };
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
+    const g = await pg.evaluate(() => { const f = KB_ORG_TEST.orgVgl; return [['Alpenbau', 'Alpenbau GmbH'], ['SAP', 'SAP SE'], ['Müller & Söhne GmbH & Co. KG', 'Mueller Söhne'], ['Kammerchor Cantabile', 'Kammerchor Cantabile e. V.'], ['Robert Bosch GmbH', 'Bosch'], ['Alpenbau', 'Alpenbua AG'], ['Lenz Architekten', 'Architekten Lenz'], ['Café Blüte', 'Cafe Bluete'], ['Grundschule 12', 'Grundschule 14'], ['Sparkasse', 'Sparkasse Dresden'], ['Stadt Leipzig', 'Stadt Dresden'], ['Kita Nord', 'Kita Süd'], ['Audi', 'Aldi'], ['Praxis Dr. Berg', 'Praxis Dr. Vogel']].map(([a, b]) => f(a, b) || '-').join(' '); });
+    ok(g === 'gleich gleich gleich gleich aehnlich aehnlich aehnlich gleich - - - - - -', nm + ': Vergleich der Namen ' + g);
+    const st = () => pg.evaluate(() => { const S = KB_ANR_TEST.S(); return { n: S.org.length, namen: S.org.map(o => o.name) }; });
+    const pers = nn => pg.evaluate(nn => { const S = KB_ANR_TEST.S(), p = S.per.find(p => p.nachname === nn); return p ? { org: (S.org.find(o => o.id === p.orgId) || {}).name || '', firma: p.firma || '', fu: p.funktion || '' } : null; }, nn);
+    const vor = await st(); const lenz = 'Lenz Architekten GmbH';
+
+    // 1) Person anlegen: aus der Liste wählen
+    const anlegen = async nn => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; b.id = 'tmpNeu'; document.body.appendChild(b); b.click(); b.remove(); }); await pg.fill('#e-vorname', 'Olga'); await pg.fill('#e-nachname', nn); };
+    await anlegen('Orgwahl'); await pg.click('#e-firma'); ok(await pg.locator('.modal .org-l .org-o').count() === vor.n, nm + ': Liste zeigt alle vorhandenen Organisationen');
+    await pg.fill('#e-firma', 'lenz'); ok((await pg.locator('.modal .org-l .org-o').allInnerTexts()).join().startsWith(lenz), nm + ': Liste filtert beim Tippen'); await shot('liste');
+    await pg.click('.modal .org-l .org-o'); ok(await pg.inputValue('#e-firma') === lenz && /vorhandene Organisation/.test(await pg.locator('.modal .org-s').innerText()) && !(await pg.locator('#e-orgneu').isVisible()), nm + ': gewählt, als vorhanden bestätigt');
+    await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgwahl')).org === lenz && (await st()).n === vor.n, nm + ': Person verknüpft, nichts doppelt angelegt');
+    // ähnlicher Name: nachfragen statt anlegen
+    await anlegen('Orgfrage'); await pg.fill('#e-firma', 'Lenz Architekten'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250);
+    ok(await pers('Orgfrage') === null && (await st()).n === vor.n && await pg.locator('.modal .org-frage').isVisible(), nm + ': ähnliche Organisation: erst fragen, nichts gespeichert'); await shot('dublette');
+    await pg.click('.modal .org-frage [data-act="orgNimm"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgfrage')).org === lenz, nm + ': „Verwenden“ verknüpft die vorhandene');
+    // bewusst eine andere, danach auch im Bestand keine Dublette
+    await anlegen('Organdere'); await pg.fill('#e-firma', 'Lenz Architekten AG'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(250); await pg.click('.modal .org-frage [data-act="orgAndere"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250);
+    ok((await pers('Organdere')).org === 'Lenz Architekten AG' && !(await pg.evaluate(() => KB_ORG_TEST.dupPairs().some(d => d.typ === 'O' && /Lenz/.test(d.a.name) && /Lenz/.test(d.b.name)))), nm + ': „andere Organisation“ wird angelegt und später nicht als Dublette gemeldet');
+    // neue und leere
+    await anlegen('Orgneu'); await pg.fill('#e-firma', 'Quarzwerk Süd'); ok(/keine ähnliche vorhanden/.test(await pg.locator('.modal .org-s').innerText()) && await pg.locator('#e-orgneu').isChecked(), nm + ': neue Organisation, keine ähnliche'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgneu')).org === 'Quarzwerk Süd', nm + ': neue Organisation angelegt');
+    await anlegen('Orgohne'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); { const p = await pers('Orgohne'); ok(p && !p.org && !p.firma, nm + ': ohne Organisation speichern geht weiter'); }
+    // Vorhandene Person ohne Änderung an der Organisation speichern: keine Frage
+    await pg.click('[data-act="editPerson"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(200); ok(await pg.locator('.modal').count() === 0, nm + ': Bearbeiten ohne Änderung fragt nicht');
+
+    // 2) Organisation anlegen: Dublette
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newOrg'; document.body.appendChild(b); b.click(); b.remove(); }); const n1 = (await st()).n;
+    await pg.fill('#o-name', 'Quarzwerk Süd GmbH'); await pg.click('[data-act="saveOrg"]'); await pg.waitForTimeout(200); ok((await st()).n === n1 && await pg.locator('.modal .org-frage').isVisible(), nm + ': Organisation anlegen: Dublette erkannt'); await shot('anlegen');
+    await pg.fill('#o-name', 'Quarzwerk Süd'); await pg.click('[data-act="saveOrg"]'); await pg.waitForTimeout(200); ok((await st()).n === n1, nm + ': auch der genau gleiche Name wird nicht doppelt angelegt');
+    await pg.click('.modal [data-act="orgAuf"]'); await pg.waitForTimeout(250); ok(await pg.locator('.detail-head h2').first().innerText() === 'Quarzwerk Süd', nm + ': „Öffnen“ zeigt die vorhandene');
+
+    // 3) Eingang: neuer Kontakt ohne Organisation
+    const neu = async (rec, t) => { const id = await pg.evaluate(([rec, t]) => { const v = KB_ANR_TEST.mkVorg(Object.assign({ emails: [], phones: [], adressen: [], famNo: true }, rec), 'Mail', t); location.hash = 'start'; return v.id; }, [rec, t]); await pg.waitForTimeout(250); await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300); await oeffne(pg, id); return '#vorg-' + id + ' '; };
+    let q = await neu({ vorname: 'Vera', nachname: 'Vorwahl' }, 'Vera Vorwahl'); ok(/Optional:/.test(await pg.locator(q + '.nachtrag').innerText()), nm + ': Eingang bietet „+ Organisation“ als optional an');
+    await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.waitForTimeout(250); await shot('eingang-liste'); await pg.fill(q + '.org-in', 'lenz'); await pg.locator(q + '.org-l .org-o', { hasText: lenz }).click(); await pg.fill(q + '[data-f="fu"]', 'Bauleiterin'); await shot('eingang', pg.locator(q));
+    await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); { const p = await pers('Vorwahl'); ok(p && p.org === lenz && p.fu === 'Bauleiterin', nm + ': Eingang: vorhandene gewählt ' + JSON.stringify(p)); }
+    q = await neu({ vorname: 'Willi', nachname: 'Werkneu' }, 'Willi Werkneu'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.fill(q + '.org-in', 'Tannenhof Gartenbau'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); ok((await pers('Werkneu')).org === 'Tannenhof Gartenbau', nm + ': Eingang: neue eingegeben und angelegt');
+    // leer gelassen: stört nicht
+    q = await neu({ vorname: 'Lea', nachname: 'Leerlass' }, 'Lea Leerlass'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); { const p = await pers('Leerlass'); ok(p && !p.org && !p.firma, nm + ': Eingang: leeres Feld stört nicht'); }
+
+    // 4) Eingelesene Organisation ähnelt einer vorhandenen: erst klären, dann nie wieder fragen
+    const n2 = (await st()).n; q = await neu({ vorname: 'Tom', nachname: 'Tannert', org: 'Tannenhof Gartenbau GmbH', phones: [{ art: 'Telefon', typ: 'Zentrale', wert: '+49 351 0000771' }] }, 'Tom Tannert\nTannenhof Gartenbau GmbH\n0351 0000771');
+    await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); ok(await pers('Tannert') === null && (await st()).n === n2 && await pg.locator(q + '.org-frage').isVisible(), nm + ': Eingang: ähnliche Organisation, nichts übernommen vor der Wahl'); await shot('eingang-dublette', pg.locator(q));
+    await pg.click(q + '.org-frage [data-act="orgNimm"]'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
+    ok((await pers('Tannert')).org === 'Tannenhof Gartenbau' && (await st()).n === n2 && await pg.evaluate(() => { const S = KB_ANR_TEST.S(), o = S.org.find(o => o.name === 'Tannenhof Gartenbau'); return S.kw.some(k => k.owner === o.id && /0000771/.test(k.wert)); }), nm + ': vorhandene verwendet, Zentrale steht dort');
+    const w = await pg.evaluate(() => { const A = KB_ANR_TEST, mk = r => A.mkVorg(Object.assign({ emails: [], phones: [], adressen: [], famNo: true }, r), 'Mail', 'x'); const a = mk({ vorname: 'Tom', nachname: 'Tannert', org: 'Tannenhof Gartenbau GmbH' }), b = mk({ vorname: 'Uta', nachname: 'Umfeld', org: 'Tannenhof Gartenbau GmbH' }); return [a.items.filter(i => i.status === 'offen' && /org/.test(i.kind)).length, !!KB_ORG_TEST.orgOffen(b), (b.items.find(i => i.kind === 'orglink') || {}).vorwahl]; });
+    ok(JSON.stringify(w) === '[0,false,"Tannenhof Gartenbau"]', nm + ': dieselbe Schreibweise wird nicht noch einmal gefragt ' + JSON.stringify(w));
+
+    // 5) Haushalt im Eingang
+    q = await neu({ vorname: 'Ina und Kurt', nachname: 'Hausorg', famNo: false, famForce: true }, 'Ina und Kurt Hausorg'); await pg.click(q + '[data-act="vfAdd"][data-k="Organisation"]'); await pg.waitForTimeout(200); await pg.fill(q + '.org-in', 'Lenz Architekten Gmbh.'); await shot('haushalt', pg.locator(q));
+    await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(250); ok(await pers('Hausorg') === null, nm + ': Haushalt: erst die Organisation klären'); await pg.locator(q + '.org-frage [data-act="orgNimm"]', { hasText: 'Verwenden' }).first().click(); await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
+    { const p = await pers('Hausorg'); ok(p && /^Lenz Architekten/.test(p.org), nm + ': Haushalt: Organisation bei der Person ' + JSON.stringify(p)); }
+
+    // 6) Archivierte Organisation wird gefunden
+    const ar = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const i = S.org.findIndex(o => o.name === 'Quarzwerk Süd'); const o = S.org.splice(i, 1)[0]; (S.archO = S.archO || []).push(o); return KB_ORG_TEST.orgTreffer('Quarzwerk Süd').map(h => h.arch).join(); }); ok(ar === 'true', nm + ': Organisation im Archiv wird erkannt');
+    await anlegen('Orgarchiv'); await pg.fill('#e-firma', 'Quarzwerk Süd'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(250); await pg.click('.modal .org-frage [data-act="orgNimm"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgarchiv')).org === 'Quarzwerk Süd', nm + ': aus dem Archiv geholt und verknüpft');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+  // Englisch
+  { const { ctx, pg } = await page(); await pg.addInitScript(() => localStorage.setItem('kb-lang', 'en')); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; document.body.appendChild(b); b.click(); }); await pg.fill('#e-firma', 'Lenz Architekten'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(300); let x = await pg.locator('.modal fieldset:has(#e-firma)').innerText() + await pg.getAttribute('#e-firma', 'placeholder');
+    await pg.fill('#e-firma', 'Quarzwerk'); await pg.waitForTimeout(200); x += await pg.locator('.modal fieldset:has(#e-firma)').innerText(); await pg.fill('#e-firma', 'Lenz Architekten GmbH'); await pg.waitForTimeout(200); x += await pg.locator('.modal .org-s').innerText();
+    ok(/Does this organization already exist/.test(x) && !/Gibt es|Verwenden|andere|vorhanden|eingeben|anlegen|ähnlich|gleicher/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
