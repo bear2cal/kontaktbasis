@@ -27,12 +27,14 @@ class MockWB{
     if(/\/items\/ITEM1\/permissions$/.test(u))return {value:this.perms};
     if(m0=u.match(/\/items\/ITEM1\/permissions\/([^/]+)$/)){if(method==='DELETE'){this.perms=this.perms.filter(p=>p.id!==m0[1]);return null}}
     if(/\/shares\/u!/.test(u))return {id:'ITEM1',name:'Kontaktbasis_Test.xlsx',parentReference:{driveId:'D1',id:'ROOT'}};
-    if(/\/items\/ITEM1(\?|$)/.test(u)&&method==='GET')return {eTag:'"e'+this.etag+'"',lastModifiedDateTime:'x',name:'Kontaktbasis_Test.xlsx',parentReference:{driveId:this.me||'D1',id:'ROOT'}};
+    if(/\/items\/ITEM1(\?|$)/.test(u)&&method==='GET')return {eTag:'"e'+this.etag+'"',lastModifiedDateTime:'x',name:'Kontaktbasis_Test.xlsx',parentReference:{driveId:this.me||'D1',id:'ROOT',path:'/drive/root:/Kontaktbasis'}};
     if(/\/items\/ITEM1\/copy$/.test(u)){this.pendingCopy=body.name;this.monitorPolls=0;return {__status:202,__loc:'https://api.onedrive.com/v1.0/monitor/m1'}}
     if(/\/items\/ROOT:\/Kontaktbasis Sicherungen$/.test(u)){if(this.folder)return {id:'FOLD'};const e=new Error('nf');e.status=404;throw e}
     if(/\/items\/ROOT\/children$/.test(u)&&method==='POST'){this.folder=true;return {id:'FOLD'}}
     if(/\/items\/FOLD\/children/.test(u))return {value:this.files.map((n,i)=>({id:'B'+i,name:n,createdDateTime:'2026-12-0'+(i%9)+'T00:00'}))};
     if(/\/items\/B(\d+)$/.test(u)&&method==='DELETE'){this.files.splice(+u.match(/B(\d+)$/)[1],1);return null}
+    if(m0=u.match(/\/items\/([^/]+)\/workbook\/tables\('tblProtokoll'\)\/columns\('Zeitpunkt'\)\/range/)){const v=(this.verlauf||{})[m0[1]];if(!v)throw Object.assign(new Error('ItemNotFound'),{status:404});return {values:[['Zeitpunkt'],...v.map(x=>[x])]}}
+    if(m0=u.match(/\/items\/([^/]+)\/workbook\/tables\('tblPersonen'\)\/columns\('Personen-ID'\)\/range/)){const n=(this.inhalt||{})[m0[1]];if(n===undefined)throw Object.assign(new Error('ItemNotFound'),{status:404});if(n===null)throw Object.assign(new Error('gesperrt'),{status:423});return {values:[['Personen-ID'],...(n?Array.from({length:n},(_,i)=>['P-'+i]):[['']])]}}
     let m;
     if(/\/workbook\/tables\?/.test(u))return {value:Object.keys(this.tables).map(n=>({name:n}))};
     if(/\/workbook\/worksheets\?/.test(u))return {value:Object.keys(this.sheets).map(n=>({name:n}))};
