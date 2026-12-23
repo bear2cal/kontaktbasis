@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-RSr+RjGnm/Jrs+RMnkjd1PxH5cjNh49dIlQHB6CcOXE=' 'sha256-dryii/7cI5pC5jQsK9U/9GCbLitns/oVeX7LFdaYXz0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-QLclJDHXAsWg4E75TIgUlkngFvSrfcvOivUVV0CWeeA=' 'sha256-uwbSZgRW+4mNHRw1l5yC7F3/eE3rbbsXgJ0T49oDyjc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -619,7 +619,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-23 02:14";</script>
+<script>window.KB_BUILD="2026-12-23 10:12";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1629,7 +1629,9 @@ function vFrischI(v,i,idx){const z=v.ziel||'';if(!/^[PFO]-/.test(z)||v.fam)retur
     if(i.kind==='kw'&&i.frisch&&!vDa(v,i,i.neu,'',idx)&&!altSchon(vAltOwners(v,i),i.art,i.neu)){i.status='offen';delete i.frisch}else return}
   if(i.status!=='offen')return;
   if(i.kind==='altneu'){const a=S.kw.find(k=>k.id===i.altId);if(!a||a.status!=='archiviert'||!kwA(i.neuId))weg();return}
-  if(i.kind==='adr'){const k=kwA(i.altId);if(!k||k.wert!==i.alt)weg();return}
+  if(i.kind==='adr'){const k=kwA(i.altId);if(!k||k.wert!==i.alt){weg();return}
+    // Vorschlag, der nur Groß- und Kleinschreibung ändert: gilt nur, wenn die heutige Prüfung ihn noch so macht („(Allgäu)“ → „(allgäu)“ nicht mehr)
+    if(ortKey(i.neu)===ortKey(i.alt)){const n=normAdrStr(i.alt);if(n&&n.txt===i.alt)weg();else if(n&&ortKey(n.txt)===ortKey(i.alt))i.neu=n.txt}return}
   if(i.kind==='kwdup'){if(!kwA(i.dropId)||!kwA(i.keepId))weg();return}
   if(i.manuell)return;
   if(i.kind==='kw'){if(vDa(v,i,i.neu,'',idx)){da();return}
@@ -1888,7 +1890,7 @@ const amStueck=fn=>{BULK++;try{return fn()}finally{BULK--}};
 function entZu(v){if(!v||v.status!=='offen')return false;if(v.fam){if(!entFamLeer(v))return entDopZu(v);if(v.fam.entNeu)v.verw=true;v.status='erledigt';if(v.fam.fid&&(v.grp||[]).length&&F(v.fam.fid))gsAdd(F(v.fam.fid),v.grp,'Vorgang '+v.id);log('Vorgang '+v.id+' ('+vTitle(v)+'): nichts Neues, alles schon früher entschieden');return true}
   return (v.items||[]).some(i=>i.ent)&&vClose(v,'nichts Neues, alles schon früher entschieden')||!vNothing(v)&&entDopZu(v)}
 // Beim Start: alle Vorgänge im Eingang einmal abgleichen
-function entAuto(){let n=0,k=0;try{ENT=null;const idx=kwNach();amStueck(()=>openVorg().forEach(v=>{try{const vor=entListe(v).length;vFrisch(v,idx);const d=entListe(v).length-vor;if(d>0)n+=d;if(entZu(v))k++}catch(e){console.error(e)}}))}catch(e){console.error(e)}
+function entAuto(){let n=0,k=0;try{ENT=null;const idx=kwNach();amStueck(()=>openVorg().forEach(v=>{try{const vor=entListe(v).length;vFrisch(v,idx);const d=entListe(v).length-vor;if(d>0)n+=d;if(entZu(v)||v.quelle==='Adressprüfung'&&v.status==='offen'&&(v.items||[]).length&&v.items.every(i=>i.status!=='offen')&&vClose(v,'Adresse ist schon einheitlich'))k++}catch(e){console.error(e)}}))}catch(e){console.error(e)}
   if(n||k){log('Eingang abgeglichen: '+n+' schon früher entschiedene Angaben werden nicht mehr gefragt, '+k+' Vorgänge ohne Neues abgeschlossen');
     setTimeout(()=>toast(n===1?'1 schon entschiedene Angabe aus dem Eingang genommen':n+' schon entschiedene Angaben aus dem Eingang genommen'),2000)}return {n,k}}
 const ENT_ST={verworfen:'von dir verworfen',übernommen:'schon einmal übernommen',ersetzt:'schon einmal ersetzt',bekannt:'schon bekannt, danach geändert',offen:'liegt schon im Eingang',veraltet:'als veraltet gespeichert'};
@@ -3968,7 +3970,16 @@ const LAND_ISO={Deutschland:'DE','Österreich':'AT',Schweiz:'CH',Niederlande:'NL
 const landNorm=x=>{x=String(x||'').trim();if(!x)return 'Deutschland';return LAND_ALIAS[x.toLowerCase()]||(Object.keys(LAND_ISO).find(k=>k.toLowerCase()===x.toLowerCase()))||x};
 const landIso=x=>LAND_ISO[landNorm(x)]||'';
 const landPost=x=>{const n=landNorm(x);return n==='Deutschland'?'':n.toUpperCase()};
-const capW=s=>s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Im|Am|An|Der|Die|Bei|In|Ob)\b/g,w=>w.toLowerCase()).replace(/^(\p{L})/u,c=>c.toUpperCase());
+// Ortsnamen einheitlich schreiben, Wort für Wort: „kempten (allgäu)“ und „KEMPTEN (ALLGÄU)“ → „Kempten (Allgäu)“. Was schon groß geschrieben ist,
+// wird nie klein; nur kleine Wörter wie „im“, „an der“ mitten im Namen. Zweimal angewendet ändert sich nichts mehr, Abkürzungen (a.d., NRW) bleiben.
+const ORT_KLEIN=new Set('im am an der die das dem den bei in ob auf vor von und unter zu zum zur'.split(' '));
+const capW=s=>{s=String(s||'');const gross=s===s.toUpperCase();return s.replace(/\p{L}+/gu,(w,at)=>{const k=w.toLowerCase(),v=s[at-1]||'';
+  if(w.length===1)return at||s[at+1]==='.'?w:w.toUpperCase();
+  if(at&&ORT_KLEIN.has(k)&&(v===' '||v==='('&&(w===k||gross)))return k;
+  return w===k||w===w.toUpperCase()&&(gross||w.length>3)?k.charAt(0).toUpperCase()+k.slice(1):w})};
+// Ort laut PLZ-Verzeichnis: Gehören mehrere Orte zur PLZ, zählt der eingetragene. Ein Zusatz in Klammern, den das Verzeichnis nicht kennt, bleibt stehen
+function plzOrtFuer(plz,ort){const l=[PLZ_ORT[plz],...(PLZ_ALLE[plz]||[])].filter(Boolean);if(!l.length)return '';const k=ortKey(ort);
+  const t=l.find(o=>ortKey(o)===k);if(t)return t;if(l.some(o=>k.startsWith(ortKey(o)+' (')))return capW(ort);return l.find(o=>sameOrt(o,ort))||l[0]}
 function normStreet(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s)return s;
   s=s.replace(/([a-zäöüß])str\.?(?=\s*\d|\s*$)/gi,'$1straße').replace(/\bStr\.?(?=\s*\d|\s*$)/g,'Straße').replace(/\bstr\.?(?=\s*\d|\s*$)/g,'straße');
   s=s.replace(/([^\d\s])(\d+\s*[a-zA-Z]?)$/,'$1 $2').replace(/(\d)\s+([a-zA-Z])$/,'$1$2');
@@ -4123,7 +4134,7 @@ function telLand(ids){const ls=new Set();S.kw.filter(k=>ids.includes(k.owner)&&k
 function adrLandOffen(w){const a=adrParts(w);if(!a||a.landTxt||a.pre||a.form==='ortPlz'||!/^\d{5}$/.test(a.plz))return null;const d=adrLand(a);if(d.sicher)return null;return {plz:a.plz,ort:a.ort,k:a.plz+'|'+ortKey(a.ort)}}
 function normAdrStr(w,hint,landFam){const a=adrParts(w);if(!a)return null;
   let d=adrLand(a);if(landFam&&adrNurGeo(d)&&d.land!==landFam&&plzPasstLand(a.plz,landFam))d={land:landFam,sicher:false,grund:'Land beim Haushalt'};if(!d.sicher&&hint)d={land:hint,sicher:false,grund:'Vorwahl',hint:true};const land=d.land;
-  const de=land==='Deutschland';const ok=de&&PLZ_ORT[a.plz];const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,m=>land==='Niederlande'?m:'');
+  const de=land==='Deutschland';const ok=de&&plzOrtFuer(a.plz,a.ort);const ort0=a.ort.replace(/^[A-Z]{2}\s(?=\S)/,m=>land==='Niederlande'?m:'');
   // Ortsnamen im Ausland nicht umschreiben (Palma de Mallorca), nur reine Groß- oder Kleinschreibung angleichen
   const ort2=ok||(de||ort0===ort0.toLowerCase()||ort0===ort0.toUpperCase()?capW(ort0):ort0);const plz=adrPcFmt(a.plz);
   // Zusatz hinter dem Ort, der kein Land ist (z. B. Ortsteil), bleibt stehen
@@ -4131,7 +4142,7 @@ function normAdrStr(w,hint,landFam){const a=adrParts(w);if(!a)return null;
   // Ort und PLZ in der Reihenfolge des Landes (GB, Irland, USA, Kanada, Australien: Ort vor der PLZ)
   const op=LAND_ORTPLZ.includes(land)||!land&&a.form==='ortPlz';
   const post=adrPost({ort:ort2,plz,region:a.region,land,form:a.form});
-  return {strasse:st,plz,ort:ort2,region:a.region,land,sicher:d.sicher,grund:d.grund,hint:!!d.hint,form:op?'ortPlz':'plzOrt',txt:[st,post].filter(Boolean).join(', ')+rest+(de||!land?'':', '+land),known:!!ok}}
+  return {strasse:st,plz,ort:ort2,region:a.region,land,sicher:d.sicher,grund:d.grund,hint:!!d.hint,form:op?'ortPlz':'plzOrt',txt:[st,post].filter(Boolean).join(a.ort?', ':' ')+rest+(de||!land?'':', '+land),known:!!ok}}
 /* Anschrift für Briefe: Format und Ortsname des Empfängerlandes (Deutsche Post: Ort in Großbuchstaben, möglichst in der Sprache des Ziellandes;
    Land in Großbuchstaben auf Deutsch in der letzten Zeile; keine Länderkürzel vor der PLZ). Inland bleibt wie gewohnt. */
 const ORT_LOKAL={rom:'Roma',mailand:'Milano',neapel:'Napoli',turin:'Torino',florenz:'Firenze',venedig:'Venezia',genua:'Genova',padua:'Padova',triest:'Trieste',trient:'Trento',syrakus:'Siracusa',sorrent:'Sorrento',
@@ -4173,7 +4184,7 @@ function adrLandGesetzt(owner){const f=owner[0]==='F'?F(owner):owner[0]==='P'&&P
 function adrIssues(){const out=[];
   S.kw.filter(k=>k.art==='Adresse'&&k.status==='aktiv').forEach(k=>{const a0=adrParts(k.wert);const hint=adrTelHint(k,a0);const n=normAdrStr(k.wert,hint,adrLandGesetzt(k.owner));
     if(!n){out.push({k,owner:k.owner,neu:'',why:'nicht lesbar: Postleitzahl und Ort nicht erkannt'});return}
-    if(n.txt!==k.wert&&!adrEntschieden(k.owner,null,k.wert,n.txt)){const why=[];const a=adrParts(k.wert);if(a){if(normStreet(a.strasse)!==a.strasse||a.strasse!==n.strasse)why.push('Straße');if(a.ort!==n.ort&&!(n.land!=='Deutschland'&&a.ort.replace(/^[A-Z]{2}\s/,'')===n.ort))why.push(n.known?'Ort laut PLZ':'Schreibweise Ort');const al=adrLand(a);const hatLand=al.grund==='steht in der Adresse';if(hatLand&&al.land==='Deutschland')why.push('Inland ohne Land');else if(hatLand&&al.land!==a.landTxt)why.push('Land einheitlich');else if(!hatLand&&n.land&&n.land!=='Deutschland')why.push('Land '+n.land+' ergänzt, '+(n.hint?'Telefonvorwahl passt dazu, PLZ nicht zu Deutschland':al.grund));
+    if(n.txt!==k.wert&&!adrEntschieden(k.owner,null,k.wert,n.txt)){const why=[];const a=adrParts(k.wert);if(a){if(normStreet(a.strasse)!==a.strasse||a.strasse!==n.strasse)why.push('Straße');if(a.ort!==n.ort&&!(n.land!=='Deutschland'&&a.ort.replace(/^[A-Z]{2}\s/,'')===n.ort))why.push(n.known&&ortKey(a.ort)!==ortKey(n.ort)?'Ort laut PLZ':'Schreibweise Ort');const al=adrLand(a);const hatLand=al.grund==='steht in der Adresse';if(hatLand&&al.land==='Deutschland')why.push('Inland ohne Land');else if(hatLand&&al.land!==a.landTxt)why.push('Land einheitlich');else if(!hatLand&&n.land&&n.land!=='Deutschland')why.push('Land '+n.land+' ergänzt, '+(n.hint?'Telefonvorwahl passt dazu, PLZ nicht zu Deutschland':al.grund));
       if(n.form!==a.form&&n.land&&n.land!=='Deutschland')why.push('Ort und PLZ wie in '+n.land+' üblich')}out.push({k,owner:k.owner,neu:n.txt,why:why.join(', ')||'Format'})}});
   S.fam.forEach(f=>{const d=hhLandAusAdresse(f);if(!d){if(f.land&&landNorm(f.land)!==f.land)out.push({owner:f.id,feld:'land',alt:f.land,neu:landNorm(f.land),why:'Land einheitlich schreiben'});return}
     if(!f.land)out.push({owner:f.id,feld:'land',alt:'',neu:d.land,why:'Land fehlt'});
@@ -4192,6 +4203,10 @@ function adrCheck(quiet,only){const iss=adrIssues().filter(x=>!only||x.owner===o
   log('Adressprüfung: '+n+' Vorschläge im Eingang');save();if(!quiet)toast(n?n+' Vorschläge im Eingang (Neu)':'Liegt schon im Eingang');return n}
 function anyObj(id){return id[0]==='P'?P(id):id[0]==='F'?F(id):O(id)}
 // Vereinheitlichung Dez 2026: alte Statuswerte und Hochzeitstage an Personen einmal umstellen, jeder Schritt im Verlauf
+// Frühere Prüfungen haben Ortszusätze klein geschrieben („Kempten (allgäu)“). Wurde das übernommen, die richtige Schreibweise von vorher zurückholen
+function adrKleinAlt(){let n=0;(S.vorg||[]).forEach(v=>{if(v.quelle!=='Adressprüfung')return;(v.items||[]).forEach(i=>{try{if(i.kind!=='adr'||i.status!=='übernommen'||i.wahl!=null||i.neu===i.alt||ortKey(i.neu)!==ortKey(i.alt))return;
+  const k=S.kw.find(k=>k.art==='Adresse'&&k.status==='aktiv'&&k.owner===v.ziel&&k.wert===i.neu);const a=k&&normAdrStr(i.alt);if(!a||a.txt!==i.alt)return;
+  k.wert=i.alt;n++;log(ownerName(k.owner)+': Schreibweise der Adresse berichtigt: '+i.neu+' → '+i.alt)}catch(e){console.error(e)}})});return n}
 function migrate12(){if(S.v12)return;S.v12=true;
   const altAdr=(id,why)=>{S.kw.filter(k=>k.owner===id&&k.status==='aktiv'&&k.art==='Adresse').forEach(k=>{k.status='archiviert';k.bis=T;k.bev=false;log(ownerName(id)+': Adresse '+k.wert+' veraltet ('+why+')')})};
   const inakt=[];
@@ -7555,7 +7570,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={altNeuPruef,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
@@ -7643,7 +7658,7 @@ ACT.nzAus=()=>{try{localStorage.setItem(NZ_AUS,'1')}catch(e){}toast('Nutzung wir
 ACT.nzAn=()=>{try{localStorage.removeItem(NZ_AUS)}catch(e){}toast('Nutzung wird wieder gezählt');render()};
 if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_NUTZUNG={NZ:()=>NZ,bericht:nzBericht,merge:nzMerge,monat:nzMonat};
 
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 };
 (window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});
