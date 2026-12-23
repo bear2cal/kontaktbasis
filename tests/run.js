@@ -353,9 +353,9 @@ const server = http.createServer((req, res) => {
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const tiles = await pg.locator('.srcbtn').evaluateAll(b => b.map(x => x.dataset.k));
-    ok(tiles.join() === 'foto,dok,kamera', 'drei Kacheln: Text oder Foto, Datei, Kamera ' + tiles.join());
+    ok(tiles.join() === 'text,dok,kamera', 'drei Kacheln: Text oder Foto, Datei, Kamera ' + tiles.join());
     ok((await pg.locator('.srcreg').evaluateAll(b => b.map(x => x.dataset.k))).join() === 'vcard,linkedin,stoffels', 'regelmäßige Quellen als Zeile darunter');
-    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.waitForTimeout(300);
     ok(await pg.locator('#fo-cam[capture="environment"]').count() === 1, 'Knopf „Foto aufnehmen“ öffnet am Handy die Kamera');
     ok(await pg.locator('#fo-files[multiple]').count() === 1, 'zusätzlich Auswahl aus der Mediathek, auch mehrere');
     ok(await pg.locator('.modal [data-act="imTab"][data-k="bilder"]').count() === 0, 'kein eigener Reiter Bilder mehr');
@@ -371,7 +371,7 @@ const server = http.createServer((req, res) => {
     ok(v1.q === 'Foto' && v1.z === who.id && v1.g === 'von Hand zugeordnet' && v1.k === 'foto' && v1.foto, 'Kamerafoto als Profilbild zur Freigabe im Eingang ' + JSON.stringify(v1));
     ok(await pg.locator('.modal').count() === 0, 'Dialog danach geschlossen');
     // viele Bilder auf einmal: Zuordnung über den Dateinamen, ohne Treffer bleibt die Datei im Dialog
-    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(300);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.waitForTimeout(300);
     await pg.setInputFiles('#fo-files', [{ name: who.n + '.jpg', mimeType: 'image/png', buffer: png }, { name: 'Unbekannt Niemand.jpg', mimeType: 'image/png', buffer: png }]); await pg.waitForTimeout(300);
     ok(await pg.locator('[data-act="fotoArt"][data-k="bild"][aria-pressed="true"]').count() === 1, 'mehrere Bilder: gleich als Kontaktbilder');
     ok(await pg.inputValue('#fo-z-0') !== '' && await pg.inputValue('#fo-z-1') === '', 'Dateiname ordnet zu, Unbekanntes bleibt offen');
@@ -380,7 +380,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.evaluate(() => window.KB_TEST_API.S().vorg.length) === n0 + 1, 'ein Vorgang für das zugeordnete Bild');
     ok(await pg.locator('.modal #fo-z-0').count() === 1 && await pg.locator('.modal #fo-z-1').count() === 0, 'nur die offene Datei bleibt im Dialog');
     // Excel: Haushalte über „Jeder Eintrag ist … ein Haushalt“
-    await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
+    await pg.click('.modal [data-act="imTab"][data-k="dok"]'); await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('.modal [data-act="imArt"][data-k="F"]').count() === 1, 'Excel/CSV bietet „ein Haushalt“ an');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | '));
     await ctx.close(); }
@@ -581,7 +581,7 @@ const server = http.createServer((req, res) => {
     ok(b && b.length === 4 && b.includes('Tobias Krause | Elbe Solar GmbH | Kamenzer Straße 20, 01099 Dresden') && b.includes('Peter Gruber | | Hauptplatz 3, 8010 Graz, Österreich') && b.includes('Anna und Bernd Hofmann | | Am Mühlbach 7, 79098 Freiburg'), 'Etiketten: vier Anschriften ' + JSON.stringify(b));
     // Tabelle mit Spaltenköpfen: Zuordnung wie Excel, Quelle bleibt Word
     await pg.setInputFiles('#dk-file', D('liste.docx')); await warte(); await pg.waitForTimeout(200);
-    ok(await pg.locator('.modal [data-act="imTab"][data-k="excel"][aria-pressed="true"]').count() === 1 && await pg.locator('#mp-0').count() === 1, 'Word-Tabelle mit Spaltenköpfen öffnet gleich die automatische Zuordnung');
+    ok(await pg.locator('.modal [data-act="imTab"][data-k="dok"][aria-pressed="true"]').count() === 1 && await pg.locator('#mp-0').count() === 1, 'Word-Tabelle mit Spaltenköpfen öffnet gleich die automatische Zuordnung');
     const n1 = await pg.evaluate(() => window.KB_TEST_API.S().vorg.length);
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
     const vl = await pg.evaluate(n1 => window.KB_TEST_API.S().vorg.slice(n1).map(v => v.quelle + ':' + /Tabelle aus „liste.docx“/.test(v.text)), n1);
@@ -596,7 +596,7 @@ const server = http.createServer((req, res) => {
     await pg.setInputFiles('#dk-file', D('scan.pdf')); await pg.waitForTimeout(3000);
     ok(await pg.locator('.modal [data-act="imTab"][data-k="foto"][aria-pressed="true"]').count() === 1 && await pg.locator('#im-img img').count() === 1, 'PDF ohne Textschicht öffnet die Seite unter Foto');
     // Falsche Kachel: Word-Datei im Bereich Excel wird trotzdem gelesen
-    await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
+    await pg.click('.modal [data-act="imTab"][data-k="dok"]'); await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('#im-file:not([accept])').count() === 1, 'Excel-Bereich nimmt jede Datei an');
     await pg.setInputFiles('#im-file', D('etiketten.docx')); await warte(); await pg.waitForTimeout(300);
     ok(await pg.locator('.modal [data-act="imTab"][data-k="dok"][aria-pressed="true"]').count() === 1 && (await blocks() || []).length === 4, 'Word-Datei im Excel-Bereich wechselt zu Dokument');
@@ -617,7 +617,7 @@ const server = http.createServer((req, res) => {
       const { ctx, pg, errs } = await page();
       await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
       await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
-      if (/\.txt$/.test(f)) { await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.waitForTimeout(200); await pg.fill('#im-t', fs.readFileSync(D(f), 'utf8')); await pg.click('[data-act="imDo"]'); }
+      if (/\.txt$/.test(f)) { await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.waitForTimeout(200); await pg.fill('#im-t', fs.readFileSync(D(f), 'utf8')); await pg.click('[data-act="imDo"]'); }
       else { const xl = /\.(xlsx|csv)$/.test(f); await pg.locator('[data-act="imOpenTab"][data-k="dok"]').first().click(); if (xl) await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.waitForTimeout(200); await pg.setInputFiles(xl ? '#im-file' : '#dk-file', D(f)); }
       for (let i = 0; i < 40 && !(await pg.locator('#mp-0').count()); i++) await pg.waitForTimeout(150);
       const m = await pg.evaluate(() => window.KB_TEST_API.U().impMap);
@@ -670,7 +670,7 @@ const server = http.createServer((req, res) => {
   { const { ctx, pg, errs } = await page();
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
-    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200);
     await pg.fill('#im-t', 'Viele Grüße\nDr. Katrin Vogel\nPraxisleitung\nPraxis am Elbufer GmbH\nTerrassenufer 5, 01069 Dresden\nTel. 0351 0000567\nFax 0351 0000568\nkatrin.vogel@elbufer.example\nUSt-IdNr. DE000456789');
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
     const v = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return { id: v.id, name: v.rec.vorname + ' ' + v.rec.nachname, tel: v.rec.phones.map(p => p.wert), st: KB_ANR_TEST.trAbdeckung(v).map(x => x.st).join() }; });
@@ -748,7 +748,7 @@ const server = http.createServer((req, res) => {
     const faelle = require('./signaturen.js'); const fehler = await require('./signaturen-pruefen.js')(pg, faelle);
     ok(fehler.length === 0, faelle.length + ' Texte (Visitenkarte, Signatur, Briefkopf, Nachricht) richtig gelesen' + (fehler.length ? '\n      ' + fehler.join('\n      ') : ''));
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(200);
-    await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200);
+    await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200);
     await pg.fill('#im-t', 'Nadja Nowak\nLeitung Kommunikation und Philanthropie\nChance Global Deutschland');
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
     const it = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const v = S.vorg[S.vorg.length - 1]; return v.items.map(i => i.label + '=' + i.neu); });
@@ -2003,7 +2003,7 @@ const server = http.createServer((req, res) => {
     // Eingang: drei Kacheln (Kamera nur am Handy), kein „Prüfung abschließen“, Fußzeile „Verwerfen“/„Übernehmen (n)“
     await pg.evaluate(() => { location.hash = 'pruefen'; }); await pg.waitForTimeout(300);
     const e = await pg.evaluate(() => ({ t: [...document.querySelectorAll('.srcbtn')].map(x => x.dataset.k).join(), rev: document.querySelectorAll('[data-act="reviewDone"]').length, take: [...document.querySelectorAll('.vcur [data-act="vTakeAll"]')].map(b => b.innerText.trim()) }));
-    ok(e.t === (nm === 'Mac' ? 'foto,dok' : 'foto,dok,kamera') && e.rev === 0, nm + ': Kacheln ' + e.t + ', kein „Prüfung abschließen“');
+    ok(e.t === (nm === 'Mac' ? 'text,dok' : 'text,dok,kamera') && e.rev === 0, nm + ': Kacheln ' + e.t + ', kein „Prüfung abschließen“');
     ok(e.take.every(t => /^Übernehmen \(\d+\)$/.test(t)), nm + ': Fußzeile „Übernehmen (n)“ ' + e.take.join());
     // Verlauf ohne Archiv-Knopf, Gruppen-Reiter
     await pg.evaluate(() => { location.hash = 'protokoll'; }); await pg.waitForTimeout(300);
@@ -2527,7 +2527,7 @@ const server = http.createServer((req, res) => {
     const oben = await pg.evaluate(() => { const g = document.querySelector('.modal .imp-grp'), b = document.querySelector('.modal [data-act="dokSample"], .modal input[type=file]'); return !!g && !!b && (g.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; });
     ok(oben, nm + ': Gruppe für diesen Import steht oben, vor der Dateiauswahl');
     await pg.locator('.im-g-c[value="Verein"]').check(); await pg.fill('.im-g-n', 'Weihnachtsbrief');
-    await pg.click('[data-act="imTab"][data-k="excel"]'); await pg.click('[data-act="imSample"][data-k="excel"]'); await pg.waitForTimeout(200);
+    await pg.click('.modal [data-act="imTab"][data-k="dok"]'); await pg.click('.modal [data-act="imTab"][data-k="excel"]'); await pg.click('[data-act="imSample"][data-k="excel"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('.im-g-c[value="Verein"]').isChecked() && await pg.locator('.im-g-c[value="Weihnachtsbrief"]').isChecked(), nm + ': gewählte Gruppen bleiben beim Wechsel zu Excel erhalten');
     await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500);
     const im = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(), U = A.U(); const vs = (U.impBericht.ids || []).map(id => S.vorg.find(v => v.id === id)); const zu = vs.filter(v => v.status !== 'offen' && /^P-/.test(v.ziel)).map(v => S.per.find(p => p.id === v.ziel).kreise.join('+'));
@@ -2679,7 +2679,7 @@ const server = http.createServer((req, res) => {
   for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}); const nm = mobil ? 'iPhone' : 'Mac';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { for (let i = 0; i < 70; i++) KB_ANR_TEST.mkVorg({ vorname: 'Vorn' + i, nachname: 'Fuell' + i, emails: [{ typ: 'privat', wert: 'f' + i + '@fuell.example' }], phones: [], adressen: [] }, 'Apple Kontakte', 'x'); location.hash = 'pruefen'; }); await pg.waitForTimeout(400);
-    const lies = async t => { await pg.locator('[data-act="imOpenTab"][data-k="foto"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200); await pg.fill('#im-t', t); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500); return pg.evaluate(() => { const l = KB_ANR_TEST.S().vorg; return l[l.length - 1].id; }); };
+    const lies = async t => { await pg.locator('[data-act="imOpenTab"][data-k="text"]').first().click(); await pg.click('.modal [data-act="imTab"][data-k="foto"]'); await pg.click('.modal [data-act="imTab"][data-k="text"]'); await pg.waitForTimeout(200); await pg.fill('#im-t', t); await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(500); return pg.evaluate(() => { const l = KB_ANR_TEST.S().vorg; return l[l.length - 1].id; }); };
     const vid = await lies('Sabine Probst\nsabine@probst.example\nTennisclub Blau\nFax 0351 0000568\nZimmer 12 links'); const card = '#vorg-' + vid;
     ok(await pg.locator(card + '.vcur').count() === 1, nm + ': frisch Eingelesenes ist bei über 50 offenen Vorgängen aufgeklappt');
     // anderen Vorgang öffnen, zurück über den Bericht
@@ -3125,6 +3125,95 @@ const server = http.createServer((req, res) => {
     ok(fragen.length === 1 && !/Vi|Du|Anna/.test(decodeURIComponent(fragen[0]).replace(/^[^?]*/, '')), 'Mappe: gefragt wird nur mit PLZ und Ort ' + fragen);
     await pg.reload(); await pg.waitForTimeout(7000); await idle(); ok(n() === eins, 'Mappe: beim nächsten Start nicht noch einmal ' + n());
     ok(errs.length === 0, 'Mappe: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('69. Zwei Geräte zugleich an derselben Mappe: nichts geht verloren');
+  { const wb = new MockWB(); const B = [];
+    const dev = async (opt) => { const x = await page(opt); await attach(x.pg, wb);
+      await x.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); }); B.push(x); return x.pg; };
+    const idle = async pg => { for (let i = 0; i < 50; i++) { await wait(300); const s = await pg.evaluate(() => KB_STORE.pending || !!KB_STORE.busy || !!KB_STORE.lade); if (!s && i > 1) return; } };
+    const tu = (pg, f) => pg.evaluate(`(()=>{const S=KB_TEST_API.S();${f};KB_STORE.schedule(S)})()`);
+    const per = () => wb.tableObjs('tblPersonen').filter(r => r['Personen-ID']); const anna = () => per().find(r => r.Vorname === 'Anna');
+    const anl = n => `const f={'f-vorname':'${n}'};S.per.push({id:KB_TEST_API.nextId(S.per,'P-',3),famId:'',vorname:'${n}',nachname:'Test',kreise:[],status:'aktiv',notiz:''})`;
+    const hat = (pg, n) => pg.evaluate(n => KB_TEST_API.S().per.some(p => p.vorname === n), n);
+    const A = await dev(), C = await dev();
+    await A.goto(BASE); await A.waitForTimeout(1800); await tu(A, anl('Anna')); await idle(A);
+    await C.goto(BASE); await C.waitForTimeout(1800); await idle(C); await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
+    await Promise.all([tu(A, anl('VonA')), tu(C, anl('VonC'))]); await idle(A); await idle(C);
+    ok(per().map(r => r.Vorname).sort().join() === 'Anna,VonA,VonC' && new Set(per().map(r => r['Personen-ID'])).size === 3, 'beide legen gleichzeitig jemanden an: beide sind da, mit eigener Nummer ' + per().map(r => r.Vorname));
+    await wait(900); await C.evaluate(() => KB_STORE.reloadIfChanged()); await A.evaluate(() => KB_STORE.reloadIfChanged()); await wait(300); ok(await hat(C, 'VonA') && await hat(A, 'VonC'), 'nach dem Speichern liest das Gerät die Änderung des anderen nach');
+    await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
+    // verschiedene Felder derselben Person, dazu Gruppen in beiden
+    await tu(A, `const p=S.per.find(p=>p.vorname==='Anna');p.spitzname='Anni';p.kreise=['Familie'];S.kats.push('Chor')`); await idle(A);
+    await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='von C';p.kreise=['Freunde'];S.kats.push('Tennis')`); await idle(C);
+    const a = anna(), kats = wb.tableObjs('tblEinstellungen').find(r => r['Schlüssel'] === 'kats').Wert;
+    ok(a.Rufname === 'Anni' && a.Notiz === 'von C' && a.Gruppen === 'Freunde; Familie' || a.Gruppen === 'Familie; Freunde', 'verschiedene Felder und Gruppen einer Person: beides gespeichert ' + [a.Rufname, a.Notiz, a.Gruppen]);
+    ok(await C.locator('.modal [data-act="confPick"]').count() === 0, 'ohne Rückfrage');
+    ok(/Chor/.test(kats) && /Tennis/.test(kats), 'beide neuen Gruppen bleiben ' + kats);
+    await A.evaluate(() => KB_STORE.reloadIfChanged()); await C.evaluate(() => KB_STORE.reloadIfChanged());
+    // dasselbe Feld: fragen, „Später“ überschreibt nichts, Hinweis führt zurück
+    await tu(A, `S.per.find(p=>p.vorname==='Anna').notiz='A sagt'`); await idle(A);
+    await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='C sagt';p.titel='Dr.'`); await idle(C); await C.waitForTimeout(200);
+    ok(await C.locator('.modal .conf-t tbody tr').count() === 1 && anna().Notiz === 'A sagt', 'dasselbe Feld: Rückfrage zeigt nur dieses Feld');
+    await C.click('.modal-f [data-act="close"]'); await tu(C, `S.per.find(p=>p.vorname==='VonC').notiz='anderes'`); await idle(C);
+    ok(anna().Notiz === 'A sagt' && per().find(r => r.Vorname === 'VonC').Notiz === 'anderes', '„Später“: andere Änderungen werden gespeichert, die strittige wartet');
+    await C.click('[data-act="confOpen"]'); ok(await C.locator('.modal [data-act="confPick"]').count() === 2, 'Hinweis oben öffnet die Wahl wieder, einmal');
+    await C.click('.modal [data-act="confPick"][data-w="mappe"]'); await idle(C);
+    ok(anna().Notiz === 'A sagt' && anna().Titel === 'Dr.', '„Fassung der Mappe“: das andere Feld bleibt trotzdem erhalten');
+    // während des Nachladens geändert
+    await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A); await tu(C, anl('Spaet')); await idle(C);
+    await A.evaluate(() => { const o = KB_STORE.wb.readTables.bind(KB_STORE.wb); KB_STORE.wb.readTables = async n => { const r = await o(n); await new Promise(x => setTimeout(x, 700)); return r; }; KB_STORE.reloadIfChanged(); setTimeout(() => { const S = KB_TEST_API.S(); S.per.find(p => p.vorname === 'VonA').notiz = 'dabei'; KB_STORE.schedule(S); }, 250); });
+    await A.waitForTimeout(3000); await idle(A);
+    ok(per().some(r => r.Vorname === 'Spaet') && per().find(r => r.Vorname === 'VonA').Notiz === 'dabei', 'Änderung während des Nachladens: eigene gespeichert, fremde nicht gelöscht');
+    // Laden bricht ab: weiter arbeitsfähig
+    await A.reload(); await A.waitForTimeout(1800); await idle(A);
+    wb.failAll = true; await A.evaluate(() => KB_STORE.load().catch(() => {})); wb.failAll = false; await tu(A, `S.per.find(p=>p.vorname==='VonA').spitzname='geht'`); await idle(A);
+    ok(per().find(r => r.Vorname === 'VonA').Rufname === 'geht' && per().length === 4, 'Laden abgebrochen: danach wird normal gespeichert');
+    // ohne Netz geändert, App geschlossen, inzwischen ändert jemand anderes dasselbe
+    await C.evaluate(() => KB_STORE.reloadIfChanged()); await idle(C);
+    await A.route(/graph\.microsoft\.com/, r => r.abort()); await tu(A, `S.per.find(p=>p.vorname==='Anna').notiz='unterwegs'`); await wait(2000);
+    await tu(C, `S.per.find(p=>p.vorname==='Anna').notiz='zuhause'`); await idle(C);
+    await A.unroute(/graph\.microsoft\.com/); await attach(A, wb); await A.reload(); await A.waitForTimeout(2200); await idle(A);
+    ok(anna().Notiz === 'zuhause' && await A.locator('.modal [data-act="confPick"]').count() === 2, 'ohne Netz geändert: beim nächsten Start wird gefragt statt überschrieben ' + anna().Notiz);
+    // nicht mitten in eine Eingabe hinein
+    await A.click('.modal [data-act="confPick"][data-w="mappe"]'); await idle(A); await A.evaluate(() => { location.hash = 'kontakte'; }); await A.waitForTimeout(300);
+    await A.evaluate(() => KB_TEST_API.toast && 0); await A.click('[data-act="quick"]'); await tu(C, anl('Ruhig')); await idle(C);
+    ok(await A.evaluate(() => KB_STORE.reloadIfChanged()) === false && !(await hat(A, 'Ruhig')), 'offener Dialog: nichts wird neu gezeichnet');
+    await A.keyboard.press('Escape'); await A.evaluate(() => { document.activeElement.blur(); window.dispatchEvent(new Event('focus')); }); await A.waitForTimeout(1200); ok(await hat(A, 'Ruhig'), 'danach erscheint die Änderung von selbst');
+    ok(B.every(x => !x.errs.length), 'keine Fehler im Browser ' + B.map(x => x.errs.join()).join('|')); for (const x of B) await x.ctx.close(); }
+
+  console.log('70. Fremdes Konto: alles lesen, nichts ändern');
+  for (const [nm, vp] of [['Mac', { width: 1280, height: 860 }], ['iPhone', { width: 390, height: 844 }]]) { const wb = new MockWB();
+    const conn = () => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); };
+    { const { ctx, pg } = await page(); await attach(pg, wb); await pg.addInitScript(conn); await pg.goto(BASE); await pg.waitForTimeout(1800);
+      await pg.evaluate(() => { const S = KB_TEST_API.S(); S.per.push({ id: 'P-001', famId: '', vorname: 'Anna', nachname: 'Test', kreise: ['Freunde'], status: 'aktiv', notiz: '' }); KB_STORE.schedule(S); }); await pg.waitForTimeout(4000); await ctx.close(); }
+    wb.me = 'D2'; const { ctx, pg, errs } = await page({ viewport: vp }); await attach(pg, wb); await pg.addInitScript(conn); await pg.goto(BASE); await pg.waitForTimeout(3500);
+    ok(!/Clara/.test(await pg.locator('h1').first().innerText()) && /Personen\s*1/.test(await pg.locator('.st-kpis').innerText()), nm + ': normale Startseite mit allen Kontakten statt Kinder-Ansicht');
+    ok(await pg.locator('#kbRo').count() === 1 && await pg.locator('[data-act="go"][data-v="pruefen"]:visible').count() === 0, nm + ': Hinweis „Nur lesen“, kein Eingang');
+    await pg.evaluate(() => { KB_TEST_API.U().sel = 'P-001'; location.hash = 'kontakte'; KB_TEST_API.render(); }); await pg.waitForTimeout(300);
+    ok(/Anna Test/.test(await pg.locator('#main').innerText()) && await pg.locator('[data-act="editPerson"]:visible').count() === 0, nm + ': Kontakt lesbar, kein „Bearbeiten“');
+    const n0 = wb.calls.filter(c => /^(PATCH|DELETE)|rows\/add/.test(c)).length;
+    await pg.evaluate(() => { const S = KB_TEST_API.S(); S.per[0].notiz = 'x'; KB_STORE.schedule(S); }); await pg.waitForTimeout(1800);
+    ok(await pg.evaluate(() => KB_TEST_API.S().per[0].notiz) === '' && wb.calls.filter(c => /^(PATCH|DELETE)|rows\/add/.test(c)).length === n0, nm + ': eine Änderung wird zurückgenommen, nicht still verloren');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('71. Einfacher: Eingang beginnt oben, Einlesen mit drei Reitern, gleiche Zähler, Eingetipptes bleibt');
+  for (const [nm, vp] of [['Mac', { width: 1280, height: 720 }], ['iPhone', { width: 390, height: 844 }]]) { const { ctx, pg, errs } = await page({ viewport: vp });
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    await pg.locator('[data-act="go"][data-v="pruefen"]:visible').first().click(); await pg.waitForTimeout(400);
+    const inView = async l => { const r = await pg.locator(l).first().boundingBox(); return !!r && r.y >= 0 && r.y < vp.height; };
+    ok(await inView('#main h1') && await inView('[data-act="imOpenTab"][data-k="text"]'), nm + ': Überschrift und „Einlesen“ sind sofort zu sehen');
+    const n = await pg.evaluate(() => ({ tab: +(/\((\d+)\)/.exec(document.querySelector('[data-act="ptab"][data-t="bestand"]').textContent) || [])[1] })); await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(200);
+    ok(new RegExp('(^|\\D)' + n.tab + ' Themen offen').test(await pg.locator('#main').innerText()), nm + ': „Im Bestand (' + n.tab + ')“ passt zur Zahl der Themen');
+    await pg.click('[data-act="ptab"][data-t="neu"]'); await pg.click('[data-act="imOpenTab"][data-k="text"]'); await pg.waitForTimeout(200);
+    ok((await pg.locator('.modal [data-act="imTab"]').allInnerTexts()).join() === 'Text,Foto,Datei' && await pg.locator('.modal [data-act="imTab"][aria-pressed="true"]').innerText() === 'Text', nm + ': drei Reiter, beginnt mit Text');
+    await pg.fill('#im-t', 'Lena Hartmann\nGrafikdesignerin\nMobil 0171 2345678'); await pg.mouse.click(3, 3); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+    ok(await pg.locator('#im-t').count() === 1 && /Lena/.test(await pg.inputValue('#im-t')), nm + ': Tippen daneben oder Escape verwirft Eingetipptes nicht');
+    await pg.click('[data-act="imDo"]'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => { const v = KB_TEST_API.S().vorg.slice(-1)[0]; return v.items.some(i => i.feld === 'funktion' && i.neu === 'Grafikdesignerin'); }), nm + ': Beruf ohne Organisation wird als Funktion erkannt');
+    ok(await pg.evaluate(() => /^1 Vorgang aus /.test(KB_TEST_API.S().log.find(l => /importiert/.test(l.text)).text)), nm + ': Verlauf: „1 Vorgang“');
+    await pg.evaluate(() => { location.hash = 'start'; }); await pg.waitForTimeout(300); await pg.evaluate(() => document.querySelector('[data-act="openAnlass"]').click()); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => [...document.querySelectorAll('.rrow .rm button')].every(b => b.getBoundingClientRect().right <= b.closest('.panel').getBoundingClientRect().right)), nm + ': „Entfernen“ bleibt in der Anlass-Tabelle');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 

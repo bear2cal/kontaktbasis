@@ -1,13 +1,14 @@
 /* ---------- Echte App: Anbindung an Speicherschicht, Online-Dienste, Updates ---------- */
 const KBS=window.KB_STORE;const REAL=!!(KBS&&KBS.mode==='graph');
-if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()},state:()=>S,conflict:c=>kbConflict(c),offen:i=>kbOffen(i)});
+if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()},state:()=>S,conflict:c=>kbConflict(c),ruhig:()=>!document.querySelector('.scrim,#kbLock')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&![...document.querySelectorAll('#main input:not([type=checkbox]):not([type=radio]):not([type=search]):not([type=file]),#main textarea')].some(e=>e.value!==e.defaultValue),nurLesen:()=>nurLesen(),offen:i=>kbOffen(i)});
 /* Ungespeicherte Änderungen: oben deutlich zeigen */
 function kbOffen(i){let el=document.getElementById('kbOffen');
   if(!i){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='kbOffen';el.setAttribute('role','status');document.body.appendChild(el)}
-  const html=`<span class="grow"><b>${i.n===1?'1 Änderung':i.n+' Änderungen'} noch nicht gespeichert.</b> ${i.error?esc(i.error)+'. ':''}Sie bleiben auf diesem Gerät, bis das Speichern klappt.</span><button class="btn sm primary" data-act="kbFlush">Jetzt speichern</button>`;
+  const html=i.streit?`<span class="grow"><b>${i.n===1?'1 Eintrag wurde':i.n+' Einträge wurden'} gleichzeitig geändert.</b> Bitte wähle, welche Fassung gilt.</span><button class="btn sm primary" data-act="confOpen">Ansehen</button>`:`<span class="grow"><b>${i.n===1?'1 Änderung':i.n+' Änderungen'} noch nicht gespeichert.</b> ${i.error?esc(i.error)+'. ':''}Sie bleiben auf diesem Gerät, bis das Speichern klappt.</span><button class="btn sm primary" data-act="kbFlush">Jetzt speichern</button>`;
   if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false}
 ACT.kbFlush=()=>{if(!KBS)return;toast('Speichere …');KBS.error=null;KBS.flush().then(()=>{if(!KBS.error)toast('Gespeichert')})};
+ACT.confOpen=()=>confDlg();
 /* Gleichzeitige Änderungen: beide Fassungen zeigen und wählen lassen */
 const CONF_T={per:'Person',fam:'Haushalt',org:'Organisation',kw:'Kontaktweg',anl:'Anlass',vorg:'Eingang',kind:'Eigener Kontakt',bild:'Bild'};
 function confName(c){const o=c.mine||c.theirs||{};if(c.k==='kw')return ownerName(o.owner)+': '+(o.art||'')+' '+(o.typ||'');if(c.k==='bild')return 'Bild von '+ownerName(o.id);if(c.k==='vorg')return 'Eingang: '+(o.text||'').slice(0,40);if(c.k==='anl')return o.name||c.id;return ownerName(c.id)}
@@ -21,7 +22,7 @@ function confAuto(c){if(c.k!=='vorg'||!c.mine)return null;if(!c.theirs)return 'm
 function kbConflict(list){const rest=[];list.forEach(c=>{const w=confAuto(c);if(!w){rest.push(c);return}KBS.resolve(c,w);
   // Hier verworfen, auf dem anderen Gerät aber schon übernommen: das nie stillschweigend umdrehen
   if(w==='mappe'){const weg=new Set((c.mine.items||[]).filter(i=>i.status==='verworfen').map(i=>i.id));const doch=(c.theirs.items||[]).filter(i=>weg.has(i.id)&&i.status==='übernommen');if(doch.length)setTimeout(()=>toast('Von dir verworfen, aber auf einem anderen Gerät schon übernommen: '+doch.map(i=>i.neu).join(', ')),1500)}
-  log('Eingang '+c.id+': in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
+  log('Eingang „'+(c.mine||c.theirs).text.slice(0,40)+'“: in der Mappe zugleich geändert, '+(w==='mappe'?'dort erledigte Fassung':'Fassung von diesem Gerät')+' behalten')});
   if(rest.length<list.length)render();if(!rest.length)return;U.conf=(U.conf||[]).concat(rest);confDlg()}
 function confDlg(){const l=U.conf||[];if(!l.length){closeModal();return}
   modal('Gleichzeitig geändert',`<div class="s">Jemand hat ${l.length===1?'diesen Eintrag':'diese Einträge'} in der Mappe geändert, während du hier auch geändert hast. Nichts wurde überschrieben. Bitte je Eintrag wählen, welche Fassung gilt.</div>
@@ -148,13 +149,18 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   else{const t=q.t.trim();const rec=/^BEGIN:VCARD/i.test(t)?(parseVcard(t)[0]||parseText(t)):parseText(t);rec._roh=/^BEGIN:VCARD/i.test(t)?{art:'vcard',t:vcBloecke(t)[0]||t}:{art:'text'};mkVorg(rec,q.k,t,U.user);log('Hinweis aus '+q.k+' im Eingang');save();try{localStorage.removeItem(HK)}catch(e){}go('eingang');toast('Im Eingang: bitte freigeben')}},0)}
 /* ---------- Nutzermanagement: Rolle aus Anmeldung und Dateibesitz, Freigaben, Auszug für das Kind, Sperre ---------- */
 const ROLE=REAL?KBS.role:'demo';
+// Nur lesen (fremdes Konto): alles ansehen und exportieren, nichts ändern. Knöpfe zum Ändern sind ausgeblendet (body.nurlesen);
+// was trotzdem etwas ändert, nimmt die App sofort zurück und sagt es, statt die Änderung still zu verlieren.
+let RO_S=null;const roSig=()=>JSON.stringify(['per','fam','org','kw','anl','teil','kats','bild','archP','archF','archO','korb'].map(k=>S[k]));
+function nurLesen(){if(!RO_S)return;setTimeout(()=>{if(!RO_S||roSig()===RO_S.sig)return;S=JSON.parse(RO_S.alles);closeModal();syncLegacy();render();toast('Nur lesen: Die Änderung wurde nicht gespeichert')},0)}
+if(ROLE==='lesen'){document.body.classList.add('nurlesen');setTimeout(()=>{syncLegacy();RO_S={sig:roSig(),alles:JSON.stringify(S)}},1500)}
 const KID=()=>USERS[2]||'Kind';
 const AUSZUG_NAME=()=>'ABC Kontakte Familie für '+KID()+' (nur lesen).xlsx';
 const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
 const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
 // Wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung; Umschalten gibt es nur in der Demo.
 {const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
-  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Diese Mappe gehört einem anderen Microsoft-Konto. Änderungen werden nicht gespeichert.';document.body.appendChild(d)}}}
+  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc('+(innerWidth<760?70:12)+'px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Die Mappe gehört einem anderen Microsoft-Konto.';document.body.appendChild(d)}}}
 if(REAL){
   if(ROLE==='eltern')U.user=KBS.user||USERS[0];
   if(ROLE==='kind')U.user=KID();
@@ -255,4 +261,4 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={nextId,landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
