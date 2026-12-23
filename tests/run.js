@@ -406,7 +406,7 @@ const server = http.createServer((req, res) => {
     ok(items.includes('anyfeld:Spanien') && items.length === 2, 'Vorschläge einzeln zur Freigabe im Eingang ' + items.join(' | '));
     // Dialog: Land folgt der Adresse
     await pg.evaluate(id => window.KB_TEST_API.edHH(id), fid); await pg.waitForTimeout(200);
-    ok(await pg.inputValue('#h-land') === 'Spanien' && await pg.locator('#h-landhint:not([hidden])').count() === 1, 'Haushalt bearbeiten: Land aus der Adresse übernommen');
+    ok(await pg.inputValue('#h-land') === 'Spanien' && await pg.locator('#h-landf').isHidden() && await pg.inputValue('.ed-sec[data-kind="adr"] .al-in') === 'Spanien', 'Haushalt bearbeiten: Land aus der Adresse übernommen, Feld steht bei der Adresse');
     await pg.fill('.ed-sec[data-kind="adr"] .ed-wert', 'Ring 1, 1010 Wien'); await pg.waitForTimeout(100);
     ok(await pg.inputValue('#h-land') === 'Österreich', 'Land ändert sich mit der Adresse');
     await pg.fill('.ed-sec[data-kind="adr"] .ed-wert', 'Paseo Taulat 202, 08005 Barcelona');
@@ -1146,7 +1146,7 @@ const server = http.createServer((req, res) => {
     // Haushalt: Adresse gemeinsam, Mobil bei der ersten Person, Hochzeitstag; Wert bleibt beim Hinzufügen weiterer Zeilen stehen
     const hid = await pg.evaluate(() => { const A = window.KB_TEST_API; const v = A.mkVorg({ vorname: 'Lea und Tom', nachname: 'Hausnachtrag', famForce: true }, 'Text', 'Lea und Tom Hausnachtrag'); A.render(); return v.id; });
     await pg.waitForTimeout(300); const hc = pg.locator('#vorg-' + hid).first();
-    const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input[type=text]').last().fill(val); };
+    const hadd = async (k, val) => { await ntKnopf(hc, 'vfAdd', k); await pg.waitForTimeout(150); if (val) await hc.locator('.nt-man input[type=text]:not(.al-in)').last().fill(val); };
     await hadd('Adresse', 'Lindenweg 3, 20095 Hamburg'); await hadd('Mobil', '+49 172 5550456'); await hadd('Hochzeitstag', '12.06.2010'); await hadd('E-Mail', '');
     ok(await hc.locator('.nt-man input[type=text]').first().inputValue() === 'Lindenweg 3, 20095 Hamburg', nm + ': Haushalt: Eingetragenes bleibt beim Ergänzen stehen');
     await hc.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
@@ -2798,7 +2798,7 @@ const server = http.createServer((req, res) => {
         const x = await d.z(d.v1).innerText(); ok(x.includes(mitte) && !x.includes(d.alt) && /beide Angaben sind aktuell/.test(x), t + ': zeigt den heutigen Wert und ersetzt ihn nicht ungefragt');
         await d.kl(d.v1, 'vTake'); ok((await d.adr()).includes(mitte + ':aktiv') && (await d.adr()).includes(NEU + ':aktiv'), t + ': nach Übernehmen gelten beide ' + await d.adr()); });
 
-      await fall('Wert von Hand auf den gespeicherten geändert', async (pg, d, t) => { await oeffne(pg, d.v1); const vor = await d.kw(); await d.z(d.v1).locator('input[type="text"]').fill(d.alt); await d.kl(d.v1, 'vTake'); ok(await d.kw() === vor, t + ': nichts veraltet, nichts doppelt'); });
+      await fall('Wert von Hand auf den gespeicherten geändert', async (pg, d, t) => { await oeffne(pg, d.v1); const vor = await d.kw(); await d.z(d.v1).locator('input[type="text"]:not(.al-in)').fill(d.alt); await d.kl(d.v1, 'vTake'); ok(await d.kw() === vor, t + ': nichts veraltet, nichts doppelt'); });
 
       await fall('Alles übernehmen und Kategorie', async (pg, d, t) => { await pg.evaluate(([d, w]) => { const v = window.KB_TEST_API.S().vorg.find(v => v.id === d.v1); const i = v.items.find(i => i.art === 'Adresse'); v.items.push(Object.assign({}, i, { id: 'idopp' })); window.KB_TEST_API.render(); }, [d.d, NEU]);
         await oeffne(pg, d.v1); await pg.click('#vorg-' + d.v1 + ' [data-act="vTakeAll"]'); await pg.waitForTimeout(250); ok(await d.adr() === [d.alt + ':archiviert', NEU + ':aktiv'].sort().join(' | '), t + ': dieselbe Adresse zweimal im Vorgang wird einmal gespeichert ' + await d.adr());
@@ -3067,6 +3067,64 @@ const server = http.createServer((req, res) => {
     ok(r.ohne.length === 0 && r.mit.length === 0, 'zweite Prüfung schlägt nichts mehr vor ' + JSON.stringify([r.ohne, r.mit])); ok(r.gleich, 'mit und ohne PLZ-Verzeichnis dieselbe Schreibweise');
     ok(/Zweitdorf$/.test(r.zweit) && /Erstdorf$/.test(r.fremd), 'mehrere Orte je PLZ: der eingetragene bleibt ' + r.zweit); ok(/Musterstadt \(Allgäu\)$/.test(r.zusatz), 'Zusatz in Klammern bleibt stehen ' + r.zusatz);
     ok(r.offen === 'erledigt:gleich', 'falscher Vorschlag verschwindet aus dem Eingang ' + r.offen); ok(r.heil === 1 && r.werte.every(Boolean) && r.iss === 0 && r.nochmal === 0, 'früher übernommene Kleinschreibung ist berichtigt, kein neuer Vorschlag ' + JSON.stringify(r)); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('68. Land weltweit: jede Adresse bekommt ihr Land, bei der Eingabe automatisch und überstimmbar; Prüfung aller vorhandenen Adressen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) { const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    if (nm === 'Mac') { // jedes Land in jeder Schreibweise: PLZ vor und hinter dem Ort, mehrzeilig in Großbuchstaben
+      const r = await pg.evaluate(() => { const A = KB_TEST_API, L = A.LAND_ISO, bad = [], namen = {}; let n = 0; Object.keys(L).forEach(l => { namen[l] = [l]; }); Object.entries(A.LAND_ALIAS).forEach(([k, l]) => { if (k.length > 2) namen[l].push(k); });
+        // GB, Irland und Kanada haben Postleitzahlen mit Buchstaben; Ziffern sind dort nicht lesbar
+        for (const l in namen) for (const x of namen[l]) for (const w of ['Example Street 5, 12345 Exampletown, ' + x, 'Example Street 5, Exampletown 12345, ' + x, 'Example Street 5\n1234 Exampletown\n' + x.toUpperCase()]) { n++;
+          const a = A.adrParts(w); if (!a && ['Vereinigtes Königreich', 'Irland', 'Kanada'].includes(l)) continue; const d = A.adrLand(w); if (d.land !== l) { bad.push(l + ' ← ' + x + ' = ' + d.land); continue; }
+          if (l === 'Deutschland') continue; const t = A.normAdrStr(w), t2 = A.normAdrStr(t.txt); if (!t.txt.endsWith(', ' + l) || t2.txt !== t.txt) bad.push('Schreibweise ' + l + ': ' + t.txt); if (A.postAnschrift(w, '').zeilen.pop() !== l.toUpperCase()) bad.push('Brief ' + l); }
+        const iso = Object.values(L); return { laender: iso.length, n, bad, doppelt: iso.filter((x, i) => iso.indexOf(x) !== i) }; });
+      ok(r.laender > 230 && !r.bad.length && !r.doppelt.length, r.laender + ' Länder und Gebiete in ' + r.n + ' Schreibweisen erkannt, nie als Deutschland ' + JSON.stringify(r.bad.slice(0, 8)) + r.doppelt); }
+    // Haushalt: Land folgt der Eingabe, lässt sich überstimmen und bleibt es nach dem Speichern
+    const fid = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1 && S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')); A.edHH(f.id); return f.id; }); await pg.waitForTimeout(200);
+    const W = '.ed-sec[data-kind="adr"] .ed-wert', L = '.ed-sec[data-kind="adr"] .al-in';
+    ok(await pg.inputValue(L) === 'Deutschland', nm + ': Land steht bei der Adresse');
+    await pg.fill(W, 'Jl. Contoh No. 5, 12190 Jakarta'); ok(await pg.inputValue(L) === 'Indonesien' && await pg.inputValue('#h-land') === 'Indonesien', nm + ': Land stellt sich beim Tippen auf Indonesien');
+    await pg.fill(W, 'Musterweg 5, 12345 Beispielstadt'); ok(await pg.inputValue(L) === '' && /vermutlich Deutschland/.test(await pg.locator('.ed-sec[data-kind="adr"] .al-g').first().innerText()), nm + ': unbekannter Ort: nur vermutet');
+    await pg.fill(L, 'Atlantis'); await pg.locator(L).first().press('Tab'); ok(/kenne ich nicht/.test(await pg.locator('.ed-sec[data-kind="adr"] .al-g').first().innerText()) && !/Atlantis/.test(await pg.inputValue(W)), nm + ': unbekanntes Land wird nicht übernommen');
+    await pg.fill(W, 'Jl. Contoh No. 5, 12190 Jakarta'); await pg.fill(L, 'Malaysia'); await pg.locator(L).first().press('Tab'); await pg.waitForTimeout(100);
+    ok(await pg.inputValue(W) === 'Jl. Contoh No. 5, 12190 Jakarta, Malaysia' && await pg.inputValue(L) === 'Malaysia', nm + ': Land überstimmt, steht in der Adresse');
+    await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    const st = () => pg.evaluate(id => { const A = KB_TEST_API, S = A.S(); return { land: S.fam.find(f => f.id === id).land, adr: S.kw.filter(k => k.owner === id && k.art === 'Adresse' && k.status === 'aktiv').map(k => k.wert).join(), iss: A.adrIssues().filter(x => x.owner === id && (x.feld === 'land' || !/, Malaysia$|, Deutschland$/.test(x.neu))).map(x => x.neu) }; }, fid);
+    let s = await st(); ok(s.land === 'Malaysia' && /Malaysia$/.test(s.adr) && !s.iss.length, nm + ': überstimmtes Land gespeichert, die Prüfung will es nicht zurückändern ' + JSON.stringify(s));
+    await pg.evaluate(id => KB_TEST_API.edHH(id), fid); await pg.waitForTimeout(200); await pg.fill(L, 'Deutschland'); await pg.locator(L).first().press('Tab'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    s = await st(); ok(s.land === 'Deutschland' && /Jakarta, Deutschland$/.test(s.adr) && !s.iss.length, nm + ': auch Deutschland lässt sich gegen die Erkennung festlegen ' + JSON.stringify(s));
+    await pg.evaluate(id => KB_TEST_API.edHH(id), fid); await pg.waitForTimeout(200); await pg.fill(L, ''); await pg.locator(L).first().press('Tab'); ok(await pg.inputValue(L) === 'Indonesien' && !/Deutschland/.test(await pg.inputValue(W)), nm + ': Land leeren: wieder automatisch');
+    if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-' + nm + '.png' });
+    await pg.click('.modal [data-act="close"]');
+    // Eingang: neue Adresse in einem Vorgang
+    const vid = await pg.evaluate(() => { const A = KB_TEST_API; const v = A.mkVorg({ vorname: 'Eva', nachname: 'Beispielfrau', emails: [], phones: [], adressen: [{ wert: 'Jl. Contoh No. 5, 12190 Jakarta', typ: 'privat' }], felder: {}, tage: [] }, 'Text', 'x', 'Test'); A.U().vOpen = v.id; A.U().ptab = 'neu'; location.hash = 'pruefen'; A.render(); return v.id; }); await pg.waitForTimeout(400);
+    const E = '#vorg-' + vid + ' .al-in'; ok(await pg.locator(E).count() === 1 && await pg.inputValue(E) === 'Indonesien', nm + ': Eingang zeigt das Land zur Adresse');
+    if (await pg.locator(E).count()) { await pg.fill(E, 'Singapur'); await pg.locator(E).press('Tab'); await pg.waitForTimeout(150); ok(await pg.evaluate(id => (v => (v.fam ? v.fam.items : v.items).some(i => /Jakarta, Singapur$/.test(i.neu || i.wert || '')))(KB_TEST_API.S().vorg.find(v => v.id === id)), vid) || /Singapur$/.test(await pg.inputValue('#vorg-' + vid + ' .adr-in')), nm + ': im Eingang überstimmbar'); }
+    // Vorhandene Adressen: einmalige Prüfung, Vorschläge statt stiller Änderung
+    if (nm === 'Mac') { const r = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(); const fs = S.fam.filter(f => S.kw.some(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv')).slice(0, 3); const kw = f => S.kw.find(k => k.owner === f.id && k.art === 'Adresse' && k.status === 'aktiv'); S.vorg = S.vorg.filter(v => v.quelle !== 'Adressprüfung');
+        ['Jl. Contoh No. 5, 80361 Kuta, Indonesia', 'Jl. Contoh No. 5, 12190 Jakarta', 'Musterweg 5, 9999 Ortlos'].forEach((w, i) => { kw(fs[i]).wert = w; fs[i].land = 'Deutschland'; }); A.syncLegacy(); S.landGeprueft = ''; const a = A.landPruef(), b = A.landPruef();
+        const v = f => S.vorg.filter(v => v.quelle === 'Adressprüfung' && v.ziel === f.id).flatMap(v => v.items.map(i => i.neu)); return { a, b, land: fs[0].land, v: fs.map(v), wert: kw(fs[1]).wert, hin: A.adrIssues().filter(x => x.owner === fs[2].id).map(x => x.why) }; });
+      ok(r.land === 'Indonesien', 'Haushalt mit „Indonesia“ in der Adresse steht ohne Zutun auf Indonesien'); ok(r.v[1].includes('Indonesien') && r.v[1].includes('Jl. Contoh No. 5, Jakarta 12190, Indonesien') && r.wert === 'Jl. Contoh No. 5, 12190 Jakarta', 'ohne Land in der Adresse: Vorschlag im Eingang, nichts still geändert ' + JSON.stringify(r.v));
+      ok(r.a && r.a.n > 0 && r.b === null, 'Prüfung aller Adressen läuft genau einmal ' + JSON.stringify(r.a)); ok(r.hin.some(x => /Land nicht sicher erkannt/.test(x)), 'nicht erkennbares Land steht zur Kontrolle ' + r.hin); }
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  // Echte Mappe: Prüfung aller Adressen läuft einmal nach dem Start, schlägt Unbekanntes online nach (nur PLZ und Ort) und wird gespeichert
+  { const wb = new MockWB(); const { ctx, pg, errs } = await page(); await attach(pg, wb); const fragen = [];
+    await pg.route(/^https:\/\/openplzapi\.org\//, r => r.fulfill({ json: [] }));
+    await pg.route(/^https:\/\/nominatim\.openstreetmap\.org\//, r => { fragen.push(r.request().url()); r.fulfill({ json: [{ address: { country_code: 'vn' } }] }); });
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+    const idle = async () => { for (let i = 0; i < 40; i++) { await wait(400); const s = await pg.evaluate(() => ({ p: KB_STORE.pending, b: !!KB_STORE.busy })); if (!s.p && !s.b && i > 2) return; } };
+    await pg.goto(BASE); await pg.waitForTimeout(2000);
+    await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const add = (n, wert) => { S.per.push({ id: 'P-00' + n, famId: 'F-00' + n, vorname: 'Anna', nachname: 'Test' + n, kreise: [], status: 'aktiv', notiz: '' }); S.fam.push({ id: 'F-00' + n, name: 'Test' + n, eltern: 'Anna', land: 'Deutschland' });
+        S.kw.push({ id: 'K-000' + n, owner: 'F-00' + n, art: 'Adresse', typ: 'privat', wert, bev: true, status: 'aktiv', ab: '', bis: '', quelle: '', von: '' }); };
+      add(1, 'Jl. Contoh No. 5, 80361 Kuta, Indonesia'); add(2, 'Vi Du 5, 12345 Beispielort'); S.landGeprueft = ''; KB_STORE.schedule(S); }); await idle();
+    const n = () => wb.tableObjs('tblVorgaenge').filter(r => r.Quelle === 'Adressprüfung').map(r => r['Betrifft'] + ':' + r.Status).sort().join();
+    await pg.reload(); await pg.waitForTimeout(8500); await idle(); const eins = n();
+    const r = await pg.evaluate(() => { const S = KB_TEST_API.S(); return { land: S.fam.map(f => f.land), kw: S.kw.map(k => k.wert), neu: S.vorg.filter(v => v.quelle === 'Adressprüfung' && v.ziel === 'F-002').flatMap(v => v.items.map(i => i.neu)) }; });
+    ok(r.land[0] === 'Indonesien' && r.land[1] === 'Deutschland' && r.kw[1] === 'Vi Du 5, 12345 Beispielort', 'Mappe: „Indonesia“ gilt sofort für den Haushalt, alles andere bleibt bis zur Freigabe ' + JSON.stringify(r));
+    ok(r.neu.includes('Vietnam') && eins === 'F-001:offen,F-002:offen', 'Mappe: online gefundenes Land steht als Vorschlag im Eingang ' + eins);
+    ok(fragen.length === 1 && !/Vi|Du|Anna/.test(decodeURIComponent(fragen[0]).replace(/^[^?]*/, '')), 'Mappe: gefragt wird nur mit PLZ und Ort ' + fragen);
+    await pg.reload(); await pg.waitForTimeout(7000); await idle(); ok(n() === eins, 'Mappe: beim nächsten Start nicht noch einmal ' + n());
+    ok(errs.length === 0, 'Mappe: keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 
