@@ -1393,6 +1393,8 @@ const server = http.createServer((req, res) => {
       S.per.find(p => p.id === 'P-001').notiz = 'Kennen uns vom Chor.\nMail: neu.adresse@example.org\nHandy 0171 2345678\nKennen uns vom Chor.'; location.hash = 'pruefen'; A.render(); }); await pg.waitForTimeout(300);
     await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(300);
     ok(await pg.locator('[data-act="noteCheck"]').count() === 1, nm + ': Prüfthema „Notizen“ im Bestand');
+    // iPhone: „Vorschlagen“ steht erst im geöffneten Thema
+    if (!await pg.locator('[data-act="noteCheck"]').isVisible()) { await pg.click('#pt-notiz [data-act="pTog"]'); await pg.waitForTimeout(200); }
     await pg.click('[data-act="noteCheck"]'); await pg.waitForTimeout(400);
     const v = await pg.evaluate(() => { const v = window.KB_TEST_API.S().vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen'); return { id: v.id, it: v.items.map(i => i.id + ':' + i.kind + ':' + (i.art || '')) }; });
     const iid = k => v.it.find(x => x.includes(k)).split(':')[0];
@@ -1478,6 +1480,8 @@ const server = http.createServer((req, res) => {
       S.per.find(p => p.id === 'P-002').notiz = 'Spielt Cello\n\n\n\nSpielt Cello.\nKocht gern'; location.hash = 'pruefen'; A.render(); }); await pg.waitForTimeout(300);
     await pg.click('[data-act="ptab"][data-t="bestand"]'); await pg.waitForTimeout(300);
     ok(/schon aufgeräumte Notiz/.test(await pg.locator('.pthema:has([data-act="noteCheck"])').textContent()), nm + ': Bestand nennt die schon aufgeräumte Notiz, die erneut angeboten wird');
+    // iPhone: „Vorschlagen“ steht erst im geöffneten Thema
+    if (!await pg.locator('[data-act="noteCheck"]').isVisible()) { await pg.click('#pt-notiz [data-act="pTog"]'); await pg.waitForTimeout(200); }
     await pg.click('[data-act="noteCheck"]'); await pg.waitForTimeout(400);
     const v = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const v = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-001'); const w = S.vorg.find(x => x.quelle === 'Notizprüfung' && x.status === 'offen' && x.ziel === 'P-002');
       return { id: v.id, re: v.nzRe, i: v.items.find(i => i.kind === 'notizneu').id, neu: v.items.find(i => i.kind === 'notizneu').neu, w: w && w.id, wneu: w && w.items.find(i => i.kind === 'notizneu').neu }; });
