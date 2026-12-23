@@ -145,6 +145,54 @@
     return JSON.stringify(toRow(back, dc, {}));
   }
 
+  /* ---------- Gleichzeitige Änderungen zusammenführen ----------
+     basis = Stand beim Laden, fremd = Mappe jetzt, meine = dieses Gerät. Jedes Feld für sich: was nur einer geändert hat, gilt. */
+  const basisOf = (snapSig, cols) => { if (!snapSig) return {}; const dc = cols.filter(c => c[2] !== 'x'); const hidx = {}; headersOf(dc).forEach((h, i) => { hidx[h] = i; });
+    try { return fromRow(JSON.parse(snapSig).map(v => typeof v === 'string' ? v.replace(/^'/, '') : v), hidx, dc); } catch (e) { return {}; } };
+  const leer = v => v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && !v.length);
+  const stabil = v => Array.isArray(v) ? v.map(stabil) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => [k, stabil(v[k])])) : typeof v === 'string' ? v.trim() : v;
+  const gleich = (a, b) => (leer(a) && leer(b)) || JSON.stringify(stabil(a)) === JSON.stringify(stabil(b));
+  const istObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  // Liste: Einträge mit id werden über die id zugeordnet, sonst über den Inhalt. Fremdes Hinzufügen und Entfernen gilt zusätzlich zum eigenen.
+  function mergeList(b, f, m) {
+    const mitId = [b, f, m].every(l => l.every(x => istObj(x) && x.id !== undefined));
+    const key = x => mitId ? String(x.id) : JSON.stringify(stabil(x));
+    const B = new Map(b.map(x => [key(x), x])), F = new Map(f.map(x => [key(x), x])), M = new Map(m.map(x => [key(x), x]));
+    const out = [];
+    M.forEach((x, k) => { if (B.has(k) && !F.has(k) && gleich(B.get(k), x)) return; // fremd entfernt
+      out.push(mitId && F.has(k) ? mergeVal(B.get(k), F.get(k), x) : x); });
+    // fremd neu: hinter dem Eintrag einsortieren, nach dem es dort steht
+    let vor = null; F.forEach((x, k) => { if (!M.has(k) && (!B.has(k) || (mitId && !gleich(B.get(k), x)))) { const i = vor === null ? -1 : out.findIndex(y => key(y) === vor); out.splice(vor !== null && i < 0 ? out.length : i + 1, 0, x); } vor = k; });
+    return out;
+  }
+  // Wert zusammenführen; haben beide denselben Einzelwert verschieden geändert, gilt die eigene Fassung
+  function mergeVal(b, f, m) {
+    if (gleich(f, m) || gleich(f, b)) return m;
+    if (gleich(m, b)) return f;
+    if (Array.isArray(f) && Array.isArray(m)) return mergeList(Array.isArray(b) ? b : [], f, m);
+    if (istObj(f) && istObj(m)) { const o = {}, B = istObj(b) ? b : {}; new Set([...Object.keys(m), ...Object.keys(f)]).forEach(k => { const v = mergeVal(B[k], f[k], m[k]); if (v !== undefined) o[k] = v; }); return o; }
+    return m;
+  }
+  // Aus den Kontaktwegen oder Gruppen abgeleitet: rechnet die App selbst neu, nie ein Streitfall
+  const ABGELEITET = { per: ['kategorie', 'email', 'mobil'], fam: ['strasse', 'plz', 'ort', 'email', 'festnetz'] };
+  const NEUER = ['geprueft', 'letzter']; // Datum: das spätere gilt
+  // Zeile zusammenführen: { neu: Ergebnis mit eigener Fassung bei Streit, streit: Felder, die beide verschieden geändert haben }
+  function mergeRow(k0, b, f, m) {
+    const neu = Object.assign({}, m), streit = [];
+    new Set([...Object.keys(f), ...Object.keys(m), ...Object.keys(b)]).forEach(k => {
+      if (gleich(f[k], m[k]) || gleich(f[k], b[k])) return;
+      const nimm = v => { if (v === undefined) delete neu[k]; else neu[k] = v; };
+      if (gleich(m[k], b[k])) return nimm(f[k]);
+      if ((ABGELEITET[k0] || []).includes(k)) return;
+      if (NEUER.includes(k) && f[k] && m[k]) return nimm(f[k] > m[k] ? f[k] : m[k]);
+      if ((Array.isArray(f[k]) || leer(f[k])) && (Array.isArray(m[k]) || leer(m[k])) && (Array.isArray(f[k]) || Array.isArray(m[k]))) return nimm(mergeList(Array.isArray(b[k]) ? b[k] : [], f[k] || [], m[k] || []));
+      streit.push(k);
+    });
+    if (Array.isArray(neu.kreise) && 'kategorie' in neu) neu.kategorie = neu.kreise[0] || '';
+    return { neu, streit };
+  }
+  const ersetze = (ziel, neu) => { Object.keys(ziel).forEach(k => { if (!(k in neu)) delete ziel[k]; }); Object.assign(ziel, neu); };
+
   /* ---------- Microsoft-Anmeldung ---------- */
   const Auth = {
     app: null, account: null,
@@ -302,7 +350,7 @@
 
   /* ---------- Laden und Speichern ---------- */
   const Store = {
-    mode: 'demo', wb: null, file: null, snap: {}, status: 'bereit', lastSaved: null, pending: false, timer: null, busy: null, hooks: null, error: null, user: '',
+    mode: 'demo', wb: null, file: null, snap: {}, status: 'bereit', lastSaved: null, pending: false, gen: 0, streit: new Set(), timer: null, busy: null, hooks: null, error: null, user: '',
 
     async boot() {
       const conn = (() => { try { return JSON.parse(localStorage.getItem(CONN_KEY)); } catch (e) { return null; } })();
@@ -324,44 +372,48 @@
       for (const k of Object.keys(SCHEMA)) { const s = SCHEMA[k]; if (!have.has(s.table)) { await this.wb.createTable(s.sheet, s.table, headersOf(s.cols), s.cols.map(c => c[2] || 's')); have.add(s.table); } }
     },
 
-    async load() {
-      this.sent = {};
-      const t0 = Date.now();
+    // Mappe lesen. Der bisherige Stand (snap) wird erst ersetzt, wenn alles da ist: Bricht das Laden ab, bleibt die App arbeitsfähig.
+    // still: nur übernehmen, wenn hier währenddessen niemand etwas geändert hat (sonst null)
+    async load(still) {
+      const t0 = Date.now(), gen = this.gen;
       // Eine Excel-Sitzung für Laden und Speichern (schreibt direkt in die Mappe)
       if (!this.wb.sid) await this.wb.startSession(!this.readOnly);
       const have = await this.wb.tableNames();
       if (!this.readOnly) await this.ensureTables(have);
-      const S = {}; this.snap = {}; this.tables = {};
+      const S = {}, snap = {}, tables = {};
       // Alle Tabellen gebündelt lesen statt nacheinander
       const got = await this.wb.readTables(Object.values(SCHEMA).map(s => s.table).filter(n => have.has(n)));
       for (const [k, spec] of Object.entries(SCHEMA)) {
         let t = got[spec.table];
         if (!t) { if (!this.readOnly) throw new Error('Tabelle ' + spec.table + ' fehlt'); t = { hidx: {}, rows: [], headers: [] }; }
         else if (t instanceof Error) { if (!this.readOnly || t.status !== 404) throw t; t = { hidx: {}, rows: [], headers: [] }; }
-        this.tables[k] = t;
+        tables[k] = t;
         const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
         if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
         else S[k] = list;
-        this.snap[k] = new Map(list.map(o => [keyOf(spec, o), sigN(o, spec.cols)]));
+        snap[k] = new Map(list.map(o => [keyOf(spec, o), sigN(o, spec.cols)]));
       }
       // Protokoll: neueste zuerst wie in der App
       S.log.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
       // Teilnahmen: ein Blatt je Anlass
-      S.teil = []; this.snap.teil = {};
+      S.teil = []; snap.teil = {};
       const tgot = await this.wb.readTables(S.anl.map(teilTable).filter(n => have.has(n)));
       for (const a of S.anl) {
-        const tn = teilTable(a); if (!have.has(tn)) { this.snap.teil[a.id] = new Map(); continue; }
+        const tn = teilTable(a); if (!have.has(tn)) { snap.teil[a.id] = new Map(); continue; }
         const t = tgot[tn]; if (t instanceof Error) throw t; if (!a.tab) a.tab = t.sheet;
         const list = t.rows.map(v => Object.assign(fromRow(v, t.hidx, TEIL_COLS), { a: a.id })).filter(o => o.id);
         list.forEach(o => { if (!o.typ) o.typ = a.ebene || (o.id[0] === 'F' ? 'F' : 'P'); });
         S.teil.push(...list);
-        this.snap.teil[a.id] = new Map(list.map(o => [o.id, sigN(teilObj(o), TEIL_COLS)]));
+        snap.teil[a.id] = new Map(list.map(o => [o.id, sigN(teilObj(o), TEIL_COLS)]));
       }
       Object.assign(S, emptyDefaults(S));
       // Art der Mappe: Familienmappe (Eltern) oder eigene Mappe eines Kindes; neue Mappen übernehmen die Wahl beim Verbinden
       if (!S.mappenTyp && this.file.typ && !this.readOnly) S.mappenTyp = this.file.typ;
       this.role = this.readOnly ? 'lesen' : (S.mappenTyp === 'kind' ? 'kind' : 'eltern');
-      const m = await this.wb.meta(); this.eTag = m.eTag; this.lastSaved = new Date();
+      const m = await this.wb.meta();
+      if (still && (this.gen !== gen || this.pending || this.busy)) return null;
+      const alt = this.snap; this.fremd = !gleicherStand(alt, snap);
+      this.snap = snap; this.tables = tables; this.sent = {}; this.eTag = m.eTag; this.lastSaved = new Date();
       this.loadMs = Date.now() - t0;
       this.restored = this.restoreOffen(S);
       return S;
@@ -377,28 +429,35 @@
         if (!snap) return; const put = [], del = []; const seen = new Set();
         objs.forEach(o => { const k = keyOf(spec, o); seen.add(k); if (snap.get(k) !== this.sigOf(o, cols)) put.push(o); });
         if (!spec.append) snap.forEach((v, k) => { if (!seen.has(k)) del.push(k); });
-        if (put.length || del.length) { out[key] = { put, del }; n += put.length + del.length; }
+        if (put.length || del.length) { const basis = {}; put.map(o => keyOf(spec, o)).concat(del).forEach(k => { if (snap.has(k)) basis[k] = snap.get(k); }); out[key] = { put, del, basis }; n += put.length + del.length; }
       };
       const SV = archView(S);
       for (const [k, spec] of Object.entries(SCHEMA)) one(k, spec, k === 'set' ? this.setObjsOf(S) : (SV[k] || []), this.snap[k], spec.cols);
       (S.anl || []).forEach(a => one('teil:' + a.id, { cols: TEIL_COLS }, (S.teil || []).filter(x => x.a === a.id).map(teilObj), this.snap.teil && this.snap.teil[a.id] || new Map(), TEIL_COLS));
       return { tables: out, n };
     },
-    keepOffen(S) {
+    // sofort: nach dem Speichern gleich aufräumen. Sonst spielt ein Nachladen, das direkt danach beginnt, den älteren Zwischenstand wieder ein.
+    keepOffen(S, sofort) {
       clearTimeout(this.keepT);
-      this.keepT = setTimeout(() => {
+      const tu = () => {
         try { const d = this.diff(S); this.offenN = d.n;
-          if (d.n) localStorage.setItem(OFFEN_KEY, JSON.stringify({ item: this.file.itemId, at: new Date().toISOString(), tables: d.tables }));
+          if (d.n) { const o = { item: this.file.itemId, at: new Date().toISOString(), tables: d.tables };
+            try { localStorage.setItem(OFFEN_KEY, JSON.stringify(o)); }
+            catch (e) { Object.values(o.tables).forEach(t => { delete t.basis; }); localStorage.setItem(OFFEN_KEY, JSON.stringify(o)); } } // Speicher knapp: ohne Ausgangsstand
           else localStorage.removeItem(OFFEN_KEY);
         } catch (e) {}
         this.setStatus(this.statusMsg);
-      }, 250);
+      };
+      if (sofort) tu(); else this.keepT = setTimeout(tu, 250);
     },
     restoreOffen(S) {
       let o = null; try { o = JSON.parse(localStorage.getItem(OFFEN_KEY)); } catch (e) {}
       if (!o || o.item !== this.file.itemId || !o.tables || this.readOnly) return 0;
       let n = 0;
       for (const [key, d] of Object.entries(o.tables)) {
+        // Hat inzwischen jemand anderes dieselben Einträge geändert, gilt der Ausgangsstand von damals als bekannt:
+        // das Speichern führt dann beide Fassungen zusammen oder fragt, statt die fremde zu überschreiben.
+        const sn = key.startsWith('teil:') ? this.snap.teil[key.slice(5)] : this.snap[key]; if (sn && d.basis) Object.entries(d.basis).forEach(([k, v]) => sn.set(k, v));
         if (key === 'set') { d.put.forEach(x => { S[x.id] = x.wert; n++; }); d.del.forEach(id => { delete S[id]; n++; }); continue; }
         if (key.startsWith('teil:')) { const aid = key.slice(5);
           d.put.forEach(x => { const i = S.teil.findIndex(y => y.a === aid && y.id === x.id); const v = Object.assign({}, x, { a: aid }); if (i < 0) S.teil.push(v); else S.teil[i] = v; n++; });
@@ -407,14 +466,14 @@
         d.put.forEach(x => { const i = S[key].findIndex(y => keyOf(spec, y) === keyOf(spec, x)); if (i < 0) S[key].push(x); else S[key][i] = x; n++; });
         d.del.forEach(k => { const i = S[key].findIndex(y => keyOf(spec, y) === k); if (i >= 0) { S[key].splice(i, 1); n++; } });
       }
-      if (n) { this.S = S; this.pending = true; }
+      if (n) { this.S = S; this.gen++; this.pending = true; }
       return n;
     },
 
     schedule(S) {
       if (this.mode !== 'graph') return;
-      if (this.readOnly) { this.setStatus('nur lesen, nichts wird gespeichert'); return; }
-      this.S = S; this.pending = true; this.pendSince = this.pendSince || Date.now(); this.setStatus('Änderungen werden gespeichert …');
+      if (this.readOnly) { this.setStatus('nur lesen, nichts wird gespeichert'); if (this.hooks && this.hooks.nurLesen) this.hooks.nurLesen(); return; }
+      this.S = S; this.gen++; this.pending = true; this.pendSince = this.pendSince || Date.now(); this.setStatus('Änderungen werden gespeichert …');
       this.keepOffen(S);
       clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1200);
     },
@@ -423,7 +482,7 @@
       if (this.busy) { await this.busy; if (this.pending) return this.flush(); return; }
       if (!this.pending) return;
       this.pending = false;
-      this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; if (!this.pending) this.pendSince = 0; this.keepOffen(this.S); this.setStatus(); },
+      this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; if (!this.pending) this.pendSince = 0; this.keepOffen(this.S, true); this.setStatus(); if (this.nachlesen) { this.nachlesen = false; setTimeout(this.nach || (() => this.reloadIfChanged()), 50); } },
         e => { this.error = navigator.onLine === false ? 'keine Internetverbindung' : e instanceof TypeError ? 'keine Verbindung zu Microsoft' : e.message; this.pending = true; this.keepOffen(this.S); this.setStatus(e.moved ? e.message : 'Speichern fehlgeschlagen: ' + this.error); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), e.moved ? 1500 : 15000); })
         .finally(() => { this.busy = null; if (!this.error && this.afterWrite) { try { this.afterWrite(); } catch (e) {} } });
       return this.busy;
@@ -431,12 +490,14 @@
 
     async _write(S) {
       const setObjs = this.setObjsOf(S);
-      this.conf = [];
+      this.conf = []; this.merged = 0;
+      // Hat inzwischen jemand anderes gespeichert? Dann den alten Änderungsstempel behalten: danach liest die App dessen Änderungen nach.
+      const vorher = this.eTag, m0 = await this.wb.meta(), fremd = !!vorher && m0.eTag !== vorher;
       // Archivierte Kontakte stehen in denselben Blättern wie die aktiven
       const SV = archView(S);
       for (const [k, spec] of Object.entries(SCHEMA)) {
         const objs = k === 'set' ? setObjs : (SV[k] || []);
-        await this._writeTable(spec.table, spec, objs, this.snap[k], SV, spec.cols, k);
+        await this._writeTable(spec.table, spec, objs, this.snap[k], SV, spec.cols, k, k === 'set' ? (id, neu) => { S[id] = neu.wert; } : null);
       }
       // Teilnahmen je Anlass
       let sheets = null, tables = null;
@@ -453,7 +514,7 @@
           a.tab = name; this.snap.anl.delete(a.id); // Blattname im Anlass nachtragen
           await this._writeTable(SCHEMA.anl.table, SCHEMA.anl, S.anl, this.snap.anl, S, SCHEMA.anl.cols);
         }
-        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, SV, TEIL_COLS);
+        await this._writeTable(tn, { cols: TEIL_COLS }, objs, snap, SV, TEIL_COLS, 'teil', (id, neu) => { const x = S.teil.find(t => t.a === a.id && t.id === id); if (x) ersetze(x, Object.assign({}, neu, { a: a.id })); });
       }
       // Gelöschte Anlass-Vermerke: ihre Teilnahme-Zeilen leeren (das Blatt bleibt, falls jemand es noch braucht)
       for (const [aid, snap] of Object.entries(this.snap.teil)) {
@@ -463,7 +524,8 @@
         if (tables.has(tn)) await this._writeTable(tn, { cols: TEIL_COLS }, [], snap, SV, TEIL_COLS);
         delete this.snap.teil[aid];
       }
-      const m = await this.wb.meta(); this.eTag = m.eTag; this.sent = {};
+      const m = await this.wb.meta(); if (!fremd) this.eTag = m.eTag; this.sent = {};
+      this.nachlesen = fremd;
       if (this.conf.length && this.hooks && this.hooks.conflict) { const c = this.conf; this.conf = []; this.hooks.conflict(c); }
     },
 
@@ -471,20 +533,21 @@
     resolve(c, wahl) {
       const S = this.S || (this.hooks && this.hooks.state && this.hooks.state()); const spec = SCHEMA[c.k]; const snap = this.snap[c.k];
       if (!S || !spec || !snap) return;
+      this.streit.delete(c.k + '|' + c.id);
       // archivierte Kontakte liegen in eigener Liste (archP …)
       let list = S[c.k]; let i = list.findIndex(o => keyOf(spec, o) === c.id);
       if (i < 0 && ARCH[c.k] && Array.isArray(S[ARCH[c.k]])) { const j = S[ARCH[c.k]].findIndex(o => keyOf(spec, o) === c.id); if (j >= 0) { list = S[ARCH[c.k]]; i = j; } }
       if (wahl === 'mappe') {
-        if (c.theirs) { if (i >= 0) list[i] = c.theirs; else list.push(c.theirs); snap.set(c.id, this.sigOf(c.theirs, spec.cols)); }
+        if (c.theirs) { if (i >= 0) list[i] = c.theirs; else list.push(c.theirs); snap.set(c.id, c.roh || this.sigOf(c.theirs, spec.cols)); }
         else { if (i >= 0) list.splice(i, 1); snap.delete(c.id); }
       } else {
         // eigene Fassung: Stand der Mappe als bekannt merken, dann normal schreiben
-        if (c.theirs) snap.set(c.id, this.sigOf(c.theirs, spec.cols)); else snap.delete(c.id);
+        if (c.theirs) snap.set(c.id, c.roh || this.sigOf(c.theirs, spec.cols)); else snap.delete(c.id);
       }
       this.schedule(S);
     },
 
-    async _writeTable(name, spec, objs, snap, S, cols, k0) {
+    async _writeTable(name, spec, objs, snap, S, cols, k0, setz) {
       const dataCols = cols.filter(c => c[2] !== 'x');
       const cur = new Map(objs.map(o => [keyOf(spec, o), o]));
       const sig = o => sigN(o, cols);
@@ -494,6 +557,8 @@
       const changed = [], added = [], removed = [];
       cur.forEach((o, k) => { if (!snap.has(k)) added.push(k); else if (snap.get(k) !== sig(o)) changed.push(k); });
       if (!spec.append) snap.forEach((v, k) => { if (!cur.has(k)) removed.push(k); });
+      // Einträge, zu denen noch eine Entscheidung offen ist, ruhen bis dahin
+      if (k0 && this.streit.size) [changed, added, removed].forEach(l => { for (let j = l.length - 1; j >= 0; j--) if (this.streit.has(k0 + '|' + l[j])) l.splice(j, 1); });
       if (!changed.length && !added.length && !removed.length) return;
       const t = await this.wb.readTable(name);
       const keyH = cols[0][1], kIdx = t.hidx[keyH];
@@ -505,7 +570,25 @@
       t.rows.forEach((v, i) => { const k = spec.append ? [v[t.hidx['Zeitpunkt']], v[t.hidx['bearbeitet von']], v[t.hidx['Änderung']]].join('|') : String(v[kIdx] ?? '').trim(); if (k && k !== '||') rowOf.set(k, i); else blanks.push(i); });
       // Gleichzeitige Änderungen: Sieht die Zeile in der Mappe anders aus als beim Laden, hat jemand anderes sie
       // inzwischen geändert. Dann nichts überschreiben, sondern beide Fassungen zur Wahl stellen.
-      if (!spec.append && k0 && k0 !== 'set') {
+      // Erst feldweise zusammenführen: Hat jeder etwas anderes geändert, gilt beides, ohne Rückfrage. Nur wenn beide
+      // dasselbe Feld verschieden geändert haben, entscheidet die Person (Einstellungen und Teilnahmen: eigene Fassung).
+      if (!spec.append && k0 && k0 !== 'vorg' && k0 !== 'nutz') {
+        for (const list of [changed, added]) for (let j = list.length - 1; j >= 0; j--) {
+          const k = list[j], i = rowOf.get(k); if (i === undefined) continue;
+          const theirs = fromRow(t.rows[i], t.hidx, cols), s = sig(theirs); if (s === snap.get(k)) continue;
+          const mine = cur.get(k); if (s === sig(mine)) { snap.set(k, s); list.splice(j, 1); continue; }
+          if (sent.has(k) && sent.get(k).has(s)) { snap.set(k, s); continue; }
+          const basis = basisOf(snap.get(k), cols); let r;
+          if (k0 === 'set') r = { neu: { id: k, wert: mergeVal(basis.wert, theirs.wert, mine.wert) }, streit: [] };
+          else r = mergeRow(k0, basis, theirs, mine);
+          if (r.streit.length && k0 !== 'teil') { const f2 = Object.assign({}, r.neu); r.streit.forEach(x => { if (theirs[x] === undefined) delete f2[x]; else f2[x] = theirs[x]; });
+            ersetze(mine, r.neu); this.conf.push({ k: k0, id: k, mine, theirs: f2, roh: s }); this.streit.add(k0 + '|' + k); list.splice(j, 1); continue; }
+          if (setz) { setz(k, r.neu); cur.set(k, r.neu); } else ersetze(mine, r.neu);
+          this.merged++; snap.set(k, s); if (sig(cur.get(k)) === s) list.splice(j, 1);
+        }
+        if (!changed.length && !added.length && !removed.length) return;
+      }
+      if (!spec.append && k0 && k0 !== 'set' && k0 !== 'teil') {
         const isConf = k => { const i = rowOf.get(k); const was = snap.get(k);
           if (i === undefined) return was !== undefined && removed.indexOf(k) < 0 ? { theirs: null } : null; // in der Mappe gelöscht
           const theirs = fromRow(t.rows[i], t.hidx, cols); const s = sig(theirs);
@@ -515,7 +598,7 @@
           return { theirs }; };
         for (const list of [changed, removed]) for (let j = list.length - 1; j >= 0; j--) {
           const k = list[j]; const c = isConf(k); if (!c) continue;
-          this.conf.push({ k: k0, id: k, mine: cur.get(k) || null, theirs: c.theirs }); list.splice(j, 1);
+          this.conf.push({ k: k0, id: k, mine: cur.get(k) || null, theirs: c.theirs }); this.streit.add(k0 + '|' + k); list.splice(j, 1);
         }
         if (!changed.length && !added.length && !removed.length) return;
       }
@@ -547,10 +630,21 @@
       removed.forEach(k => snap.delete(k));
     },
 
+    // Änderungen von anderen Geräten nachladen. Nie mitten in eine Eingabe hinein (hooks.ruhig) und nie über eigene offene Änderungen.
     async reloadIfChanged() {
-      if (this.mode !== 'graph' || this.pending || this.busy) return false;
-      try { const m = await this.wb.meta(); if (m.eTag === this.eTag) return false; } catch (e) { return false; }
-      const S = await this.load(); this.hooks && this.hooks.replace(S); return true;
+      const ruhig = () => !this.hooks || !this.hooks.ruhig || this.hooks.ruhig();
+      if (this.mode !== 'graph' || this.pending || this.busy || this.lade || this.streit.size || !ruhig()) return false;
+      this.lade = true;
+      try {
+        const m = await this.wb.meta(); if (m.eTag === this.eTag) return false;
+        const alt = { snap: this.snap, tables: this.tables, eTag: this.eTag, sent: this.sent };
+        const S = await this.load(true); if (!S) return false;
+        if (!this.fremd) { Object.assign(this, alt, { eTag: this.eTag }); return false; } // nur der Stempel ist neu (z. B. eigenes Speichern), Inhalt gleich
+        if (!ruhig()) { Object.assign(this, alt); return false; } // inzwischen tippt jemand: beim nächsten Mal
+        if (this.hooks) this.hooks.replace(S);
+        return true;
+      } catch (e) { return false; }
+      finally { this.lade = false; }
     },
 
     /* Sicherungskopie der Mappe in OneDrive (Ordner „Kontaktbasis Sicherungen“ neben der Mappe) */
@@ -616,12 +710,28 @@
       localStorage.setItem(CONN_KEY, JSON.stringify(file));
       location.reload();
     },
+    // Erster Start: Mappen im eigenen OneDrive anbieten, damit niemand erst einen Link kopieren muss.
+    // Liest nur Dateinamen, die nach der Mappe klingen, und nur im Laufwerk des angemeldeten Kontos.
+    async findeMappen() {
+      const el = document.getElementById('kbFund'); if (!el || el.dataset.an) return; el.dataset.an = '1';
+      if (!this.fund) try {
+        const r = await call('GET', GRAPH + "/me/drive/root/search(q='Kontakt')?$select=id,name,lastModifiedDateTime,parentReference&$top=50");
+        this.fund = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name))
+          .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 5);
+      } catch (e) { this.fund = []; }
+      const box = document.getElementById('kbFund'); if (!box || !this.fund.length) return;
+      box.replaceChildren(...this.fund.map((x, i) => { const row = document.createElement('div'); row.className = 'row'; const g = document.createElement('div'); g.className = 'grow';
+        const t = document.createElement('div'); t.className = 't'; t.setAttribute('translate', 'no'); t.textContent = x.name; const s = document.createElement('div'); s.className = 's'; s.textContent = 'In diesem OneDrive gefunden, zuletzt geändert ' + new Date(x.lastModifiedDateTime).toLocaleDateString('de-DE');
+        g.append(t, s); const b = document.createElement('button'); b.className = 'btn primary'; b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; }));
+    },
+    nimm(x) { localStorage.setItem(CONN_KEY, JSON.stringify({ driveId: x.parentReference.driveId, itemId: x.id, name: x.name, parentId: x.parentReference.id })); location.reload(); },
     disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
     setStatus(msg) { this.statusMsg = msg; this.status = msg || (this.lastSaved ? 'gespeichert ' + this.lastSaved.toLocaleTimeString(window.KB_I18N ? window.KB_I18N.locale() : 'de-DE', { hour: '2-digit', minute: '2-digit' }) : 'bereit'); const el = document.getElementById('kbStoreStatus'); if (el) el.textContent = this.status;
       if (this.hooks && this.hooks.offen) this.hooks.offen(this.offenInfo()); },
     // Hinweis „x Änderungen noch nicht gespeichert“: sofort bei Fehler oder ohne Netz, sonst nach 5 Sekunden
     offenInfo() { const n = this.offenN || 0; if (!n || this.mode !== 'graph') return null;
+      if (this.streit.size) return { n: this.streit.size, streit: true };
       const late = this.error || navigator.onLine === false || (this.pendSince && Date.now() - this.pendSince > 5000);
       return late ? { n, error: this.error } : null; },
 
@@ -635,9 +745,11 @@
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
       if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
       if (this.mode !== 'graph') {
+        setTimeout(() => this.findeMappen(), 0);
         const opt = (v, t, d, on) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;cursor:pointer"><input type="radio" name="kbTyp" value="${v}" ${on ? 'checked' : ''} style="margin-top:3px;flex:none"><span><span class="t" style="display:block;font-weight:600">${t}</span><span class="s muted">${d}</span></span></label>`;
         return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">angemeldet</span></div>
         <div class="s">Angemeldet als ${esc(this.user)}.</div>
+        <div id="kbFund" class="rows" style="margin-top:8px" aria-live="polite"></div>
         ${this.error ? `<div class="s" style="color:var(--bad,#b3261e);margin-top:8px;overflow-wrap:anywhere">${esc(this.error)}</div>` : ''}
         <div class="t" style="margin:14px 0 6px;font-weight:600">1. Welche Mappe?</div>
         <div role="radiogroup" aria-label="Art der Mappe" style="display:grid;gap:8px">${opt('familie', 'Familienmappe', 'Die gemeinsame Mappe der Eltern', true)}${opt('kind', 'Eigene Mappe eines Kindes', 'Zum Beispiel Claras eigene Kontakte', false)}</div>
@@ -659,18 +771,30 @@
         kbLogout: () => Auth.logout(),
         kbRelogin: () => Auth.relogin(),
         kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); const ty = (document.querySelector('input[name="kbTyp"]:checked') || {}).value; try { await this.connect(v, ty); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
+        kbNimm: d => { const x = (this.fund || [])[+d.i]; if (x) this.nimm(x); },
         kbDisconnect: () => this.disconnect(),
-        kbReload: async () => { await this.flush(); const S = await this.load(); h.replace(S); h.toast('Daten neu geladen'); }
+        kbReload: async () => { h.toast('Daten werden neu geladen …'); await this.flush();
+          if (this.pending) { h.toast('Erst speichern: ' + (this.error || 'es gibt noch offene Änderungen')); return; }
+          try { const S = await this.load(true); if (!S) { h.toast('Bitte noch einmal versuchen'); return; } h.replace(S); h.toast('Daten neu geladen'); } catch (e) { h.toast('Laden fehlgeschlagen: ' + e.message); } }
       });
       if (this.mode === 'graph') {
         window.addEventListener('online', () => { if (this.pending) this.flush(); });
         setInterval(() => { if (this.pending || this.offenN) this.setStatus(this.statusMsg); }, 3000);
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.reloadIfChanged().then(r => { if (r) h.toast('Neue Daten aus der Mappe geladen'); }); else this.flush(); });
+        // Was andere ändern, erscheint beim Zurückkehren und sonst spätestens nach einer Minute von selbst
+        const nach = () => { if (document.visibilityState === 'visible') this.reloadIfChanged().then(r => { if (r) h.toast('Änderungen von einem anderen Gerät geladen'); }); };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nach(); else this.flush(); });
+        this.nach = nach; window.addEventListener('focus', nach); window.addEventListener('online', nach); setInterval(nach, 60e3);
         window.addEventListener('beforeunload', e => { if (this.pending || this.busy) { this.flush(); e.preventDefault(); e.returnValue = ''; } });
       }
     }
   };
 
+  // Steht in beiden Ständen dasselbe? (Nutzungszähler zählen nicht als Änderung)
+  function gleicherStand(a, b) {
+    const eq = (x, y) => { x = x || new Map(); y = y || new Map(); if (x.size !== y.size) return false; for (const [k, v] of x) if (y.get(k) !== v) return false; return true; };
+    return [...new Set([...Object.keys(a || {}), ...Object.keys(b)])].filter(k => k !== 'nutz').every(k => k === 'teil'
+      ? [...new Set([...Object.keys((a || {}).teil || {}), ...Object.keys(b.teil || {})])].every(i => eq(((a || {}).teil || {})[i], (b.teil || {})[i])) : eq((a || {})[k], b[k]));
+  }
   function teilObj(t) { const o = Object.assign({}, t); delete o.a; return o; }
   function emptyDefaults(S) {
     const T = new Date().toISOString().slice(0, 10);
@@ -691,5 +815,5 @@
   Store.auth = Auth;
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
-  window.KB_STORE_TEST = { toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
+  window.KB_STORE_TEST = { mergeRow, mergeVal, toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
 })();

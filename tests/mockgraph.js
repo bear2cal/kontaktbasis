@@ -14,6 +14,7 @@ class MockWB{
     if(this.failAll)throw Object.assign(new Error('Netz weg'),{status:500});
     const u=decodeURIComponent(url);
     this.blobs=this.blobs||{};this.perms=this.perms||[{id:'own',roles:['owner'],grantedToV2:{user:{displayName:'Eltern'}}}];this.invites=this.invites||[];
+    if(/\/me\/drive\/root\/search\(/.test(u))return {value:this.suche||[]};
     if(/\/me\/drive(\?|$)/.test(u))return {id:this.me||'D1'};
     if(/\/workbook\/createSession$/.test(u)){this.sessions=(this.sessions||0)+1;return {id:'S'+this.sessions,persistChanges:body&&body.persistChanges}}
     if(/\/v1\.0\/\$batch$/.test(url)){if(this.noBatch)throw Object.assign(new Error('batch aus'),{status:400});this.batches=(this.batches||0)+1;return {responses:body.requests.map(r=>{try{const x=this.handle(r.method,'https://graph.microsoft.com/v1.0'+r.url,null);return {id:r.id,status:200,body:x}}catch(e){return {id:r.id,status:e.status||500,body:{error:{code:'Mock',message:e.message}}}}})}}

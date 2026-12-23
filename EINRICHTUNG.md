@@ -65,18 +65,20 @@ Dann auf jedem Gerät einmal:
 
 1. **Einstellungen › Konten › Mit Microsoft anmelden** (gemeinsames Konto der Eltern). Microsoft fragt einmal um Zustimmung.
 2. Den Link aus Schritt 4 einfügen, **Mappe verbinden**.
-3. **Einstellungen › Personen**: die Namen der Bearbeitenden eintragen. Sie stehen danach bei jeder Änderung im Protokoll.
+3. **Einstellungen › Familie & Rechte**: Namen eintragen. Wer etwas geändert hat, steht danach unter **Verlauf**.
 
 Der Test läuft zuerst nur mit den Eltern. Clara bekommt eine eigene Mappe und liest die Familienkontakte nur (siehe nächster Abschnitt).
 
-Öffnet jemand mit einem anderen Microsoft-Konto die Mappe der Eltern, zeigt die App sie **nur zum Lesen** und speichert nichts. Nach 15 Minuten ohne Eingabe sperrt sich die App und fragt beim Entsperren erneut bei Microsoft an.
+**Mehrere Personen gleichzeitig:** Alle, die mit dem gemeinsamen Konto angemeldet sind, können zugleich arbeiten. Was andere ändern, erscheint nach spätestens einer Minute von selbst. Ändern zwei denselben Kontakt an verschiedenen Stellen, gilt beides. Nur wenn beide dasselbe Feld verschieden ändern, fragt die App, welche Fassung gilt.
+
+Öffnet jemand mit einem anderen Microsoft-Konto die Mappe der Eltern, zeigt die App alle Kontakte, Gruppen, Übersichten und Ehrentage **nur zum Lesen**. Exportieren geht, ändern nicht. Nach 15 Minuten ohne Eingabe sperrt sich die App und fragt beim Entsperren erneut bei Microsoft an.
 
 ## 5a. 👤 Clara einrichten (eigene Mappe, Familienkontakte nur lesen)
 
 Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**. Die Mappe der Eltern sieht sie nicht. Sie bekommt nur einen Auszug der Familienkontakte zum Lesen, und Änderungswünsche schickt sie als Vorschlag.
 
 **Eltern (einmal):**
-1. **Einstellungen › Personen › Auszug für Clara**: Gruppen wählen (z. B. „Familie“), **Auszug anlegen**. Die App legt in eurem OneDrive die Datei „ABC Kontakte Familie für Clara (nur lesen).xlsx“ an und hält sie bei jeder Änderung aktuell.
+1. **Einstellungen › Familie & Rechte › Auszug für Clara**: Gruppen wählen (z. B. „Familie“), **Auszug anlegen**. Die App legt in eurem OneDrive die Datei „ABC Kontakte Familie für Clara (nur lesen).xlsx“ an und hält sie bei jeder Änderung aktuell.
 2. **Mit Clara teilen**, Claras E-Mail-Adresse eintragen, **Jetzt teilen**. Microsoft schickt Clara einen Link, nur zum Lesen und nur mit Anmeldung.
 3. Unter **Zugriff auf die Mappe** seht ihr, wer eure Mappe öffnen kann. Ein offener Link oder Schreibrecht für Clara wird rot markiert und lässt sich dort entfernen.
 
@@ -86,7 +88,7 @@ Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**
 3. **Einstellungen › Familienkontakte**: den Link aus der E-Mail von Microsoft einfügen, **Laden**.
 4. **Einstellungen › Vorschläge an die Eltern**: die E-Mail-Adresse der Eltern eintragen, **Teilen**. Die Eltern bekommen einen Link.
 
-**Eltern (einmal):** **Einstellungen › Personen › Vorschläge von Clara**: den Link aus Claras Mail einfügen, **Verbinden**. Danach holt **Jetzt abholen** Claras Vorschläge in den Eingang, und ihr gebt jeden einzeln frei.
+**Eltern (einmal):** **Einstellungen › Familie & Rechte › Vorschläge von Clara**: den Link aus Claras Mail einfügen, **Verbinden**. Danach holt **Jetzt abholen** Claras Vorschläge in den Eingang, und ihr gebt jeden einzeln frei.
 
 ## 6. 👤 Testweise befüllen
 
@@ -95,11 +97,11 @@ Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet
 **Apple Kontakte (Mac):**
 1. App **Kontakte** öffnen, links **Alle Kontakte**, dann **⌘A** (alle markieren).
 2. **Ablage › Exportieren › vCard exportieren …** und speichern.
-3. In ABC Kontakte **Eingang › Apple / vCard**, Datei wählen, **Vorschläge erstellen**.
+3. In ABC Kontakte **Eingang › Apple Kontakte**, Datei wählen, **Vorschläge erstellen**.
 4. **Neue übernehmen** legt alle Kontakte an, die es noch nicht gibt. Doppelte Namen und unklare Fälle bleiben einzeln zur Prüfung stehen.
 5. **Eindeutige übernehmen** übernimmt Änderungen an schon vorhandenen Kontakten, wenn E-Mail, Nummer oder Name eindeutig passen.
 
-**Excel-Listen:** **Eingang › Excel / CSV**, Datei wählen. Die App ordnet bekannte Spalten selbst zu, den Rest wählt ihr. Treffer auf vorhandene Kontakte erscheinen als Änderungsvorschlag.
+**Excel-Listen:** **Eingang › Datei**, Liste wählen. Die App ordnet bekannte Spalten selbst zu, den Rest wählt ihr. Treffer auf vorhandene Kontakte erscheinen als Änderungsvorschlag.
 
 **Hinweise aus WhatsApp oder Mail (iPhone-Kurzbefehl, optional):**
 1. In der App Kurzbefehle einen neuen Kurzbefehl „An ABC Kontakte“ anlegen. In den Details **Im Share-Sheet anzeigen** einschalten, Eingabe **Text**.
@@ -113,7 +115,7 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 
 - Stimmen die übernommenen Kontakte (Namen, Adressen, Familien)?
 - Was ist umständlich oder fehlt?
-- Ändert jemand die Mappe direkt in Excel, sieht die App das beim nächsten Öffnen. Gleichzeitige Änderungen an verschiedenen Zeilen gehen nicht verloren.
+- Ändert jemand die Mappe direkt in Excel, sieht die App das beim nächsten Öffnen. Gleichzeitige Änderungen gehen nicht verloren.
 
 ## Sicherung
 
