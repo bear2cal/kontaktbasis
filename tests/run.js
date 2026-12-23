@@ -3195,6 +3195,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('#kbRo').count() === 1 && await pg.locator('[data-act="go"][data-v="pruefen"]:visible').count() === 0, nm + ': Hinweis „Nur lesen“, kein Eingang');
     await pg.evaluate(() => { KB_TEST_API.U().sel = 'P-001'; location.hash = 'kontakte'; KB_TEST_API.render(); }); await pg.waitForTimeout(300);
     ok(/Anna Test/.test(await pg.locator('#main').innerText()) && await pg.locator('[data-act="editPerson"]:visible').count() === 0, nm + ': Kontakt lesbar, kein „Bearbeiten“');
+    ok(await pg.evaluate(() => ['delOne', 'archOne', 'newPerson'].every(a => [...document.querySelectorAll('[data-act="' + a + '"]')].every(b => getComputedStyle(b).display === 'none'))), nm + ': auch Löschen und Archivieren nicht angeboten');
     const n0 = wb.calls.filter(c => /^(PATCH|DELETE)|rows\/add/.test(c)).length;
     await pg.evaluate(() => { const S = KB_TEST_API.S(); S.per[0].notiz = 'x'; KB_STORE.schedule(S); }); await pg.waitForTimeout(1800);
     ok(await pg.evaluate(() => KB_TEST_API.S().per[0].notiz) === '' && wb.calls.filter(c => /^(PATCH|DELETE)|rows\/add/.test(c)).length === n0, nm + ': eine Änderung wird zurückgenommen, nicht still verloren');
