@@ -726,7 +726,7 @@
       const F = this.fund; const mk = (c, t) => { const d = document.createElement('div'); d.className = c; if (t) d.textContent = t; return d; };
       // Empfehlung nur, wenn eine Mappe sowohl die meisten Personen hat als auch zuletzt geändert wurde
       const best = F.length > 1 && F[0].n > 0 && F.every((x, i) => !i || (x.n != null && x.n < F[0].n && String(x.lastModifiedDateTime) < String(F[0].lastModifiedDateTime)));
-      const rows = F.map((x, i) => { const row = mk('row'), g = mk('grow'), t = mk('t', x.name); t.setAttribute('translate', 'no'); g.append(t);
+      const rows = F.map((x, i) => { const row = mk('row'), g = mk('grow'), t = mk('t', x.name); t.setAttribute('translate', 'no'); t.style.cssText = 'white-space:normal;overflow-wrap:anywhere'; g.append(t);
         if (best && !i) g.append(mk('s', 'Wahrscheinlich eure Mappe: die meisten Personen und zuletzt geändert'));
         g.append(mk('s', x.n == null ? 'Inhalt gerade nicht lesbar' : x.n === 0 ? 'Leer, noch keine Personen' : x.n === 1 ? '1 Person' : x.n + ' Personen'));
         if (x.ordner) { const o = mk('s', x.ordner); o.setAttribute('translate', 'no'); const z = mk('s', 'Ordner:'); z.append(' ', o); o.style.display = 'inline'; g.append(z); }
