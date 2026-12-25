@@ -475,6 +475,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .rules{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .rules-h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .rule{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center}.rule select,.rule input{width:100%;min-width:0}
+.rv-w{position:relative;min-width:0}.rv-l{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;box-shadow:0 8px 24px rgba(0,0,0,.18)}.rv-l .org-o[aria-selected="true"]{background:var(--accent-soft)}
 .rules-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #app.mobile .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}#app.mobile .rule>:nth-child(3){grid-column:1/3;grid-row:2}#app.mobile .rule>:nth-child(4){grid-column:3;grid-row:1}
 /* Filter in Kontakte: schmale Spalte, Bedingungen zweizeilig */
@@ -3946,12 +3947,15 @@ applemail:['Apple Mail und iCloud Mail',`<div class="howto">
 /* ---------- V11: mehrstufige Auswahl ---------- */
 const MON_L=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const RF={
+ // Name: Vor-, Nachname oder beides; „beginnt mit B“ findet Berta Vogel und Jonas Brandt
+ name:{l:'Name',t:'text',op0:'enth',vs:p=>[p.nachname,p.vorname,pname(p)]},
  land:{l:'Land',t:'text',g:p=>locOf(p).land},
  plz:{l:'PLZ',t:'text',g:p=>locOf(p).plz},
  ort:{l:'Ort',t:'text',g:p=>locOf(p).ort},
  gruppe:{l:'Gruppe',t:'list',opts:()=>S.kats.map(k=>[k,k]),g:(p,ctx)=>ctx==='reach'?reachGrp(p):ctx&&ctx.id?hhGrp(ctx):pGrpDirect(p)},
  familie:{l:'Haushalt',t:'enum',opts:()=>HH_ARTEN,m:(p,v)=>{const f=F(p.famId),o=hhOthers(p).length;return v==='familie'?o>0:v==='single'?hhSingle(f):v==='offen'?!o&&!hhSingle(f):!o}},
- wo:{l:'Ort oder PLZ',t:'text',op0:'enth',g:p=>{const f=F(p.famId);return [f&&f.plz,f&&f.ort,f&&f.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(f?activeKw(f.id,'Adresse').map(k=>k.wert):[])].filter(Boolean).join(' ')}},
+ wo:{l:'Ort oder PLZ',t:'text',op0:'enth',g:p=>{const f=F(p.famId);return [f&&f.plz,f&&f.ort,f&&f.land,...activeKw(p.id,'Adresse').map(k=>k.wert),...(f?activeKw(f.id,'Adresse').map(k=>k.wert):[])].filter(Boolean).join(' ')},
+  sug:p=>{const f=F(p.famId);return [f&&f.ort,f&&f.plz,...[...activeKw(p.id,'Adresse'),...(f?activeKw(f.id,'Adresse'):[])].flatMap(k=>{const a=adrParts(k.wert)||{};return [a.ort,a.plz]})]}},
  firma:{l:'Organisation',t:'text',g:p=>firmOf(p)||''},
  beziehung:{l:'Beziehung',t:'text',g:p=>p.beziehung||''},
  kind:{l:'Kind',t:'enum',opts:()=>[['kind','unter 18'],['voll','volljährig, im Haushalt der Eltern'],['aus','eigener Haushalt, Eltern bekannt']],m:(p,v)=>v==='kind'?kindMinder(p):v==='voll'?kindVoll(p):p.beziehung!=='Kind'&&elternVon(p).length>0},
@@ -3975,12 +3979,15 @@ const ROPS={text:[['ist','ist'],['nicht','ist nicht'],['beginnt','beginnt mit'],
 function ruleOK(p,r,ctx){const d=RF[r.f];if(!d)return true;const t=d.t;
   if(r.f==='hat'){const has=r.v==='tel'?[p.id,p.famId].some(o=>o&&activeKw(o).some(k=>k.art==='Mobil'||k.art==='Telefon')):!!(reachOf(p.id,r.v)||(p.famId&&reachOf(p.famId,r.v)));return r.op==='nicht'?!has:has}
   if(d.m){const h=d.m(p,r.v);return r.op==='nicht'?!h:h}
+  if(d.vs)return txtOK(d.vs(p),r);
   const x=r.f==='gruppe'?d.g(p,ctx):d.g(p);
   if(t==='list'){const has=x.includes(r.v);return r.op==='nicht'?!has:has}
   if(t==='enum'){return r.op==='nicht'?x!==r.v:x===r.v}
   if(t==='num'){if(r.op==='leer')return x===null||x===undefined;if(x===null||x===undefined||r.v==='')return false;const n=+r.v;return r.op==='ge'?x>=n:r.op==='le'?x<=n:x===n}
-  const s=String(x||'').toLowerCase(),v=String(r.v||'').toLowerCase().trim();
-  switch(r.op){case 'leer':return !s;case 'voll':return !!s;case 'nicht':return s!==v;case 'beginnt':return s.startsWith(v);case 'nbeginnt':return !s.startsWith(v);case 'enth':return s.includes(v);case 'nenth':return !s.includes(v);default:return s===v}}
+  return txtOK([x],r)}
+// Textbedingung: eine der Schreibweisen muss passen, bei „nicht“ darf es keine
+function txtOK(xs,r){const l=xs.map(x=>String(x||'').toLowerCase()).filter(Boolean),v=String(r.v||'').toLowerCase().trim();const h=f=>l.some(f);
+  switch(r.op){case 'leer':return !l.length;case 'voll':return !!l.length;case 'nicht':return !h(s=>s===v);case 'beginnt':return h(s=>s.startsWith(v));case 'nbeginnt':return !h(s=>s.startsWith(v));case 'enth':return h(s=>s.includes(v));case 'nenth':return !h(s=>s.includes(v));default:return h(s=>s===v)}}
 /* Gruppenfilter: EINE Logik für jede Stelle, an der nach Gruppen gefiltert wird (Kontakte-Filter, Abhakliste, Regel „Gruppe“).
  * Es zählt nur die direkte Zuordnung: Ist ein Haushalt in der Gruppe, erscheint der Haushalt, nicht zusätzlich jede Person.
  * Personen erscheinen, wenn sie selbst in der Gruppe stehen („Alle einzeln“ / „Nur einzelne“). Ein Ein-Personen-Haushalt ist die Person.
@@ -4012,13 +4019,44 @@ function rulesOK(p,a,ctx){const rs=critRules(a);if(!rs.length)return true;return
 function rulePanel(a,s){s=s||'au';const rs=a.rules||[];const ds=`data-s="${s}"`;
   const row=(r,i)=>{const d=RF[r.f]||RF.land;const ops=ROPS[d.t];const needV=!['leer','voll'].includes(r.op);
    const val=!needV?'<span></span>':d.opts?`<select data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" aria-label="Wert">${d.opts().map(([k,l])=>`<option value="${esc(k)}" ${r.v===k?'selected':''}>${esc(l)}</option>`).join('')}</select>`
-     :`<input type="${d.t==='num'?'number':'text'}" data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" value="${esc(r.v||'')}" placeholder="${d.t==='num'?'Zahl':'Wert'}" aria-label="Wert">`;
+     :d.t==='num'?`<input type="number" data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" value="${esc(r.v||'')}" placeholder="Zahl" aria-label="Wert">`
+     :`<div class="rv-w"><input type="text" class="rv-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rv-${s}-${i}" autocomplete="off" data-chg="ruleSet" ${ds} data-i="${i}" data-k="v" value="${esc(r.v||'')}" placeholder="Wählen oder eintippen" aria-label="Wert"><div class="org-l rv-l" id="rv-${s}-${i}" role="listbox" aria-label="Vorschläge" hidden></div></div>`;
    return `<div class="rule"><select data-chg="ruleSet" ${ds} data-i="${i}" data-k="f" aria-label="Feld">${Object.entries(RF).map(([k,x])=>`<option value="${k}" ${r.f===k?'selected':''}>${x.l}</option>`).join('')}</select><select data-chg="ruleSet" ${ds} data-i="${i}" data-k="op" aria-label="Bedingung">${ops.map(([k,l])=>`<option value="${k}" ${r.op===k?'selected':''}>${l}</option>`).join('')}</select>${val}<button class="btn ghost sm danger" data-act="ruleDel" ${ds} data-i="${i}" aria-label="Bedingung löschen">Löschen</button></div>`};
   return `<div class="rules"><div class="rules-h"><span class="eyebrow" style="margin:0">Weitere Bedingungen</span>${rs.length>1?`<select data-chg="ruleLogic" ${ds} aria-label="Verknüpfung"><option value="und" ${a.logic!=='oder'?'selected':''}>alle müssen zutreffen</option><option value="oder" ${a.logic==='oder'?'selected':''}>mindestens eine trifft zu</option></select>`:''}</div>
    ${rs.map(row).join('')}<div class="rules-f"><select data-chg="rulePre" ${ds} aria-label="Schnellwahl"><option value="">Schnellwahl …</option>${rpre().map(([l],i)=>`<option value="${i}">${esc(l)}</option>`).join('')}</select><button class="btn sm" data-act="ruleAdd" ${ds}>+ Bedingung</button>${rs.length?`<button class="btn ghost sm" data-act="ruleClear" ${ds}>Alle entfernen</button>`:''}<span class="s muted rules-hint">z. B. PLZ beginnt mit 8 · Land ist nicht Deutschland · Anlass erhalten enthält Weihnachtsbrief</span></div></div>`}
 const V11_ACT=({ruleAdd:d=>{const a=critOf(d.s);(a.rules=a.rules||[]).push({f:'plz',op:'beginnt',v:''});render()},ruleDel:d=>{const a=critOf(d.s);a.rules.splice(+d.i,1);critTouched(d.s)},ruleClear:d=>{const a=critOf(d.s);a.rules=[];critTouched(d.s)},
   critKat:d=>{const a=critOf(d.s);a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];critTouched(d.s)}});
-const V11_CHG={};V11_CHG.ruleSet=el=>{const s=el.dataset.s;const a=critOf(s);const r=a.rules[+el.dataset.i];const k=el.dataset.k;r[k]=el.value;if(k==='f'){const d=RF[r.f];r.op=d.op0||ROPS[d.t][0][0];r.v=d.opts?d.opts()[0][0]:''}if(k==='op'&&['leer','voll'].includes(r.op))r.v='';critTouched(s)};
+const V11_CHG={};V11_CHG.ruleSet=el=>{const s=el.dataset.s;const a=critOf(s);const r=(a.rules||[])[+el.dataset.i];if(!r)return;const k=el.dataset.k;r[k]=el.value;if(k==='f'){const d=RF[r.f];r.op=d.op0||ROPS[d.t][0][0];r.v=d.opts?d.opts()[0][0]:''}if(k==='op'&&['leer','voll'].includes(r.op))r.v='';critTouched(s)};
+/* Vorschläge im Wertfeld einer Bedingung (Wunsch 25.12.2026): was im Bestand vorkommt, passend zum getippten Anfang.
+   Reihenfolge: Wert beginnt so, dann ein Wort darin beginnt so, bei „enthält“ zuletzt auch mitten im Wort. */
+function rvWerte(f,s){const d=RF[f];if(!d||d.t!=='text')return [];const get=d.sug||d.vs||(p=>[d.g(p)]);const m=new Map();const nurAktiv=s==='au'&&auDef().aktiv;
+  S.per.forEach(p=>{if(nurAktiv&&p.status!=='aktiv')return;get(p).forEach(x=>{const w=String(x||'').trim(),k=w.toLowerCase();if(k&&(!m.has(k)||m.get(k)===k))m.set(k,w)})});
+  return [...m.values()].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))}
+function rvTreffer(l,q,op){q=fold(q.trim());if(!q)return l;const r=[[],[],[]];
+  l.forEach(w=>{const n=fold(w);if(n.startsWith(q))r[0].push(w);else if(n.split(/[^\p{L}\p{N}]+/u).some((x,i,a)=>x&&a.slice(i).join(' ').startsWith(q)))r[1].push(w);else if((op==='enth'||op==='nenth')&&n.includes(q))r[2].push(w)});return r.flat()}
+function rvZu(e){const L=e.nextElementSibling;if(L){L.hidden=true;L.innerHTML=''}e.setAttribute('aria-expanded','false');e.removeAttribute('aria-activedescendant')}
+function rvListe(e,auf){const L=e.nextElementSibling,r=(critOf(e.dataset.s).rules||[])[+e.dataset.i];if(!L||!r)return;if(auf||!e.rvL)e.rvL=rvWerte(r.f,e.dataset.s);
+  // Beim Öffnen mit schon gewähltem Wert alles zeigen, damit man leicht wechseln kann
+  const v=e.value.trim(),l=rvTreffer(e.rvL,auf&&e.rvL.includes(v)?'':v,r.op);if(!e.rvL.length){rvZu(e);return}
+  L.innerHTML=l.slice(0,30).map((w,i)=>`<button type="button" class="org-o" role="option" id="${L.id}-${i}" tabindex="-1" data-act="rvNimm" data-w="${esc(w)}" aria-selected="false"><span translate="no">${esc(w)}</span></button>`).join('')+(l.length>30?'<div class="s muted org-m">Weitere: Anfang eintippen.</div>':l.length?'':'<div class="s muted org-m">Kein passender Eintrag vorhanden.</div>');
+  L.scrollTop=0;L.hidden=false;e.setAttribute('aria-expanded','true');e.removeAttribute('aria-activedescendant')}
+// Antippen und Scrollen in der Liste nimmt dem Feld nicht den Fokus
+document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('.rv-l'))ev.preventDefault()});
+const rvIn=ev=>{const e=ev.target;return e&&e.classList&&e.classList.contains('rv-in')?e:null};
+document.addEventListener('focusin',ev=>{const e=rvIn(ev);if(!e)return;rvListe(e,true);const L=e.nextElementSibling;if(L&&!L.hidden)L.scrollIntoView({block:'nearest'})});
+document.addEventListener('click',ev=>{const e=rvIn(ev);if(e&&e.nextElementSibling.hidden)rvListe(e,true)});
+document.addEventListener('focusout',ev=>{const e=rvIn(ev);if(e)rvZu(e)});
+document.addEventListener('input',ev=>{const e=rvIn(ev);if(e)rvListe(e)});
+document.addEventListener('keydown',ev=>{const e=rvIn(ev);if(!e)return;const L=e.nextElementSibling;
+  if(ev.key==='Escape'){if(!L.hidden){ev.preventDefault();rvZu(e)}return}
+  const down=ev.key==='ArrowDown',up=ev.key==='ArrowUp';if(down&&L.hidden){ev.preventDefault();rvListe(e,true);return}
+  const l=[...L.querySelectorAll('.org-o')];if(L.hidden||!l.length)return;let k=l.findIndex(o=>o.getAttribute('aria-selected')==='true');
+  if(ev.key==='Enter'){if(k>=0){ev.preventDefault();l[k].click()}return}
+  if(!down&&!up)return;ev.preventDefault();if(k>=0)l[k].setAttribute('aria-selected','false');k=down?Math.min(k+1,l.length-1):k-1;
+  if(k<0){e.removeAttribute('aria-activedescendant');return}l[k].setAttribute('aria-selected','true');e.setAttribute('aria-activedescendant',l[k].id);l[k].scrollIntoView({block:'nearest'})});
+V11_ACT.rvNimm=(d,el)=>{const e=el.closest('.rv-w').querySelector('.rv-in');const x={dataset:{...e.dataset},value:d.w};
+  // Feld erst verlassen: sonst meldet der Browser die Änderung beim Neuzeichnen ein zweites Mal
+  e.removeAttribute('data-chg');e.value=d.w;e.blur();V11_CHG.ruleSet(x)};
 V11_CHG.ruleLogic=el=>{critOf(el.dataset.s).logic=el.value;critTouched(el.dataset.s)};
 // Schnellwahl samt der letzten Anlässe („Hat „Weihnachtsbrief 2026“ erhalten“)
 const rpre=()=>[...RPRE,...anlSorted().slice(0,6).map(a=>['Hat „'+a.name+'“ erhalten',{f:'anlass',op:'ist',v:a.id}])];

@@ -3291,6 +3291,37 @@ const server = http.createServer((req, res) => {
     const kt = pg.locator('#main').getByText('Konten', { exact: true }).first(); if (!await pg.locator('.kbOrdner').count() && await kt.count()) await kt.click(); await pg.waitForTimeout(600);
     ok(await pg.locator('.kbOrdner').first().innerText() === 'OneDrive › Kontaktbasis', 'Einstellungen zeigen den Ordner der geöffneten Mappe'); ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('74. Bedingungen: Vorschläge aus dem Bestand nach Anfangsbuchstaben');
+  for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { deviceScaleFactor: process.env.SHOTS ? 2 : 1 }); const nm = mobil ? 'iPhone' : 'Mac';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
+    const regel = async (f, v) => { await pg.evaluate(v => { document.activeElement.blur(); const U = KB_TEST_API.U(); U.gtab = 'auswahl'; U.au = null; U.flOpen = true; location.hash = v; KB_TEST_API.render(); }, v || 'gruppen'); await pg.waitForTimeout(250);
+      if (await pg.locator('[data-act="ruleClear"]:visible').count()) await pg.click('[data-act="ruleClear"]:visible');
+      await pg.click('[data-act="ruleAdd"]:visible'); await pg.locator('.rule select[data-k="f"]:visible').selectOption(f); await pg.waitForTimeout(100); };
+    const inp = pg.locator('.rv-in:visible'), liste = () => pg.locator('.rv-l:visible .org-o').allInnerTexts(), tipp = () => mobil ? inp.tap() : inp.click();
+    const soll = await pg.evaluate(() => { const S = KB_TEST_API.S(); return { org: [...new Set(S.per.filter(p => p.status === 'aktiv').map(p => (S.org.find(o => o.id === p.orgId) || {}).name || p.firma).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')), nn: S.per.find(p => p.status === 'aktiv' && p.nachname.length > 4).nachname }; });
+
+    await regel('firma'); await tipp(); let l = await liste(); ok(l.length === Math.min(30, soll.org.length) && l[0] === soll.org[0], nm + ': Organisation: alle vorhandenen stehen zur Wahl (' + l.length + ')');
+    const a = soll.org[0].slice(0, 2).toLowerCase(); await inp.pressSequentially(a); l = await liste();
+    ok(l.length > 0 && l[0].toLowerCase().startsWith(a) && l.every(x => x.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => w.startsWith(a))), nm + ': „' + a + '“ zeigt nur Organisationen mit diesem Anfang: ' + l.join(', '));
+    const box = await pg.locator('.rv-l:visible').boundingBox(); ok(box.x >= 0 && box.x + box.width <= (mobil ? 390 : 1280) && box.width > 150, nm + ': Liste ganz im Bild');
+    if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/bedingung-vorschlaege-' + nm.toLowerCase() + '.png' });
+    const o1 = pg.locator('.rv-l:visible .org-o').first(), wahl = l[0]; if (mobil) await o1.tap(); else await o1.click(); await pg.waitForTimeout(200);
+    ok(await inp.inputValue() === wahl && await pg.locator('.rv-l:visible').count() === 0 && +(await pg.locator('#auCount').innerText()) > 0, nm + ': gewählt, Liste zu, Ergebnis gefiltert');
+    await tipp(); ok((await liste()).length === Math.min(30, soll.org.length), nm + ': nach der Wahl lässt sich leicht wechseln');
+
+    await regel('ort'); await tipp(); const orte = await liste(); await inp.pressSequentially(orte[0].slice(0, 1)); l = await liste(); ok(l.length > 0 && l.length <= orte.length && l[0][0] === orte[0][0], nm + ': Ort nach Anfangsbuchstabe: ' + l.join(', '));
+    await inp.press('ArrowDown'); ok(await inp.getAttribute('aria-activedescendant') !== null, nm + ': Pfeiltaste markiert'); await inp.press('Enter'); await pg.waitForTimeout(200);
+    ok(await inp.inputValue() === l[0] && +(await pg.locator('#auCount').innerText()) > 0, nm + ': Eingabetaste übernimmt ' + l[0]);
+    await tipp(); await inp.fill('Qxz'); ok(/Kein passender Eintrag/.test(await pg.locator('.rv-l:visible').innerText()), nm + ': ohne Treffer steht das da'); await inp.press('Escape'); ok(await pg.locator('.rv-l:visible').count() === 0, nm + ': Esc schließt');
+
+    await regel('name'); await tipp(); await inp.pressSequentially(soll.nn.slice(0, 3)); l = await liste(); ok(l.includes(soll.nn), nm + ': Name schlägt Nachnamen vor: ' + l.slice(0, 4).join(', '));
+    await pg.locator('.rv-l:visible .org-o', { hasText: new RegExp('^' + soll.nn + '$') }).click(); await pg.waitForTimeout(200); await pg.locator('.rule select[data-k="op"]:visible').selectOption('beginnt'); await pg.waitForTimeout(150);
+    ok(+(await pg.locator('#auCount').innerText()) > 0, nm + ': „Name beginnt mit“ findet auch den Nachnamen');
+    await pg.locator('.rule select[data-k="op"]:visible').selectOption('nicht'); await pg.waitForTimeout(150); const n = await pg.evaluate(nn => { const S = KB_TEST_API.S(), h = KB_TEST_API.auHits(); return h.filter(x => x.id[0] === 'P' && S.per.find(p => p.id === x.id).nachname === nn).length; }, soll.nn); ok(n === 0, nm + ': „Name ist nicht“ schließt den Nachnamen aus');
+    await regel('wo'); await tipp(); l = await liste(); ok(l.some(x => /^\d{4,5}$/.test(x)), nm + ': Ort oder PLZ schlägt einzelne Werte vor'); await inp.pressSequentially(orte[0].slice(0, 3)); ok((await liste()).includes(orte[0]), nm + ': Ort oder PLZ findet ' + orte[0]);
+    await regel('firma', 'kontakte'); await tipp(); ok((await liste()).length > 0, nm + ': Kontakte-Filter hat dieselben Vorschläge'); await pg.locator('.rv-l:visible .org-o').first().click(); await pg.waitForTimeout(200); ok(await inp.count() === 0 || (await inp.inputValue()) !== '', nm + ': Wahl im Kontakte-Filter bleibt stehen');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
