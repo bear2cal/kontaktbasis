@@ -3631,5 +3631,8 @@ window.KB_I18N_EN = {
   "Die private Adresse gilt für den ganzen Haushalt, also auch für {0}. Umgezogen? Einfach die alte Adresse überschreiben, sie bleibt als veraltet erhalten.": "The private address applies to the whole household, including {0}. Moved? Just overwrite the old address; it is kept as outdated.",
   "Kind im Haushalt {0}, dieselbe Adresse": "Child in the household {0}, same address",
   "Neue Person im Haushalt {0}, dieselbe Adresse": "New person in the household {0}, same address",
-  "1 Eintrag": "1 entry"
+  "1 Eintrag": "1 entry",
+  "Wählen oder eintippen": "Choose or type",
+  "Weitere: Anfang eintippen.": "More: type the first letters.",
+  "Kein passender Eintrag vorhanden.": "No matching entry."
 };
