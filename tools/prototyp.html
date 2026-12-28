@@ -458,7 +458,7 @@ details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::afte
 #app.mobile .split.has-sel .list-wrap{display:none!important}
 #app.mobile .srcgrid{grid-template-columns:repeat(3,minmax(0,1fr))}#app.mobile .srcbtn{padding:8px}#app.mobile .srcbtn span{display:none}
 #app.mobile .seg{max-width:100%;box-sizing:border-box}#app.mobile .seg button{padding-left:8px;padding-right:8px}.kview .kv-r:has(.typseg){grid-column:1/-1;margin-top:-4px}#app.mobile .list-tools .seg{width:100%}#app.mobile .list-tools select{flex:1;min-width:0}
-.ktoggles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.katzug{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 10px}
+.ktoggles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ga-sel,.ga-v{display:flex;flex-direction:column;gap:4px}.ga-sel{margin-bottom:12px}.ga-n{overflow-wrap:anywhere}.ga-m summary{cursor:pointer;color:var(--accent)}.ga-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.ga-row .grow{flex:1 1 150px;min-width:0}.ga-row .grow .s{font-size:.8rem;color:var(--muted)}.ga-b{display:flex;gap:6px}.btn.ga-weg{background:var(--bad);border-color:var(--bad);color:var(--surface)}.ga-v{flex:1 1 100%;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:.9rem}.katzug{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 10px}
 .filterbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.filterbar .fl{display:flex;flex-direction:column;gap:3px;min-width:0}.filterbar label{font-size:.75rem;color:var(--muted)}.filterbar select{width:100%;min-width:0}
 #app.mobile .filterbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 /* Kontakt ansehen: Kästchen wählt, der Rest der Zeile zeigt den Kontakt in einem Fenster über der Liste */
@@ -534,7 +534,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .gl-list{display:flex;flex-direction:column;gap:2px}.gl-h{font-size:.78rem;color:var(--muted);font-weight:600;margin:8px 0 2px}
 .glrow[hidden]{display:none!important}.glrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 6px 0 0;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.glrow:focus-visible{outline:2px solid var(--accent)}.glrow[disabled]{cursor:default;opacity:.55}
 .glrow .grow{display:flex;flex-direction:column;min-width:0}.glrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glrow .s{font-size:.78rem;color:var(--muted)}
-.glbox{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700}.glrow[aria-checked="mixed"] .glbox{border-color:var(--accent);color:var(--accent)}.glrow .s.ga-neu{color:var(--accent);font-weight:600}.glrow[aria-checked="true"] .glbox,.glchk[aria-pressed="true"] .glbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.glrow[role="checkbox"]{gap:10px;padding:8px 6px}
+.glbox{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700}.glchk[aria-pressed="true"] .glbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kbox.ohne{border-style:dashed;grid-column:1/-1}.kbox.ohne .kbox-b{max-height:180px;overflow:auto}
 .ed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-row .ed-wert,.ed-row .ed-rn,.ed-row .ed-tlabel{flex:1 1 200px;min-width:0}
@@ -3202,39 +3202,56 @@ function auGrpDo(){const sel=($('#ag-g')||{}).value||'';const nn=(($('#ag-n')||{
   bulkSnap(grpSnapIds(t),'');if(neu)U.undoBulk.newKat=g;BULK++;try{grpApplyTargets(t,g,true)}finally{BULK--}
   const wer=tgtTxt(t);if(hit.length)log(wer+' zur Gruppe „'+g+'“ hinzugefügt (Gruppen › Auswählen): '+hit.slice(0,20).map(grpObjName).join(', ')+(hit.length>20?' …':''));
   U.undoBulk.label=(hit.length?wer:'Niemand')+' zu „'+g+'“ hinzugefügt';U.undoBulk.au=true;save();closeModal();render();toast(U.undoBulk.label)}
-// Gruppen der Auswahl ändern (Wunsch 28.12.2026): alle Gruppen mit Häkchen, mehrere Änderungen in einem Schritt, z. B. aus „Freunde“ heraus
-// und in „Verwandtschaft“ belassen. Für die Auswahlleiste in Kontakte (s='k') und das Ergebnis unter Gruppen › Auswählen (s='au').
-// Unberührte Gruppen bleiben bei jedem Eintrag, wie sie sind. Regeln für Haushalte wie überall: grpHitTargets/grpApplyTargets.
-// Unter Auswählen steht eine einzeln zugeordnete Person als ihr Haushalt da: geändert wird dann die Person, nicht der ganze Haushalt.
-function gaTargets(){if(!U.ga||U.ga.s!=='au')return bulkGrpTargets();const t=auGrpTargets(),a=auDef();if(!a.kats.length)return t;const fam=[],per=[...t.per];
-  t.fam.forEach(f=>{const m=katsOK(f,a)?[]:members(f).filter(p=>(!a.aktiv||p.status==='aktiv')&&katsOK(p,a)&&reachOK(p,a));if(m.length)per.push(...m);else fam.push(f)});return {fam,per:[...new Set(per)],org:t.org}}
-const gaHits=(t,c,add)=>{const h=grpHitTargets(t,c,add);return [...h.fam,...h.per,...h.org]};
+// Gruppen der Auswahl ändern (Wunsch 28.12.2026): je Gruppe „Hinzufügen“ oder „Entfernen“, mehrere Änderungen in einem Schritt. Für die
+// Auswahlleiste in Kontakte (s='k') und das Ergebnis unter Gruppen › Auswählen (s='au'). Nicht gewählte Gruppen bleiben, wie sie sind.
+// Danach gilt für alle Ausgewählten dasselbe: „Hinzufügen“ = alle drin, „Entfernen“ = niemand mehr drin, egal ob die Zuordnung am Haushalt
+// oder an der Person steht. gaOps rechnet genau aus, welche Haushalte, Personen und Organisationen sich ändern; Vorschau, Knopf, Verlauf
+// und Ausführung nehmen dieselbe Rechnung.
+const GA_ALS=[['wie','Wie ausgewählt'],['hh','Ganze Haushalte'],['per','Personen einzeln']];
+const gaSel=()=>U.ga&&U.ga.s==='au'?auGrpTargets():bulkGrpTargets();
+function gaTargets(){const t=gaSel(),als=(U.ga||{}).als;const fam=new Set(t.fam),per=new Set(t.per);
+  if(als==='hh')t.per.forEach(p=>{const f=F(p.famId);if(isHH(f)){per.delete(p);fam.add(f)}});
+  if(als==='per'){t.fam.forEach(f=>members(f).forEach(p=>per.add(p)));fam.clear()}
+  return {fam:[...fam],per:[...per],org:t.org}}
 const gaAll=t=>[...t.fam,...t.per,...t.org];
-// Stand einer Gruppe: alle Einträge drin, keiner oder ein Teil (auch: nur einzelne Personen eines Haushalts)
-function gaStand(t,c){const n=gaAll(t).length,fehlt=gaHits(t,c,true).length,drin=gaHits(t,c,false).length;return {n,fehlt,drin,st:!fehlt?'true':!drin?'false':'mixed'}}
-// Nur Gruppen, bei denen sich wirklich etwas ändert
-const gaPlan=t=>S.kats.filter(c=>c in U.ga.set).map(c=>({c,add:U.ga.set[c],hit:gaHits(t,c,U.ga.set[c])})).filter(x=>x.hit.length);
-function gaRows(t){return S.kats.map(c=>{const z=gaStand(t,c),w=U.ga.set[c],on=w===undefined?z.st:String(w);
-  const via=t.per.filter(p=>gVia(p,c)).length;
-  const neu=w===undefined?'':w?(z.fehlt===1?'1 kommt dazu':z.fehlt+' kommen dazu'):(z.drin===1?'1 wird entfernt':z.drin+' werden entfernt');
-  const ist=z.st==='true'?(z.n===1?'zugeordnet':'alle '+z.n):z.st==='mixed'?(z.drin===z.n?'nur teilweise':z.drin+' von '+z.n):'';
-  return `<button type="button" class="glrow" role="checkbox" data-act="gaTog" data-c="${esc(c)}" aria-checked="${on}"><span class="glbox" aria-hidden="true">${on==='true'?'✓':on==='mixed'?'–':''}</span><span class="grow"><span class="t">${esc(c)}</span>${ist?`<span class="s">${ist}</span>`:''}${via?`<span class="s">${via===1?'1 Person über ihren Haushalt':via+' Personen über ihren Haushalt'}</span>`:''}${neu?`<span class="s ga-neu">${neu}</span>`:''}</span></button>`}).join('')}
-function gaFoot(t){const n=new Set(gaPlan(t).flatMap(x=>x.hit)).size;return `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gaDo" ${n?'':'disabled'}>${n===1?'1 Eintrag ändern':n?n+' Einträge ändern':'Noch nichts geändert'}</button>`}
-function gaOpen(d){U.ga={s:d.s,set:{}};const t=gaTargets(),l=gaAll(t);if(!l.length){toast(d.s==='au'?'Die Auswahl ist leer':'Bitte zuerst Kontakte auswählen');return}
-  modal('Gruppen ändern',`<div><b>${esc(tgtTxt(t))}</b>: <span class="pk-l">${l.slice(0,30).map(x=>pkN(x.id,grpObjName(x))).join(', ')}${l.length>30?' …':''}</span></div>
-   <div class="s muted" style="margin-top:6px">Häkchen setzen oder wegnehmen. Gruppen, die du nicht antippst, bleiben bei allen, wie sie sind.</div>
-   ${t.fam.length?'<div class="s muted">Haushalte kommen als Ganzes in die Gruppe. Beim Entfernen werden auch ihre Personen aus der Gruppe genommen.</div>':''}
-   <div class="gl-list" id="gaList" style="margin-top:8px">${gaRows(t)}</div>`,gaFoot(t))}
-// Antippen wechselt zwischen drin und nicht drin; bei „ein Teil“ gibt es dazwischen auch zurück zu „unverändert“
-function gaTog(d){if(!U.ga)return;const t=gaTargets(),st=gaStand(t,d.c).st,w=U.ga.set[d.c];
-  if(st==='mixed'){if(w===undefined)U.ga.set[d.c]=true;else if(w)U.ga.set[d.c]=false;else delete U.ga.set[d.c]}
-  else if(w===undefined)U.ga.set[d.c]=st!=='true';else delete U.ga.set[d.c];
-  const box=$('#gaList'),y=document.querySelector('.modal-b').scrollTop;box.innerHTML=gaRows(t);document.querySelector('.modal-f').innerHTML=gaFoot(t);document.querySelector('.modal-b').scrollTop=y;
-  const b=[...box.children].find(x=>x.dataset.c===d.c);if(b)b.focus({preventScroll:true})}
-function gaDo(){if(!U.ga)return;const t=gaTargets(),plan=gaPlan(t);if(!plan.length)return;const hit=[...new Set(plan.flatMap(x=>x.hit))];const au=U.ga.s==='au';
-  bulkSnap(grpSnapIds({fam:hit.filter(x=>x.id[0]==='F'),per:hit.filter(x=>x.id[0]==='P'),org:hit.filter(x=>x.id[0]==='O')}),'');
-  BULK++;try{plan.forEach(x=>{grpApplyTargets(t,x.c,x.add);log(hitTxt(x.hit)+(x.add?' zur Gruppe „'+x.c+'“ hinzugefügt':' aus der Gruppe „'+x.c+'“ entfernt')+' (Sammelbearbeitung): '+x.hit.slice(0,20).map(grpObjName).join(', ')+(x.hit.length>20?' …':''))})}finally{BULK--}
-  U.undoBulk.label=plan.length===1?hitTxt(plan[0].hit)+(plan[0].add?' zu „'+plan[0].c+'“ hinzugefügt':' aus „'+plan[0].c+'“ entfernt'):'Gruppen geändert bei '+hitTxt(hit);if(au)U.undoBulk.au=true;
+const gaPerVia=(p,c)=>isHH(F(p.famId))&&hhGrp(F(p.famId)).includes(c);
+function gaOps(t,c,add){const fam=new Set(),per=new Set();
+  if(add){t.fam.forEach(f=>{if(!hhGrp(f).includes(c))fam.add(f)});t.per.forEach(p=>{if(!inGrp(p,c)&&!gaPerVia(p,c)&&!fam.has(F(p.famId)))per.add(p)})}
+  else{const hh=f=>{if(hhGrp(f).includes(c))fam.add(f)};t.fam.forEach(f=>{hh(f);members(f).forEach(p=>{if(grpOf(p).includes(c))per.add(p)})});t.per.forEach(p=>{if(inGrp(p,c))per.add(p);if(gaPerVia(p,c))hh(F(p.famId))})}
+  return {c,add,fam:[...fam],per:[...per],org:t.org.filter(o=>orgGrp(o).includes(c)!==add)}}
+// Wer verliert die Gruppe über den Haushalt mit, ohne selbst ausgewählt zu sein
+const gaMit=(t,x)=>x.add?[]:x.fam.filter(f=>!t.fam.includes(f)).flatMap(f=>members(f).filter(p=>!t.per.includes(p)));
+const gaPlan=t=>S.kats.filter(c=>c in U.ga.set).map(c=>gaOps(t,c,U.ga.set[c])).filter(x=>gaAll(x).length);
+function gaApply(x){const f2=g=>x.add?[...g,x.c]:g.filter(y=>y!==x.c);x.fam.forEach(f=>setHHGrp(f,f2(hhGrp(f))));x.org.forEach(o=>setOrgGrp(o,f2(orgGrp(o))));
+  // Wer allein wohnt: eine Zuordnung am Ein-Personen-Haushalt zählt als die der Person
+  x.per.forEach(p=>{setGrp(p,f2(grpOf(p)));const f=F(p.famId);if(!x.add&&f&&!isHH(f)&&hhGrp(f).includes(x.c))setHHGrp(f,f2(hhGrp(f)))})}
+// Haushalt mit seinen Personen, Person mit ihrem Haushalt: so ist immer klar, wer gemeint ist
+const gaNm=x=>x.id[0]==='F'?'⌂ '+fname(x)+' ('+members(x).map(p=>p.vorname||pname(p)).join(', ')+')':x.id[0]==='P'&&isHH(F(x.famId))?pname(x)+' (Haushalt '+(F(x.famId).name||fname(F(x.famId)))+')':grpObjName(x);
+function gaNamen(t,max){return [['Haushalte als Ganzes',t.fam],['Personen einzeln',t.per],['Organisationen',t.org]].filter(x=>x[1].length).map(([l,xs])=>{const n=xs.map(x=>pkN(x.id,gaNm(x)));
+  return `<div class="ga-n pk-l"><span class="s muted">${l} (${xs.length}):</span> <span translate="no">${n.slice(0,max).join(' · ')}</span>${n.length>max?`<details class="ga-m"><summary>${n.length-max} weitere zeigen</summary><span translate="no">${n.slice(max).join(' · ')}</span></details>`:''}</div>`}).join('')}
+// Vorschau direkt unter der Gruppe: genau diese Einträge ändern sich
+function gaVor(t,x){if(!gaAll(x).length)return '';const mit=gaMit(t,x);return `<div class="ga-v" aria-live="polite"><b>${x.add?'Hinzufügen zu':'Entfernen aus'} „<span translate="no">${esc(x.c)}</span>“</b>${gaNamen(x,30)}${mit.length?`<div class="s warnline"><span>Die Gruppe steht am ganzen Haushalt. Sie entfällt deshalb auch für:</span> <span translate="no">${mit.map(p=>pkN(p.id)).join(', ')}</span></div>`:''}</div>`}
+function gaBody(){const t=gaTargets(),t0=gaSel(),wohnt=t0.fam.length||t0.per.some(p=>isHH(F(p.famId)));
+  const rows=S.kats.map(c=>{const w=U.ga.set[c],dazu=gaAll(gaOps(t,c,true)).length,weg=gaAll(gaOps(t,c,false)).length;
+    // Stand heute, getrennt nach Haushalt, Person und Organisation
+    const ps=[...new Set([...t.per,...t.fam.flatMap(members)])];const d={fam:t.fam.filter(f=>hhGrp(f).includes(c)),per:ps.filter(p=>inGrp(p,c)),org:t.org.filter(o=>orgGrp(o).includes(c))};const via=t.per.filter(p=>gaPerVia(p,c)&&!grpOf(p).includes(c)).length;
+    const txt=[d.fam.length?(d.fam.length===1?'1 Haushalt':d.fam.length+' Haushalte'):'',d.per.length?(d.per.length===1?'1 Person einzeln':d.per.length+' Personen einzeln'):'',via?(via===1?'1 Person über ihren Haushalt':via+' Personen über ihren Haushalt'):'',d.org.length?(d.org.length===1?'1 Organisation':d.org.length+' Organisationen'):''].filter(Boolean);
+    const b=(v,l,n)=>n?`<button class="btn sm${w===v?(v?' primary':' ga-weg'):''}" data-act="gaTog" data-c="${esc(c)}" data-v="${v?1:0}" aria-pressed="${w===v}" aria-label="${esc(c)}: ${l}">${l}</button>`:'';
+    return `<div class="ga-row" data-c="${esc(c)}"><div class="grow"><div class="t">${esc(c)}</div><div class="s">${txt.length?'<span>Jetzt drin</span>: '+txt.map(x=>'<span>'+x+'</span>').join(' · '):'Niemand drin'}</div></div><span class="ga-b">${b(true,'Hinzufügen',dazu)}${b(false,'Entfernen',weg)}</span>${w===undefined?'':gaVor(t,gaOps(t,c,w))}</div>`}).join('');
+  return `<div class="ga-sel"><b>Ausgewählt</b>${gaNamen(t,12)}</div>
+   ${wohnt?`<div class="katzug"><span class="s muted">Ändern für:</span><span class="seg sm-seg" role="group" aria-label="Ändern für">${GA_ALS.map(([k,l])=>`<button data-act="gaAls" data-v="${k}" aria-pressed="${U.ga.als===k}">${l}</button>`).join('')}</span></div>`:''}
+   <div class="s muted">Unter jeder Gruppe steht nach dem Antippen genau, wer sich ändert. Alle anderen Gruppen bleiben, wie sie sind.</div>
+   <div class="ga-l" id="gaList">${rows}</div>`}
+const gaSum=plan=>{const u=k=>[...new Set(plan.flatMap(x=>x[k]))];return {fam:u('fam'),per:u('per'),org:u('org')}};
+function gaFoot(){const h=gaSum(gaPlan(gaTargets())),n=gaAll(h).length;return `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gaDo" ${n?'':'disabled'}>${n===1?'1 Eintrag ändern':n?n+' Einträge ändern':'Noch nichts geändert'}</button>`}
+function gaOpen(d){U.ga={s:d.s,set:{},als:'wie'};if(!gaAll(gaSel()).length){toast(d.s==='au'?'Die Auswahl ist leer':'Bitte zuerst Kontakte auswählen');return}modal('Gruppen ändern',gaBody(),gaFoot())}
+function gaNeu(sel){const b=document.querySelector('.modal-b'),y=b.scrollTop;b.innerHTML=gaBody();document.querySelector('.modal-f').innerHTML=gaFoot();b.scrollTop=y;const e=[...b.querySelectorAll('button')].find(sel);if(e)e.focus({preventScroll:true})}
+function gaTog(d){if(!U.ga)return;const v=d.v==='1';if(U.ga.set[d.c]===v)delete U.ga.set[d.c];else U.ga.set[d.c]=v;gaNeu(x=>x.dataset.c===d.c&&x.dataset.v===d.v);const row=[...document.querySelectorAll('#gaList .ga-row')].find(x=>x.dataset.c===d.c);if(row)row.scrollIntoView({block:'nearest'})}
+function gaAls(d){if(!U.ga)return;U.ga.als=d.v;gaNeu(x=>x.dataset.act==='gaAls'&&x.dataset.v===d.v)}
+function gaDo(){if(!U.ga)return;const t=gaTargets(),plan=gaPlan(t);if(!plan.length)return;const h=gaSum(plan),au=U.ga.s==='au';
+  bulkSnap([...new Set([...gaAll(h).map(x=>x.id),...h.per.map(p=>p.famId).filter(id=>id&&F(id))])],'');
+  BULK++;try{plan.forEach(x=>{gaApply(x);const l=gaAll(x);log(tgtTxt(x)+(x.add?' zur Gruppe „'+x.c+'“ hinzugefügt':' aus der Gruppe „'+x.c+'“ entfernt')+' (Sammelbearbeitung): '+l.slice(0,20).map(grpObjName).join(', ')+(l.length>20?' …':''))})}finally{BULK--}
+  U.undoBulk.label=plan.length===1?tgtTxt(plan[0])+(plan[0].add?' zu „'+plan[0].c+'“ hinzugefügt':' aus „'+plan[0].c+'“ entfernt'):'Gruppen geändert bei '+tgtTxt(h);if(au)U.undoBulk.au=true;
   // Mit aktivem Filter bleibt die Auswahl an: die übrigen Treffer lassen sich gleich weiterbearbeiten
   else{U.bulk=[];U.bulkOn=kFlActive()&&kVisible().length>0}
   U.ga=null;syncLegacy();save();closeModal();render();toast(U.undoBulk.label)}
@@ -4047,8 +4064,10 @@ const inGrp=(x,c)=>grpDirect(x).includes(c);
 const noGrp=p=>!grpOf(p).length&&!hhGrp(F(p.famId)).length;
 const hhNoGrp=f=>!hhGrp(f).length&&members(f).every(p=>!grpOf(p).length);
 // Mehrere Gruppen gewählt: eine genügt (Standard) oder, mit „alle zugleich“ (a.zug), alle müssen zutreffen (Wunsch 28.12.2026)
+// Bei „alle zugleich“ passt ein Haushalt auch, wenn mindestens eine der Gruppen am Haushalt steht und die übrigen an seinen Personen
+const hhTeils=(x,kats,c)=>x.id[0]==='F'&&kats.some(k=>hhGrp(x).includes(k))&&members(x).some(p=>grpOf(p).includes(c));
 const katsHit=(kats,zug,fn)=>!kats||!kats.length||(zug?kats.every(fn):kats.some(fn));
-const katsOK=(x,a)=>katsHit(a.kats,a.zug,c=>c==='__ohne'?(x.id[0]==='F'?hhNoGrp(x):x.id[0]==='O'?!orgGrp(x).length:noGrp(x)):inGrp(x,c));
+const katsOK=(x,a)=>katsHit(a.kats,a.zug,c=>c==='__ohne'?(x.id[0]==='F'?hhNoGrp(x):x.id[0]==='O'?!orgGrp(x).length:noGrp(x)):inGrp(x,c)||!!a.zug&&hhTeils(x,a.kats,c));
 const critRules=a=>(a.rules||[]).filter(r=>RF[r.f]&&(r.v!==''||['leer','voll'].includes(r.op)));
 // Bedingungen gelten für Personen; ein Haushalt passt, wenn eine seiner Personen sie erfüllt (Regel „Gruppe“ dabei am Haushalt)
 const critOK=(x,a)=>katsOK(x,a)&&(x.id[0]==='F'?!critRules(a).length||members(x).some(p=>rulesOK(p,a,x)):rulesOK(x,a));
@@ -4948,7 +4967,7 @@ function kVisible(){const k=kPreds();const m=U.kmode;
   if(m==='P')return S.per.filter(k.pOk).sort(kSorter('P'));
   return S.fam.filter(k.fOk).sort(kSorter('F'))}
 function kFilterBar(){const c=kFl();const n=kFlActive()?kVisible().length:0;const w=({A:['Kontakt passt','Kontakte passen'],P:['Person passt','Personen passen'],F:['Haushalt passt','Haushalte passen'],O:['Organisation passt','Organisationen passen']}[U.kmode]||['',''])[n===1?0:1];
-  return `<div class="kfilter"><div class="s muted">Es zählt nur die direkte Zuordnung: Ist ein Haushalt in der Gruppe, erscheint der Haushalt, nicht jede Person einzeln.</div>${grpToggles(c,'k')}
+  return `<div class="kfilter"><div class="s muted">Es zählt nur die direkte Zuordnung: Ist ein Haushalt in der Gruppe, erscheint der Haushalt, nicht jede Person einzeln.</div>${grpToggles(c,'k')}${c.zug?'<div class="s muted">Ein Haushalt passt auch, wenn eine Gruppe am Haushalt steht und eine andere an einer seiner Personen.</div>':''}
    ${U.kmode==='O'?'<div class="s muted">Bei Organisationen zählen nur die Gruppen.</div>':rulePanel(c,'k')}
    ${U.kmode==='A'&&critRules(c).length?'<div class="s muted">Bedingungen gelten für Personen, Organisationen sind deshalb ausgeblendet.</div>':''}
    ${kFlActive()?`<div class="kfilter-res"><b>${n}</b>&nbsp;${w} <button class="btn sm primary" data-act="flSelAll" ${n?'':'disabled'}>Alle ${n} auswählen und bearbeiten</button><button class="btn ghost sm" data-act="flReset">Filter zurücksetzen</button></div>`:''}</div>`}
@@ -6381,7 +6400,7 @@ Object.assign(ACT,{awT:d=>{U.awT=d.k;render()},
     U.gtab='auswahl';go('gruppen');toast(ids.length+(k==='F'?' Haushalte':k==='O'?' Organisationen':' Personen')+' als Auswahl unter Gruppen')},
   // alle, die gerade zum Filter passen, als Auswahl unter Gruppen (genau dieselben wie in Karte und Verteilungen)
   awToAu:()=>{const l=awList();if(!l.length)return;AW_SETS['Filter']={alle:l.map(x=>x.id)};ACT.awPick({s:'Filter',l:'alle'})},
-  awFlReset:()=>{U.awF=null;render()},auGrpDlg,auGrpDo,gaOpen,gaTog,gaDo,
+  awFlReset:()=>{U.awF=null;render()},auGrpDlg,auGrpDo,gaOpen,gaTog,gaAls,gaDo,
   auPickOff:()=>{const a=auDef();delete a.pick;a.ex=[];render()}});
 CHG.agSel=el=>{const n=$('#ag-n');if(n)n.disabled=el.value!=='__neu'};
 let AW_MAP=null,AW_RUN=0;
