@@ -3685,5 +3685,12 @@ window.KB_I18N_EN = {
   "1 Eintrag ändern": "Change 1 entry",
   "{0} Einträge ändern": "Change {0} entries",
   "Die Gruppe steht am ganzen Haushalt. Sie entfällt deshalb auch für:": "The group is assigned to the whole household, so it is also removed for:",
-  "Ein Haushalt passt auch, wenn eine Gruppe am Haushalt steht und eine andere an einer seiner Personen.": "A household also matches if one group is assigned to the household and another to one of its people."
+  "Ein Haushalt passt auch, wenn eine Gruppe am Haushalt steht und eine andere an einer seiner Personen.": "A household also matches if one group is assigned to the household and another to one of its people.",
+  "Personen zuordnen …": "Assign people …",
+  "Personen zuordnen": "Assign people",
+  "Tippen zum Suchen": "Type to search",
+  "Suchen: {0}": "Search: {0}",
+  "Keine weiteren Personen vorhanden": "No other people available",
+  "{0} zuordnen": "Assign {0}",
+  "jetzt bei {0}": "now with {0}"
 };
