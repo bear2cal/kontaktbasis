@@ -3595,6 +3595,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('#main .rule select[data-k="op"]').first().evaluate(e => getComputedStyle(e).pointerEvents) === 'auto', nm + ': kurze Menüs unverändert');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
   await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
+  await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./abgleich.js')({ page, ok, BASE });
 

@@ -440,7 +440,7 @@ table.mini{border-collapse:collapse;font-size:.75rem;white-space:nowrap}
 .srcbtn:hover{border-color:var(--accent,#888)}.srcbtn b{font-size:.9rem}.srcbtn span{font-size:.75rem;opacity:.7}
 .gord{display:flex;flex-direction:column;gap:4px}.gord-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.gord-row.drag{outline:2px solid var(--accent);opacity:.85}.gord-h{cursor:grab;touch-action:none;user-select:none;padding:4px 6px;color:var(--muted)}.gord-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pchip.org{cursor:pointer;font:inherit;font-size:.78rem;color:inherit;background:var(--surface);border-style:solid}.typseg button{font-size:.78rem}
 .kbox-h .spacer{flex:1}.kbox-h{gap:2px}.kbox-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kbox-h .btn.icon{padding:2px 5px;min-width:0;font-size:.8rem}
-details.how{margin-top:6px}details.how summary{cursor:pointer;font-size:.8rem;opacity:.75}
+.kal-art{display:flex;flex-direction:column;gap:6px}.kal-art .chk{display:flex;gap:8px;align-items:center;cursor:pointer}.kal-art input{margin:0}details.how ol{margin:6px 0;padding-left:20px}.kal-hin{flex-wrap:wrap}.kal-hin .grow{flex:1 1 220px}.kal-hin .t{white-space:normal}details.how{margin-top:6px}details.how summary{cursor:pointer;font-size:.8rem;opacity:.75}
 /* Nur lesen: Knöpfe zum Ändern ausblenden (tools/app-real.js, nurLesen) */
 body.nurlesen [data-act="importOpen"],body.nurlesen [data-act="delOne"],body.nurlesen [data-act="newAnlass"],body.nurlesen [data-act="imOpenTab"],body.nurlesen [data-act="imCam"],body.nurlesen [data-act="stImp"],body.nurlesen [data-act="newAny"],body.nurlesen [data-act="newPerson"],body.nurlesen [data-act="newFam"],body.nurlesen [data-act="newOrg"],body.nurlesen [data-act="quickNew"],body.nurlesen [data-act="editPerson"],body.nurlesen [data-act="editFam"],body.nurlesen [data-act="editOrg"],body.nurlesen [data-act="edPick"],body.nurlesen [data-act="kwEdit"],body.nurlesen [data-act="kwNew"],body.nurlesen [data-act="kwBev"],body.nurlesen [data-act="kwUnflag"],body.nurlesen [data-act="famAdd"],body.nurlesen [data-act="ownHH"],body.nurlesen [data-act="toHH"],body.nurlesen [data-act="orgAdd"],body.nurlesen [data-act="assignSave"],body.nurlesen [data-act="atab"],body.nurlesen [data-act="relNew"],body.nurlesen [data-act="relDel"],body.nurlesen [data-act="tagNew"],body.nurlesen [data-act="tagDel"],body.nurlesen [data-act="tagEdit"],body.nurlesen [data-act="tagNamens"],body.nurlesen [data-act="bildDlg"],body.nurlesen [data-act="archOne"],body.nurlesen [data-act="delOpen"],body.nurlesen [data-act="dupOpen"],body.nurlesen [data-act="firmCheck"],body.nurlesen [data-act="letzterHeute"],body.nurlesen [data-act="gRen"],body.nurlesen [data-act="gDel"],body.nurlesen [data-act="gOrd"],body.nurlesen [data-act="gSug"],body.nurlesen [data-act="nAddKat"],body.nurlesen [data-act="nMulti"],body.nurlesen [data-act="gList"],body.nurlesen [data-act="auGrpDlg"],body.nurlesen [data-act="gaOpen"],body.nurlesen [data-act="bulk2Do"],body.nurlesen [data-act="addRec"],body.nurlesen [data-act="rmRec"],body.nurlesen [data-act="anlDel"],body.nurlesen [data-act="ohSave"],body.nurlesen [data-act="usersSave"],body.nurlesen [data-act="wrStart"],body.nurlesen [data-act="bakNow"],body.nurlesen [data-act="bakExtern"],body.nurlesen [data-act="bakDo"],body.nurlesen [data-act="arRestore"],body.nurlesen [data-act="arTrash"],body.nurlesen [data-act="korbRestore"],body.nurlesen [data-act="korbDel"],body.nurlesen [data-act="korbEmpty"],body.nurlesen [data-act="telAll"],body.nurlesen [data-act="telOne"],body.nurlesen [data-act="kidSave"],body.nurlesen [data-act=go][data-v=pruefen],body.nurlesen .st-todo,body.nurlesen [data-act=gtab][data-t=zuordnen]{display:none!important}body.nurlesen #aStatus,body.nurlesen .rrow select{pointer-events:none;opacity:.7}
 details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}details.panel[open]>summary::after{transform:rotate(-135deg)}
@@ -3086,12 +3086,12 @@ function toVcard(id){
   if(p.geburtstag)L.push(p.gebOJ?'BDAY;X-APPLE-OMIT-YEAR=1604:1604'+p.geburtstag.slice(4):'BDAY;VALUE=date:'+p.geburtstag);
   const partner=isF||(!isO&&p.beziehung!=='Kind'&&!minor(p)&&!(p.tage||[]).some(t=>t.art==='Hochzeitstag'));
   const tage=[...(p.tage||[]),...(f&&f.hochzeitstag&&partner&&!hhVerwitwet(f)?[{art:'Hochzeitstag',datum:f.hochzeitstag}]:[]),...(f&&f.tage||[])];
-  tage.forEach(t=>{item++;L.push('item'+item+'.X-ABDATE;type=pref:'+(t.ohneJahr?'1604'+t.datum.slice(4):t.datum));L.push('item'+item+'.X-ABLabel:'+(t.art==='Hochzeitstag'?'_$!<Anniversary>!$_':tagTxt(t)))});
+  tage.forEach(t=>{item++;L.push('item'+item+'.X-ABDATE'+(t.ohneJahr?';X-APPLE-OMIT-YEAR=1604:1604'+t.datum.slice(4):';type=pref:'+t.datum));L.push('item'+item+'.X-ABLabel:'+(t.art==='Hochzeitstag'?'_$!<Anniversary>!$_':tagTxt(t)))});
   (p.rel||[]).forEach(r=>{item++;L.push('item'+item+'.X-ABRELATEDNAMES:'+vEsc(r.ref?ownerName(r.ref):r.name));L.push('item'+item+'.X-ABLabel:'+r.label)});
   const cats=isF?['Haushalt',...hhGrp(f)]:isO?orgGrp(o0):grpOf(p);if(cats.length)L.push('CATEGORIES:'+cats.map(vEsc).join(','));
   if(p.notiz)L.push('NOTE:'+vEsc(p.notiz));L.push('X-KONTAKTBASIS-ID:'+p.id);L.push('END:VCARD');return L.join('\n');
 }
-function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private und geschäftliche Adressen mit den Bezeichnungen von Apple, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>','<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
+function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private und geschäftliche Adressen mit den Bezeichnungen von Apple, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>'+(id[0]!=='O'?kalHinweis():''),'<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
 function migrate4(){
   if(S.appleSeed)return;S.appleSeed=true;
   const A_=(o,a,t,w,x)=>addKw(o,a,t,w,Object.assign({ab:'',quelle:'Apple Kontakte',von:'',bev:!prefKw(o,a)},x||{}));
@@ -3149,6 +3149,7 @@ function appleExportDlg(){
    ${xBlock('axF','Haushalte',chF.length,chF.map(x=>toVcard(x.id)).join('\n'),'ABC_Kontakte_Haushalte_'+T+'.vcf','text/vcard')}${xBlock('axP','Personen',chP.length,chP.map(x=>toVcard(x.id)).join('\n'),'ABC_Kontakte_Personen_'+T+'.vcf','text/vcard')}
    <textarea id="ax-out" hidden aria-hidden="true">${esc(ch.map(p=>toVcard(p.id)).join('\n'))}</textarea>`:''}
    <div class="s muted">Haushalte und Personen kommen in getrennte Dateien. In Apple Kontakte legst du sie am besten in zwei Gruppen ab, z. B. „Haushalte“ und „Personen“: beim Importieren erst die Gruppe auswählen, dann die Datei öffnen.</div>
+   ${kalHinweis()}
    <div class="s muted">Nur geänderte Kontakte, als vCard 3.0 in UTF-8, mit Apple-ID. Apple aktualisiert so die bestehende Karte, statt eine neue anzulegen. In Apple beim Öffnen „Aktualisieren“ wählen, nicht „Ersetzen“: Fotos und andere Apple-Felder bleiben dann erhalten. In der echten App ist das eine .vcf-Datei.</div>`,
    `<button class="btn" data-act="close">Schließen</button>${ch.length?'<button class="btn primary" data-act="appleExpDo">Als exportiert merken</button>':''}`);
 }
@@ -3424,7 +3425,7 @@ function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels
   if(U.auFmt==='vcard'){const [h,p]=split(rows);parts=[['auF','Haushalte',h.length,h.map(x=>toVcard(x.ID)).join('\n'),fn('Haushalte','vcf'),'text/vcard'],['auP',PL,p.length,p.map(x=>toVcard(x.ID)).join('\n'),fn('Personen','vcf'),'text/vcard']];info='Jeder Haushalt ist eine eigene Karte mit gemeinsamer Adresse, Festnetz, E-Mail und Hochzeitstag, die Mitglieder stehen darin als verwandte Namen. In Apple Kontakte je Datei eine Gruppe anlegen, z. B. „Haushalte“ und „Personen“.'}
   out=parts.map(x=>x[3]).filter(Boolean).join(U.auFmt==='mail'?', ':'\n');
   modal(expTitel(),`
-   ${U.auFmt==='post'?felderBox(true):''}${U.auFmt==='mail'?auSendHtml().html+'<div class="eyebrow" style="margin-top:14px">Als Liste kopieren oder speichern</div>':''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${anlBox()}`,
+   ${U.auFmt==='post'?felderBox(true):''}${U.auFmt==='mail'?auSendHtml().html+'<div class="eyebrow" style="margin-top:14px">Als Liste kopieren oder speichern</div>':''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${U.auFmt==='vcard'?kalHinweis():''}${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auExpCopy">Alles kopieren</button>`)}
 const MENU_ACT={
   auKat:d=>{const a=auDef();a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];a.ex=[];render()},
@@ -3723,7 +3724,7 @@ function fileSave(filename,data){if(VS.on){VS.files.push({filename,data});VS.las
 /* Vorschau vor jedem Export (Wunsch 21.12.2026): Die Datei wird erst erzeugt und gezeigt, gespeichert und im Protokoll
  * vermerkt wird erst nach „Speichern“. Technik: Export-Aktionen laufen „trocken“ (VS.on): fileSave sammelt die Dateien,
  * Meldungen und Speichern warten. „Zurück“ setzt den Datenstand auf vorher zurück (z. B. Anlass-Vermerk, Protokoll). */
-const VS_ACTS=new Set(['vcSave','xbSave','stXlsx','kExcel','auXlsx','wbVerz','umsDo','wbBriefe','wbVorlage']);
+const VS_ACTS=new Set(['vcSave','xbSave','stXlsx','kExcel','auXlsx','wbVerz','umsDo','wbBriefe','wbVorlage','kalSave']);
 function vsRun(fn){if(VS.on){fn();return}
   const snap=JSON.stringify(S);const xb=U.xbVermerkt;VS.on=true;VS.files=[];VS.toasts=[];VS.t0=Date.now();VS.last=0;BULK++;
   try{fn()}catch(e){console.error(e)}
@@ -3733,7 +3734,7 @@ function vsRun(fn){if(VS.on){fn();return}
       else{const x=JSON.parse(snap);Object.keys(S).forEach(k=>{delete S[k]});Object.assign(S,x);U.xbVermerkt=xb;render();toast('Nicht gespeichert, nichts vermerkt')}})};
   const tick=()=>{const now=Date.now();if((VS.files.length&&now-VS.last>=350)||(!VS.files.length&&now-VS.t0>=300)||now-VS.t0>8000)done();else setTimeout(tick,50)};setTimeout(tick,50)}
 const vsExt=n=>(String(n).match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
-const vsArt=n=>({docx:'Word',xlsx:'Excel',csv:'CSV (Etiketten, Excel)',vcf:'vCard',txt:'Text',json:'Datensicherung'})[vsExt(n)]||'Datei';
+const vsArt=n=>({docx:'Word',xlsx:'Excel',csv:'CSV (Etiketten, Excel)',vcf:'vCard',ics:'Kalender',txt:'Text',json:'Datensicherung'})[vsExt(n)]||'Datei';
 function vsShow(files,cb){const old=document.getElementById('vsRoot');if(old)old.remove();
   const root=document.createElement('div');root.id='vsRoot';root.className='scrim vs-scrim';
   root.innerHTML=`<div class="vs-dlg" role="dialog" aria-modal="true" aria-labelledby="vsTitle"><div class="vs-h"><div class="grow"><h2 id="vsTitle">Vorschau</h2><div class="s muted">So sieht die Ausgabe aus. Erst „Speichern“ legt ${files.length===1?'die Datei':'die '+files.length+' Dateien'} ab und vermerkt den Export.</div></div></div>
@@ -3748,7 +3749,7 @@ function vsShow(files,cb){const old=document.getElementById('vsRoot');if(old)old
 async function vsFile(f){const host=document.getElementById('vsBody'),info=document.getElementById('vsInfo');if(!host)return;host.innerHTML='<div class="s muted">Vorschau wird aufgebaut …</div>';info.textContent='';
   const blob=f.data instanceof Blob?f.data:new Blob([f.data]);const e=vsExt(f.filename);
   try{if(e==='docx')await vsDocx(blob,host,info);else if(e==='xlsx')await vsXlsx(blob,host,info);else{const t=(await blob.text()).replace(/^\uFEFF/,'');
-      if(e==='csv')vsTable(host,info,[['',vsCsv(t)]]);else if(e==='vcf')vsVcf(t,host,info);else{host.innerHTML=`<pre class="vs-pre">${esc(t)}</pre>`;info.textContent=t.length+' Zeichen'}}}
+      if(e==='csv')vsTable(host,info,[['',vsCsv(t)]]);else if(e==='vcf')vsVcf(t,host,info);else if(e==='ics')vsIcs(t,host,info);else{host.innerHTML=`<pre class="vs-pre">${esc(t)}</pre>`;info.textContent=t.length+' Zeichen'}}}
   catch(err){console.error(err);host.innerHTML='<div class="s">Für diese Datei gibt es hier keine Vorschau. Speichern geht trotzdem.</div>'}}
 // Tabellen (Excel, CSV): je Blatt eine Tabelle, die ersten 300 Zeilen
 function vsCsv(t){const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}else if(c==='"')q=true;else if(c===';'){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(c!=='\r')cell+=c}
@@ -3765,6 +3766,9 @@ function vsVcf(t,host,info){const cards=t.replace(/\r/g,'').replace(/\n[ \t]/g,'
       if(k==='FN')fn=un(m[3]);else if(k==='PHOTO')foto=true;else if(L[k]){let v=k==='ADR'?m[3].split(';').map(un).filter(x=>x.trim()).join(', '):un(m[3]);if(k==='ORG')v=v.replace(/;+$/,'').replace(/;/g,', ');if(k==='BDAY'||k==='ANNIVERSARY'){const d=v.match(/^(\d{4})-?(\d{2})-?(\d{2})/);if(d)v=d[3]+'.'+d[2]+'.'+(d[1]==='1604'?'':d[1])}if(v.trim())rows.push([L[k],k!=='ORG'?typ:'',v])}});
     return `<div class="vs-card"><div class="t">${esc(fn||'ohne Namen')}${foto?' <span class="chip">mit Bild</span>':''}</div>${rows.map(([k,t,v])=>`<div class="s"><span class="muted vs-k">${esc(k)}</span>${t?` <span class="muted vs-k">(${esc(t)})</span>`:''} ${esc(v).replace(/\n/g,'<br>')}</div>`).join('')}</div>`}).join('')}</div>${cards.length>200?`<div class="s muted">… und ${cards.length-200} weitere Karten</div>`:''}`;
   info.textContent=cards.length+(cards.length===1?' Karte':' Karten')}
+// Kalender: je Termin Tag und Titel
+function vsIcs(t,host,info){const ev=t.replace(/\r/g,'').replace(/\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1).map(e=>[(e.match(/^DTSTART[^:]*:(\d{8})/m)||[,''])[1],(e.match(/^SUMMARY:(.*)$/m)||[,''])[1].replace(/\\([,;\\])/g,'$1')]);
+  vsTable(host,info,[['',[['Jedes Jahr am','Termin'],...ev.map(([d,x])=>[d.slice(6)+'.'+d.slice(4,6)+'.',x])]]]);info.textContent=ev.length+(ev.length===1?' Termin':' Termine')}
 // Word: die Datei selbst lesen und Seite für Seite zeichnen (Seitengröße, Ränder, Spalten, Schrift, Tabellen, Rahmen)
 async function vsDocx(blob,host,info){const z=XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});const get=n=>{const e=XLSX.CFB.find(z,n);return e?new TextDecoder().decode(e.content):''};
   const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';const dp=new DOMParser();const doc=dp.parseFromString(get('/word/document.xml'),'application/xml');const sty=dp.parseFromString(get('/word/styles.xml')||'<x/>','application/xml');
@@ -4034,7 +4038,8 @@ function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.i
     ${row('Alle Personen als Excel','mit Adresse, Gruppen, Organisation, letztem Kontakt',b('kExcel','Exportieren','data-m="P"'))}
     ${row('Alle Haushalte als Excel','Haushalte mit Anrede und Adresse',b('kExcel','Exportieren','data-m="F"'))}
     ${row('Alle Organisationen als Excel','mit Zentrale und Ansprechpartnern',b('kExcel','Exportieren','data-m="O"'))}
-    ${row('Für Apple Kontakte','nur geänderte, Haushalte und Personen getrennt, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}</div></div>`}
+    ${row('Für Apple Kontakte','nur geänderte, Haushalte und Personen getrennt, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}
+    ${row('Ehrentage für den Kalender','Hochzeitstage, Namenstage und weitere Tage als Kalenderdatei',b('kalDlg','Exportieren'))}</div></div>`}
 // Reiter Anlässe: Anlässe und Rückmeldungen; Stoffels.name (Einladungstool) eingeklappt darunter statt eigenem Unterreiter
 function gVersand(){const st=U.atab==='stoffels';U.atab='anlaesse';
   return `<div class="toolbar anl-neu"><div class="s muted" style="flex:1">Feste, Karten, Rundschreiben: wer eingeladen ist, etwas bekommen hat oder zusagt.</div><button class="btn primary" data-act="newAnlass">Neuer Anlass</button></div>`+vAnlaesse()+`<details class="panel st-d" ${st?'open':''}><summary class="panel-h"><h3>Stoffels.name Einladungstool</h3></summary>${vStoffels()}</details>`}
@@ -6465,11 +6470,12 @@ function firmKartenAlt(){(S.vorg||[]).forEach(v=>{try{const r=v.rec;if(v.status!
 /* ---------- V20: Ehrentage (Kalender) und Auswertungen (Karte, Grafiken) ---------- */
 const MON_K=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const ehrYear=d=>{if(!d)return 0;const y=+d.slice(0,4);return y<=1604||y===1900?0:y};
-function ehrAll(){const out=[];const kindOf=a=>/geburt/i.test(a)?'geb':/hochzeit/i.test(a)?'hz':/namenstag/i.test(a)?'nt':'so';
+function ehrAlle(){const out=[];const kindOf=a=>/geburt/i.test(a)?'geb':/hochzeit/i.test(a)?'hz':/namenstag/i.test(a)?'nt':'so';
   const push=(id,name,art,d,oj)=>{if(!d||d.length<10)return;out.push({id,name,art,kind:kindOf(art),md:d.slice(5,10),jahr:oj?0:ehrYear(d)})};
   S.per.filter(p=>!p.status||p.status==='aktiv').forEach(p=>{push(p.id,pname(p),'Geburtstag',p.geburtstag,p.gebOJ);(p.tage||[]).forEach(t=>push(p.id,pname(p),t.art==='Hochzeitstag'?'Hochzeitstag':tagTxt(t),t.datum,t.ohneJahr))});
   S.fam.forEach(f=>{const v=hhVornamen(f);const nm=fname(f);if(!hhVerwitwet(f))push(f.id,nm,'Hochzeitstag',f.hochzeitstag,false);(f.tage||[]).forEach(t=>push(f.id,nm,tagTxt(t),t.datum,t.ohneJahr))});
-  const k=U.ehrK||'alle';return k==='alle'?out:out.filter(e=>e.kind===k)}
+  return out}
+function ehrAll(){const k=U.ehrK||'alle',out=ehrAlle();return k==='alle'?out:out.filter(e=>e.kind===k)}
 // ein Ehrentag im Jahr y als Datum, mit Jubiläumszahl
 const ehrOn=(e,y)=>{const m=+e.md.slice(0,2),d=+e.md.slice(3,5);const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)dt.setDate(0);return Object.assign({},e,{date:dt,n:e.jahr?y-e.jahr:0})};
 const ehrRund=e=>e.n>0&&(e.kind==='hz'?[1,5,10,12.5,15,20,25,30,40,50,60,65,70].includes(e.n):(e.n%10===0||e.n===18));
@@ -6492,12 +6498,54 @@ function vEhrentage(){const sicht=U.ehrS||'tage';const y0=TODAY.getFullYear();co
     body=`<div class="toolbar"><button class="btn icon" data-act="ehrY" data-d="-1" aria-label="Voriges Jahr">‹</button><b style="min-width:80px;text-align:center">${y}</b><button class="btn icon" data-act="ehrY" data-d="1" aria-label="Nächstes Jahr">›</button></div>
       <div class="ehr-year">${MON_L.map((mn,m)=>{const l=all.map(e=>ehrOn(e,y)).filter(e=>e.date.getMonth()===m).sort((a,b)=>a.date-b.date);
         return `<div class="panel ehr-mon"><div class="panel-h"><h3>${mn}</h3><span class="chip">${l.length}</span></div><div class="ehr-l">${l.map(e=>`<button class="ehr-i${ehrRund(e)?' rund':''}" data-act="openRef" data-id="${e.id}" title="${esc(e.name+' · '+(e.kind==='geb'?'Geburtstag':e.art)+(e.n>0?' · '+ehrTxt(e):''))}"><span class="mono">${String(e.date.getDate()).padStart(2,'0')}.</span> ${esc(e.name)}${e.kind!=='geb'?' <span class="muted">· '+esc(e.kind==='hz'?'Hochzeit':e.art)+'</span>':''}${e.n>0?' <span class="muted">('+e.n+')</span>':''}</button>`).join('')||'<span class="s muted">–</span>'}</div></div>`}).join('')}</div>`}
-  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert.</div></div></div>
+  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert.</div></div><button class="btn" data-act="kalDlg">In den Kalender …</button></div>
    <div class="toolbar" style="flex-wrap:wrap">${sSeg}${kSeg}</div>${body}</section>`}
 Object.assign(ACT,{ehrS:d=>{U.ehrS=d.k;render()},ehrK:d=>{U.ehrK=d.k;render()},
   ehrM:d=>{const y0=TODAY.getFullYear();U.ehrM=(U.ehrM===undefined?y0*12+TODAY.getMonth():U.ehrM)+(+d.d);render()},
   ehrY:d=>{U.ehrY=(U.ehrY||TODAY.getFullYear())+(+d.d);render()}});
 CHG.ehrN=el=>{U.ehrN=+el.value;render()};
+
+/* ---------- Ehrentage als Kalenderdatei (.ics) ----------
+ * Apple Kalender zeigt aus Kontakten nur Geburtstage. Hochzeitstage, Namenstage und weitere Tage kommen deshalb als
+ * eigener Kalender: je Ehrentag ein ganztägiger Termin, der sich jedes Jahr wiederholt. Google Kalender braucht die Datei
+ * nicht, dort kommen alle Ehrentage über Google Kontakte. S.kalArt: gewählte Arten, S.kalStand: Stand der letzten Datei. */
+const KAL_ART=[['geb','Geburtstage'],['hz','Hochzeitstage'],['nt','Namenstage'],['so','Weitere Tage']];
+const kalArt=()=>Object.assign({geb:false,hz:true,nt:true,so:true},S.kalArt&&typeof S.kalArt==='object'?S.kalArt:{});
+// Alle Ehrentage, jeder nur einmal: ein Hochzeitstag, der noch bei beiden Partnern oder zusätzlich am Haushalt steht, gilt als einer
+function kalTage(){const seen=new Set(),l=ehrAlle();const hh=e=>e.id[0]==='F'?e.id:(P(e.id)||{}).famId||e.id;
+  return [...l.filter(e=>e.id[0]==='F'),...l.filter(e=>e.id[0]!=='F')].filter(e=>{const k=(e.kind==='hz'?hh(e)+'|hz':e.id+'|'+e.art)+'|'+e.md;if(seen.has(k))return false;seen.add(k);return true})
+    .map(e=>Object.assign(e,{uid:'abc-'+e.id+'-'+e.md.replace('-','')+'-'+hashStr(e.art).replace('-','n')+'@abc-kontakte',titel:(e.kind==='geb'?'Geburtstag':e.art)+': '+e.name+(e.jahr?' ('+e.jahr+')':'')}))
+    .sort((a,b)=>a.md<b.md?-1:a.md>b.md?1:a.titel.localeCompare(b.titel,'de'))}
+const kalWahl=()=>{const a=kalArt();return kalTage().filter(e=>a[e.kind])};
+// Zeilen höchstens 75 Byte lang, Fortsetzung mit Leerzeichen (RFC 5545)
+function icsFalz(z){const enc=new TextEncoder();let out='',n=0;for(const c of z){const b=enc.encode(c).length;if(n+b>74){out+='\r\n ';n=1}out+=c;n+=b}return out}
+function icsText(l){const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');const st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const z=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ABC Kontakte//Ehrentage//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Ehrentage'];
+  l.forEach(e=>{const d=ehrOn(e,TODAY.getFullYear()).date,bis=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+    // 29. Februar: in Nicht-Schaltjahren am 28., wie in der App
+    z.push('BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+ymd(bis),'RRULE:FREQ=YEARLY'+(e.md==='02-29'?';BYMONTH=2;BYMONTHDAY=-1':''),'SUMMARY:'+vEsc(e.titel),'DESCRIPTION:Aus ABC Kontakte','TRANSP:TRANSPARENT','END:VEVENT')});
+  z.push('END:VCALENDAR');return z.map(icsFalz).join('\r\n')+'\r\n'}
+// Was hat sich seit der letzten Kalenderdatei geändert? null = noch keine Datei
+function kalDiff(){const st=S.kalStand;if(!st||!st.t)return null;const jetzt=Object.fromEntries(kalWahl().map(e=>[e.uid,hashStr(e.titel)]));
+  return {neu:Object.keys(jetzt).filter(u=>st.t[u]!==jetzt[u]).length,weg:Object.keys(st.t).filter(u=>!(u in jetzt)).length}}
+const kalOffen=()=>{const d=kalDiff();return d?d.neu+d.weg:kalWahl().length};
+// Hinweis unter den vCard-Exporten: was Apple Kalender von allein zeigt und was nicht
+function kalHinweis(){const n=kalTage().filter(e=>e.kind!=='geb').length,o=kalOffen();
+  return `<div class="row kal-hin"><div class="grow"><div class="t">Ehrentage im Kalender</div><div class="s">Apple Kalender zeigt aus Kontakten nur die Geburtstage.${n?` Für Hochzeitstage, Namenstage und weitere Tage (${n}) gibt es eine Kalenderdatei.`:''}</div></div>${n&&o?'<span class="chip gold">'+(S.kalStand?'geändert':'noch nicht im Kalender')+'</span>':''}<button class="btn sm" data-act="kalDlg">Kalenderdatei …</button></div>`}
+function kalDlg(){const a=kalArt(),alle=kalTage(),n=kalWahl().length,d=kalDiff();
+  const gf=changedForApple().filter(x=>x.id[0]==='P'&&x.geburtstag).length;
+  modal('Ehrentage in den Kalender',`<div>Jeder Ehrentag wird ein ganztägiger Termin, der sich jedes Jahr wiederholt.</div>
+   <div class="kal-art">${KAL_ART.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chg="kalArt" data-k="${k}" ${a[k]?'checked':''}> <span>${l}</span> <span class="muted">(${alle.filter(e=>e.kind===k).length})</span></label>`).join('')}</div>
+   ${a.geb?'<div class="s">Apple Kalender zeigt Geburtstage schon aus Kontakten. Damit sie nicht doppelt erscheinen, dort in den Einstellungen den Geburtstagskalender ausschalten.</div>'
+    :`<div class="s">Geburtstage zeigt Apple Kalender von allein, sobald der Kontakt mit Geburtstag in Apple Kontakte steht. Deshalb sind sie hier nicht dabei.</div>${gf?`<div class="s"><span>${gf===1?'1 Kontakt mit Geburtstag ist':gf+' Kontakte mit Geburtstag sind'} seit dem letzten Export für Apple neu oder geändert.</span> <button class="btn sm" data-act="appleExp">Für Apple exportieren</button></div>`:''}`}
+   ${d?`<div class="s">${d.neu+d.weg?`Letzte Kalenderdatei: ${fmt(S.kalStand.am)}. Seitdem neu oder geändert: ${d.neu}, weggefallen: ${d.weg}.`:`Letzte Kalenderdatei: ${fmt(S.kalStand.am)}. Seitdem hat sich nichts geändert.`}</div>`:''}
+   <details class="how" ${d?'':'open'}><summary>So geht's am Mac</summary><ol class="s"><li>${d?'Den bisherigen Kalender „Ehrentage“ in Apple Kalender löschen, sonst stehen die Termine doppelt.':'In Apple Kalender unter Ablage › Neuer Kalender einen Kalender „Ehrentage“ anlegen, am besten in iCloud.'}</li>${d?'<li>Unter Ablage › Neuer Kalender den Kalender „Ehrentage“ neu anlegen, am besten in iCloud.</li>':''}<li>Ablage › Importieren wählen, die Datei öffnen und als Ziel „Ehrentage“ angeben.</li></ol><div class="s">Mit iCloud erscheint der Kalender auch auf iPhone und iPad.</div></details>
+   <div class="s muted">BusyCal zeigt auch Hochzeitstage aus Kontakten, wenn dort der Kalender für Jahrestage eingeschaltet ist: dann oben „Hochzeitstage“ abwählen. Google Kalender zeigt die Ehrentage aus Google Kontakten, dort ist keine Datei nötig.</div>`,
+   `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="kalSave" ${n?'':'disabled'}>Kalenderdatei laden (${n})</button>`)}
+CHG.kalArt=el=>{S.kalArt=Object.assign(kalArt(),{[el.dataset.k]:el.checked});save();kalDlg()};
+Object.assign(ACT,{kalDlg:()=>kalDlg(),
+  kalSave:()=>{const l=kalWahl();if(!l.length)return;fileSave('ABC_Kontakte_Ehrentage_'+T+'.ics',new Blob([icsText(l)],{type:'text/calendar;charset=utf-8'}));
+    S.kalStand={am:T,t:Object.fromEntries(l.map(e=>[e.uid,hashStr(e.titel)]))};log('Export: '+l.length+' Ehrentage als Kalenderdatei');save();closeModal();render();toast(l.length+' Ehrentage als Kalenderdatei')}});
 
 /* Auswertungen */
 const awAge=p=>{const y=ehrYear(p.geburtstag);if(!y||p.gebOJ)return null;const b=new Date(y,+p.geburtstag.slice(5,7)-1,+p.geburtstag.slice(8,10));let a=TODAY.getFullYear()-y;if(new Date(TODAY.getFullYear(),b.getMonth(),b.getDate())>TODAY)a--;return a};
