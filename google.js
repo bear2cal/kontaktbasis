@@ -18,7 +18,7 @@
   const fehler = (msg, code, status) => Object.assign(new Error(msg), { code, status });
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
-  try { const j = JSON.parse(sessionStorage.getItem(JETZT)); if (j && Date.now() < j.bis) { token = j.token; bis = j.bis; rechte = new Set(j.rechte); } } catch (e) {}
+  try { const j = JSON.parse(sessionStorage.getItem(JETZT)); if (j) { rechte = new Set(j.rechte); if (Date.now() < j.bis) { token = j.token; bis = j.bis; } } } catch (e) {}
 
   // Rückkehr von Google. Nur Antworten auf eine Anfrage aus genau diesem Fenster gelten (state).
   try {
@@ -58,9 +58,10 @@
     // waehlen: Google zeigt immer die Kontoauswahl (Entsperren, anderes Konto).
     // still: ohne jede Rückfrage; geht das nicht, kommt die Person sofort mit fehler (z. B. login_required) zurück.
     anmelden(o) {
-      const z = this.zugang(), wollen = o.rechte || [];
+      // Schon erteilte Rechte dieses Fensters mit anfragen, sonst verlöre die Mappe ihren Zugang, wenn die Kontakte einen neuen holen, und umgekehrt
+      const z = this.zugang(), noetig = o.rechte || [], wollen = o.waehlen ? noetig : [...new Set([...noetig, ...Object.values(RECHT).filter(r => rechte.has(r))])];
       const state = 'kbg-' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
-      sessionStorage.setItem(WEG, JSON.stringify({ state, zweck: o.zweck || '', ansicht: o.ansicht || null, rechte: wollen.filter(r => /^https:/.test(r)) }));
+      sessionStorage.setItem(WEG, JSON.stringify({ state, zweck: o.zweck || '', ansicht: o.ansicht || null, rechte: noetig.filter(r => /^https:/.test(r)) }));
       const p = new URLSearchParams({ client_id: z.clientId, redirect_uri: heim(), response_type: 'token', scope: wollen.join(' '), include_granted_scopes: 'true', state });
       if (z.email) p.set('login_hint', z.email);
       if (o.still) p.set('prompt', 'none'); else if (o.waehlen) p.set('prompt', 'select_account');
