@@ -1615,14 +1615,14 @@ const server = http.createServer((req, res) => {
     ok(fi.typ === 'Organisation' && /^Lenz Architekten GmbH\n/.test(fi.row), nm + ': Export-Zeile der Firma mit Firmenname in der Anschrift');
     ok(/X-ABShowAs:COMPANY/.test(fi.vcf) && /CATEGORIES:Familie/.test(fi.vcf), nm + ': vCard der Firma als Firmenkarte mit Gruppe');
     ok(!fi.alle, nm + ': ohne gewählte Gruppe kommen keine Firmen dazu');
-    // Verstorbene: nicht mehr in der Ansprache, Hochzeitstag ruht, Rückfrage nach dem Speichern
+    // Verstorbene: nicht mehr in der Ansprache, Hochzeitstag läuft weiter (Wunsch 28.12.2026), Rückfrage nach dem Speichern
     await pg.evaluate(() => { const A = window.KB_TEST_API; A.edPerson('P-002'); document.querySelector('#e-status').value = 'verstorben'; A.edSave('P-002'); });
     await pg.waitForTimeout(200);
     const vs = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); const f = S.fam.find(x => x.id === 'F-001'); const dlg = (document.querySelector('.modal-b') || {}).innerText || '';
       const issue = A.anspracheIssues().some(x => x.f.id === 'F-001'); document.querySelector('[data-act="stFolgeDo"]').click();
-      return { dlg: /verstorben|Ansprache/.test(dlg), anr: A.hhAnrede(f), hz: A.ehrAll().some(e => e.id === 'F-001') || A.ehrentage(400).some(e => e.ref === 'F-001'), issue, br: f.briefanrede, grp: (S.per.find(p => p.id === 'P-002').kreise || []).length, after: A.anspracheIssues().some(x => x.f.id === 'F-001') }; });
+      return { dlg: /verstorben|Ansprache/.test(dlg), anr: A.hhAnrede(f), hz: A.ehrAll().some(e => e.id === 'F-001' && /†/.test(e.name)) && A.ehrentage(400).some(e => e.ref === 'F-001'), issue, br: f.briefanrede, grp: (S.per.find(p => p.id === 'P-002').kreise || []).length, after: A.anspracheIssues().some(x => x.f.id === 'F-001') }; });
     ok(vs.dlg && vs.anr === 'Hallo Miriam', nm + ': nach „verstorben“ Rückfrage, Ansprache nur noch „Hallo Miriam“ ' + JSON.stringify(vs.anr));
-    ok(!vs.hz, nm + ': Hochzeitstag des Haushalts ruht, auf Start und unter Ehrentage');
+    ok(vs.hz, nm + ': Hochzeitstag des Haushalts läuft weiter, mit † gekennzeichnet, auf Start und unter Ehrentage');
     ok(vs.issue && !vs.after && vs.br === '' && vs.grp === 0, nm + ': veraltete Ansprache als Prüfthema, nach „Übernehmen“ automatisch und aus den Gruppen ' + JSON.stringify(vs));
     // vCard-Rundlauf: eigene Kennung, Haushaltskarte, Hochzeitstag nur bei Partnern, eine bevorzugte Angabe je Art, Gruppen als CATEGORIES
     const vc = await pg.evaluate(() => { const A = window.KB_TEST_API, S = A.S(); S.per.find(p => p.id === 'P-002').status = 'aktiv'; const kid = A.toVcard('P-003'), mum = A.toVcard('P-001');
@@ -3687,6 +3687,7 @@ const server = http.createServer((req, res) => {
   await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./einzelperson-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
+  await require('./todestag-pruefen.js')({ page, ok, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./abgleich.js')({ page, ok, BASE });
   await require('./verweise-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
