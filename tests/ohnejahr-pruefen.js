@@ -1,6 +1,6 @@
 /* Ehrentage ohne Jahr zeigen nirgends das Platzhalterjahr 1900 (Meldung 28.12.2026: Zusammenführen zeigte „06.06.1900“). */
 module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
-  console.log('90. Ehrentage ohne Jahr: nirgends 1900');
+  console.log('91. Ehrentage ohne Jahr: nirgends 1900');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt);
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
