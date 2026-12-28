@@ -3518,6 +3518,8 @@ const server = http.createServer((req, res) => {
     ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');
