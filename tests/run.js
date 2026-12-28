@@ -3432,7 +3432,58 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.fl = { kats: ['Karte', 'Freunde'], zug: true, rules: [], logic: 'und' }; KB_TEST_API.render(); }); await pg.waitForTimeout(150); ok((await list()).split(',').includes(d.f), nm + ': „alle zugleich“ findet auch Haushalte, deren Gruppen auf Haushalt und Person verteilt sind');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
-  console.log('77. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
+  console.log('77. Eingang: eigene Notiz beim Einpflegen ergänzen, vorhandene Notiz bleibt');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); const shot = async (c, n) => { if (process.env.SHOTS) await c.screenshot({ path: process.env.SHOTS + '/' + n + '-' + nm.toLowerCase() + '.png' }); };
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const neu = (rec, txt, ziel) => pg.evaluate(([rec, txt, ziel]) => { const A = window.KB_TEST_API, U = A.U(); const v = A.mkVorg(rec, 'Text', txt); if (ziel) { v.ziel = ziel; v.zielFest = true; v.items = v.items.filter(i => i.kind === 'kw'); } U.view = 'pruefen'; location.hash = 'pruefen'; U.vOpen = v.id; A.render(); return v.id; }, [rec, txt, ziel]);
+    const card = id => pg.locator('#vorg-' + id).first();
+    const notiz = (l, id) => pg.evaluate(([l, id]) => (window.KB_TEST_API.S()[l].find(x => x.id === id) || {}).notiz || '', [l, id]);
+    // Neue Person: Knopf ohne Aufklappen sichtbar, mehrzeilig, leere Notiz wird nicht übernommen
+    let id = await neu({ vorname: 'Nora', nachname: 'Notizneu', famNo: true, emails: [{ typ: 'privat', wert: 'nora.n@beispiel.de' }] }, 'Nora Notizneu'); await pg.waitForTimeout(300); let c = card(id);
+    ok(await c.locator('[data-act="vAdd"][data-k="Notiz"]').isVisible(), nm + ': neue Person: „+ Notiz“ steht sichtbar da');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Kennen wir vom Chor\nSingt Alt');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200);
+    ok(await c.locator('.nt-man textarea').count() === 1 && await c.locator('.nt-man textarea').inputValue() === 'Kennen wir vom Chor\nSingt Alt', nm + ': zweiter Tipp führt zur selben Notiz, Text bleibt');
+    await c.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().per.find(p => p.nachname === 'Notizneu').notiz) === 'Kennen wir vom Chor\nSingt Alt', nm + ': Notiz mit Zeilenumbruch an der neuen Person');
+    // Vorhandene Person: wird ergänzt, nie ersetzt
+    const d = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per[0], o = S.org[0]; p.notiz = 'Mag Jazz\n\nMag Jazz sehr'; o.notiz = 'Empfang bis 16 Uhr'; return { p: p.id, o: o.id, vn: p.vorname, nn: p.nachname }; });
+    id = await neu({ vorname: d.vn, nachname: d.nn, famNo: true, phones: [{ art: 'Mobil', typ: 'privat', wert: '+49 171 5550777' }] }, 'Neue Nummer', d.p); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Neue Nummer seit Umzug');
+    ok(/Mag Jazz sehr/.test(await c.locator('.nt-man').innerText()) && !(await c.locator('.nt-man s').count()), nm + ': vorhandene Notiz wird gezeigt und bleibt'); await shot(c, 'eingang-notiz');
+    await c.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await notiz('per', d.p) === 'Mag Jazz\n\nMag Jazz sehr\n\nNeue Nummer seit Umzug', nm + ': Person: Notiz ergänzt, Bisheriges unverändert ' + JSON.stringify(await notiz('per', d.p)));
+    // Eingelesene Notiz und eigene Notiz im selben Vorgang: beide kommen an
+    await pg.evaluate(p => { window.KB_TEST_API.S().per.find(x => x.id === p).notiz = 'Alt'; }, d.p);
+    id = await neu({ vorname: d.vn, nachname: d.nn, famNo: true, felder: { notiz: 'Aus der Karte' } }, 'x', d.p);
+    await pg.evaluate(([id, p]) => { const A = window.KB_TEST_API, v = A.S().vorg.find(x => x.id === id); v.items = [{ id: 'i90001', status: 'offen', manuell: true, kind: 'anyfeld', feld: 'notiz', label: 'Notiz', neu: 'Von Hand', alt: '' }, { id: 'i90002', status: 'offen', kind: 'feld', feld: 'notiz', label: 'Notiz', alt: 'Alt', neu: 'Alt\n\nAus der Karte' }]; A.render(); }, [id, d.p]);
+    await pg.waitForTimeout(200); await card(id).locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    { const t = await notiz('per', d.p); ok(['Alt', 'Von Hand', 'Aus der Karte'].every(x => t.split(x).length === 2), nm + ': eigene und eingelesene Notiz bleiben beide ' + JSON.stringify(t)); }
+    // Organisation
+    id = await neu({ org: 'x', firma: true, famNo: true, phones: [{ art: 'Telefon', typ: 'Zentrale', wert: '+49 40 5550778' }] }, 'x', d.o); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Parkplatz im Hof'); await c.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await notiz('org', d.o) === 'Empfang bis 16 Uhr\n\nParkplatz im Hof', nm + ': Organisation: Notiz ergänzt');
+    // Haushalt: gemeinsame Notiz und eine für eine Person; danach „Nicht aufteilen“ nimmt sie mit
+    const hh = { vorname: 'Lea und Tom', nachname: 'Hausnotiz', famForce: true }; id = await neu(hh, 'Lea und Tom Hausnotiz'); await pg.waitForTimeout(300); c = card(id);
+    ok(await c.locator('[data-act="vfAdd"][data-k="Notiz"]').isVisible(), nm + ': Haushalt: „+ Notiz“ steht sichtbar da');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').last().fill('Nachbarn aus Hamburg');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').last().fill('Isst vegetarisch'); await c.locator('.nt-man select[aria-label="Gehört zu"]').last().selectOption({ label: 'Tom' }); await shot(c, 'eingang-notiz-haushalt');
+    await c.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const h = await pg.evaluate(() => { const S = window.KB_TEST_API.S(), f = S.fam.find(f => f.name === 'Hausnotiz'); return { f: f.id, n: f.notiz, t: S.per.find(p => p.famId === f.id && p.vorname === 'Tom').notiz, l: S.per.find(p => p.famId === f.id && p.vorname === 'Lea').notiz || '' }; });
+    ok(h.n === 'Nachbarn aus Hamburg' && h.t === 'Isst vegetarisch' && h.l === '', nm + ': Haushalt und Person bekommen je ihre Notiz ' + JSON.stringify(h));
+    id = await neu(Object.assign({}, hh, { phones: [{ art: 'Telefon', typ: 'privat', wert: '+49 40 5550779' }] }), 'Lea und Tom Hausnotiz, neue Nummer'); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); ok(/Nachbarn aus Hamburg/.test(await c.locator('.nt-man').innerText()), nm + ': vorhandener Haushalt: gespeicherte Notiz wird gezeigt');
+    await c.locator('.nt-man select[aria-label="Gehört zu"]').selectOption({ label: 'Tom' }); ok(/Isst vegetarisch/.test(await c.locator('.nt-man').innerText()), nm + ': „Gehört zu“ zeigt die Notiz der gewählten Person');
+    await c.locator('.nt-man textarea').fill('Neuer Beruf'); await c.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(f => window.KB_TEST_API.S().per.find(p => p.famId === f && p.vorname === 'Tom').notiz, h.f) === 'Isst vegetarisch\n\nNeuer Beruf', nm + ': Notiz der Person im Haushalt ergänzt');
+    id = await neu({ vorname: 'Uta und Jan', nachname: 'Wechselnotiz', famForce: true }, 'Uta und Jan Wechselnotiz'); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Bleibt dabei'); await c.locator('[data-act="famAsOne"]').click(); await pg.waitForTimeout(300);
+    ok(await card(id).locator('.nt-man textarea').inputValue() === 'Bleibt dabei', nm + ': „Nicht aufteilen“ behält die Notiz');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt hinaus');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('78. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#gruppen'); await pg.waitForTimeout(1500);
     const auf = () => pg.locator('.pkw').count(), zu = async () => { await pg.locator('.pkw .modal-f [data-act="pkZu"]').click(); await pg.waitForTimeout(100); };
