@@ -3760,6 +3760,7 @@ window.KB_I18N_EN = {
   "Die Client-ID kopieren und oben einsetzen. Den Clientschlüssel braucht die App nicht.": "Copy the client ID and paste it above. The app does not need the client secret.",
   "Anwendungs-ID (Client-ID) von Microsoft": "Application (client) ID from Microsoft",
   "Die App bringt schon eine gültige ID mit. Ändern müsst ihr sie nur, wenn ihr die App selbst neu bei Microsoft registriert habt.": "The app already comes with a valid ID. You only need to change it if you registered the app with Microsoft again yourselves.",
+  "Die App bringt schon eine gültige ID mit. Ändern müsst ihr sie nur, wenn ihr die App selbst neu bei Google registriert habt.": "The app already comes with a valid ID. You only need to change it if you registered the app with Google again yourselves.",
   "Vorgabe einsetzen": "Use default",
   "So bekommt ihr eine eigene ID": "How to get your own ID",
   "Bei Microsoft Entra anmelden": "Sign in to Microsoft Entra",

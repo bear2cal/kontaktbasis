@@ -112,6 +112,8 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
   console.log('G5. Zugangs-IDs in der App eintragen: Google');
   { const G1 = '123456-abc.apps.googleusercontent.com', G2 = '999999-xyz.apps.googleusercontent.com', wb3 = new MockWB(), g5 = new MockGoogle();
     const leer = async (c, w, o) => { const x = await page(o); if (w) await attach(x.pg, w); await attachGoogle(x.pg, g5);
+      // Ohne Vorgabe, wie bei einer selbst eingerichteten App
+      await x.pg.route(/\/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname + '/../config.js', 'utf8').replace(/^\s*googleClientId:.*\n/m, '') }));
       // Unbekannte ID: Google zeigt eine eigene Fehlerseite und schickt niemanden zurück
       await x.pg.route(/accounts\.google\.com\/o\/oauth2\/v2\/auth/, r => [G1, '123456-neu.apps.googleusercontent.com'].includes(new URL(r.request().url()).searchParams.get('client_id')) ? r.fallback() : r.fulfill({ status: 200, contentType: 'text/html', body: 'Error 401: invalid_client' }));
       await x.pg.addInitScript(c => { window.KB_TEST_TOKEN = c.w ? 't' : ''; if (c.conn && !localStorage.getItem('test-da')) { localStorage.setItem('test-da', '1'); localStorage.setItem('kb-mappe-v2', JSON.stringify(c.conn)); } }, { conn: c, w: !!w }); return x; };
@@ -125,7 +127,7 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
     await A.pg.fill('#ids-g', 'GOCSPX-geheim'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/Clientschlüssel/.test(await fehler(A.pg)) && !(await A.pg.evaluate(() => JSON.stringify(localStorage))).includes('GOCSPX'), 'Clientschlüssel wird abgewiesen und nicht gespeichert');
     await A.pg.fill('#ids-g', 'abc'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/beginnt mit Ziffern/.test(await fehler(A.pg)), 'falsche Google-ID erkannt');
     await A.pg.fill('#ids-g', G1); await A.pg.fill('#ids-m', '637a6fb4'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/fünf Gruppen/.test(await fehler(A.pg)), 'falsche Microsoft-ID erkannt');
-    await A.pg.click('[data-act="kbIdsVorgabe"]'); await A.pg.fill('#ids-g', '  ' + G1 + ' '); await A.pg.click('[data-act="kbIdsSichern"]');
+    await A.pg.click('[data-act="kbIdsVorgabe"][data-d="m"]'); await A.pg.fill('#ids-g', '  ' + G1 + ' '); await A.pg.click('[data-act="kbIdsSichern"]');
     await A.pg.waitForFunction(() => /noch keine Mappe/.test((document.getElementById('kbFund') || {}).textContent || ''), null, { timeout: 15000 });
     ok(g5.logins[0].client_id === G1, 'nach dem Speichern geht die Anmeldung gleich weiter');
     ok(await A.pg.evaluate(() => !(JSON.parse(localStorage.getItem('kb-zugangs-ids') || '{}').probe || {}).g), 'ID gilt nach der Antwort von Google als bewährt');
@@ -156,6 +158,11 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
     const E = await leer({ art: 'google', itemId: gid, name: 'Kontaktbasis' }, null); await E.pg.goto(BASE); await E.pg.evaluate(i => KB_GOOGLE.setzeZugang({ clientId: i }), G1); await E.pg.evaluate(() => KB_STORE.idsDlg()); await E.pg.fill('#ids-g', G2); await E.pg.click('[data-act="kbIdsSichern"]');
     ok(/zuerst .* nach OneDrive umziehen/.test(await fehler(E.pg)) && await E.pg.evaluate(() => KB_GOOGLE.zugang().clientId) === G1, 'anderes Google-Projekt bei Mappe in Google wird abgewiesen'); await E.ctx.close(); }
 
+  { const g6 = new MockGoogle(), X = await page({}); await attachGoogle(X.pg, g6); await X.pg.addInitScript(() => { window.KB_TEST_TOKEN = ''; }); await X.pg.goto(BASE); const vor = await X.pg.evaluate(() => KB_CONFIG.googleClientId);
+    ok(/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(vor), 'Google-ID ist als Vorgabe hinterlegt');
+    await X.pg.click('#kbWelcome [data-act="kbIds"]'); ok(await X.pg.locator('#ids-g').inputValue() === vor, 'und im Fenster vorbelegt'); await X.pg.click('.modal-f [data-act="close"]');
+    await X.pg.click('#kbWelcome [data-act="kbGoogle"]'); await X.pg.waitForFunction(() => /noch keine Mappe/.test((document.getElementById('kbFund') || {}).textContent || ''), null, { timeout: 15000 }); ok(g6.logins[0].client_id === vor, 'neues Gerät meldet sich ohne Eintragen an'); await X.ctx.close(); }
+
   console.log('G6. Zugangs-IDs in der App eintragen: Microsoft');
   { const M1 = '11111111-2222-3333-4444-555555555555', M2 = '99999999-2222-3333-4444-555555555555', vorgabe = '637a6fb4-f5e7-46f2-b9e4-1666453d0840'; const X = await page({}), pg = X.pg; await attach(pg, new MockWB());
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = ''; });
@@ -172,7 +179,7 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
     await eintragen(M1); await pg.click('#kbWelcome [data-act="kbLogin"]'); await pg.waitForFunction(() => /Angemeldet als/.test((document.getElementById('kbWelcome') || {}).innerText || ''), null, { timeout: 15000 });
     ok(ids[1] === M1, 'Anmeldung mit der eigenen ID'); await pg.reload(); await pg.waitForSelector('#kbWelcome'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === M1, 'sie gilt weiter');
     await Promise.all([pg.waitForEvent('load'), pg.click('#kbWelcome [data-act="kbLogout"]')]); await pg.waitForSelector('#kbWelcome [data-act="kbLogin"]'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === M1, 'auch nach dem Abmelden');
-    await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.click('[data-act="kbIdsVorgabe"]'); await Promise.all([pg.waitForEvent('load'), pg.click('[data-act="kbIdsSichern"]')]); await pg.waitForSelector('#kbWelcome'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === vorgabe, 'Vorgabe wieder eingesetzt');
+    await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.click('[data-act="kbIdsVorgabe"][data-d="m"]'); await Promise.all([pg.waitForEvent('load'), pg.click('[data-act="kbIdsSichern"]')]); await pg.waitForSelector('#kbWelcome'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === vorgabe, 'Vorgabe wieder eingesetzt');
     await pg.evaluate(() => { localStorage.setItem('kb-lang', 'en'); }); await pg.reload(); await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.evaluate(() => document.querySelectorAll('.modal details').forEach(d => { d.open = true; })); await pg.waitForTimeout(400); await bild(pg, 'ids-englisch');
     const en = await pg.locator('.modal').innerText() + await pg.locator('#kbWelcome').innerText(); ok(!/\b(und|die|der|das|mit|eine[nr]?|bitte|nicht|Zugangs|kopieren|Speichern|einsetzen)\b/.test(en), 'auf Englisch vollständig übersetzt ' + (en.match(/[^\n]*\b(und|die|der|das|mit|eine[nr]?|bitte|nicht|Zugangs|kopieren|Speichern|einsetzen)\b[^\n]*/g) || []).join(' | '));
     ok(X.errs.length === 0, 'keine Fehler im Browser ' + X.errs.join(' | ')); await X.ctx.close(); }

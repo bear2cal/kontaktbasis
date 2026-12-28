@@ -43,7 +43,7 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 
 ## 3. Zugangs-IDs in der App eintragen
 
-Für Microsoft ist schon alles erledigt: Eine gültige ID steht als Vorgabe in `config.js`. Wer die App selbst neu registriert hat, trägt die eigene ID in der App ein, ebenso die Client-ID von Google (Abschnitt 5b).
+Erledigt: Die IDs von Microsoft und Google stehen als Vorgabe in `config.js` und gelten auf jedem Gerät. Wer die App selbst neu registriert hat, trägt die eigene ID in der App ein:
 
 - Vor der Anmeldung: auf der Startseite **Zugangs-IDs eintragen oder ändern**.
 - Später: **Einstellungen › Konten › Zugangs-IDs ansehen und ändern**.
@@ -101,7 +101,7 @@ Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**
 
 OneDrive bleibt der Standard. Wer möchte, legt die Mappe stattdessen in Google Drive ab. Sie ist dort eine Google-Tabelle mit denselben Blättern und Spalten.
 
-**Einmal einrichten:** Damit die App sich bei Google anmelden darf, braucht sie eine Client-ID von Google.
+**Einmal einrichten:** Damit die App sich bei Google anmelden darf, braucht sie eine Client-ID von Google. Sie ist angelegt und hinterlegt. Die Schritte 2 bis 4 müssen dazu bei Google vollständig erledigt sein.
 
 1. https://console.cloud.google.com mit dem Google-Konto öffnen, in dem die Kontakte liegen sollen, und ein Projekt anlegen (Name z. B. `ABC Kontakte`).
 2. Unter **APIs & Dienste › Bibliothek** die **Google Drive API** und die **Google Sheets API** einschalten, für den Abgleich mit Google Kontakte auch die **People API**.

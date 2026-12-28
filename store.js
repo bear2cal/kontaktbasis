@@ -1031,7 +1031,7 @@
       const g = googleDa(), m = Ids.meldung ? `<div class="s" role="alert" style="color:var(--bad,#b3261e)">${esc(Ids.text(Ids.meldung))}</div>` : '';
       if (this.mode !== 'graph') return `${m}<div><button class="btn ghost sm" data-act="kbIds">Zugangs-IDs eintragen oder ändern</button></div>`;
       return `<div class="panel" id="kbIdsPanel"><div class="panel-h"><h3>Zugangs-IDs</h3></div>${m}<div class="s">Mit diesen IDs erkennen Microsoft und Google die App.</div><div class="rows">
-        ${g ? `<div class="row"><div class="grow"><div class="t">Google</div></div><span class="chip ${Ids.aktiv('g') ? 'ok' : ''}">${Ids.aktiv('g') ? 'eingetragen' : 'noch nicht eingetragen'}</span></div>` : ''}
+        ${g ? `<div class="row"><div class="grow"><div class="t">Google</div></div><span class="chip ${Ids.aktiv('g') ? 'ok' : ''}">${Ids.eigen('g') ? 'eingetragen' : Ids.aktiv('g') ? 'Vorgabe der App' : 'noch nicht eingetragen'}</span></div>` : ''}
         <div class="row"><div class="grow"><div class="t">Microsoft</div></div><span class="chip ${Ids.aktiv('m') ? 'ok' : ''}">${Ids.eigen('m') ? 'eigene ID' : Ids.aktiv('m') ? 'Vorgabe der App' : 'noch nicht eingetragen'}</span></div></div>
         <div class="toolbar end"><button class="btn" data-act="kbIds">Zugangs-IDs ansehen und ändern</button></div></div>`;
     },
@@ -1041,12 +1041,14 @@
       this.idsWeiter = typeof weiter === 'function' ? weiter : null;
       const vg = Ids.finde('g', link) || Ids.aktiv('g') || Ids.falsch('g'), vm = Ids.finde('m', link) || Ids.aktiv('m'), heim = location.origin + location.pathname.replace(/index\.html$/, '');
       const feld = (id, name, wert, muster) => `<label for="${id}" class="s" style="display:block;margin-top:6px">${name}</label><input type="text" id="${id}" value="${esc(wert)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${muster}" style="width:100%">`;
+      const vorgabe = (d, n) => VORGABE[d] ? `<div class="s muted" style="margin-top:6px"><span>Die App bringt schon eine gültige ID mit. Ändern müsst ihr sie nur, wenn ihr die App selbst neu bei ${n} registriert habt.</span> <button class="btn ghost sm" data-act="kbIdsVorgabe" data-d="${d}">Vorgabe einsetzen</button></div>` : '';
       const adresse = `<code translate="no" style="overflow-wrap:anywhere">${esc(heim)}</code> <button class="btn ghost sm" data-act="kbIdsKopie" data-w="adresse">Adresse kopieren</button>`;
       const schritte = l => `<div style="display:grid;gap:8px;margin-top:8px">${l.map((t, i) => `<div style="display:flex;gap:8px"><span class="step-n">${i + 1}</span><span class="s">${t}</span></div>`).join('')}</div>`;
       const url = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
       h.modal('Zugangs-IDs', `${link ? '<div class="s" style="margin-bottom:8px"><b>Aus dem Einrichtungslink übernommen.</b> Bitte nur speichern, wenn der Link von euch selbst stammt.</div>' : ''}
         <div class="s">Mit diesen IDs erkennen Google und Microsoft die App. Sie sind nicht geheim. Passwörter und Clientschlüssel gehören nicht hierher.</div>
         ${g ? `<h3 style="margin:16px 0 0">Google</h3>${feld('ids-g', 'Client-ID von Google', vg, '….apps.googleusercontent.com')}
+        ${vorgabe('g', 'Google')}
         <details style="margin-top:8px"${vg ? '' : ' open'}><summary class="s" style="cursor:pointer">So bekommt ihr die Client-ID (einmalig, kostenlos)</summary>${schritte([
           url('https://console.cloud.google.com/projectcreate', 'Bei Google ein Projekt anlegen') + ' <span>mit dem Google-Konto, in dem die Kontakte liegen sollen.</span>',
           `<span>Diese drei Schnittstellen öffnen und jeweils einschalten:</span> ${url('https://console.cloud.google.com/apis/library/drive.googleapis.com', 'Google Drive')}, ${url('https://console.cloud.google.com/apis/library/sheets.googleapis.com', 'Google Tabellen')}, ${url('https://console.cloud.google.com/apis/library/people.googleapis.com', 'Google Kontakte')}`,
@@ -1054,7 +1056,7 @@
           url('https://console.cloud.google.com/auth/clients', 'Einen Client erstellen') + ' <span>mit dem Typ „Webanwendung“. Als autorisierte Weiterleitungs-URI genau diese Adresse eintragen:</span> ' + adresse,
           '<span>Die Client-ID kopieren und oben einsetzen. Den Clientschlüssel braucht die App nicht.</span>'])}</details>` : ''}
         <h3 style="margin:18px 0 0">Microsoft</h3>${feld('ids-m', 'Anwendungs-ID (Client-ID) von Microsoft', vm, '00000000-0000-0000-0000-000000000000')}
-        ${VORGABE.m ? `<div class="s muted" style="margin-top:6px"><span>Die App bringt schon eine gültige ID mit. Ändern müsst ihr sie nur, wenn ihr die App selbst neu bei Microsoft registriert habt.</span> <button class="btn ghost sm" data-act="kbIdsVorgabe">Vorgabe einsetzen</button></div>` : ''}
+        ${vorgabe('m', 'Microsoft')}
         <details style="margin-top:8px"${vm ? '' : ' open'}><summary class="s" style="cursor:pointer">So bekommt ihr eine eigene ID</summary>${schritte([
           url('https://entra.microsoft.com/', 'Bei Microsoft Entra anmelden') + ' <span>und unter „App-Registrierungen“ eine neue Registrierung anlegen.</span>',
           '<span>Als Kontotypen „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“ wählen.</span>',
@@ -1074,7 +1076,7 @@
       if (/GOCSPX-/i.test(tg + tm)) return sag('Das ist der Clientschlüssel. Er ist geheim und gehört nicht hierher. Gebraucht wird die Client-ID.');
       if (tg && !g) return sag('Die Client-ID von Google beginnt mit Ziffern und endet auf .apps.googleusercontent.com.');
       if (tm && !m) return sag('Die ID von Microsoft besteht aus 32 Zeichen in fünf Gruppen, getrennt durch Striche.');
-      if (!g && this.idsWeiter) return sag('Bitte die Client-ID von Google eintragen.');
+      if (!g && !VORGABE.g && this.idsWeiter) return sag('Bitte die Client-ID von Google eintragen.');
       // Google zeigt der App nur Dateien, die mit demselben Google-Projekt angelegt wurden (Zahl vor dem Strich)
       if (googleDa() && this.google && (g || VORGABE.g).split('-')[0] !== Ids.aktiv('g').split('-')[0]) return sag('Eure Mappe liegt in Google Drive und lässt sich nur mit der bisherigen Google-ID öffnen. Bitte zuerst unter „Ablageort“ nach OneDrive umziehen.');
       const neuM = (m || VORGABE.m) !== Ids.aktiv('m');
@@ -1173,7 +1175,7 @@
         kbUmzug: () => this.umzugDlg(),
         kbIds: () => this.idsDlg(),
         kbIdsSichern: () => this.idsSichern(),
-        kbIdsVorgabe: () => { const el = document.getElementById('ids-m'); if (el) el.value = VORGABE.m; },
+        kbIdsVorgabe: d => { const el = document.getElementById('ids-' + d.d); if (el) el.value = VORGABE[d.d]; },
         kbIdsKopie: d => { const t = d.w === 'link' ? Ids.link() : location.origin + location.pathname.replace(/index\.html$/, ''), nein = () => h.toast('Kopieren ging nicht: ' + t);
           try { navigator.clipboard.writeText(t).then(() => h.toast('Kopiert'), nein); } catch (e) { nein(); } },
         kbUmzugLos: async () => { if (this.zieht) return; this.zieht = true; const st = t => { const el = document.getElementById('kbUmzugStand'); if (el) el.textContent = t; };
