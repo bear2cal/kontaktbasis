@@ -3555,6 +3555,62 @@ const server = http.createServer((req, res) => {
     ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('79. Neue Kontakte als veraltet ablegen, Archiv nach Name, Ort und Gruppe durchsuchen, zur Prüfung in den Eingang zurückholen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#pruefen'); await pg.waitForTimeout(1500);
+    const neu = l => pg.evaluate(l => { const A = KB_TEST_API; const ids = l.map(([vn, nn, o]) => A.mkVorg(Object.assign({ vorname: vn, nachname: nn, emails: [], phones: [], adressen: [] }, o), 'Excel-Liste', vn + ' ' + nn).id); A.entAuto(); A.save(); A.render(); return ids; }, l);
+    const adr = w => ({ adressen: [{ typ: 'privat', wert: w }] }); const st = id => pg.evaluate(id => KB_TEST_API.S().vorg.find(v => v.id === id).status, id);
+    const arch = async t => { await pg.evaluate(t => { const A = KB_TEST_API, u = A.U(); Object.assign(u, { ret: null, stab: 'archiv', view: 'einstellungen', arTyp: t || '', arq: '', arF: {}, arSel: [] }); A.render(); }, t); await pg.waitForTimeout(150); };
+    const zeilen = () => pg.locator('#arList .row .t').allInnerTexts(); const shot = async n => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/' + n + '-' + nm.toLowerCase() + '.png' }); };
+    const L = [['Gerlinde', 'Quastenberg', { ...adr('Isarweg 3, 80331 München'), emails: [{ typ: 'privat', wert: 'gerlinde@example.org' }] }], ['Ottokar', 'Wimmerling', adr('Domplatz 1, 50667 Köln')], ['Xaver', 'Zirngiebl', { ...adr('Tal 9, 80331 München'), phones: [{ art: 'Mobil', typ: 'privat', wert: '+49 171 5550001' }] }], ['Ida und Kuno', 'Rabenhorst', { famForce: true, ...adr('Seestr. 2, 80802 München') }]];
+    const vor = await pg.evaluate(() => KB_TEST_API.S().per.length + '|' + KB_TEST_API.S().kw.length); const [g, o, x, h] = await neu(L); await pg.evaluate(id => { const A = KB_TEST_API; A.S().vorg.find(v => v.id === id).grp = ['Verein']; A.render(); }, g); await pg.waitForTimeout(300);
+    ok(await pg.locator('.vmini [data-act="ablOne"]').count() > 0 && await pg.locator('.vmini:has(.chip:text-is("schon vorhanden")) [data-act="ablOne"]').count() === 0, nm + ': Ablegen steht direkt an neuen Zeilen, nicht an vorhandenen Kontakten');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.vmini')].every(e => e.scrollWidth <= e.clientWidth + 1)), nm + ': nichts ragt hinaus');
+    // viele auf einmal
+    await pg.click('[data-act="ablDlg"]'); await pg.fill('[data-inp="abq"]', 'münchen'); await pg.click('[data-act="ablAlle"]'); ok(/^3 Treffer · 3 ausgewählt$/.test(await pg.locator('#abN').innerText()), nm + ': Suche nach München wählt drei'); await shot('ablegen-auswahl');
+    await pg.fill('#ab-g', 'alte Liste'); await pg.click('[data-act="ablDo"]'); await pg.waitForTimeout(300); await shot('ablegen-ergebnis');
+    ok(await st(g) === 'abgelegt' && await st(x) === 'abgelegt' && await st(h) === 'abgelegt' && await st(o) === 'offen' && await pg.locator('#ablErg').isVisible(), nm + ': drei abgelegt, einer bleibt offen');
+    ok(await pg.evaluate(() => KB_TEST_API.S().per.length + '|' + KB_TEST_API.S().kw.length) === vor, nm + ': Bestand unverändert');
+    await pg.click('[data-act="ablUndo"]'); await pg.waitForTimeout(200); ok(await st(g) === 'offen' && await st(h) === 'offen', nm + ': Ablegen rückgängig');
+    await pg.evaluate(ids => { const A = KB_TEST_API; A.ablegen(A.S().vorg.filter(v => ids.includes(v.id)), 'alte Liste'); A.render(); }, [g, x, h]);
+    await oeffne(pg, o); await pg.click('.vcur .vfoot [data-act="ablOne"]'); await pg.waitForTimeout(200); ok(await st(o) === 'abgelegt', nm + ': einzeln aus dem offenen Vorgang abgelegt');
+    // Neuimport fragt nicht noch einmal, mit Neuem schon
+    const w = await neu(L); ok((await Promise.all(w.map(st))).every(s => s === 'erledigt'), nm + ': Neuimport fragt Abgelegtes nicht noch einmal');
+    const [w2] = await neu([['Gerlinde', 'Quastenberg', { ...adr('Neuer Platz 1, 20095 Hamburg') }]]); await oeffne(pg, w2); ok(await st(w2) === 'offen' && /als veraltet abgelegt/.test(await pg.locator('.vcur .warnline').first().innerText()), nm + ': mit neuer Adresse kommt er wieder, mit Hinweis'); await pg.click('.vcur [data-act="vDropAll"]'); await pg.waitForTimeout(150);
+    // Archiv durchsuchen
+    const ids = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), f = S.fam.find(f => S.per.filter(p => p.famId === f.id).length > 1), p = S.per.find(p => p.famId !== f.id && S.kw.filter(k => k.owner === p.id && k.status === 'aktiv').length > 1); const n = S.per.filter(p => p.famId === f.id).length; A.archiveIds([f.id, p.id], { grund: 'verzogen' }); A.render(); return { f: f.id, p: p.id, n }; });
+    await arch(); await pg.fill('[data-inp="arfo"]', 'münchen'); ok((await zeilen()).sort().join() === 'Gerlinde Quastenberg,Haushalt Rabenhorst,Xaver Zirngiebl', nm + ': alle aus München ' + (await zeilen()).join()); await shot('archiv-suche');
+    await pg.fill('[data-inp="arfo"]', '80802'); ok((await zeilen()).join() === 'Haushalt Rabenhorst', nm + ': nach PLZ'); await pg.fill('[data-inp="arfo"]', ''); await pg.fill('[data-inp="arfn"]', 'kuno'); ok((await zeilen()).join() === 'Haushalt Rabenhorst', nm + ': Haushalt über den Vornamen'); await pg.fill('[data-inp="arfn"]', '');
+    await pg.fill('[data-inp="arq"]', '0171 5550001'); ok((await zeilen()).join() === 'Xaver Zirngiebl', nm + ': nach Telefonnummer in anderer Schreibweise'); await pg.fill('[data-inp="arq"]', 'verzogen'); ok((await zeilen()).length === ids.n + 2, nm + ': nach Grund, archivierte Kontakte'); await pg.fill('[data-inp="arq"]', '');
+    await pg.selectOption('[data-chg="arfg"]', 'Verein').catch(() => {}); ok((await zeilen()).includes('Gerlinde Quastenberg') && !(await zeilen()).includes('Xaver Zirngiebl'), nm + ': nach Gruppe');
+    // viele zurück in den Eingang
+    await arch(); await pg.fill('[data-inp="arfo"]', 'münchen'); await pg.click('[data-act="arAll"]'); await pg.click('[data-act="arHolenSel"]'); await pg.waitForTimeout(300);
+    ok(await st(g) === 'offen' && await st(x) === 'offen' && await st(h) === 'offen' && await pg.evaluate(() => KB_TEST_API.U().view) === 'pruefen' && /Aus dem Archiv geholt \(3\)/.test(await pg.locator('.vsec').first().innerText()), nm + ': drei Münchner liegen zur Prüfung im Eingang');
+    await pg.evaluate(() => KB_TEST_API.entAuto()); ok(await st(g) === 'offen', nm + ': Zurückgeholtes schließt sich nicht als „schon entschieden“');
+    await pg.click('[data-act="raZurueck"]'); await pg.waitForTimeout(200); ok(await st(g) === 'abgelegt' && await st(h) === 'abgelegt', nm + ': alle im Archiv lassen');
+    await pg.evaluate(ids => { const A = KB_TEST_API; A.raHolen(ids); A.U().view = 'pruefen'; A.render(); }, [g, x]); await pg.click('[data-act="raAlle"]'); await pg.click('[data-act="raAlleDo"]'); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => ['Quastenberg', 'Zirngiebl'].every(n => KB_TEST_API.S().per.some(p => p.nachname === n))) && await st(g) === 'erledigt', nm + ': alle auf einmal als Kontakte angelegt');
+    // archivierter Haushalt und Person
+    await arch(); await pg.click(`#arList [data-act="arHolen"][data-id="${ids.f}"]`); await pg.waitForTimeout(150); ok(await pg.evaluate(id => KB_TEST_API.isArch(id), ids.f) && await pg.locator('#arList [data-act="arZumEin"]').count() === ids.n + 1, nm + ': Haushalt bleibt bis zur Freigabe im Archiv, Mitglieder als „im Eingang“ gezeigt');
+    await pg.click(`#arList [data-act="arHolen"][data-id="${ids.p}"]`); await pg.waitForTimeout(150); await pg.click(`#arList [data-act="arZumEin"][data-id="${ids.p}"]`); await pg.waitForTimeout(300); await shot('archiv-pruefen');
+    const kid = await pg.locator('.vcur [data-chg="raAlt"]').first().getAttribute('data-id'); await pg.locator('.vcur [data-chg="raAlt"]').first().check(); await pg.click('.vcur [data-act="raTake"]'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(([p, k]) => { const A = KB_TEST_API, x = A.S().kw.find(y => y.id === k); return !A.isArch(p) && x.status === 'archiviert'; }, [ids.p, kid]), nm + ': Person wieder aktiv, angekreuzte Angabe veraltet');
+    await pg.evaluate(id => { const A = KB_TEST_API, v = A.S().vorg.find(v => v.status === 'offen' && v.ziel === id && v.reakt); A.U().vOpen = v.id; A.render(); }, ids.f); await pg.click('.vcur [data-act="vDropAll"]'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(id => KB_TEST_API.isArch(id), ids.f) && /bleibt im Archiv/.test(await pg.locator('#vErg').innerText()), nm + ': „Im Archiv lassen“ ändert nichts'); await pg.click('#vErg [data-act="vHolen"]'); await pg.waitForTimeout(200); await pg.click('.vcur [data-act="raTake"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(([f, n]) => !KB_TEST_API.isArch(f) && KB_TEST_API.S().per.filter(p => p.famId === f).length === n, [ids.f, ids.n]), nm + ': Haushalt mit allen Mitgliedern wieder aktiv');
+    // einzelne veraltete Angabe eines aktiven Kontakts
+    const k = await pg.evaluate(p => { const S = KB_TEST_API.S(); S.kw.push({ id: 'K-9701', owner: p, art: 'E-Mail', typ: 'privat', wert: 'alt.muenchen@example.org', status: 'archiviert', bis: '2024-01-01', bev: false }, { id: 'K-9702', owner: p, art: 'E-Mail', typ: 'privat', wert: 'jetzt@example.org', status: 'aktiv', bis: '', bev: true }); return S.kw.filter(k => k.owner === p && k.art === 'E-Mail' && k.status === 'aktiv').length; }, ids.p);
+    await arch(); await pg.fill('[data-inp="arq"]', 'alt.muenchen'); ok(/1 veraltete Angabe/.test(await pg.locator('#arAuch').innerText()), nm + ': Hinweis auf Treffer bei einzelnen Angaben'); await pg.click('#arAuch button'); await pg.waitForTimeout(150); await pg.click('[data-act="arHolen"][data-id="K-9701"]'); await pg.waitForTimeout(150); await pg.click('[data-act="arZumEin"][data-id="K-9701"]'); await pg.waitForTimeout(250);
+    await pg.selectOption('.vcur [data-chg="raMode"]', 'ersetzen'); await pg.click('.vcur [data-act="raTake"][data-i]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => ['K-9701', 'K-9702'].map(i => KB_TEST_API.S().kw.find(k => k.id === i).status).join()) === 'aktiv,archiviert', nm + ': alte Angabe wieder aktuell, bisherige veraltet (' + k + ')');
+    // Löschen aus dem Archiv
+    await arch(); await pg.locator(`#arList [data-act="arView"][data-id="${h}"] .t`).click(); ok(/Ida Rabenhorst/.test(await pg.locator('.modal').innerText()) && /alte Liste/.test(await pg.locator('.modal').innerText()), nm + ': Abgelegtes ansehen mit Grund'); await pg.click('.modal [data-act="arTrash"]'); await pg.waitForTimeout(150); ok(await st(h) === 'erledigt' && !(await zeilen()).includes('Haushalt Rabenhorst'), nm + ': aus dem Archiv entfernt');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': Archiv ragt nicht über den Rand');
+    // Englisch
+    await neu([['Berta', 'Nordlicht', {}], ['Hanno', 'Südwind', {}]]); const alt = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), v = S.vorg.filter(v => v.status === 'offen' && /Nordlicht/.test(v.text)); A.ablegen(v); return v[0].id; });
+    await pg.evaluate(() => localStorage.setItem('kb-lang', 'en')); await pg.reload(); await pg.waitForTimeout(1500); await arch(); const en = await pg.locator('#main').innerText(); ok(await st(alt) === 'abgelegt' && !/veraltet|Prüfung|Treffer|ausgewählt|Auswahl|Gruppe|Eingang/.test(en), nm + ': Archiv auf Englisch ' + (en.match(/.*(veraltet|Prüfung|Treffer|ausgewählt|Auswahl|Gruppe|Eingang).*/g) || []).join(' | '));
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
 
   await b.close(); server.close();
