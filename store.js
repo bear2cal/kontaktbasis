@@ -305,7 +305,26 @@
         }
         throw e;
       }
-    }
+    },
+    // Zugriff auf die Outlook-Kontakte: eigenes Recht, nur für den Abgleich (tools/abgleich.js) und erst, wenn jemand ihn einrichtet.
+    // still: nie die Seite verlassen; geht es nicht ohne Rückfrage, Fehler mit code 'anmelden'
+    async kontakte(still) {
+      const scopes = CFG.scopesKontakte || [], ok = an => { try { if (an) localStorage.setItem('kb-ms-kontakte', '1'); else localStorage.removeItem('kb-ms-kontakte'); } catch (e) {} };
+      if (window.KB_TEST_TOKEN) { ok(true); return window.KB_TEST_TOKEN; }
+      // Mappe in Google Drive: Microsoft ist dann vielleicht noch gar nicht angemeldet
+      if (this.app && !this.account && scopes.length && !still) { ok(false); await this.app.loginRedirect({ scopes, prompt: 'select_account' }); }
+      if (!this.app || !this.account || !scopes.length) throw Object.assign(new Error('Dafür bitte zuerst bei Microsoft anmelden'), { code: 'anmelden' });
+      try { const r = await this.app.acquireTokenSilent({ scopes, account: this.account }); ok(true); return r.accessToken; }
+      catch (e) {
+        const netz = /network|timed_out|post_request_failed/.test(String(e && (e.errorCode || e.code) || ''));
+        if (netz && still) throw Object.assign(new Error('Keine Verbindung zu Microsoft'), { code: 'netz' });
+        ok(false);
+        if (!still) await this.app.acquireTokenRedirect({ scopes, account: this.account, loginHint: this.account.username });
+        throw Object.assign(new Error('Microsoft braucht noch einmal deine Zustimmung für die Kontakte'), { code: 'anmelden' });
+      }
+    },
+    kontakteDa() { try { return localStorage.getItem('kb-ms-kontakte') === '1' && (!!this.account || !!window.KB_TEST_TOKEN); } catch (e) { return false; } },
+    konto() { return this.account && this.account.username || ''; }
   };
 
   // Dateien hoch- und herunterladen (Auszug für das Kind, Vorschläge)

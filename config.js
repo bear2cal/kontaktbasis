@@ -10,5 +10,7 @@ window.KB_CONFIG = {
   // Normalbetrieb: nur die eigenen Dateien. Das weitere Recht (Dateien, die andere Konten freigegeben haben)
   // fordert die App erst an, wenn eine Funktion es braucht (Auszug für Clara, Vorschläge von Clara, fremde Mappe).
   scopes: ['User.Read', 'Files.ReadWrite'],
-  scopesWide: ['User.Read', 'Files.ReadWrite.All']
+  scopesWide: ['User.Read', 'Files.ReadWrite.All'],
+  // Nur für den Abgleich mit Outlook, wenn ihn jemand unter Einstellungen › Konten verbindet
+  scopesKontakte: ['Contacts.ReadWrite']
 };

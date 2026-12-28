@@ -17,7 +17,7 @@ const NZ_NAME={wrStart:'Wochenrunde begonnen',wrDone:'Wochenrunde abgeschlossen'
   createAnlass:'Als Anlass vermerkt',auAnlassDo:'Anlass aus Auswertung',bulkOpen:'Sammeländerung geöffnet',bulkDo:'Sammeländerung ausgeführt',bulkUndo:'Sammeländerung rückgängig',
   loeschDlg:'Löschen geöffnet',loeschDo:'Gelöscht',delUndo:'Löschen rückgängig',bakNow:'Sicherung von Hand',bakDo:'Sicherung wiederhergestellt',bakExtern:'Kopie außerhalb OneDrive',
   adrCheck:'Adressen prüfen',firmPflege:'Organisationen ohne Webseite/Logo',firmCheck:'Organisationsdaten suchen',telDo:'Telefonnummern vereinheitlicht',
-  bildDlg:'Bild ändern',cropOk:'Bild zugeschnitten',assignSave:'Organisation zugeordnet',tagSave:'Ehrentag gespeichert',kidSave:'Eigener Kontakt gespeichert',
+  bildDlg:'Bild ändern',cropOk:'Bild zugeschnitten',assignSave:'Organisation zugeordnet',tagSave:'Ehrentag gespeichert',kalDlg:'Kalenderdatei geöffnet',kalSave:'Kalenderdatei gespeichert',kidSave:'Eigener Kontakt gespeichert',
   gSugDo:'Gruppenvorschlag übernommen',gRenDo:'Gruppe umbenannt',gDelDo:'Gruppe gelöscht',kbFlush:'Speichern erneut versucht',confPick:'Gleichzeitige Änderung entschieden',kbReload:'Neu geladen'};
 // Klicks ohne Aussagekraft für Abläufe
 const NZ_IGN=new Set(['sel','unsel','unselA','nDrag','checked','flToggle','kdir','vMore','dMore','lMore','goMore','nToggle','ehrY','ehrM','themeSet','close','nzBericht','nzKopie','nzAus','nzAn']);

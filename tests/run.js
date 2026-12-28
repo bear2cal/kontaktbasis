@@ -678,7 +678,7 @@ const server = http.createServer((req, res) => {
     ok(v.st === 'ign,ok,ok,ok,ok,ok,nein,ok,nein', 'jede Zeile mit Ergebnis: Fax und USt-Id nicht übernommen ' + v.st);
     const box = pg.locator(`#vorg-${v.id} .trbox`);
     ok(await box.count() === 1 && /2 Angaben nicht übernommen/.test(await box.innerText()) && /Fax 0351 0000568\s*nicht übernommen/.test(await box.innerText()), 'Vorgang zeigt, was nicht übernommen wird');
-    ok(/→ Organisation Praxis am Elbufer GmbH/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar (Person, Firma)');
+    ok(/Praxis am Elbufer GmbH\s*→ neue Person Katrin Vogel/.test(await box.innerText()) && !/→ Organisation/.test(await box.innerText()) && await pg.locator(`#vorg-${v.id} .vi-ziel`).filter({ hasText: 'neue Person Katrin Vogel' }).count() > 0, 'Ziel je Angabe sichtbar, Organisation ohne eigenen Eintrag bei der Person');
     ok(/Letzter Import: Text|Letzter Import: Mail/.test(await pg.locator('.trbericht').innerText()) && /Katrin Vogel\s+2 Angaben noch ohne Ziel/.test(await pg.locator('.trbericht').innerText()), 'Bericht zum letzten Import nennt die offenen Angaben');
     await pg.locator(`[data-act="trNotiz"][data-v="${v.id}"]`).click(); await pg.waitForTimeout(200);
     const n = await pg.evaluate(id => { const v = KB_ANR_TEST.S().vorg.find(x => x.id === id); return [v.items.find(i => i.feld === 'notiz').neu, KB_ANR_TEST.trAbdeckung(v).filter(x => x.st === 'nein').length]; }, v.id);
@@ -1267,12 +1267,15 @@ const server = http.createServer((req, res) => {
     await pg.waitForTimeout(300); const card = pg.locator('#vorg-' + vid).first();
     const kat = card.locator('select[aria-label="Kategorie"]');
     ok(await kat.count() === 4, nm + ': jede erkannte Angabe (E-Mail, Telefon, Adresse, Web) hat eine Kategorie zum Ändern');
-    ok(await card.locator('text=erst Person anlegen').count() === 0 && await card.locator('.vi-ziel:visible').count() === 1, nm + ': kein „erst Person anlegen“ je Zeile, Ziel nur wo es abweicht (Web → Firma)');
-    ok(await card.locator('.vi-l b').filter({ hasText: 'Auch als Organisation' }).count() === 0 && await card.locator('#vo-' + vid).count() === 1, nm + ': Firmenkontakt als Häkchen bei „Firma und Funktion“, keine eigene Zeile');
+    ok(await card.locator('text=erst Person anlegen').count() === 0 && true, nm + ': kein „erst Person anlegen“ je Zeile');
+    ok(await card.locator('.vi-l b').filter({ hasText: 'Auch als Organisation' }).count() === 0 && await card.locator('#vo-' + vid).count() === 1, nm + ': eigene Organisation als Wahl bei „Organisation und Funktion“, keine eigene Zeile');
+    ok(!(await card.locator('#vo-' + vid).isChecked()) && await card.locator('.org-wahl input[value="0"]').isChecked(), nm + ': Vorgabe „nur bei der Person angeben“');
+    ok(await card.locator('.vi-ziel:visible').count() === 0, nm + ': Web bleibt ohne eigene Organisation bei der Person'); await card.locator('#vo-' + vid).check(); await pg.waitForTimeout(100);
+    ok(await card.locator('.vi-ziel:visible').count() === 1, nm + ': mit eigener Organisation: Ziel nur wo es abweicht (Web → Organisation)');
     // E-Mail und Adresse auf privat, Web auf geschäftlich: Ziel wechselt von der Firma zur Person
     await kat.nth(0).selectOption('privat'); await kat.nth(2).selectOption('privat'); await kat.nth(3).selectOption('geschäftlich'); await pg.waitForTimeout(150);
     ok(await card.locator('.vi-ziel:visible').count() === 1 && /Haushalt/.test(await card.locator('.vi-ziel:visible').innerText()), nm + ': Ziel passt sich der Kategorie an (private Adresse → Haushalt, Web jetzt bei der Person)');
-    await card.locator('#vo-' + vid).uncheck();
+    await card.locator('.org-wahl input[value="0"]').check();
     // einzelnes Übernehmen legt die Person mit an
     await card.locator('.vi').filter({ hasText: 'E-Mail' }).locator('[data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
     await card.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
@@ -3009,10 +3012,16 @@ const server = http.createServer((req, res) => {
     ok(await pers('Orgfrage') === null && (await st()).n === vor.n && await pg.locator('.modal .org-frage').isVisible(), nm + ': ähnliche Organisation: erst fragen, nichts gespeichert'); await shot('dublette');
     await pg.click('.modal .org-frage [data-act="orgNimm"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgfrage')).org === lenz, nm + ': „Verwenden“ verknüpft die vorhandene');
     // bewusst eine andere, danach auch im Bestand keine Dublette
-    await anlegen('Organdere'); await pg.fill('#e-firma', 'Lenz Architekten AG'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(250); await pg.click('.modal .org-frage [data-act="orgAndere"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250);
+    await anlegen('Organdere'); await pg.fill('#e-firma', 'Lenz Architekten AG'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(250); await pg.click('.modal .org-frage [data-act="orgAndere"]'); await pg.check('#e-orgneu'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250);
     ok((await pers('Organdere')).org === 'Lenz Architekten AG' && !(await pg.evaluate(() => KB_ORG_TEST.dupPairs().some(d => d.typ === 'O' && /Lenz/.test(d.a.name) && /Lenz/.test(d.b.name)))), nm + ': „andere Organisation“ wird angelegt und später nicht als Dublette gemeldet');
     // neue und leere
-    await anlegen('Orgneu'); await pg.fill('#e-firma', 'Quarzwerk Süd'); ok(/keine ähnliche vorhanden/.test(await pg.locator('.modal .org-s').innerText()) && await pg.locator('#e-orgneu').isChecked(), nm + ': neue Organisation, keine ähnliche'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgneu')).org === 'Quarzwerk Süd', nm + ': neue Organisation angelegt');
+    await anlegen('Orgneu'); await pg.fill('#e-firma', 'Quarzwerk Süd'); ok(/keine ähnliche vorhanden/.test(await pg.locator('.modal .org-s').innerText()) && !(await pg.locator('#e-orgneu').isChecked()), nm + ': neue Organisation, keine ähnliche'); await shot('wahl'); await pg.check('#e-orgneu'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgneu')).org === 'Quarzwerk Süd', nm + ': neue Organisation angelegt');
+    // Vorgabe: nur Angabe bei der Person, kein eigener Eintrag; beim Bearbeiten bleibt es dabei und lässt sich nachholen
+    { const n = (await st()).n; await anlegen('Orgtext'); await pg.fill('#e-firma', 'Kieswerk Nord'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); let p = await pers('Orgtext'); ok(p.firma === 'Kieswerk Nord' && !p.org && (await st()).n === n, nm + ': Vorgabe: nur bei der Person, keine Organisation angelegt ' + JSON.stringify(p));
+      await pg.click('[data-act="editPerson"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(200); p = await pers('Orgtext'); ok(p.firma === 'Kieswerk Nord' && (await st()).n === n, nm + ': Bearbeiten legt nichts nach');
+      await pg.click('[data-act="editPerson"]'); await pg.check('#e-orgneu'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(200); p = await pers('Orgtext'); ok(p.org === 'Kieswerk Nord' && !p.firma && (await st()).n === n + 1, nm + ': später auf Wunsch angelegt und verknüpft');
+      // Gleicher Name wie eine vorhandene Person: die Wahl übersteht die Rückfrage
+      await anlegen('Orgtext'); await pg.fill('#e-firma', 'Sandgrube Ost'); await pg.check('#e-orgneu'); await pg.click('[data-act="edSave"]'); await pg.click('[data-act="edDupGo"]'); await pg.waitForTimeout(250); ok((await st()).namen.includes('Sandgrube Ost'), nm + ': Wahl bleibt nach „Trotzdem neu anlegen“ erhalten'); }
     await anlegen('Orgohne'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); { const p = await pers('Orgohne'); ok(p && !p.org && !p.firma, nm + ': ohne Organisation speichern geht weiter'); }
     // Vorhandene Person ohne Änderung an der Organisation speichern: keine Frage
     await pg.click('[data-act="editPerson"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(200); ok(await pg.locator('.modal').count() === 0, nm + ': Bearbeiten ohne Änderung fragt nicht');
@@ -3028,7 +3037,14 @@ const server = http.createServer((req, res) => {
     let q = await neu({ vorname: 'Vera', nachname: 'Vorwahl' }, 'Vera Vorwahl'); ok(/Optional:/.test(await pg.locator(q + '.nachtrag').innerText()), nm + ': Eingang bietet „+ Organisation“ als optional an');
     await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.waitForTimeout(250); await shot('eingang-liste'); await pg.fill(q + '.org-in', 'lenz'); await pg.locator(q + '.org-l .org-o', { hasText: lenz }).click(); await pg.fill(q + '[data-f="fu"]', 'Bauleiterin'); await shot('eingang', pg.locator(q));
     await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); { const p = await pers('Vorwahl'); ok(p && p.org === lenz && p.fu === 'Bauleiterin', nm + ': Eingang: vorhandene gewählt ' + JSON.stringify(p)); }
-    q = await neu({ vorname: 'Willi', nachname: 'Werkneu' }, 'Willi Werkneu'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.fill(q + '.org-in', 'Tannenhof Gartenbau'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); ok((await pers('Werkneu')).org === 'Tannenhof Gartenbau', nm + ': Eingang: neue eingegeben und angelegt');
+    q = await neu({ vorname: 'Willi', nachname: 'Werkneu' }, 'Willi Werkneu'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.fill(q + '.org-in', 'Tannenhof Gartenbau'); await shot('eingang-wahl', pg.locator(q)); await pg.check(q + '[id^="vo-"]'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); ok((await pers('Werkneu')).org === 'Tannenhof Gartenbau', nm + ': Eingang: neue eingegeben und angelegt');
+    // Vorgabe im Eingang: nur bei der Person, auch die Nummer der Zentrale; Neuimport fragt nicht noch einmal
+    { const n = (await st()).n, rec = { vorname: 'Paul', nachname: 'Nurtext', org: 'Ziegelei Muster GmbH', funktion: 'Leiter', phones: [{ art: 'Telefon', typ: 'Zentrale', wert: '+49 351 0000881' }] }; q = await neu(rec, 'Paul Nurtext'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
+      const p = await pers('Nurtext'); ok(p && p.firma === 'Ziegelei Muster GmbH' && !p.org && p.fu === 'Leiter' && (await st()).n === n, nm + ': Eingang: nur bei der Person angegeben ' + JSON.stringify(p));
+      ok(await pg.evaluate(() => { const S = KB_ANR_TEST.S(), p = S.per.find(p => p.nachname === 'Nurtext'); return S.kw.some(k => k.owner === p.id && /0000881/.test(k.wert)); }), nm + ': Eingang: Zentrale steht bei der Person');
+      const w = await pg.evaluate(rec => { const v = KB_ANR_TEST.mkVorg(Object.assign({ emails: [], adressen: [], famNo: true }, rec), 'Mail', 'y'); return v.items.filter(i => i.status === 'offen').length; }, rec); ok(w === 0, nm + ': Neuimport bietet die Organisation nicht erneut an ' + w); }
+    // Die Wahl bleibt, wenn der Vorgang zum Haushalt und wieder zur Person wird
+    { q = await neu({ vorname: 'Rita', nachname: 'Wechsel', org: 'Molkerei Wechsel' }, 'Rita Wechsel'); await pg.check(q + '[id^="vo-"]'); await pg.click(q + '[data-act="vArt"][data-m="F"]'); await pg.waitForTimeout(250); const f = await pg.isChecked(q + '[id^="vfo-"]'); await pg.click(q + '[data-act="famAsOne"]'); await pg.waitForTimeout(250); ok(f && await pg.isChecked(q + '[id^="vo-"]'), nm + ': Wahl bleibt beim Wechsel Person/Haushalt'); }
     // leer gelassen: stört nicht
     q = await neu({ vorname: 'Lea', nachname: 'Leerlass' }, 'Lea Leerlass'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); { const p = await pers('Leerlass'); ok(p && !p.org && !p.firma, nm + ': Eingang: leeres Feld stört nicht'); }
 
@@ -3045,6 +3061,9 @@ const server = http.createServer((req, res) => {
     await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(250); ok(await pers('Hausorg') === null, nm + ': Haushalt: erst die Organisation klären'); await pg.locator(q + '.org-frage [data-act="orgNimm"]', { hasText: 'Verwenden' }).first().click(); await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(300); await ohneGrp(pg);
     { const p = await pers('Hausorg'); ok(p && /^Lenz Architekten/.test(p.org), nm + ': Haushalt: Organisation bei der Person ' + JSON.stringify(p)); }
 
+    { const n = (await st()).n; q = await neu({ vorname: 'Ute und Jan', nachname: 'Haustext', famNo: false, famForce: true, org: 'Mosterei Beispiel' }, 'Ute und Jan Haustext'); await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(300); await ohneGrp(pg); const l = await pg.evaluate(() => KB_ANR_TEST.S().per.filter(p => p.nachname === 'Haustext').map(p => p.firma || '').join()); ok(/Mosterei Beispiel/.test(l) && (await st()).n === n, nm + ': Haushalt: nur bei der Person angegeben ' + l);
+      q = await neu({ vorname: 'Eva und Udo', nachname: 'Hauseigen', famNo: false, famForce: true, org: 'Kelterei Beispiel' }, 'Eva und Udo Hauseigen'); await pg.check(q + '[id^="vfo-"]'); await pg.click(q + '[data-act="famTake"]'); await pg.waitForTimeout(300); await ohneGrp(pg); ok((await st()).namen.includes('Kelterei Beispiel'), nm + ': Haushalt: auf Wunsch angelegt'); }
+
     // 6) Archivierte Organisation wird gefunden
     const ar = await pg.evaluate(() => { const S = KB_ANR_TEST.S(); const i = S.org.findIndex(o => o.name === 'Quarzwerk Süd'); const o = S.org.splice(i, 1)[0]; (S.archO = S.archO || []).push(o); return KB_ORG_TEST.orgTreffer('Quarzwerk Süd').map(h => h.arch).join(); }); ok(ar === 'true', nm + ': Organisation im Archiv wird erkannt');
     await anlegen('Orgarchiv'); await pg.fill('#e-firma', 'Quarzwerk Süd'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(250); await pg.click('.modal .org-frage [data-act="orgNimm"]'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(250); ok((await pers('Orgarchiv')).org === 'Quarzwerk Süd', nm + ': aus dem Archiv geholt und verknüpft');
@@ -3053,7 +3072,7 @@ const server = http.createServer((req, res) => {
   { const { ctx, pg } = await page(); await pg.addInitScript(() => localStorage.setItem('kb-lang', 'en')); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
     await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newPerson'; document.body.appendChild(b); b.click(); }); await pg.click('.modal details:has(#e-firma) > summary'); await pg.fill('#e-firma', 'Lenz Architekten'); await pg.locator('#e-firma').blur(); await pg.waitForTimeout(300); let x = await pg.locator('.modal fieldset:has(#e-firma)').innerText() + await pg.getAttribute('#e-firma', 'placeholder');
     await pg.fill('#e-firma', 'Quarzwerk'); await pg.waitForTimeout(200); x += await pg.locator('.modal fieldset:has(#e-firma)').innerText(); await pg.fill('#e-firma', 'Lenz Architekten GmbH'); await pg.waitForTimeout(200); x += await pg.locator('.modal .org-s').innerText();
-    ok(/Does this organization already exist/.test(x) && !/Gibt es|Verwenden|andere|vorhanden|eingeben|anlegen|ähnlich|gleicher/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); }
+    ok(/Does this organization already exist/.test(x) && !/Gibt es|Verwenden|andere|vorhanden|eingeben|anlegen|ähnlich|gleicher|angeben|eigener/.test(x), 'auf Englisch vollständig übersetzt ' + x.replace(/\s+/g, ' ')); await ctx.close(); }
 
   console.log('67. Adressprüfung ohne Ping-Pong: Ortszusatz „(Allgäu)“ bleibt groß, mit und ohne PLZ-Verzeichnis');
   { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
@@ -3563,7 +3582,39 @@ const server = http.createServer((req, res) => {
     ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
-  console.log('79. Neue Kontakte als veraltet ablegen, Archiv nach Name, Ort und Gruppe durchsuchen, zur Prüfung in den Eingang zurückholen');
+  console.log('79. Lange Auswahlmenüs mit Suchfeld: Namen tippen statt blättern, mehrere Personen auf einmal zuordnen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#kontakte'); await pg.waitForTimeout(1500);
+    const shot = async n => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/menue-suche-' + n + '-' + nm.toLowerCase() + '.png' }); };
+    const ids = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), p = S.per[0]; const neu = (id, v, n) => { S.per.push({ ...JSON.parse(JSON.stringify(p)), id, vorname: v, nachname: n, orgId: '', firma: '', famId: '', rel: [], tage: [] }); return id; };
+      const r = { a: neu('P-901', 'Jürgen', 'Müllerschön'), b: neu('P-902', 'Zoé', 'Müllerschön'), o: S.org[0].id, f: S.per[0].famId }; const u = A.U(); u.view = 'kontakte'; u.sel = r.o; A.render(); return r; });
+    const tipp = pg.locator('.sw input'), zeilen = pg.locator('.sw .org-o'), auf = () => pg.locator('.sw').count(), klick = async l => { await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox(); await (nm === 'Mac' ? pg.mouse.click(r.x + 20, r.y + r.height / 2) : pg.touchscreen.tap(r.x + 20, r.y + r.height / 2)); await pg.waitForTimeout(150); };
+    // Organisation: mehrere Personen suchen und gemeinsam zuordnen
+    await pg.click('[data-act="orgAdd"]'); ok(await auf() === 1 && await tipp.evaluate(e => e === document.activeElement), nm + ': Fenster offen, sofort tippen');
+    await tipp.fill('mullersch jurg'); ok(await zeilen.count() === 1 && /Jürgen Müllerschön/.test(await zeilen.innerText()), nm + ': mehrere Wörter, beliebige Reihenfolge, ohne Umlaut');
+    await tipp.fill('muellerschoen'); ok(await zeilen.count() === 2, nm + ': „ue“ findet „ü“'); await tipp.fill('gibtsnicht'); ok(/Kein passender/.test(await pg.locator('.sw-l').innerText()), nm + ': ohne Treffer klar gesagt');
+    await tipp.fill('Jürgen Mül'); await tipp.press('Enter'); ok(await tipp.inputValue() === '' && /^1 /.test(await pg.locator('.sw [data-sw="ok"]').innerText()), nm + ': Enter wählt, Feld ist frei für den nächsten Namen');
+    await tipp.fill('Zoe'); await shot('personen'); await zeilen.first().click(); await shot('gewaehlt'); await pg.click('.sw [data-sw="ok"]'); await pg.waitForTimeout(200);
+    ok(await auf() === 0 && await pg.evaluate(r => [r.a, r.b].every(i => KB_TEST_API.S().per.find(p => p.id === i).orgId === r.o), ids), nm + ': beide in einem Schritt zugeordnet');
+    // Esc ändert nichts
+    await pg.click('[data-act="orgAdd"]'); await tipp.fill('gerd'); await tipp.press('Enter'); await tipp.press('Escape'); ok(await auf() === 0 && await pg.evaluate(r => KB_TEST_API.S().per.find(p => p.vorname === 'Gerd').orgId !== r.o, ids), nm + ': Esc verwirft die Auswahl');
+    // Haushalt bearbeiten: vorhandene Person per Suche
+    await pg.evaluate(f => KB_TEST_API.edHH(f), ids.f); await pg.click('#h-addmore > summary'); await klick(pg.locator('#h-add')); await tipp.fill('zoe'); await tipp.press('Enter'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(r => KB_TEST_API.S().per.find(p => p.id === r.b).famId === r.f, ids), nm + ': in den Haushalt per Suche aufgenommen');
+    // Gewöhnliches Menü im Dialog: Antippen öffnet die Suche, der Wert landet im Menü
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'relNew'; b.dataset.o = 'P-901'; document.body.append(b); b.click(); b.remove(); }); await pg.waitForTimeout(150);
+    await klick(pg.locator('#rl-r')); ok(await auf() === 1, nm + ': Menü im Dialog öffnet die Suche'); await tipp.fill('zoe'); await shot('dialog'); await zeilen.first().click(); await pg.waitForTimeout(100);
+    ok(await auf() === 0 && await pg.locator('#rl-r').inputValue() === 'P-902' && await pg.locator('.scrim').count() === 1, nm + ': gewählter Name steht im Menü, Dialog bleibt offen');
+    if (nm === 'Mac') { await pg.focus('#rl-r'); await pg.keyboard.press('j'); ok(await tipp.inputValue() === 'j', 'Mac: Lostippen auf dem Menü öffnet die Suche'); await pg.keyboard.type('ürgen'); await pg.keyboard.press('Escape'); ok(await pg.locator('#rl-r').inputValue() === 'P-902' && await pg.locator('.scrim').count() === 1, 'Mac: Esc schließt nur die Suche'); }
+    await klick(pg.locator('label[for="rl-r"]')); ok(await auf() === 1, nm + ': auch die Beschriftung öffnet die Suche'); await pg.click('.sw [data-sw="zu"]'); await pg.locator('.scrim [data-act="close"]').first().click();
+    // Menü, das beim Ändern neu zeichnet; kurze Menüs bleiben, wie sie sind
+    await pg.evaluate(() => { const A = KB_TEST_API, u = A.U(); u.view = 'gruppen'; u.gtab = 'auswahl'; A.render(); }); await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(300);
+    await pg.locator('#main [data-act="ruleAdd"]').first().click(); await pg.waitForTimeout(150); const feld = pg.locator('#main .rule select[data-k="f"]').first(); await klick(feld); await tipp.fill('ort'); const w = (await zeilen.first().innerText()).trim(); await tipp.press('Enter'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#main .rule select[data-k="f"]').first().evaluate(e => e.selectedOptions[0].text) === w && /ort/i.test(w), nm + ': Feld der Bedingung per Suche gewählt (' + w + ')');
+    ok(await pg.locator('#main .rule select[data-k="op"]').first().evaluate(e => getComputedStyle(e).pointerEvents) === 'auto', nm + ': kurze Menüs unverändert');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('86. Neue Kontakte als veraltet ablegen, Archiv nach Name, Ort und Gruppe durchsuchen, zur Prüfung in den Eingang zurückholen');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#pruefen'); await pg.waitForTimeout(1500);
     const neu = l => pg.evaluate(l => { const A = KB_TEST_API; const ids = l.map(([vn, nn, o]) => A.mkVorg(Object.assign({ vorname: vn, nachname: nn, emails: [], phones: [], adressen: [] }, o), 'Excel-Liste', vn + ' ' + nn).id); A.entAuto(); A.save(); A.render(); return ids; }, l);
@@ -3627,7 +3678,9 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
+  await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
+  await require('./abgleich.js')({ page, ok, BASE });
 
   await b.close(); server.close();
 

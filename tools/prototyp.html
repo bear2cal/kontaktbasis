@@ -384,7 +384,7 @@ body.phone-preview .exit-preview{display:inline-flex;position:fixed;top:calc(14p
 #app.mobile .vfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}#app.mobile .vfoot-s{flex:1}#app.mobile .vfoot .spacer{flex-basis:100%;height:0}#app.mobile .vfoot .btn:not(.ghost){flex:1 1 0;justify-content:center;white-space:nowrap}#app.mobile .vfoot{row-gap:6px;padding-top:6px}
 .org-w{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;color:var(--ink)}.org-w .org-in{width:100%}.org-n[hidden],.org-l[hidden]{display:none}
 .org-l{max-height:230px;scroll-margin:70px 0 90px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px}.org-w:has(.org-frage) .org-n,.org-w:has(.org-l:not([hidden])) .org-frage{display:none}
-.org-o{all:unset;display:block;box-sizing:border-box;width:100%;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.org-o:hover,.org-o:focus{background:var(--accent-soft)}.org-m{padding:6px 10px}
+.org-o{all:unset;display:block;box-sizing:border-box;width:100%;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.org-o:hover,.org-o:focus{background:var(--accent-soft)}.org-m{padding:6px 10px}.org-wahl{display:flex;flex-wrap:wrap;gap:6px 16px}
 .org-frage{display:flex;flex-direction:column;gap:6px}.org-t{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.org-tn{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
 .nt-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.nt-l{min-width:72px}
 .nt-add{padding:3px 10px}.nt-add.nt-fehlt{background:var(--gold-soft);color:var(--gold);border-color:transparent;font-weight:600}
@@ -442,7 +442,7 @@ table.mini{border-collapse:collapse;font-size:.75rem;white-space:nowrap}
 .srcbtn:hover{border-color:var(--accent,#888)}.srcbtn b{font-size:.9rem}.srcbtn span{font-size:.75rem;opacity:.7}
 .gord{display:flex;flex-direction:column;gap:4px}.gord-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.gord-row.drag{outline:2px solid var(--accent);opacity:.85}.gord-h{cursor:grab;touch-action:none;user-select:none;padding:4px 6px;color:var(--muted)}.gord-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pchip.org{cursor:pointer;font:inherit;font-size:.78rem;color:inherit;background:var(--surface);border-style:solid}.typseg button{font-size:.78rem}
 .kbox-h .spacer{flex:1}.kbox-h{gap:2px}.kbox-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kbox-h .btn.icon{padding:2px 5px;min-width:0;font-size:.8rem}
-details.how{margin-top:6px}details.how summary{cursor:pointer;font-size:.8rem;opacity:.75}
+.kal-art{display:flex;flex-direction:column;gap:6px}.kal-art .chk{display:flex;gap:8px;align-items:center;cursor:pointer}.kal-art input{margin:0}details.how ol{margin:6px 0;padding-left:20px}.kal-hin{flex-wrap:wrap}.kal-hin .grow{flex:1 1 220px}.kal-hin .t{white-space:normal}details.how{margin-top:6px}details.how summary{cursor:pointer;font-size:.8rem;opacity:.75}
 /* Nur lesen: Knöpfe zum Ändern ausblenden (tools/app-real.js, nurLesen) */
 body.nurlesen [data-act="ablOne"],body.nurlesen [data-act="ablDlg"],body.nurlesen [data-act="arHolen"],body.nurlesen [data-act="arHolenSel"],body.nurlesen [data-act="arTrash"],body.nurlesen [data-act="arTrashSel"],body.nurlesen [data-act="raTake"],body.nurlesen [data-act="raAlle"],body.nurlesen [data-act="raZurueck"],body.nurlesen [data-act="importOpen"],body.nurlesen [data-act="delOne"],body.nurlesen [data-act="newAnlass"],body.nurlesen [data-act="imOpenTab"],body.nurlesen [data-act="imCam"],body.nurlesen [data-act="stImp"],body.nurlesen [data-act="newAny"],body.nurlesen [data-act="newPerson"],body.nurlesen [data-act="newFam"],body.nurlesen [data-act="newOrg"],body.nurlesen [data-act="quickNew"],body.nurlesen [data-act="editPerson"],body.nurlesen [data-act="editFam"],body.nurlesen [data-act="editOrg"],body.nurlesen [data-act="edPick"],body.nurlesen [data-act="kwEdit"],body.nurlesen [data-act="kwNew"],body.nurlesen [data-act="kwBev"],body.nurlesen [data-act="kwUnflag"],body.nurlesen [data-act="famAdd"],body.nurlesen [data-act="ownHH"],body.nurlesen [data-act="toHH"],body.nurlesen [data-act="orgAdd"],body.nurlesen [data-act="assignSave"],body.nurlesen [data-act="atab"],body.nurlesen [data-act="relNew"],body.nurlesen [data-act="relDel"],body.nurlesen [data-act="tagNew"],body.nurlesen [data-act="tagDel"],body.nurlesen [data-act="tagEdit"],body.nurlesen [data-act="tagNamens"],body.nurlesen [data-act="bildDlg"],body.nurlesen [data-act="archOne"],body.nurlesen [data-act="delOpen"],body.nurlesen [data-act="dupOpen"],body.nurlesen [data-act="firmCheck"],body.nurlesen [data-act="letzterHeute"],body.nurlesen [data-act="gRen"],body.nurlesen [data-act="gDel"],body.nurlesen [data-act="gOrd"],body.nurlesen [data-act="gSug"],body.nurlesen [data-act="nAddKat"],body.nurlesen [data-act="nMulti"],body.nurlesen [data-act="gList"],body.nurlesen [data-act="auGrpDlg"],body.nurlesen [data-act="gaOpen"],body.nurlesen [data-act="bulk2Do"],body.nurlesen [data-act="addRec"],body.nurlesen [data-act="rmRec"],body.nurlesen [data-act="anlDel"],body.nurlesen [data-act="ohSave"],body.nurlesen [data-act="usersSave"],body.nurlesen [data-act="wrStart"],body.nurlesen [data-act="bakNow"],body.nurlesen [data-act="bakExtern"],body.nurlesen [data-act="bakDo"],body.nurlesen [data-act="arRestore"],body.nurlesen [data-act="arTrash"],body.nurlesen [data-act="korbRestore"],body.nurlesen [data-act="korbDel"],body.nurlesen [data-act="korbEmpty"],body.nurlesen [data-act="telAll"],body.nurlesen [data-act="telOne"],body.nurlesen [data-act="kidSave"],body.nurlesen [data-act=go][data-v=pruefen],body.nurlesen .st-todo,body.nurlesen [data-act=gtab][data-t=zuordnen]{display:none!important}body.nurlesen #aStatus,body.nurlesen .rrow select{pointer-events:none;opacity:.7}
 details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}details.panel[open]>summary::after{transform:rotate(-135deg)}
@@ -492,6 +492,13 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .rules-h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .rule{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center}.rule select,.rule input{width:100%;min-width:0}
 .rv-w{position:relative;min-width:0}.rv-l{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;box-shadow:0 8px 24px rgba(0,0,0,.18)}.rv-l .org-o[aria-selected="true"]{background:var(--accent-soft)}
+/* Auswahlmenü mit Suchfeld: lange Menüs öffnen unser Fenster statt der Liste des Geräts */
+@supports selector(:has(a)){select:not([multiple]):has(option:nth-child(11)){pointer-events:none}}
+.sw{position:fixed;inset:0;z-index:80}.sw-p{position:fixed;display:flex;flex-direction:column;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.25);overflow:hidden}
+.sw-h{display:flex;gap:8px;align-items:center;padding:8px}.sw-h input{flex:1;min-width:0;width:100%;font-size:16px}.sw-l{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px}
+.sw-l .org-o{display:flex;gap:8px;align-items:center}.sw-l .org-o[hidden]{display:none}.sw-l .org-o.akt{background:var(--accent-soft)}.sw-l .org-o .grow{min-width:0}.sw-l .org-o .s{display:block}.sw-k{flex:none;width:1.1em;text-align:center;color:var(--accent)}
+.sw-f{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px;border-top:1px solid var(--line)}
+@media (max-width:640px){.sw{background:rgba(10,20,22,.45)}.sw-l .org-o{padding:11px 10px}}
 .rules-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #app.mobile .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}#app.mobile .rule>:nth-child(3){grid-column:1/3;grid-row:2}#app.mobile .rule>:nth-child(4){grid-column:3;grid-row:1}
 /* Filter in Kontakte: schmale Spalte, Bedingungen zweizeilig */
@@ -1366,6 +1373,15 @@ const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adress
 // gleiche Postadresse erkennen, auch wenn sie anders geschrieben ist (Str./Straße, Land, Ortsteil)
 function adrKey(v){const s=String(v||'').replace(/\n/g,', ');let n=null;try{n=normAdrStr(s)}catch(e){}const f=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse\b/g,'str').replace(/[^a-z0-9äöü]/g,'');return n?f(n.strasse)+'|'+n.plz:f(s)}
 const TEL_ART=['Mobil','Telefon','Fax']; // Arten einer Nummer, im Eingang gegeneinander austauschbar
+/* Datenverluste zwischen Systemen (Grundregel 28.12.2026): Kommt eine Angabe nur beschädigt zurück (abgeschnitten, Umlaute oder Bindestriche weg, alles groß,
+   andere Leerzeichen), ist das keine Änderung. ABC Kontakte behält dann seine Fassung und fragt nicht. Ist die neue Fassung die reichere
+   (Müller statt Muller, McDonald statt mcdonald), ist es eine echte Verbesserung und kein Verlust. */
+const vlEng=s=>s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
+const vlReich=s=>(s.match(/[^\x00-\x7f\u00a0\u2010-\u2027\u202f]/g)||[]).length*2+(/\p{Ll}/u.test(s)&&/\p{Lu}/u.test(s)?3:0)+(s.match(/[.,;:\-‐‑–\/'’&+()]/g)||[]).length;
+function istVerlust(alt,neu){const g=x=>String(x==null?'':x).replace(/\r/g,'').replace(/[ \t\u00a0\u202f]+/g,' ').trim();alt=g(alt);neu=g(neu);if(!alt||!neu)return false;if(alt===neu)return true;
+  if(vlEng(alt)===vlEng(neu)||fold(alt).replace(/[^\p{L}\p{N}]/gu,'')===fold(neu).replace(/[^\p{L}\p{N}]/gu,''))return !!(vlEng(alt)||vlEng(neu))&&vlReich(alt)>=vlReich(neu);
+  if(/[?\ufffd]/.test(neu)&&neu.length===alt.length&&[...neu].every((c,i)=>c===alt[i]||/[?\ufffd]/.test(c)&&/[^\x00-\x7f]/.test(alt[i])))return true; // „M?ller“
+  const k=neu.replace(/\s*(\.\.\.|…)$/,'');return k.length>=60&&alt.length>k.length&&vlEng(alt).startsWith(vlEng(k))}
 const sameArt=(a,b)=>a===b||((a==='Mobil'||a==='Telefon')&&(b==='Mobil'||b==='Telefon'));
 let kwN=0;const kwId=()=>mehrere()?'K-'+neuNr():'K-'+String(Math.max(kwN,...(S.kw||[]).concat(S.archKw||[],...(S.korb||[]).map(e=>(e.daten&&e.daten.kw)||[])).map(k=>+k.id.slice(2)||0))+1).padStart(3,'0');
 function addKw(owner,art,typ,wert,extra){const k=Object.assign({id:kwId(),owner,art,typ,wert,bev:false,status:'aktiv',ab:T,bis:'',quelle:'App',von:U.user},extra||{});if(/^(Mobil|Telefon|Fax)$/.test(k.art))k.wert=fmtTel(k.wert);kwN=+k.id.slice(2);S.kw.push(k);return k}
@@ -1734,18 +1750,19 @@ function vKorrSet(v,i,w){if(i.status!=='offen')return;if(String(w)===String(i.ne
   if(i.korr!=null&&i.kind==='kw'&&i.schonAlt&&!i.altHand){delete i.schonAlt;i.mode='neu';vAltSuche(v,i);if(i.alt){i.mode='zusätzlich';i.altAus=true}}}
 // Korrekturen beim Neuaufbau der Zeilen mitnehmen (anderes „Betrifft“, Person ↔ Organisation ↔ Haushalt): erkannt am Wert aus der Quelle
 function vKorrAus(v){if(v.fam)return v.fam.items.filter(i=>!i.manuell).map(i=>{const dt=i.kind==='geb'||i.kind==='tag';const q=i.kind==='org'&&i.orgQ!=null?i.orgQ:i.wertQ!=null?i.wertQ:i.wert;const w=dt?i.roh:i.wert;
-    return {k:i.kind,art:i.art,typ:i.typ,q,w:w!=null&&w!==q?w:null,alt:'',orgNeu:i.orgNeu,hand:!!i.typHand}}).filter(x=>x.w!=null||x.hand);
-  return (v.items||[]).filter(i=>i.status==='offen'&&!i.manuell&&(vHand(i)||i.neuQ!=null)).map(i=>{const b={art:i.art,typ:i.typ,alt:i.alt||'',hand:!!i.vonHand,orgNeu:i.orgNeu,w:i.korr!=null?i.korr:null,q:i.neu};
+    return {k:i.kind,art:i.art,typ:i.typ,q,w:w!=null&&w!==q?w:null,alt:'',orgNeu:i.orgNeu,mit:!!i.mit,hand:!!i.typHand}}).filter(x=>x.w!=null||x.hand||x.mit);
+  return (v.items||[]).filter(i=>i.status==='offen'&&!i.manuell&&(vHand(i)||i.neuQ!=null||i.kind==='orglink'&&orgMitAn(v,i))).map(i=>{const b={art:i.art,typ:i.typ,alt:i.alt||'',hand:!!i.vonHand,orgNeu:i.orgNeu,w:i.korr!=null?i.korr:null,q:i.neu};
     if(i.feld==='notiz')return Object.assign(b,{k:'notiz',q:i.neuQ,w:i.neuQ!=null&&i.neuQ!==i.neu?i.neu:null});if(i.feld==='geburtstag')return Object.assign(b,{k:'geb',q:gebParse(i.neu)});
-    if(i.kind==='tag')return Object.assign(b,{k:'tag',q:i.tag&&i.tag.datum});if(i.kind==='orglink')return Object.assign(b,{k:'org',w:i.vonHand&&i.vorwahl!=null&&i.vorwahl!==i.neu?i.vorwahl:null});
-    return Object.assign(b,{k:i.kind+(i.feld?'|'+i.feld:'')})}).filter(x=>x.w!=null||x.hand&&x.k==='kw')}
+    if(i.kind==='tag')return Object.assign(b,{k:'tag',q:i.tag&&i.tag.datum});if(i.kind==='orglink')return Object.assign(b,{k:'org',w:i.vonHand&&i.vorwahl!=null&&i.vorwahl!==i.neu?i.vorwahl:null,mit:orgMitAn(v,i)});
+    return Object.assign(b,{k:i.kind+(i.feld?'|'+i.feld:'')})}).filter(x=>x.w!=null||x.mit||x.hand&&x.k==='kw')}
 function vKorrEin(v,l){if(!l.length)return;
-  if(v.fam){l.forEach(x=>{const i=v.fam.items.find(i=>!i.manuell&&i.kind===x.k&&i.wert===x.q);if(!i)return;v.hand=true;if(x.k==='kw'&&x.hand){i.art=x.art;i.typ=x.typ;i.typHand=true}if(x.w==null)return;
+  if(v.fam){l.forEach(x=>{const i=v.fam.items.find(i=>!i.manuell&&i.kind===x.k&&i.wert===x.q);if(!i)return;v.hand=true;if(x.k==='kw'&&x.hand){i.art=x.art;i.typ=x.typ;i.typHand=true}if(x.mit)i.mit=true;if(x.w==null)return;
       if(x.k==='geb'||x.k==='tag')i.roh=x.w;else{if(x.k==='org'){i.orgQ=i.wert;i.orgNeu=x.orgNeu||''}else i.wertQ=i.wert;i.wert=x.w}});return}
   const org=v.ziel==='neu-org'||/^O-/.test(v.ziel||'');
   l.forEach(x=>{const i=v.items.find(i=>!i.manuell&&(i.status==='offen'||i.status==='gleich')&&(x.k==='kw'?i.kind==='kw'&&i.neu===x.q:x.k==='geb'?i.feld==='geburtstag'&&gebParse(i.neu)===x.q:x.k==='tag'?i.kind==='tag'&&i.tag&&i.tag.datum===x.q:x.k==='org'?i.kind==='orglink'&&i.neu===x.q:x.k==='notiz'?i.feld==='notiz':i.kind+(i.feld?'|'+i.feld:'')===x.k&&i.neu===x.q));if(!i)return;
     if(x.k==='kw'){const neu=x.w!=null&&i.status==='gleich';if(neu){i.status='offen';i.dienst=i.dienst||''}
       if(i.status==='offen'&&(neu||x.hand)){if(x.hand){i.art=x.art;i.label=x.art+(i.dienst?' · '+i.dienst:'');if(!org)i.typ=x.typ;i.vonHand=true}vAltSuche(v,i)}}
+    if(x.mit)(vOrgItem(v)||i).mit=true;
     if(x.w==null)return;
     if(x.k==='org'){i.vorwahl=x.w;i.orgNeu=x.orgNeu||'';i.vonHand=true}
     else if(x.k==='notiz'){if((i.alt||'')!==x.alt&&x.alt)return;const w=(i.alt||'')!==x.alt?nzVereinen(v.ziel,i.alt,x.w):x.w;i.neuQ=i.neu;i.neu=w;i.vonHand=true}
@@ -1813,7 +1830,10 @@ function vAltSatz(i){return i.mode==='archiv'?(i.schonAlt?'Schon als veraltet ge
 function vZeile(v,i,chg){const pre='vi-'+v.id+'-';const alt=[...document.querySelectorAll('#vorg-'+v.id+' [id^="'+pre+'"]')].map(e=>[e.id,e.value]);render();
   alt.forEach(([id,w])=>{const e=document.getElementById(id);if(e&&e.value!==w)e.value=w});
   const n=document.getElementById(pre+i.id);const c=n&&n.closest('.vi').querySelector('[data-chg="'+chg+'"]');if(c)c.focus({preventScroll:true})}
-function buildItems(v){if(vPruef(v)||v.reakt)return;vAltSeed(v);const korr=v.fam?[]:vKorrAus(v);
+// Ehrentag schon bekannt: auch am Haushalt gespeichert, oder die Quelle hat nur seine Bezeichnung (Namenstag → „Jahrestag“) verloren
+function tagSchon(p,t){if(!p)return false;const f=p.famId&&F(p.famId),l=[...(p.tage||[]),...(f?[...(f.tage||[]),...(f.hochzeitstag?[{art:'Hochzeitstag',datum:f.hochzeitstag}]:[])]:[])];
+  const vage=t.art==='Jahrestag'&&(!t.label||/^(Jahrestag|sonstige|other|date)$/i.test(t.label));return l.some(x=>(vage||tagTxt(x)===tagTxt(t)||istVerlust(tagTxt(x),tagTxt(t)))&&(x.datum===t.datum||(t.ohneJahr||vage)&&x.datum.slice(5)===t.datum.slice(5)))}
+function buildItems(v){if(v.sync||v.reakt)return;if(vPruef(v))return;vAltSeed(v);const korr=v.fam?[]:vKorrAus(v);
   const r=v.rec;const items=[];const man=(v.items||[]).filter(i=>i.manuell&&i.status==='offen');const it=x=>items.push(Object.assign({id:'i'+(++itN),status:'offen'},x));
   const zid=v.ziel;const isP=zid&&zid[0]==='P',isO=zid&&zid[0]==='O';const p=isP?P(zid):null;
   if(/^(herrn?|frau|hr\.?|fr\.?)$/i.test(r.titel||'')){r.anrede=r.anrede||(/^h/i.test(r.titel)?'Herr':'Frau');r.titel=''}
@@ -1821,31 +1841,32 @@ function buildItems(v){if(vPruef(v)||v.reakt)return;vAltSeed(v);const korr=v.fam
   if(zid==='neu-org')it({kind:'org',label:'Neue Organisation anlegen',neu:r.org});
   // Vorhandene Person, Quelle nennt den Namen anders (Maria → Marianne): als Angabe „Name“ zum Prüfen und Korrigieren
   if(p&&v.nameEdit&&!items.some(x=>x.kind==='name'))it({kind:'name',label:'Name',alt:[p.vorname,p.nachname].filter(Boolean).join(' '),neu:[r.vorname,r.nachname].filter(Boolean).join(' ')});
-  else if(p&&r.vorname&&r.nachname&&vnTeile(r.vorname).length<2&&fold(r.vorname+' '+r.nachname)!==fold((p.vorname||'')+' '+(p.nachname||'')))it({kind:'name',label:'Name',alt:[p.vorname,p.nachname].filter(Boolean).join(' '),neu:[r.vorname,r.nachname].join(' ')});
+  else if(p&&r.vorname&&r.nachname&&!istVerlust((p.vorname||'')+' '+(p.nachname||''),r.vorname+' '+r.nachname)&&vnTeile(r.vorname).length<2&&fold(r.vorname+' '+r.nachname)!==fold((p.vorname||'')+' '+(p.nachname||'')))it({kind:'name',label:'Name',alt:[p.vorname,p.nachname].filter(Boolean).join(' '),neu:[r.vorname,r.nachname].join(' ')});
   if((zid==='neu'||isP)&&r.org){const o=S.org.find(o=>o.name.toLowerCase()===r.org.toLowerCase());
-    const al=o?'':orgAlias(r.org);if(!o&&!al)it({kind:'org',label:'Auch als Organisation anlegen (optional)',neu:r.org});
+    const al=o?'':orgAlias(r.org);
     const fu=r.funktion?' · '+r.funktion:'',cur=firmaTxt(p),neu=r.org+fu;
-    if(cur.toLowerCase()!==((al||r.org)+fu).toLowerCase())it(Object.assign({kind:'orglink',label:'Organisation und Funktion',alt:cur,neu},al?{vorwahl:al+fu,orgAlias:al}:{}))}
+    if(cur.toLowerCase()!==((al||r.org)+fu).toLowerCase()&&!istVerlust(cur,(al||r.org)+fu)){if(!o&&!al&&!(p&&istVerlust(firmOf(p),r.org)))it({kind:'org',label:'Auch als Organisation anlegen (optional)',neu:r.org});
+      it(Object.assign({kind:'orglink',label:'Organisation und Funktion',alt:cur,neu},al?{vorwahl:al+fu,orgAlias:al}:{}))}}
   const kws=[...r.emails.map(e=>({art:'E-Mail',typ:e.typ,wert:e.wert})),...r.phones.map(e=>({art:e.art,typ:e.typ,wert:e.wert})),...r.adressen.map(e=>({art:'Adresse',typ:e.typ,wert:e.wert})),...(r.web?[{art:'Web',typ:r.org?'Zentrale':'geschäftlich',wert:r.web}]:[]),...(r.social||[]).map(x=>({art:'Social Media',typ:x.dienst==='LinkedIn'||x.dienst==='Xing'?'geschäftlich':'privat',wert:x.wert,dienst:x.dienst})),...(r.im||[]).map(x=>({art:'Messenger',typ:'privat',wert:x.wert,dienst:x.dienst}))];
   kws.forEach(k=>{if((isO||zid==='neu-org')&&(!k.typ||k.typ==='privat'||k.typ==='geschäftlich'))k.typ='Zentrale';
-    const owner=ownerFor(zid,k);const famO=isP&&p&&p.famId;const same=owner&&S.kw.find(x=>(x.owner===owner||x.owner===famO)&&x.status==='aktiv'&&sameArt(x.art,k.art)&&normVal(k.art,x.wert)===normVal(k.art,k.wert));
+    const owner=ownerFor(zid,k);const famO=isP&&p&&p.famId;const same=owner&&S.kw.find(x=>(x.owner===owner||x.owner===famO)&&x.status==='aktiv'&&(sameArt(x.art,k.art)&&normVal(k.art,x.wert)===normVal(k.art,k.wert)||x.art===k.art&&(k.art==='Fax'?!!normPhone(k.wert)&&normPhone(x.wert)===normPhone(k.wert):k.art!=='E-Mail'&&!sameArt(k.art,'Mobil')&&istVerlust(x.wert,k.wert))));
     if(same){it({kind:'kw',art:k.art,typ:k.typ,neu:k.wert,status:'gleich',label:k.art})}
     else{const cand=owner?activeKw(owner,k.art).filter(x=>x.typ===k.typ&&(!k.dienst||!x.dienst||x.dienst===k.dienst)):[];const alt=cand.find(x=>x.bev)||cand[0];
       it({kind:'kw',art:k.art,typ:k.typ,neu:k.wert,dienst:k.dienst||'',alt:alt?alt.wert:'',altId:alt?alt.id:'',mode:alt?(r.nurVorschlag&&/E-Mail|Mobil|Telefon/.test(k.art)?'zusätzlich':'ersetzen'):'neu',label:k.art+(k.dienst?' · '+k.dienst:''),apple:v.quelle==='Apple Kontakte'&&/E-Mail|Mobil|Telefon/.test(k.art),nurV:r.nurVorschlag&&/E-Mail|Mobil|Telefon/.test(k.art)});
       const i=items[items.length-1],w=(v.altWahl||{})[awKey(k.art,k.wert)];if(w){i.altHand=true;if(w==='archiv')i.mode='archiv';else if(w==='zus'){i.altAus=true;if(alt)i.mode='zusätzlich'}}else vAltVorab(v,i)}});
   const PFL=Object.fromEntries(APPLE_F);
-  Object.entries(r.felder||{}).forEach(([f,val])=>{if(f==='notiz'&&val){const ctx=nzCtxRec(r,null,p?p.id:(isO&&zid?zid:''));const alt=p&&p.notiz||(isO&&anyObj(zid)||{}).notiz||'';const roh=(alt?alt+'\n\n':'')+val;const n=nzImport(roh,ctx);if(n.wert&&n.wert!==alt.trim())it({kind:isO||zid==='neu-org'?'anyfeld':'feld',feld:'notiz',label:'Notiz',alt,neu:n.wert,roh,gruende:n.gruende});return}
-    if(val&&!(p&&p[f]===val))it({kind:'feld',feld:f,label:PFL[f]||f,alt:p&&p[f]||'',neu:val})});
-  if(r.abteilung&&!(p&&p.abteilung===r.abteilung))it({kind:'feld',feld:'abteilung',label:'Abteilung',alt:p&&p.abteilung||'',neu:r.abteilung});
-  if(r.funktion&&!r.org&&(zid==='neu'||isP)&&!(p&&p.funktion===r.funktion))it({kind:'feld',feld:'funktion',label:'Funktion',alt:p&&p.funktion||'',neu:r.funktion});
-  if(r.titel&&!(p&&p.titel===r.titel)&&(zid!=='neu'))it({kind:'feld',feld:'titel',label:'Titel / Präfix',alt:p&&p.titel||'',neu:r.titel});
+  Object.entries(r.felder||{}).forEach(([f,val])=>{if(f==='notiz'&&val){const ctx=nzCtxRec(r,null,p?p.id:(isO&&zid?zid:''));const alt=p&&p.notiz||(isO&&anyObj(zid)||{}).notiz||'';if(istVerlust(alt,val))return;const roh=(alt?alt+'\n\n':'')+val;const n=nzImport(roh,ctx);if(n.wert&&n.wert!==alt.trim())it({kind:isO||zid==='neu-org'?'anyfeld':'feld',feld:'notiz',label:'Notiz',alt,neu:n.wert,roh,gruende:n.gruende});return}
+    if(val&&!(p&&(p[f]===val||istVerlust(p[f],val))))it({kind:'feld',feld:f,label:PFL[f]||f,alt:p&&p[f]||'',neu:val})});
+  if(r.abteilung&&!(p&&(p.abteilung===r.abteilung||istVerlust(p.abteilung,r.abteilung))))it({kind:'feld',feld:'abteilung',label:'Abteilung',alt:p&&p.abteilung||'',neu:r.abteilung});
+  if(r.funktion&&!r.org&&(zid==='neu'||isP)&&!(p&&(p.funktion===r.funktion||istVerlust(p.funktion,r.funktion))))it({kind:'feld',feld:'funktion',label:'Funktion',alt:p&&p.funktion||'',neu:r.funktion});
+  if(r.titel&&!(p&&(p.titel===r.titel||istVerlust(p.titel,r.titel)))&&(zid!=='neu'))it({kind:'feld',feld:'titel',label:'Titel / Präfix',alt:p&&p.titel||'',neu:r.titel});
   // Anrede: aus der Quelle oder aus dem Vornamen vorgeschlagen, wird einzeln bestätigt; Kinder unter 16 bekommen keine
   // Bei einer wahrscheinlichen Dublette nur, wenn die Quelle eine Anrede nennt (sonst keine neue Information; geschätzte Anrede bleibt der Anredeprüfung)
   if(zid==='neu'||isP){const geb=r.geburtstag&&!r.gebOJ?r.geburtstag:'';const kid=p?kidU16(p):geb?anrAlter(geb)<16:false;
     const g=r.anrede?{a:r.anrede}:anrAusVorname(r.vorname||(p&&p.vorname));
     if(!kid&&g.a&&(!p||!p.anrede&&(r.anrede||!dubHoch(v))||r.anrede&&r.anrede!==p.anrede))it({kind:'feld',feld:'anrede',label:'Anrede'+(r.anrede?'':' (aus dem Vornamen'+(g.sicher?'':', geschätzt')+')'),alt:p&&p.anrede||'',neu:g.a})}
-  (r.tage||[]).forEach(t=>{const own=t.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):p;const have=own&&(t.art==='Hochzeitstag'&&own.hochzeitstag===t.datum||(own.tage||[]).some(x=>x.art===t.art&&x.datum.slice(5)===t.datum.slice(5)));if(!have)it({kind:'tag',label:tagTxt(t),tag:t,neu:t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)})});
-  (r.rel||[]).forEach(x=>{if(!(p&&(p.rel||[]).some(y=>y.label===x.label&&(y.name===x.name||ownerName(y.ref)===x.name))))it({kind:'rel',label:'Beziehung: '+x.label,rel:x,neu:x.name})});
+  (r.tage||[]).forEach(t=>{const own=t.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):p;const have=own&&(t.art==='Hochzeitstag'&&own.hochzeitstag===t.datum||(own.tage||[]).some(x=>x.art===t.art&&x.datum.slice(5)===t.datum.slice(5)))||tagSchon(p,t);if(!have)it({kind:'tag',label:tagTxt(t),tag:t,neu:t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)})});
+  (r.rel||[]).forEach(x=>{if(!(p&&(p.rel||[]).some(y=>{const n=y.ref?ownerName(y.ref):y.name;return (y.label===x.label||x.label==='Sonstige'||istVerlust(y.label,x.label))&&(n===x.name||istVerlust(n,x.name))})))it({kind:'rel',label:'Beziehung: '+x.label,rel:x,neu:x.name})});
   if(r.uid&&!uidHat(p||isO&&O(zid),r.uid))it({kind:'uid',label:'Mit Apple Kontakte verknüpfen',neu:r.uid});
   const gTxt=(d,oj)=>oj?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
   if(r.geburtstag&&!(p&&(p.geburtstag===r.geburtstag||r.gebOJ&&p.geburtstag&&p.geburtstag.slice(5)===r.geburtstag.slice(5))))it({kind:'feld',feld:'geburtstag',label:'Geburtstag',alt:p&&p.geburtstag?gTxt(p.geburtstag,p.gebOJ):'',neu:gTxt(r.geburtstag,r.gebOJ)});
@@ -1908,7 +1929,7 @@ const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
    wurde (verworfen, übernommen und danach geändert, als veraltet geführt), steht sie nicht mehr zur Entscheidung, sondern eingeklappt unter
    „schon früher entschieden“, mit „Doch anbieten“. Das Gedächtnis ist der Eingang selbst: alle Vorgänge bleiben gespeichert, auch von anderen Geräten.
    Nie betroffen: von Hand Eingetragenes und die Vorschläge der Bestandsprüfungen (die merken sich Abgelehntes selbst). */
-const ENT_OHNE=['Aus dem Archiv','Ersetzte Angaben','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung'];
+const ENT_OHNE=['Aus dem Archiv','Ersetzte Angaben','Google Kontakte','Outlook-Kontakte','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung'];
 const entGeht=v=>!!v&&!v.bounce&&!!v.rec&&!ENT_OHNE.includes(altWort(v.quelle));
 const entId=id=>{let n=0;while(S.merged&&S.merged[id]&&n++<9)id=S.merged[id];return id};
 const ENT_NORM=new Map();
@@ -2003,7 +2024,7 @@ function entNeu(v){if(v.entAus===true||(v.items||[]).some(i=>i.status==='überno
   // Kontakt im Archiv, schon einmal „Im Archiv lassen“ gewählt und nichts Neues dabei
   if(/^[PO]-/.test(z)&&isArch(z)){const o=(entIdx().wer.get(n)||[]).find(o=>o.id!==v.id&&entId(o.ziel)===z&&(o.items||[]).some(i=>i.status==='verworfen')&&!vTakenN(o)&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));return o?entWas(o,null,'verworfen'):null}
   const l=entIdx().neu.get('P|'+n);if(!l)return null;
-  const o=l.slice().reverse().find(o=>o.id!==v.id&&o.status!=='offen'&&(/^neu/.test(z)||o.dubNein)&&(o.status==='abgelegt'||(o.items||[]).some(i=>i.status==='verworfen'&&(i.kind==='person'||i.kind==='org')))&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));
+  const o=l.slice().reverse().find(o=>o.id!==v.id&&o.status!=='offen'&&(/^neu/.test(z)||o.dubNein)&&(o.status==='abgelegt'||(o.items||[]).some(i=>i.status==='verworfen'&&(i.kind==='person'||i.kind==='org'&&!i.mitZeile)))&&(alt=>ks.every(k=>alt.has(k)))(new Set(entRecKeys(o.rec))));
   return o?o.status==='abgelegt'?ablWas(o):entWas(o,o.items.find(i=>i.status==='verworfen'),'verworfen'):null}
 // Wohin gehörte derselbe Eintrag beim letzten Mal? Gilt für von Hand Zugeordnetes, „Andere Person“ und danach umbenannte Kontakte
 const ENT_WER='früher so zugeordnet';
@@ -2100,6 +2121,8 @@ function takeItem(v,i,quiet,direkt){
   if(i.kind==='org'&&i.mit===false&&v.ziel!=='neu-org'){dropMark(v,i);i.mitZeile=true;if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';return false}
   // „Auch als Organisation anlegen“ entscheidet sich mit der Zeile „Organisation“ (dort evtl. vorhandene gewählt), nie vorab
   if(!direkt&&i.kind==='org'&&vOrgItem(v)===i)return false;
+  // Ältere Vorgänge führen sie noch als eigene Zeile: „Alle übernehmen“ legt daraus keine Organisation an
+  if(!direkt&&quiet&&i.kind==='org'&&!i.mit&&v.ziel!=='neu-org'){dropMark(v,i);i.mitZeile=true;if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';return false}
   if(i.kind==='orglink'&&!orgVorher(v,i,quiet))return false;
   const val=i.kind==='orglink'?orgZeile(v,i).text:(document.getElementById('vi-'+v.id+'-'+i.id)||{}).value;let neu=String((val!==undefined?val:vW(i))||'').trim();
   // Notiz des Kontakts hat sich seit dem Anzeigen geändert (z. B. gerade von Hand ergänzt): das Neue dort nicht überschreiben
@@ -2121,6 +2144,7 @@ function takeItem(v,i,quiet,direkt){
   else if(i.kind==='foto'){const o=anyObj(v.ziel);if(!o||!v.foto)return false;const had=!!bildOf(v.ziel);setBild(v.ziel,v.foto);log(ownerName(v.ziel)+': '+i.label+(had?' ersetzt':' übernommen')+' ('+src+')')}
   else if(i.kind==='kwdup'){const d=S.kw.find(k=>k.id===i.dropId&&k.status==='aktiv');const k=S.kw.find(k=>k.id===i.keepId&&k.status==='aktiv');if(d){if(k&&d.bev){k.bev=true}d.bev=false;d.status='archiviert';d.bis=T;log(ownerName(d.owner)+': '+d.art+' '+d.wert+' war doppelt, zweiter Eintrag als veraltet markiert ('+src+')')}syncLegacy()}
   else if(i.kind==='altneu'){if(!altNeuTake(i,src))return false}
+  else if(i.kind==='abg'){if(!abNimm(v,i,neu,quiet))return false}
   else if(i.kind==='person'){const nm=vNameVal(v,i);if(!nm.vorname&&!nm.nachname){if(!quiet)toast('Bitte Vor- oder Nachnamen eintragen');return false}
     vNameSet(v,nm);const nach=nm.nachname,vor=nm.vorname;
     const f={id:nextId(S.fam,'F-',3),name:nach||vor,eltern:vor,briefanrede:'',strasse:'',plz:'',ort:'',land:'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);
@@ -2247,7 +2271,7 @@ function orgDetail(o){
    <div class="dhead-acts"><details class="dmore"><summary class="btn">Mehr …</summary><div class="dmore-m"><button class="btn ghost" data-act="firmCheck" data-id="${o.id}">Organisationsdaten aus dem Netz</button><button class="btn ghost" data-act="archOne" data-id="${o.id}">Archivieren …</button><button class="btn ghost danger" data-act="delOne" data-id="${o.id}">Löschen …</button></div></details><button class="btn primary" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(ok)}${o.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(o.notiz)}</dd>`:''}${fi?`<dt>Aus dem Netz</dt><dd class="s muted">${esc(fi)}</dd>`:''}${fl&&!bildOf(o.id)?`<dt>Logo</dt><dd class="s"><a href="${esc(fl)}" target="_blank" rel="noopener">Logo der Webseite öffnen</a>, sichern und über das Bild oben hinzufügen.</dd>`:''}</dl>
    ${ok.length?'':'<div class="empty">Noch keine Telefonnummer, E-Mail oder Adresse. Unter „Bearbeiten“ ergänzen.</div>'}${archToggle([o.id])}</div>
-  <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><select id="oa-p" aria-label="Person zuordnen"><option value="">Person zuordnen …</option>${S.per.filter(p=>p.orgId!==o.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join('')}</select><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Zuordnen</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Organisation“ zuordnen.</div>'}</div></div>
+  <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Personen zuordnen …</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Organisation“ zuordnen.</div>'}</div></div>
 `;
 }
 // Organisation bearbeiten: gleicher Aufbau wie Person und Haushalt (Name · Telefon · E-Mail · Adresse · Web · Gruppen · Sonstiges)
@@ -2291,9 +2315,9 @@ function trZielName(id){return !id?'':id[0]==='P'?'Person '+pname(P(id)):id[0]==
 function trItemZiel(v,i){const r=v.rec||{};const z=v.ziel||'neu';const neuP='neue Person '+[r.vorname,r.nachname].filter(Boolean).join(' ');
   if(z==='neu-org')return 'neue Organisation '+(r.org||'');
   if(i.kind==='org')return (z==='neu-org'?'neue Organisation ':'Organisation ')+i.neu;
-  if(i.kind==='kw'||i.kind==='adr'){if(z==='neu')return i.typ==='Zentrale'?'Organisation '+(r.org||''):i.art==='Adresse'&&i.typ==='privat'?'neuer Haushalt '+(r.nachname||''):neuP;
+  if(i.kind==='kw'||i.kind==='adr'){if(z==='neu')return i.typ==='Zentrale'&&orgEigen(v)?'Organisation '+orgEigen(v):i.art==='Adresse'&&i.typ==='privat'?'neuer Haushalt '+(r.nachname||''):neuP;
     if(i.kind==='adr'){const k=S.kw.find(k=>k.id===i.altId);return trZielName(k?k.owner:z)}return trZielName(ownerFor(z,{art:i.art,typ:i.typ}))}
-  if(i.kind==='anyfeld'||i.kind==='kwdup'||i.kind==='altneu')return trZielName(z);
+  if(i.kind==='anyfeld'||i.kind==='kwdup'||i.kind==='altneu'||i.kind==='abg')return trZielName(z);
   return z==='neu'?neuP:trZielName(z)}
 // Alles, was der Vorgang übernimmt, mit Ziel; von Hand Verworfenes mit TR_VERW
 const TR_VERW='von dir verworfen',TR_ENT='schon früher entschieden';
@@ -2303,12 +2327,12 @@ function trZiele(v){const out=[];const add=(ziel,...w)=>w.filter(x=>x!=null&&Str
     fm.items.forEach(i=>{const to=i.to;const z=to==='F'?hh:fm.persons[to]?'Person '+[fm.persons[to].vorname,fm.persons[to].nachname||fm.nach].filter(Boolean).join(' '):hh;add(z,i.wert,i.teil,i.kind==='kw'?'':'')});(fm.ent||[]).forEach(i=>add(i.ent.st==='verworfen'?TR_VERW:TR_ENT,i.wert,i.teil,i.roh))}
   else{const zp=v.ziel==='neu'?'neue Person '+[r.vorname,r.nachname].filter(Boolean).join(' '):v.ziel==='neu-org'?'neue Organisation '+(r.org||''):trZielName(v.ziel);
     const weg=f=>v.items.some(i=>(i.status==='verworfen'||i.ent&&i.ent.st==='verworfen')&&f(i));const wf=x=>weg(i=>i.feld===x);
-    add(zp,wf('titel')?'':r.titel,r.vorname,r.nachname,wf('anrede')?'':r.anrede,wf('geburtstag')?'':r.geburtstag,r.briefanrede,r.land);if(r.org&&!weg(i=>i.kind==='orglink'))add(v.ziel==='neu-org'?zp:'Organisation '+r.org,r.org,r.funktion);
+    add(zp,wf('titel')?'':r.titel,r.vorname,r.nachname,wf('anrede')?'':r.anrede,wf('geburtstag')?'':r.geburtstag,r.briefanrede,r.land);if(r.org&&!weg(i=>i.kind==='orglink'))add(v.ziel==='neu-org'||!orgEigen(v)?zp:'Organisation '+orgEigen(v),r.org,r.funktion);
     v.items.forEach(i=>add(i.status==='verworfen'||i.ent&&i.ent.st==='verworfen'?TR_VERW:i.ent?TR_ENT:trItemZiel(v,i)+(i.status==='gleich'?' (schon vorhanden)':''),i.neu,i.kind==='feld'&&i.feld==='geburtstag'?r.geburtstag:''))}
   (r.tage||[]).forEach(t=>add(v.fam?'Haushalt '+v.fam.nach:'Person',t.datum));Object.values(r.felder||{}).forEach(x=>add(v.fam?'Haushalt '+v.fam.nach:'Person',x));
   if((v.grp||r.grp||[]).length)add('Gruppen',...(v.grp||r.grp));
   return out}
-function trAbdeckung(v){const teile=trTeileVon(v);if(!teile||!teile.length)return null;const zs=trZiele(v);
+function trAbdeckung(v){if(v.sync)return null;const teile=trTeileVon(v);if(!teile||!teile.length)return null;const zs=trZiele(v);
   const idx=zs.map(z=>({ziel:z.ziel,mails:(z.txt.match(TR_MAIL)||[]).map(x=>x.toLowerCase()),nums:(z.txt.match(TR_TEL)||[]).map(trNum).concat(/^\+?[\d\s\/().-]{6,}$/.test(z.txt)?[trNum(z.txt)]:[]),dat:[...(z.txt.match(TR_DAT)||[]).map(datIn),/^\d{4}-\d{2}-\d{2}$/.test(z.txt)?z.txt:''].filter(Boolean),tok:new Set(trTok(z.txt))}));
   return teile.map(t=>{const w=String(t.wert);const zh=(v.trZu||{})[w];if(zh==='-')return {...t,st:'ign',ziele:[],fehlt:[],grund:'von dir so entschieden'};
     if(zh){const i=(v.fam?v.fam.items:v.items).find(i=>i.id===zh);if(i)return {...t,st:i.status==='verworfen'?'verw':'ok',ziele:[v.fam?i.to==='F'||!v.fam.persons[i.to]?'Haushalt '+v.fam.nach:'Person '+[v.fam.persons[i.to].vorname,v.fam.persons[i.to].nachname||v.fam.nach].filter(Boolean).join(' '):trItemZiel(v,i)],fehlt:[]}}
@@ -2329,7 +2353,7 @@ function trAbdeckung(v){const teile=trTeileVon(v);if(!teile||!teile.length)retur
     const ziele=new Set(),fehlt=[];let verw=0;parts.forEach(p=>{const alle=idx.filter(p.f),hit=alle.filter(z=>z.ziel!==TR_VERW);if(hit.length)hit.forEach(z=>ziele.add(z.ziel));else if(alle.length)verw++;else fehlt.push(p.t)});
     if(verw&&(!ziele.size||!fehlt.length))return {...t,st:ziele.size?'ok':'verw',ziele:[...ziele,...(ziele.size?[TR_VERW]:[])],fehlt:[]};
     return {...t,st:!fehlt.length?'ok':fehlt.length===parts.length?'nein':'teil',ziele:[...ziele],fehlt}})}
-function trHtml(v){if(vVerw(v)||vPruef(v))return '';const a=trAbdeckung(v);if(!a)return '';const verw=a.filter(x=>x.st==='verw').length;const ok=a.filter(x=>x.st==='ok').length,ign=a.filter(x=>x.st==='ign').length,nein=a.filter(x=>x.st==='nein'||x.st==='teil');const tot=a.length-ign;const o=v.status==='offen'&&!isArch(v.ziel);
+function trHtml(v){if(v.sync||vVerw(v)||vPruef(v))return '';const a=trAbdeckung(v);if(!a)return '';const verw=a.filter(x=>x.st==='verw').length;const ok=a.filter(x=>x.st==='ok').length,ign=a.filter(x=>x.st==='ign').length,nein=a.filter(x=>x.st==='nein'||x.st==='teil');const tot=a.length-ign;const o=v.status==='offen'&&!isArch(v.ziel);
   const ico={ok:'<span class="chip ok" title="übernommen">✓</span>',teil:'<span class="chip gold" title="teilweise übernommen">◐</span>',nein:'<span class="chip bad" title="nicht übernommen">✕</span>',ign:'<span class="chip" title="nicht nötig">–</span>',verw:'<span class="chip" title="von dir verworfen">–</span>'};
   const zl=x=>x.st==='verw'?`<span class="muted">${TR_VERW}, nicht gespeichert</span>`:x.st==='ign'?`<span class="muted">${esc(x.grund)}, nicht nötig</span>`:x.st==='nein'?`<b>nicht übernommen</b>${x.grund?' <span class="muted">('+esc(x.grund)+')</span>':''}`:`→ ${esc(x.ziele.join(', '))}${x.st==='teil'?` <span class="muted">· nicht übernommen: ${esc(x.fehlt.join(', '))}</span>`:''}`;
   if(!tot)return '';
@@ -2395,8 +2419,8 @@ function vorgCard(v,ctx){if(v.reakt)return raCard(v,ctx);if(vorgKidFix(v))setTim
   const zeigDa=i=>i.frisch||i.weg;const same=v.items.filter(i=>i.status==='gleich'&&!i.ent&&!zeigDa(i)&&i!==vOrgItem(v)),rest=v.items.filter(i=>!i.ent&&(i.status!=='gleich'||zeigDa(i))&&!i.mitZeile&&i!==vOrgItem(v)&&!(fr&&['person','org','orglink'].includes(i.kind)));
   const dub=dubHoch(v);
   return `<div class="panel vorg${ctx?' vcur':''}${dub?' vdub':''}" id="vorg-${esc(v.id)}">${vHead(v)}${vErgLine(v)}${dubLine(v)}${ablHinweis(v)}
-   ${v.quelle==='Notizprüfung'?'':`<details ${dub||v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>`}${artFrageHtml(v)}${fr?'':trHtml(v)}
-   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${esc(v.id)}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)||(v.quelle==='Notizprüfung'||vPruef(v))&&/^[PFO]-/.test(v.ziel||'')&&anyObj(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${esc(v.ziel)}">${esc(ownerName(v.ziel))}</button>`:`<select id="vz-${esc(v.id)}" data-chg="vZiel" data-v="${esc(v.id)}">${zielOpts}</select>`}${v.status==='offen'&&!fr&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${esc(v.id)}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Organisation</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}${v.status==='offen'&&/^P-/.test(v.ziel||'')&&P(v.ziel)&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&!v.items.some(x=>x.kind==='name'&&x.status==='offen')?`<button class="btn sm" data-act="vNameEdit" data-v="${esc(v.id)}" title="Vor- oder Nachnamen dieses Kontakts korrigieren">Name ändern</button>`:''}<span class="s muted">${esc(altWort(v.grund||''))}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Organisation kommt sonst in „Beruf“':'')}`:''}</div>
+   ${v.quelle==='Notizprüfung'||v.sync?'':`<details ${dub||v.quelle==='Foto'||$('#app').classList.contains('mobile')?'':'open'}><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}</div></details>`}${artFrageHtml(v)}${fr?'':trHtml(v)}
+   <div class="form" style="grid-template-columns:90px minmax(0,1fr)"><label for="vz-${esc(v.id)}">Betrifft</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${/^F-/.test(v.ziel||'')&&F(v.ziel)||(v.quelle==='Notizprüfung'||vPruef(v)||v.sync)&&/^[PFO]-/.test(v.ziel||'')&&anyObj(v.ziel)?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${esc(v.ziel)}">${esc(ownerName(v.ziel))}</button>`:`<select id="vz-${esc(v.id)}" data-chg="vZiel" data-v="${esc(v.id)}">${zielOpts}</select>`}${v.status==='offen'&&!fr&&(v.ziel==='neu'||v.ziel==='neu-org')&&!v.items.some(i=>i.status==='übernommen')?`<span class="seg sm-seg" role="group" aria-label="Anlegen als"><button data-act="vArt" data-v="${esc(v.id)}" data-m="P" aria-pressed="${v.ziel==='neu'}">Person</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="O" aria-pressed="${v.ziel==='neu-org'}">Organisation</button><button data-act="vArt" data-v="${esc(v.id)}" data-m="F" aria-pressed="false" title="Mehrere Menschen: Haushalt mit Personen und Kindern">Haushalt</button></span>${vnTeile(v.rec.vorname).length>1?'<span class="chip gold">mehrere Vornamen: als Haushalt einlesen?</span>':''}`:''}${v.status==='offen'&&/^P-/.test(v.ziel||'')&&P(v.ziel)&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&!v.items.some(x=>x.kind==='name'&&x.status==='offen')?`<button class="btn sm" data-act="vNameEdit" data-v="${esc(v.id)}" title="Vor- oder Nachnamen dieses Kontakts korrigieren">Name ändern</button>`:''}<span class="s muted">${esc(altWort(v.grund||''))}${v.rec&&v.rec.geaendert?' · in der Quelle zuletzt geändert am '+revTxt(v.rec.geaendert):''}</span></div>${v.status==='offen'&&v.quelle!=='Notizprüfung'&&!vPruef(v)&&(v.ziel==='neu'||v.ziel==='neu-org'||/^[PO]-/.test(v.ziel||''))?`<span class="s muted" style="align-self:start;padding-top:6px">Gruppen</span>${grpPick('vg-'+v.id,v.grp,['vGrp',v.id],/^P-/.test(v.ziel)&&P(v.ziel)?grpOf(P(v.ziel)):/^O-/.test(v.ziel)&&O(v.ziel)?orgGrp(O(v.ziel)):[],v.ziel==='neu-org'?'Noch keine Gruppe gewählt, die neue Organisation kommt sonst in „Beruf“':'')}`:''}</div>
    ${isArch(v.ziel)&&v.status==='offen'?`<div class="checkbox-line warnline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(ownerName(v.ziel))} ist seit ${fmt((anyObj(v.ziel)||{}).archiv)} im Archiv. Zum Übernehmen erst wieder aktivieren.</span><button class="btn sm" data-act="vDropAll" data-v="${esc(v.id)}">Im Archiv lassen</button><button class="btn sm primary" data-act="vArchBack" data-id="${esc(v.ziel)}">Wieder aktivieren</button></div>`:''}
    <div class="vitems">${rest.map(i=>vItem(v,i)).join('')||(same.length||entListe(v).length?'':'<div class="empty">Nichts erkannt.</div>')}${same.length?`<details class="vsame"><summary class="s muted">${same.length===1?'1 Angabe':same.length+' Angaben'} schon vorhanden, unverändert</summary>${same.map(i=>vItem(v,i)).join('')}</details>`:''}${entHtml(v)}</div>${vBisHtml(v)}${dub&&ntHtml(v)?`<div class="nachtrag"><div class="nt-row">${ntKn(v,'vAdd','Notiz')}</div></div><details class="vnt-dub"><summary class="s muted">Selbst etwas ergänzen …</summary>${ntHtml(v,true)}</details>`:fr?'':ntHtml(v)}${vFoot(v,ctx,open,acts)}</div>`;
 }
@@ -2484,6 +2508,7 @@ function vItem(v,i){
   const kat=isKw?(st==='offen'?`<select id="vt-${esc(v.id)}-${esc(i.id)}" class="sm-sel vi-katsel" aria-label="Kategorie" data-chg="vTyp" data-v="${esc(v.id)}" data-i="${esc(i.id)}">${(i.typ&&!KW_TYP.includes(i.typ)?[...KW_TYP,i.typ]:KW_TYP).map(t=>`<option ${t===i.typ?'selected':''}>${esc(t)}</option>`).join('')}</select>${man?ntDienstSel('vd-'+v.id+'-'+i.id,i,chg('dienst')):''}`:typChip(i.typ)):'';
   if(st==='gleich'&&(i.frisch||i.weg)){const k=i.kind==='kw'?vDa(v,i,i.neu):null;return `<div class="vi vi-schon">${head}<div class="vi-v"><div class="vi-kat">${isKw?typChip(i.typ):''}<b translate="no">${esc(i.weg?i.alt:i.neu)}</b></div><div class="s">${i.weg?'Hat sich inzwischen erledigt, der Kontakt wurde schon geändert.':'Inzwischen schon gespeichert, hier ist nichts mehr zu entscheiden.'}</div>${k?vDaHtml(v,i,k):''}</div><div class="vi-a"><span class="chip ok">${i.weg?'erledigt':'schon gespeichert'}</span></div></div>`}
   if(st==='gleich')return `<div class="vi same">${head}<div class="vi-v"><div class="vi-kat">${isKw?typChip(i.typ):''}<span class="muted">${esc(i.neu)}</span></div></div><div class="vi-a"><span class="chip">schon vorhanden</span></div></div>`;
+  if(i.kind==='abg'&&i.op==='weg')return abWegHtml(v,i,head);
   if(st==='verworfen')return `<div class="vi verworfen">${head}<div class="vi-v">${['bounce','kwdup','altneu','notizneu','foto'].includes(i.kind)?i.kind==='notizneu'||i.kind==='foto'?'':`<div class="vi-n">${esc(i.alt)}</div>`:`<div class="vi-n"><s>${esc(vW(i))}</s></div>`}${vDropHtml(v,i)}</div><div class="vi-a"><span class="chip">${i.kind==='altneu'?'so gelassen':'verworfen'}${i.von?' · '+esc(i.von):''}</span>${v.status==='offen'?`<button class="btn sm" data-act="vHolen" data-v="${esc(v.id)}" data-i="${esc(i.id)}">Zurückholen</button>`:''}</div></div>`;
   const altOld=isKw&&st==='offen'&&i.alt&&i.altId&&!man;const nurAlt=i.mode==='archiv',oldOn=!nurAlt&&i.mode!=='zusätzlich';
   const altTxt=altOld?`<div class="vi-alt${oldOn?' is-alt':''}"><span class="muted vi-lb">Jetzt gespeichert</span> <span class="t">${esc(i.alt)}</span>${nurAlt?'<span class="chip ok alt-bleibt">bleibt aktuell</span>':altChk('vAltOld',`data-v="${esc(v.id)}" data-i="${esc(i.id)}"`,oldOn,'bisher '+i.alt)}</div>`:ntNotiz(i)?(st==='offen'?ntNotizBisher(v.ziel):''):i.alt?`<div class="vi-alt"><span class="muted">bisher</span> ${st==='übernommen'&&isKw&&(i.mode==='zusätzlich'||i.insArchiv)?`<span>${esc(i.alt)}</span> <span class="muted">bleibt</span>`:`<s>${esc(i.alt)}</s>`}</div>`:i.manuell||/^neu/.test(v.ziel||'')?'':i.kind==='kw'?'<div class="vi-alt"><span class="chip ok">neu</span></div>':'';
@@ -2922,12 +2947,12 @@ function newVorgs(){const seen=new Set();return S.vorg.filter(v=>{if(v.fam)retur
 // Vorgang ohne offene Punkte (alles schon vorhanden): abschließen, damit er nicht im Eingang hängen bleibt
 function vNothing(v){return v&&v.status==='offen'&&!v.fam&&!v.bounce&&!v.items.some(i=>i.status==='offen')}
 function vClose(v,why){if(!vNothing(v))return false;if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));else if(/^F-/.test(v.ziel||'')&&(v.grp||[]).length&&F(v.ziel))gsAdd(F(v.ziel),v.grp,'Vorgang '+v.id);v.status='erledigt';log('Eingang „'+vTitle(v)+'“'+': '+(why||'nichts Neues, schon aktuell'));return true}
-function safeVorg(v){return v.status==='offen'&&!v.bounce&&v.quelle!=='LinkedIn'&&/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche (?:Organisation|Firma))$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)&&!isArch(v.ziel)&&!orgOffen(v)}
+function safeVorg(v){return v.status==='offen'&&!v.bounce&&!v.sync&&v.quelle!=='LinkedIn'&&/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|gleiche E-Mail|gleiche Telefonnummer|gleicher Name|gleiche (?:Organisation|Firma))$/.test(v.grund||'')&&v.ziel&&/^[PO]-/.test(v.ziel)&&!isArch(v.ziel)&&!orgOffen(v)}
 /* Vorab-Prüfung auf Dubletten: bevor der Eingang Vorgang für Vorgang durchgeht, wird jeder neue Kontakt gegen den Bestand geprüft.
    hoch = wahrscheinlich Dublette eines vorhandenen Kontakts: eigener Abschnitt oben, zur Entscheidung steht nur, was neu ist oder abweicht.
    mittel = mögliche Dublette: Hinweis mit „Ist dieselbe Person“ bzw. „Andere Person, neu anlegen“.
    Nutzt dieselben Merkmale wie Dubletten im Bestand (Name, Klang, ähnliche Schreibweise, E-Mail, Telefon, Adresse, Geburtstag). */
-const DUB_OHNE=['Aus dem Archiv','Ersetzte Angaben','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung','Organisationsrecherche'];
+const DUB_OHNE=['Aus dem Archiv','Ersetzte Angaben','Google Kontakte','Outlook-Kontakte','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung','Organisationsrecherche'];
 let DUB_CACHE=null;
 function dubInfo(v){if(!v||v.status!=='offen'||v.bounce||DUB_OHNE.includes(altWort(v.quelle)))return null;
   if(!DUB_CACHE){DUB_CACHE=new Map();queueMicrotask(()=>{DUB_CACHE=null})}
@@ -3069,12 +3094,12 @@ function toVcard(id){
   if(p.geburtstag)L.push(p.gebOJ?'BDAY;X-APPLE-OMIT-YEAR=1604:1604'+p.geburtstag.slice(4):'BDAY;VALUE=date:'+p.geburtstag);
   const partner=isF||(!isO&&p.beziehung!=='Kind'&&!minor(p)&&!(p.tage||[]).some(t=>t.art==='Hochzeitstag'));
   const tage=[...(p.tage||[]),...(f&&f.hochzeitstag&&partner&&!hhVerwitwet(f)?[{art:'Hochzeitstag',datum:f.hochzeitstag}]:[]),...(f&&f.tage||[])];
-  tage.forEach(t=>{item++;L.push('item'+item+'.X-ABDATE;type=pref:'+(t.ohneJahr?'1604'+t.datum.slice(4):t.datum));L.push('item'+item+'.X-ABLabel:'+(t.art==='Hochzeitstag'?'_$!<Anniversary>!$_':tagTxt(t)))});
+  tage.forEach(t=>{item++;L.push('item'+item+'.X-ABDATE'+(t.ohneJahr?';X-APPLE-OMIT-YEAR=1604:1604'+t.datum.slice(4):';type=pref:'+t.datum));L.push('item'+item+'.X-ABLabel:'+(t.art==='Hochzeitstag'?'_$!<Anniversary>!$_':tagTxt(t)))});
   (p.rel||[]).forEach(r=>{item++;L.push('item'+item+'.X-ABRELATEDNAMES:'+vEsc(r.ref?ownerName(r.ref):r.name));L.push('item'+item+'.X-ABLabel:'+r.label)});
   const cats=isF?['Haushalt',...hhGrp(f)]:isO?orgGrp(o0):grpOf(p);if(cats.length)L.push('CATEGORIES:'+cats.map(vEsc).join(','));
   if(p.notiz)L.push('NOTE:'+vEsc(p.notiz));L.push('X-KONTAKTBASIS-ID:'+p.id);L.push('END:VCARD');return L.join('\n');
 }
-function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private und geschäftliche Adressen mit den Bezeichnungen von Apple, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>','<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
+function vcardDlg(id){modal('vCard für Apple Kontakte','<div class="s muted">Diese vCard enthält alle Felder, die Apple Kontakte kennt: private und geschäftliche Adressen mit den Bezeichnungen von Apple, Social Media, Messenger, Ehrentage, verwandte Personen und Notizen. „Als Datei sichern“ legt eine .vcf-Datei ab, die du in Kontakte öffnest.</div><textarea id="vc-out" rows="16" class="mono" readonly>'+esc(toVcard(id))+'</textarea>'+(id[0]!=='O'?kalHinweis():''),'<button class="btn" data-act="close">Schließen</button><button class="btn" data-act="vcCopy">Kopieren</button><button class="btn primary" data-act="vcSave" data-n="'+esc(ownerName(id)||'Kontakt')+'">Als Datei sichern</button>')}
 function migrate4(){
   if(S.appleSeed)return;S.appleSeed=true;
   const A_=(o,a,t,w,x)=>addKw(o,a,t,w,Object.assign({ab:'',quelle:'Apple Kontakte',von:'',bev:!prefKw(o,a)},x||{}));
@@ -3132,6 +3157,7 @@ function appleExportDlg(){
    ${xBlock('axF','Haushalte',chF.length,chF.map(x=>toVcard(x.id)).join('\n'),'ABC_Kontakte_Haushalte_'+T+'.vcf','text/vcard')}${xBlock('axP','Personen',chP.length,chP.map(x=>toVcard(x.id)).join('\n'),'ABC_Kontakte_Personen_'+T+'.vcf','text/vcard')}
    <textarea id="ax-out" hidden aria-hidden="true">${esc(ch.map(p=>toVcard(p.id)).join('\n'))}</textarea>`:''}
    <div class="s muted">Haushalte und Personen kommen in getrennte Dateien. In Apple Kontakte legst du sie am besten in zwei Gruppen ab, z. B. „Haushalte“ und „Personen“: beim Importieren erst die Gruppe auswählen, dann die Datei öffnen.</div>
+   ${kalHinweis()}
    <div class="s muted">Nur geänderte Kontakte, als vCard 3.0 in UTF-8, mit Apple-ID. Apple aktualisiert so die bestehende Karte, statt eine neue anzulegen. In Apple beim Öffnen „Aktualisieren“ wählen, nicht „Ersetzen“: Fotos und andere Apple-Felder bleiben dann erhalten. In der echten App ist das eine .vcf-Datei.</div>`,
    `<button class="btn" data-act="close">Schließen</button>${ch.length?'<button class="btn primary" data-act="appleExpDo">Als exportiert merken</button>':''}`);
 }
@@ -3407,7 +3433,7 @@ function auExportDlg(fmtK){U.auFmt=fmtK||U.auFmt||'excel';if(U.auFmt==='stoffels
   if(U.auFmt==='vcard'){const [h,p]=split(rows);parts=[['auF','Haushalte',h.length,h.map(x=>toVcard(x.ID)).join('\n'),fn('Haushalte','vcf'),'text/vcard'],['auP',PL,p.length,p.map(x=>toVcard(x.ID)).join('\n'),fn('Personen','vcf'),'text/vcard']];info='Jeder Haushalt ist eine eigene Karte mit gemeinsamer Adresse, Festnetz, E-Mail und Hochzeitstag, die Mitglieder stehen darin als verwandte Namen. In Apple Kontakte je Datei eine Gruppe anlegen, z. B. „Haushalte“ und „Personen“.'}
   out=parts.map(x=>x[3]).filter(Boolean).join(U.auFmt==='mail'?', ':'\n');
   modal(expTitel(),`
-   ${U.auFmt==='post'?felderBox(true):''}${U.auFmt==='mail'?auSendHtml().html+'<div class="eyebrow" style="margin-top:14px">Als Liste kopieren oder speichern</div>':''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${anlBox()}`,
+   ${U.auFmt==='post'?felderBox(true):''}${U.auFmt==='mail'?auSendHtml().html+'<div class="eyebrow" style="margin-top:14px">Als Liste kopieren oder speichern</div>':''}${parts.map(x=>xBlock(...x)).join('')}<textarea id="au-out" hidden aria-hidden="true">${esc(out)}</textarea><div class="s muted">${esc(info)} Haushalte und Personen liegen getrennt, jeweils zum Kopieren oder als eigene Datei.</div>${U.auFmt==='vcard'?kalHinweis():''}${anlBox()}`,
    `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="auExpCopy">Alles kopieren</button>`)}
 const MENU_ACT={
   auKat:d=>{const a=auDef();a.kats=a.kats.includes(d.c)?a.kats.filter(x=>x!==d.c):[...a.kats,d.c];a.ex=[];render()},
@@ -3706,7 +3732,7 @@ function fileSave(filename,data){if(VS.on){VS.files.push({filename,data});VS.las
 /* Vorschau vor jedem Export (Wunsch 21.12.2026): Die Datei wird erst erzeugt und gezeigt, gespeichert und im Protokoll
  * vermerkt wird erst nach „Speichern“. Technik: Export-Aktionen laufen „trocken“ (VS.on): fileSave sammelt die Dateien,
  * Meldungen und Speichern warten. „Zurück“ setzt den Datenstand auf vorher zurück (z. B. Anlass-Vermerk, Protokoll). */
-const VS_ACTS=new Set(['vcSave','xbSave','stXlsx','kExcel','auXlsx','wbVerz','umsDo','wbBriefe','wbVorlage']);
+const VS_ACTS=new Set(['vcSave','xbSave','stXlsx','kExcel','auXlsx','wbVerz','umsDo','wbBriefe','wbVorlage','kalSave']);
 function vsRun(fn){if(VS.on){fn();return}
   const snap=JSON.stringify(S);const xb=U.xbVermerkt;VS.on=true;VS.files=[];VS.toasts=[];VS.t0=Date.now();VS.last=0;BULK++;
   try{fn()}catch(e){console.error(e)}
@@ -3716,7 +3742,7 @@ function vsRun(fn){if(VS.on){fn();return}
       else{const x=JSON.parse(snap);Object.keys(S).forEach(k=>{delete S[k]});Object.assign(S,x);U.xbVermerkt=xb;render();toast('Nicht gespeichert, nichts vermerkt')}})};
   const tick=()=>{const now=Date.now();if((VS.files.length&&now-VS.last>=350)||(!VS.files.length&&now-VS.t0>=300)||now-VS.t0>8000)done();else setTimeout(tick,50)};setTimeout(tick,50)}
 const vsExt=n=>(String(n).match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
-const vsArt=n=>({docx:'Word',xlsx:'Excel',csv:'CSV (Etiketten, Excel)',vcf:'vCard',txt:'Text',json:'Datensicherung'})[vsExt(n)]||'Datei';
+const vsArt=n=>({docx:'Word',xlsx:'Excel',csv:'CSV (Etiketten, Excel)',vcf:'vCard',ics:'Kalender',txt:'Text',json:'Datensicherung'})[vsExt(n)]||'Datei';
 function vsShow(files,cb){const old=document.getElementById('vsRoot');if(old)old.remove();
   const root=document.createElement('div');root.id='vsRoot';root.className='scrim vs-scrim';
   root.innerHTML=`<div class="vs-dlg" role="dialog" aria-modal="true" aria-labelledby="vsTitle"><div class="vs-h"><div class="grow"><h2 id="vsTitle">Vorschau</h2><div class="s muted">So sieht die Ausgabe aus. Erst „Speichern“ legt ${files.length===1?'die Datei':'die '+files.length+' Dateien'} ab und vermerkt den Export.</div></div></div>
@@ -3731,7 +3757,7 @@ function vsShow(files,cb){const old=document.getElementById('vsRoot');if(old)old
 async function vsFile(f){const host=document.getElementById('vsBody'),info=document.getElementById('vsInfo');if(!host)return;host.innerHTML='<div class="s muted">Vorschau wird aufgebaut …</div>';info.textContent='';
   const blob=f.data instanceof Blob?f.data:new Blob([f.data]);const e=vsExt(f.filename);
   try{if(e==='docx')await vsDocx(blob,host,info);else if(e==='xlsx')await vsXlsx(blob,host,info);else{const t=(await blob.text()).replace(/^\uFEFF/,'');
-      if(e==='csv')vsTable(host,info,[['',vsCsv(t)]]);else if(e==='vcf')vsVcf(t,host,info);else{host.innerHTML=`<pre class="vs-pre">${esc(t)}</pre>`;info.textContent=t.length+' Zeichen'}}}
+      if(e==='csv')vsTable(host,info,[['',vsCsv(t)]]);else if(e==='vcf')vsVcf(t,host,info);else if(e==='ics')vsIcs(t,host,info);else{host.innerHTML=`<pre class="vs-pre">${esc(t)}</pre>`;info.textContent=t.length+' Zeichen'}}}
   catch(err){console.error(err);host.innerHTML='<div class="s">Für diese Datei gibt es hier keine Vorschau. Speichern geht trotzdem.</div>'}}
 // Tabellen (Excel, CSV): je Blatt eine Tabelle, die ersten 300 Zeilen
 function vsCsv(t){const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}else if(c==='"')q=true;else if(c===';'){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(c!=='\r')cell+=c}
@@ -3748,6 +3774,9 @@ function vsVcf(t,host,info){const cards=t.replace(/\r/g,'').replace(/\n[ \t]/g,'
       if(k==='FN')fn=un(m[3]);else if(k==='PHOTO')foto=true;else if(L[k]){let v=k==='ADR'?m[3].split(';').map(un).filter(x=>x.trim()).join(', '):un(m[3]);if(k==='ORG')v=v.replace(/;+$/,'').replace(/;/g,', ');if(k==='BDAY'||k==='ANNIVERSARY'){const d=v.match(/^(\d{4})-?(\d{2})-?(\d{2})/);if(d)v=d[3]+'.'+d[2]+'.'+(d[1]==='1604'?'':d[1])}if(v.trim())rows.push([L[k],k!=='ORG'?typ:'',v])}});
     return `<div class="vs-card"><div class="t">${esc(fn||'ohne Namen')}${foto?' <span class="chip">mit Bild</span>':''}</div>${rows.map(([k,t,v])=>`<div class="s"><span class="muted vs-k">${esc(k)}</span>${t?` <span class="muted vs-k">(${esc(t)})</span>`:''} ${esc(v).replace(/\n/g,'<br>')}</div>`).join('')}</div>`}).join('')}</div>${cards.length>200?`<div class="s muted">… und ${cards.length-200} weitere Karten</div>`:''}`;
   info.textContent=cards.length+(cards.length===1?' Karte':' Karten')}
+// Kalender: je Termin Tag und Titel
+function vsIcs(t,host,info){const ev=t.replace(/\r/g,'').replace(/\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1).map(e=>[(e.match(/^DTSTART[^:]*:(\d{8})/m)||[,''])[1],(e.match(/^SUMMARY:(.*)$/m)||[,''])[1].replace(/\\([,;\\])/g,'$1')]);
+  vsTable(host,info,[['',[['Jedes Jahr am','Termin'],...ev.map(([d,x])=>[d.slice(6)+'.'+d.slice(4,6)+'.',x])]]]);info.textContent=ev.length+(ev.length===1?' Termin':' Termine')}
 // Word: die Datei selbst lesen und Seite für Seite zeichnen (Seitengröße, Ränder, Spalten, Schrift, Tabellen, Rahmen)
 async function vsDocx(blob,host,info){const z=XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});const get=n=>{const e=XLSX.CFB.find(z,n);return e?new TextDecoder().decode(e.content):''};
   const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';const dp=new DOMParser();const doc=dp.parseFromString(get('/word/document.xml'),'application/xml');const sty=dp.parseFromString(get('/word/styles.xml')||'<x/>','application/xml');
@@ -4017,7 +4046,8 @@ function gExport(){const a=auDef();const n=auHits().filter(h=>!a.ex.includes(h.i
     ${row('Alle Personen als Excel','mit Adresse, Gruppen, Organisation, letztem Kontakt',b('kExcel','Exportieren','data-m="P"'))}
     ${row('Alle Haushalte als Excel','Haushalte mit Anrede und Adresse',b('kExcel','Exportieren','data-m="F"'))}
     ${row('Alle Organisationen als Excel','mit Zentrale und Ansprechpartnern',b('kExcel','Exportieren','data-m="O"'))}
-    ${row('Für Apple Kontakte','nur geänderte, Haushalte und Personen getrennt, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}</div></div>`}
+    ${row('Für Apple Kontakte','nur geänderte, Haushalte und Personen getrennt, mit Apple-ID',b('appleExp','Exportieren'+(ch?' ('+ch+')':'')))}
+    ${row('Ehrentage für den Kalender','Hochzeitstage, Namenstage und weitere Tage als Kalenderdatei',b('kalDlg','Exportieren'))}</div></div>`}
 // Reiter Anlässe: Anlässe und Rückmeldungen; Stoffels.name (Einladungstool) eingeklappt darunter statt eigenem Unterreiter
 function gVersand(){const st=U.atab==='stoffels';U.atab='anlaesse';
   return `<div class="toolbar anl-neu"><div class="s muted" style="flex:1">Feste, Karten, Rundschreiben: wer eingeladen ist, etwas bekommen hat oder zusagt.</div><button class="btn primary" data-act="newAnlass">Neuer Anlass</button></div>`+vAnlaesse()+`<details class="panel st-d" ${st?'open':''}><summary class="panel-h"><h3>Stoffels.name Einladungstool</h3></summary>${vStoffels()}</details>`}
@@ -4095,7 +4125,7 @@ const V10_ACT={
     if(fu!==(p.funktion||'')){ch.push('Funktion '+(p.funktion||'–')+' → '+(fu||'–'));p.funktion=fu}
     if(!ch.length){toast('Nichts geändert');return}log(pname(p)+': '+ch.join(', '));syncLegacy();save();render();toast('Zuordnung gespeichert')},
   famAdd:d=>{const id=$('#fa-p').value;if(!id)return;const p=P(id);const f=F(d.f);const old=F(p.famId);p.famId=f.id;log(pname(p)+': Haushalt '+(old?fname(old):'–')+' → '+fname(f));syncLegacy();save();render();toast(pname(p)+' ist jetzt in '+fname(f))},
-  orgAdd:d=>{const id=$('#oa-p').value;if(!id)return;const p=P(id);const o=O(d.o);p.orgId=o.id;log(pname(p)+': Organisation → '+o.name);save();render();toast(pname(p)+' bei '+o.name+' zugeordnet')},
+  orgAdd:(d,el)=>swPersonen(el,'Personen zuordnen','Zuordnen',p=>p.orgId!==d.o,p=>firmOf(p)?'jetzt bei '+firmOf(p):'',l=>{const o=O(d.o);if(!o)return;l.forEach(p=>{p.orgId=o.id;log(pname(p)+': Organisation → '+o.name)});save();render();toast((l.length>1?l.length+' Personen':pname(l[0]))+' bei '+o.name+' zugeordnet')}),
   firmCheck:d=>{const v=firmCheck(O(d.id));if(v)render()},
   telAll:()=>{const l=telOff();modal('Telefonnummern vereinheitlichen',`<div class="s">Einheitliches Format: +Ländervorwahl Vorwahl Nummer, z. B. +49 351 1234567. Bitte prüfen und auswählen.</div><div class="rows">${l.map(k=>`<div class="row pkrow" data-act="pk" data-id="${k.owner}"><label class="bkrow"><input type="checkbox" class="tel-c" value="${k.id}" checked aria-label="${esc(ownerName(k.owner))} auswählen"></label><div class="grow"><div class="t">${pkN(k.owner)} · ${esc(k.art)}</div><div class="s"><s>${esc(k.wert)}</s> → <b>${esc(fmtTel(k.wert))}</b></div></div></div>`).join('')}</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="telDo">Ausgewählte übernehmen</button>`)},
   telDo:()=>{const ids=[...document.querySelectorAll('.tel-c:checked')].map(e=>e.value);ids.forEach(id=>{const k=S.kw.find(x=>x.id===id);const n=fmtTel(k.wert);log(ownerName(k.owner)+': '+k.art+' '+k.wert+' → '+n+' (vereinheitlicht)');k.wert=n});syncLegacy();save();closeModal();render();toast(ids.length+' Nummern vereinheitlicht')},
@@ -4797,7 +4827,7 @@ function edPerson(id,famPre,rolle){const fp=!id&&famPre&&F(famPre);famPre=fp?fp.
     ${inp('vorname','Vorname')}${inp('nachname','Nachname')}${p.id&&vnTeile(p.vorname).length>1?`<div class="s" style="grid-column:1/-1"><span class="chip gold">mehrere Vornamen</span> <button type="button" class="btn sm" data-act="pSplit" data-id="${p.id}">„${esc(p.vorname)}“ in ${vnTeile(p.vorname).length} Personen aufteilen</button> <button type="button" class="btn sm" data-act="toHH" data-id="${p.id}">in Haushalt umwandeln …</button></div>`:p.id&&hhLike(p)&&!hhOthers(p).length?`<div class="s" style="grid-column:1/-1"><span class="chip gold">sieht nach Haushalt aus</span> <button type="button" class="btn sm" data-act="toHH" data-id="${p.id}">in Haushalt umwandeln …</button></div>`:''}</div>
     <details class="ed-more"${['titel','suffix','spitzname','geburtsname','phonVor','phonNach'].some(k=>p[k])?' open':''}><summary>Weitere Namensfelder: Titel, Spitzname, Geburtsname …</summary><div class="ed-grid">${inp('titel','Titel','Dr.')}${inp('suffix','Namenszusatz','jun.')}${inp('spitzname','Spitzname')}${inp('geburtsname','Geburtsname')}${inp('phonVor','Vorname (Aussprache)')}${inp('phonNach','Nachname (Aussprache)')}</div></details></fieldset>
    <fieldset class="ed-sec"><legend>Organisation</legend><details class="ed-more"${org||p.firma||p.abteilung||p.funktion?' open':''}><summary>${org||p.firma?esc(org?org.name:p.firma):'Organisation, Abteilung, Funktion'}</summary><div class="ed-grid">
-    <div class="ed-f" style="grid-column:1/-1"><label for="e-firma">Organisation (optional)</label>${orgFeld({id:'e-firma',val:org?org.name:(p.firma||''),orig:id?firmOf(p):'',ph:'vorhandene suchen oder neue eingeben, leer lassen, wenn privat',chk:`<label class="ed-chk"><input type="checkbox" id="e-orgneu"${id?'':' checked'}> auch als eigene Organisation anlegen</label>`})}</div>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></details></fieldset>
+    <div class="ed-f" style="grid-column:1/-1"><label for="e-firma">Organisation (optional)</label>${orgFeld({id:'e-firma',val:org?org.name:(p.firma||''),orig:id?firmOf(p):'',ph:'vorhandene suchen oder neue eingeben, leer lassen, wenn privat',chk:orgWahl('e-orgneu',false)})}</div>${inp('abteilung','Abteilung')}${inp('funktion','Funktion','z. B. Projektleiterin')}</div></details></fieldset>
    ${edSec('tel',(id?by(own,'tel').map(k=>edRow('tel',k)):[edRow('tel',null)]).concat(by(fkE,'tel').map(k=>edRow('tel',k,true))),'',edArchBox('tel',archIds,f&&f.id),roBox('tel'))}
    ${edSec('mail',(id?by(own,'mail').map(k=>edRow('mail',k)):[edRow('mail',null)]).concat(by(fkE,'mail').map(k=>edRow('mail',k,true))),'„primär“ ist die E-Mail für Kontaktaufnahme und Exporte. Ohne Auswahl gilt die erste.',edArchBox('mail',archIds,f&&f.id),roBox('mail'))}
    ${edSec('adr',by(fkE,'adr').map(k=>edRow('adr',k,true)).concat(id?by(own,'adr').map(k=>edRow('adr',k)):famPre?[]:[edRow('adr',null)]),(others.length?'Die private Adresse gilt für den ganzen Haushalt, also auch für '+esc(others.map(pname).join(', '))+'.':'Private Adresse: gilt für den Haushalt. Geschäftliche Adressen gehören nur zur Person.')+(id&&fk.concat(own).some(k=>k.art==='Adresse')?' Umgezogen? Einfach die alte Adresse überschreiben, sie bleibt als veraltet erhalten.':''),edArchBox('adr',archIds,f&&f.id),roBox('adr'))}
@@ -4873,7 +4903,7 @@ function edSave(id){
   const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="web"]')];
   let p,isNew=!id;
   if(isNew){
-    if(!U.dupOk){const dupV=Object.assign({},v);const snap=document.querySelector('.modal-b').innerHTML;const vals=[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].map(e=>e.type==='checkbox'?e.checked:e.value);
+    if(!U.dupOk){const dupV=Object.assign({},v);const snap=document.querySelector('.modal-b').innerHTML;const vals=[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].map(e=>/^(checkbox|radio)$/.test(e.type)?e.checked:e.value);
       const hit=S.per.find(x=>pname(x).toLowerCase()===(v.vorname+' '+v.nachname).trim().toLowerCase());
       if(hit){modal('Gibt es die Person schon?',`<div><b>${esc(pname(hit))}</b> steht schon in ABC Kontakte${F(hit.famId)&&F(hit.famId).ort?' ('+esc(F(hit.famId).ort)+')':''}.</div>`,`<button class="btn" data-act="openRef" data-id="${hit.id}">Vorhandene öffnen</button><button class="btn primary" data-act="edDupGo">Trotzdem neu anlegen</button>`);U.edPending={snap,vals};return}}
     U.dupOk=false;orgSetz();
@@ -5155,7 +5185,7 @@ const V15_ACT={
     const row=el.closest('.row');const det=el.closest('details');if(row)row.remove();if(det){const c=det.querySelectorAll('.row').length;if(!c)det.remove();else det.querySelector('summary').textContent='Veraltet ('+c+')'}},
   edDel:(d,el)=>{const r=el.closest('.ed-row');if(r&&r.dataset.id&&r.dataset.rest!=='1'&&r.closest('.ed-sec[data-kind]'))(U.edGone=U.edGone||[]).push(r.dataset.id);if(r)r.remove();if(r&&r.dataset.pid&&document.getElementById('h-g-gs'))gsSync('h-g')},
   edSave:d=>edSave(d.id),edHHSave:d=>edHHSave(d.id),
-  edDupGo:()=>{const pend=U.edPending;U.edPending=null;U.dupOk=true;edPerson(null);if(pend){document.querySelector('.modal-b').innerHTML=pend.snap;[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].forEach((e,i)=>{if(e.type==='checkbox')e.checked=pend.vals[i];else e.value=pend.vals[i]})}edSave(null)},
+  edDupGo:()=>{const pend=U.edPending;U.edPending=null;U.dupOk=true;edPerson(null);if(pend){document.querySelector('.modal-b').innerHTML=pend.snap;[...document.querySelectorAll('.modal-b input,.modal-b select,.modal-b textarea')].forEach((e,i)=>{if(/^(checkbox|radio)$/.test(e.type))e.checked=pend.vals[i];else e.value=pend.vals[i]})}edSave(null)},
   newPerson:d=>edPerson(null,d.fam,d.rolle),editPerson:d=>edPerson(d.id),newFam:()=>edHH(null),editFam:d=>edHH(d.id),
   newAny:()=>modal('Was möchtest du anlegen?',`<div class="rows">
     <button class="row clickable" data-act="importOpen" style="text-align:left;border:0;background:none;width:100%"><div class="avatar" aria-hidden="true">✎</div><div class="grow"><div class="t">Aus Mail, Foto oder Datei</div><div class="s">Text einfügen oder Foto wählen, die App trägt Name, Telefon und Adresse selbst ein.</div></div></button>
@@ -5792,7 +5822,7 @@ function famItems(r,persons){const items=[];let n=0;const adults=persons.map((p,
 // Haushalts-Vorgang: jede erkannte Angabe vor dem Übernehmen von Hand korrigierbar
 function famEd(v,i){const id='vf-e-'+v.id+'-'+i.id,lbl=esc(famLbl(i)),dt=i.kind==='geb'||i.kind==='tag';const chg=`data-chg="vfSet" data-v="${v.id}" data-i="${i.id}" data-f="${dt?'roh':'wert'}"`;
   if(i.kind==='notiz')return `<textarea id="${id}" rows="${Math.min(14,Math.max(3,String(i.wert||'').split('\n').length+1))}" aria-label="${lbl}"${i.manuell?` placeholder="${NT_NOTIZ}"`:''} style="width:100%" ${chg}>${esc(i.wert)}</textarea>${(i.gruende||[]).length?`<div class="s muted">${i.gruende.map(esc).join(' · ')}</div>`:''}${nzRohHtml(i.roh,i.wert)}`;
-  if(i.kind==='org')return orgFeld({id,val:i.wert,ok:i.orgNeu,attr:chg,lbl:'Organisation und Funktion'});
+  if(i.kind==='org')return orgFeld({id,val:i.wert,ok:i.orgNeu,attr:chg,lbl:'Organisation und Funktion',chk:orgWahl('vfo-'+v.id+'-'+i.id,i.mit,`data-chg="vfOrgMit" data-v="${esc(v.id)}" data-i="${esc(i.id)}"`)});
   const val=dt?(i.roh!=null?i.roh:famVal(i)):i.wert;
   return `<input type="text" id="${id}" value="${esc(val)}" aria-label="${lbl}" ${chg}${dt?' class="dt-in" data-dt="geb" inputmode="decimal" autocomplete="off" placeholder="TT.MM.JJJJ" style="max-width:160px"':''}>`}
 // liest die korrigierte Angabe; false = leer oder kein Datum, dann nicht übernehmen
@@ -5819,7 +5849,7 @@ function famPrep(v){vAltSeed(v);const r=v.rec;const sp=famSplit(r);if(!sp)return
     // Bei erneutem Import nur Neues vorschlagen
     const ms=members(ex);const pOf=i=>i.to==='F'?null:P(sp.persons[i.to]&&sp.persons[i.to].pid);
     items=items.filter(i=>{if(i.kind==='geb')return !ms.some(m=>m.geburtstag===i.wert);if(i.kind==='alt')return !S.kw.some(k=>(k.owner===ex.id||ms.some(m=>m.id===k.owner))&&sameArt(k.art,i.art)&&normVal(k.art,k.wert)===normVal(i.art,i.wert));if(i.kind==='tag'&&i.teil)return !ex.hochzeitstag;if(i.kind==='tag')return !(ex.hochzeitstag===i.wert||[ex,...ms].some(o=>(o.tage||[]).some(t=>t.datum===i.wert)));
-      if(i.kind==='notiz')return ![ex,...ms].some(o=>(o.notiz||'').includes(i.wert.trim()));if(i.kind==='org'){const p=pOf(i);return !(p&&p.orgId)}return true})}
+      if(i.kind==='notiz')return ![ex,...ms].some(o=>(o.notiz||'').includes(i.wert.trim()));if(i.kind==='org'){const p=pOf(i);return !(p&&firmOf(p))}return true})}
   if(ex&&r.briefanrede&&r.briefanrede!==(ex.briefanrede||''))items.push({id:'f'+(items.length+90),kind:'anrede',wert:r.briefanrede,to:'F'});
   v.fam={qid,nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items,anrede:ex?'':r.briefanrede||'',land:r.land||'',force:!!sp.force};items.forEach(i=>{const w=i.kind==='kw'&&(v.altWahl||{})[awKey(i.art,i.wert)];if(w){i.altHand=true;if(w==='archiv')i.veraltet=true}else famAltVorab(v,i)});v.ziel='neu';v.grund=ex?'Haushalt schon vorhanden ('+fx.grund+')':sp.force?'als Haushalt eingelesen':'Haushalt erkannt';v.items=[];
   if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt';uidFam(v)}else entPruef(v);
@@ -6028,13 +6058,16 @@ Object.assign(ACT,{ownHH:d=>ohDlg(d.id),ohSave:d=>{const fid=ohSave(d.id);if(!fi
    modus: '' = Person zuordnen (vorhandene ist richtig), 'neu'/'zu'/'org' = Name einer Organisation (vorhandene ist eine Dublette). */
 function orgFeld(c){const m=c.modus||'';
   return `<div class="org-w" data-modus="${m}"><input type="text" class="org-in" id="${esc(c.id)}" value="${esc(c.val||'')}" data-orig="${esc(c.orig||'')}" data-self="${esc(c.self||'')}" data-neu="${esc(c.ok||'')}" data-alias="${esc(c.alias||'')}" autocomplete="off" placeholder="${esc(c.ph||'vorhandene suchen oder neue eingeben')}"${c.lbl?` aria-label="${esc(c.lbl)}"`:''} ${c.attr||''}>${m?'':'<div class="org-l" hidden></div>'}<div class="org-s">${orgStat(c.val,c.ok,c.self,m,c.orig,c.alias)}</div>${c.chk?`<div class="org-n"${orgIstNeu(c.val,c.orig)?'':' hidden'}>${c.chk}</div>`:''}</div>`}
+// Neue Organisation: nur als Angabe bei der Person (Vorgabe) oder auch als eigener Eintrag. Nie ohne diese Wahl anlegen
+function orgWahl(id,an,attr){const k=(w,t)=>`<label class="ed-chk"><input type="radio" name="${esc(id)}-w" value="${w}"${w?` id="${esc(id)}"`:''}${!!w===!!an?' checked':''} ${attr||''}> ${t}</label>`;
+  return `<div class="org-wahl" role="radiogroup" aria-label="Organisation speichern">${k(0,'nur bei der Person angeben')}${k(1,'auch als eigene Organisation anlegen')}</div>`}
 const orgNameAus=t=>String(t||'').split(' · ')[0].trim();
 const orgIstNeu=(t,orig)=>{const n=orgNameAus(t);return !!n&&!orgAktiv(n)&&!(orig&&n===orig&&(S.archO||[]).some(o=>o.name===n))};
 function orgSub(o){const a=prefKw(o.id,'Adresse');return [o.branche||'',a?(adrParts(a.wert)||{}).ort||'':''].filter(Boolean).join(' · ')}
 function orgStat(t,ok,self,m,orig,alias){const n=m?String(t||'').trim():orgNameAus(t);if(!n)return '';if(m&&orig&&n===orig)return '';
   const da=!m&&orgAktiv(n);if(da)return `<span class="chip ok">vorhandene Organisation</span>${alias===da.name?' <span class="s muted">wie beim letzten Mal zugeordnet</span>':''} <span class="s muted" translate="no">${esc(orgSub(da))}</span>`;
   if(orig&&n===orig)return '';
-  const l=ok===n?[]:orgTreffer(n,self);if(!l.length)return `<span class="chip">neue Organisation</span>${ok===n?'':' <span class="s muted">keine ähnliche vorhanden</span>'}`;
+  const l=ok===n?[]:orgTreffer(n,self);if(!l.length)return `<span class="chip">${m?'neue Organisation':'noch kein eigener Eintrag'}</span>${ok===n?'':' <span class="s muted">keine ähnliche vorhanden</span>'}`;
   const kn=h=>h.arch?(m==='org'?'':m==='neu'?['orgAuf','Öffnen']:['orgNimm','Wieder aktivieren und verwenden']):m==='org'?['orgVergl','Vergleichen …']:m==='neu'?['orgAuf','Öffnen']:['orgNimm','Verwenden'];
   return `<div class="checkbox-line warnline org-frage"><b>Gibt es die Organisation schon?</b>${l.slice(0,3).map(h=>{const k=kn(h),u=orgSub(h.o);return `<div class="org-t"><div class="org-tn"><span translate="no">${esc(h.o.name)}</span> <span class="s muted">${h.st==='gleich'?'gleicher Name':'ähnlicher Name'}${h.arch?' · im Archiv':''}</span>${u?` <span class="s muted" translate="no">· ${esc(u)}</span>`:''}</div>${k?`<button type="button" class="btn sm" data-act="${k[0]}" data-id="${esc(h.o.id)}">${k[1]}</button>`:''}</div>`}).join('')}<div><button type="button" class="btn sm" data-act="orgAndere">Nein, andere Organisation</button></div></div>`}
 function orgNeuStand(w){const e=w.querySelector('.org-in'),d=e.dataset;w.querySelector('.org-s').innerHTML=orgStat(e.value,d.neu,d.self,w.dataset.modus,d.orig,d.alias);const n=w.querySelector('.org-n');if(n)n.hidden=!orgIstNeu(e.value,d.orig)}
@@ -6063,10 +6096,13 @@ Object.assign(ACT,{
 // Zeile „Organisation“ im Eingang: gewählter oder eingetippter Name, Funktion und ob „andere Organisation“ bestätigt ist
 function orgZeile(v,i){const e=document.getElementById('vi-'+v.id+'-'+i.id),f=document.getElementById('vfu-'+v.id+'-'+i.id);const t=String(e?e.value:i.vorwahl||i.neu||'').trim();const name=orgNameAus(t);
   const fu=i.manuell?String(f?f.value:i.fu||'').trim()||t.split(' · ').slice(1).join(' · ').trim():t.split(' · ').slice(1).join(' · ').trim();return {name,fu,text:name+(fu?' · '+fu:''),ok:(e&&e.dataset.neu)||i.orgNeu||''}}
-function orgMitAn(v,i){const o=vOrgItem(v);return o?o.mit!==false:i.mit!==undefined?i.mit:!v.items.some(x=>x.kind==='org'&&(x.status==='verworfen'||x.ent&&x.ent.st==='verworfen'))}
+function orgMitAn(v,i){return !!(vOrgItem(v)||i).mit}
+// Steht (oder kommt) die Organisation als eigener Eintrag? Sonst bleiben auch Angaben der Zentrale bei der Person
+function orgEigen(v){const i=(v.items||[]).find(x=>x.kind==='orglink'&&x.status!=='verworfen');const n=orgNameAus(i?i.wahl||i.vorwahl||i.neu:(v.rec||{}).org);return n&&(orgAktiv(n)||i&&i.status==='offen'&&orgMitAn(v,i))?n:''}
+function orgZielNeu(v){v.items.forEach(i=>{const e=i.kind==='kw'&&i.status==='offen'&&document.getElementById('vi-'+v.id+'-'+i.id),z=e&&e.closest('.vi')&&e.closest('.vi').querySelector('.vi-ziel');if(z){const t=trItemZiel(v,i);z.textContent='→ '+t;z.hidden=t===vZielMain(v)}})}
 function orgZeileHtml(v,i){const at=`data-v="${esc(v.id)}" data-i="${esc(i.id)}"`;
-  return `<div class="vi-n">${orgFeld({id:'vi-'+v.id+'-'+i.id,val:i.vorwahl||i.neu,ok:i.orgNeu,alias:i.orgAlias,lbl:i.manuell?'Organisation':'Organisation und Funktion',attr:'data-chg="vOrgW" '+at,chk:`<label class="ed-chk s"><input type="checkbox" id="vo-${esc(v.id)}" data-chg="vOrgMit" data-v="${esc(v.id)}" ${orgMitAn(v,i)?'checked':''}> auch als Organisation anlegen</label>`})}</div>${i.manuell?`<div class="vi-n"><input type="text" id="vfu-${esc(v.id)}-${esc(i.id)}" value="${esc(i.fu||'')}" placeholder="Funktion (optional)" aria-label="Funktion" data-chg="vSet" ${at} data-f="fu"></div>`:''}`}
-CHG.vOrgW=el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i||i.status!=='offen')return;i[i.manuell?'neu':'vorwahl']=el.value;i.orgNeu=el.dataset.neu||'';i.vonHand=true;save()};
+  return `<div class="vi-n">${orgFeld({id:'vi-'+v.id+'-'+i.id,val:i.vorwahl||i.neu,ok:i.orgNeu,alias:i.orgAlias,lbl:i.manuell?'Organisation':'Organisation und Funktion',attr:'data-chg="vOrgW" '+at,chk:orgWahl('vo-'+v.id,orgMitAn(v,i),`data-chg="vOrgMit" data-v="${esc(v.id)}"`)})}</div>${i.manuell?`<div class="vi-n"><input type="text" id="vfu-${esc(v.id)}-${esc(i.id)}" value="${esc(i.fu||'')}" placeholder="Funktion (optional)" aria-label="Funktion" data-chg="vSet" ${at} data-f="fu"></div>`:''}`}
+CHG.vOrgW=el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i||i.status!=='offen')return;i[i.manuell?'neu':'vorwahl']=el.value;i.orgNeu=el.dataset.neu||'';i.vonHand=true;save();orgZielNeu(v)};
 // Vorgang, bei dem noch offen ist, ob eine Organisation schon vorhanden ist: liefert die Zeile
 function orgOffen(v){if(!v||v.status!=='offen')return null;
   if(v.fam)return (v.fam.items||[]).find(i=>{if(i.kind!=='org')return false;const e=document.getElementById('vf-e-'+v.id+'-'+i.id),z=document.getElementById('vf-to-'+v.id+'-'+i.id);return (z?z.value:i.to)!=='x'&&!orgFrei(orgNameAus(e?e.value:i.wert),(e&&e.dataset.neu)||i.orgNeu)})||null;
@@ -6076,7 +6112,7 @@ function orgFragen(v){const i=orgOffen(v);orgFrageZeig(i&&document.getElementByI
 function orgVorher(v,i,quiet){const z=orgZeile(v,i);if(!z.name){if(!quiet)toast('Bitte eine Organisation wählen oder eintragen');return false}
   if(!orgFrei(z.name,z.ok)){if(!quiet)orgFragen(v);return false}
   const o=vOrgItem(v),da=orgAktiv(z.name);
-  if(o&&(o.mit===false||da&&fold(da.name)!==fold(o.neu))){dropMark(v,o);o.mitZeile=true}
+  if(o&&(!o.mit||da&&fold(da.name)!==fold(o.neu))){dropMark(v,o);o.mitZeile=true}
   else if(o){o.neu=z.name;takeItem(v,o,true,true)}
   else if(!da&&orgMitAn(v,i)){const n={id:'i'+(++itN),status:'offen',kind:'org',label:'Auch als Organisation anlegen (optional)',neu:z.name,mitZeile:true};v.items.push(n);takeItem(v,n,true,true)}
   if(!da&&z.ok===z.name){const n=orgAktiv(z.name);if(n)orgKeinDup(n)}
@@ -6159,7 +6195,8 @@ Object.assign(CHG,{
   // Art einer Nummer ändern (Telefon → Mobil, Mobil → Fax): „bisher“ wird zur neuen Art gesucht
   vArt:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i||v.status!=='offen'||!TEL_ART.includes(el.value))return;vArtSet(v,i,el.value);save();render()},
   vMode:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i)return;i.mode=el.value;i.vonHand=true;save()},
-  vOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const o=v&&(vOrgItem(v)||v.items.find(x=>x.kind==='orglink'&&x.status==='offen'));if(!o)return;o.mit=el.checked;o.vonHand=true;save()},
+  vOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const o=v&&(vOrgItem(v)||v.items.find(x=>x.kind==='orglink'&&x.status==='offen'));if(!o)return;o.mit=el.value==='1';o.vonHand=true;save();orgZielNeu(v)},
+  vfOrgMit:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.fam&&v.fam.items.find(x=>x.id===el.dataset.i);if(!i)return;v.hand=true;i.mit=el.value==='1';save()},
   // Erkannte Angabe im Feld korrigiert. Kein Neuzeichnen: der Tipp, der das Feld verlässt, muss seinen Knopf noch treffen
   vKorr:el=>{const v=S.vorg.find(x=>x.id===el.dataset.v);const i=v&&v.items.find(x=>x.id===el.dataset.i);if(!i||i.status!=='offen')return;vKorrSet(v,i,el.value);
     const c=el.closest('.vi');if(c&&i.kind==='kw'){const b=c.querySelector('[data-chg="vAltNew"]'),t=c.querySelector('.vi-tut span')||c.querySelector('.vi-satz');if(b&&b.checked!==(i.mode==='archiv')){b.checked=i.mode==='archiv';if(t)t.textContent=vAltSatz(i)}}save()},
@@ -6215,7 +6252,7 @@ function vorgKidFix(v,force){if(!v||v.status!=='offen'||!force&&((v.kidFix||0)>=
  * nur der Notiz-Vorschlag wird aus der aktuellen Notiz neu berechnet. */
 function ERK(){return 8} // 8: Funktion auch ohne Organisation; 2: Dubletten-Vorabprüfung (keine geschätzte Anrede bei wahrscheinlicher Dublette); 3: Adressen im Ausland (Ort vor der PLZ, Region, PLZ mit Leerzeichen); 4: Notiz nur innerhalb aufräumen, Absätze bleiben; 5: Initialen als Vorname („J.C. Kuhl“); 6: einzelne Namen sind keine Organisation, im Zweifel nachfragen; 7: alle Länder weltweit
 const ERK_TEXT=['Mail','WhatsApp','Signal','SMS','Sonstiges','Foto','Schnelleingabe','Kurzbefehl'];
-const ERK_INTERN=['Aus dem Archiv','Ersetzte Angaben','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung','Organisationsrecherche','Stoffels.name','LinkedIn','Vorschlag von Clara'];
+const ERK_INTERN=['Aus dem Archiv','Ersetzte Angaben','Google Kontakte','Outlook-Kontakte','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung','Organisationsrecherche','Stoffels.name','LinkedIn','Vorschlag von Clara'];
 // vCard-Text in einzelne Karten teilen, ohne Fotos (die stehen schon als Bild am Vorgang)
 function vcBloecke(t){return String(t||'').replace(/\r?\n[ \t]/g,'').split(/(?=BEGIN:VCARD)/i).filter(b=>/BEGIN:VCARD/i.test(b)).map(b=>b.split(/\r?\n/).filter(l=>!/^(item\d+\.)?PHOTO[;:]/i.test(l)).join('\n').trim())}
 function erkRoh(v){const t=v.text||'';const r=v.roh;
@@ -6344,7 +6381,7 @@ function famTake(v,quiet){if(orgOffen(v)){if(!quiet)orgFragen(v);return false}co
     else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:tagId()},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
     else if(i.kind==='anrede'){if(owner===f.id){f.briefanrede=i.wert;log(fname(f)+': Ansprache „'+i.wert+'“ ('+src+')')}}
     else if(i.kind==='notiz'){const o=recOf(owner);o.notiz=i.manuell?nzDazu(o.notiz,i.wert):nzVereinen(owner,o.notiz,i.wert);log(ownerName(owner)+': Notiz übernommen ('+src+')')}
-    else if(i.kind==='org'){const p=P(owner);if(!p)return;const [on,fu]=i.wert.split(' · ').map(x=>x.trim());if(!on)return;let o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:on,rechtsform:(on.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);if(i.orgNeu===on)orgKeinDup(o);log('Organisation „'+on+'“ angelegt ('+src+')')}p.orgId=o.id;p.firma='';p.funktion=fu||'';log(pname(p)+': Organisation '+i.wert+' ('+src+')')}});
+    else if(i.kind==='org'){const p=P(owner);if(!p)return;const [on,fu]=i.wert.split(' · ').map(x=>x.trim());if(!on)return;let o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o&&i.mit){o={id:nextId(S.org,'O-',3),name:on,rechtsform:(on.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);if(i.orgNeu===on)orgKeinDup(o);log('Organisation „'+on+'“ angelegt ('+src+')')}p.orgId=o?o.id:'';p.firma=o?'':on;p.funktion=fu||'';log(pname(p)+': Organisation '+i.wert+' ('+src+')')}});
   const rv=v.rec.geaendert;if(rv){stampRev(f,rv);pids.forEach(x=>x&&stampRev(P(x),rv))}
   {const plan=gsPlan(famGsCfg(v),v.grp||[]);const why='Vorgang '+v.id;gsAdd(f,plan.hh,why);Object.entries(plan.per).forEach(([k,gs])=>{const x=pids[+k.slice(1)];if(x)gsAdd(P(x),gs,why)})}
   v.status='erledigt';v.am=T;v.ziel=f.id;ENT=null;syncLegacy();save();if(!quiet){render();toast('Haushalt '+fname(f)+' mit '+pids.filter(Boolean).length+' Personen übernommen')}return true}
@@ -6448,11 +6485,12 @@ function firmKartenAlt(){(S.vorg||[]).forEach(v=>{try{const r=v.rec;if(v.status!
 /* ---------- V20: Ehrentage (Kalender) und Auswertungen (Karte, Grafiken) ---------- */
 const MON_K=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const ehrYear=d=>{if(!d)return 0;const y=+d.slice(0,4);return y<=1604||y===1900?0:y};
-function ehrAll(){const out=[];const kindOf=a=>/geburt/i.test(a)?'geb':/hochzeit/i.test(a)?'hz':/namenstag/i.test(a)?'nt':'so';
+function ehrAlle(){const out=[];const kindOf=a=>/geburt/i.test(a)?'geb':/hochzeit/i.test(a)?'hz':/namenstag/i.test(a)?'nt':'so';
   const push=(id,name,art,d,oj)=>{if(!d||d.length<10)return;out.push({id,name,art,kind:kindOf(art),md:d.slice(5,10),jahr:oj?0:ehrYear(d)})};
   S.per.filter(p=>!p.status||p.status==='aktiv').forEach(p=>{push(p.id,pname(p),'Geburtstag',p.geburtstag,p.gebOJ);(p.tage||[]).forEach(t=>push(p.id,pname(p),t.art==='Hochzeitstag'?'Hochzeitstag':tagTxt(t),t.datum,t.ohneJahr))});
   S.fam.forEach(f=>{const v=hhVornamen(f);const nm=fname(f);if(!hhVerwitwet(f))push(f.id,nm,'Hochzeitstag',f.hochzeitstag,false);(f.tage||[]).forEach(t=>push(f.id,nm,tagTxt(t),t.datum,t.ohneJahr))});
-  const k=U.ehrK||'alle';return k==='alle'?out:out.filter(e=>e.kind===k)}
+  return out}
+function ehrAll(){const k=U.ehrK||'alle',out=ehrAlle();return k==='alle'?out:out.filter(e=>e.kind===k)}
 // ein Ehrentag im Jahr y als Datum, mit Jubiläumszahl
 const ehrOn=(e,y)=>{const m=+e.md.slice(0,2),d=+e.md.slice(3,5);const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)dt.setDate(0);return Object.assign({},e,{date:dt,n:e.jahr?y-e.jahr:0})};
 const ehrRund=e=>e.n>0&&(e.kind==='hz'?[1,5,10,12.5,15,20,25,30,40,50,60,65,70].includes(e.n):(e.n%10===0||e.n===18));
@@ -6475,12 +6513,54 @@ function vEhrentage(){const sicht=U.ehrS||'tage';const y0=TODAY.getFullYear();co
     body=`<div class="toolbar"><button class="btn icon" data-act="ehrY" data-d="-1" aria-label="Voriges Jahr">‹</button><b style="min-width:80px;text-align:center">${y}</b><button class="btn icon" data-act="ehrY" data-d="1" aria-label="Nächstes Jahr">›</button></div>
       <div class="ehr-year">${MON_L.map((mn,m)=>{const l=all.map(e=>ehrOn(e,y)).filter(e=>e.date.getMonth()===m).sort((a,b)=>a.date-b.date);
         return `<div class="panel ehr-mon"><div class="panel-h"><h3>${mn}</h3><span class="chip">${l.length}</span></div><div class="ehr-l">${l.map(e=>`<button class="ehr-i${ehrRund(e)?' rund':''}" data-act="openRef" data-id="${e.id}" title="${esc(e.name+' · '+(e.kind==='geb'?'Geburtstag':e.art)+(e.n>0?' · '+ehrTxt(e):''))}"><span class="mono">${String(e.date.getDate()).padStart(2,'0')}.</span> ${esc(e.name)}${e.kind!=='geb'?' <span class="muted">· '+esc(e.kind==='hz'?'Hochzeit':e.art)+'</span>':''}${e.n>0?' <span class="muted">('+e.n+')</span>':''}</button>`).join('')||'<span class="s muted">–</span>'}</div></div>`}).join('')}</div>`}
-  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert.</div></div></div>
+  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert.</div></div><button class="btn" data-act="kalDlg">In den Kalender …</button></div>
    <div class="toolbar" style="flex-wrap:wrap">${sSeg}${kSeg}</div>${body}</section>`}
 Object.assign(ACT,{ehrS:d=>{U.ehrS=d.k;render()},ehrK:d=>{U.ehrK=d.k;render()},
   ehrM:d=>{const y0=TODAY.getFullYear();U.ehrM=(U.ehrM===undefined?y0*12+TODAY.getMonth():U.ehrM)+(+d.d);render()},
   ehrY:d=>{U.ehrY=(U.ehrY||TODAY.getFullYear())+(+d.d);render()}});
 CHG.ehrN=el=>{U.ehrN=+el.value;render()};
+
+/* ---------- Ehrentage als Kalenderdatei (.ics) ----------
+ * Apple Kalender zeigt aus Kontakten nur Geburtstage. Hochzeitstage, Namenstage und weitere Tage kommen deshalb als
+ * eigener Kalender: je Ehrentag ein ganztägiger Termin, der sich jedes Jahr wiederholt. Google Kalender braucht die Datei
+ * nicht, dort kommen alle Ehrentage über Google Kontakte. S.kalArt: gewählte Arten, S.kalStand: Stand der letzten Datei. */
+const KAL_ART=[['geb','Geburtstage'],['hz','Hochzeitstage'],['nt','Namenstage'],['so','Weitere Tage']];
+const kalArt=()=>Object.assign({geb:false,hz:true,nt:true,so:true},S.kalArt&&typeof S.kalArt==='object'?S.kalArt:{});
+// Alle Ehrentage, jeder nur einmal: ein Hochzeitstag, der noch bei beiden Partnern oder zusätzlich am Haushalt steht, gilt als einer
+function kalTage(){const seen=new Set(),l=ehrAlle();const hh=e=>e.id[0]==='F'?e.id:(P(e.id)||{}).famId||e.id;
+  return [...l.filter(e=>e.id[0]==='F'),...l.filter(e=>e.id[0]!=='F')].filter(e=>{const k=(e.kind==='hz'?hh(e)+'|hz':e.id+'|'+e.art)+'|'+e.md;if(seen.has(k))return false;seen.add(k);return true})
+    .map(e=>Object.assign(e,{uid:'abc-'+e.id+'-'+e.md.replace('-','')+'-'+hashStr(e.art).replace('-','n')+'@abc-kontakte',titel:(e.kind==='geb'?'Geburtstag':e.art)+': '+e.name+(e.jahr?' ('+e.jahr+')':'')}))
+    .sort((a,b)=>a.md<b.md?-1:a.md>b.md?1:a.titel.localeCompare(b.titel,'de'))}
+const kalWahl=()=>{const a=kalArt();return kalTage().filter(e=>a[e.kind])};
+// Zeilen höchstens 75 Byte lang, Fortsetzung mit Leerzeichen (RFC 5545)
+function icsFalz(z){const enc=new TextEncoder();let out='',n=0;for(const c of z){const b=enc.encode(c).length;if(n+b>74){out+='\r\n ';n=1}out+=c;n+=b}return out}
+function icsText(l){const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');const st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const z=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ABC Kontakte//Ehrentage//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Ehrentage'];
+  l.forEach(e=>{const d=ehrOn(e,TODAY.getFullYear()).date,bis=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+    // 29. Februar: in Nicht-Schaltjahren am 28., wie in der App
+    z.push('BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+ymd(bis),'RRULE:FREQ=YEARLY'+(e.md==='02-29'?';BYMONTH=2;BYMONTHDAY=-1':''),'SUMMARY:'+vEsc(e.titel),'DESCRIPTION:Aus ABC Kontakte','TRANSP:TRANSPARENT','END:VEVENT')});
+  z.push('END:VCALENDAR');return z.map(icsFalz).join('\r\n')+'\r\n'}
+// Was hat sich seit der letzten Kalenderdatei geändert? null = noch keine Datei
+function kalDiff(){const st=S.kalStand;if(!st||!st.t)return null;const jetzt=Object.fromEntries(kalWahl().map(e=>[e.uid,hashStr(e.titel)]));
+  return {neu:Object.keys(jetzt).filter(u=>st.t[u]!==jetzt[u]).length,weg:Object.keys(st.t).filter(u=>!(u in jetzt)).length}}
+const kalOffen=()=>{const d=kalDiff();return d?d.neu+d.weg:kalWahl().length};
+// Hinweis unter den vCard-Exporten: was Apple Kalender von allein zeigt und was nicht
+function kalHinweis(){const n=kalTage().filter(e=>e.kind!=='geb').length,o=kalOffen();
+  return `<div class="row kal-hin"><div class="grow"><div class="t">Ehrentage im Kalender</div><div class="s">Apple Kalender zeigt aus Kontakten nur die Geburtstage.${n?` Für Hochzeitstage, Namenstage und weitere Tage (${n}) gibt es eine Kalenderdatei.`:''}</div></div>${n&&o?'<span class="chip gold">'+(S.kalStand?'geändert':'noch nicht im Kalender')+'</span>':''}<button class="btn sm" data-act="kalDlg">Kalenderdatei …</button></div>`}
+function kalDlg(){const a=kalArt(),alle=kalTage(),n=kalWahl().length,d=kalDiff();
+  const gf=changedForApple().filter(x=>x.id[0]==='P'&&x.geburtstag).length;
+  modal('Ehrentage in den Kalender',`<div>Jeder Ehrentag wird ein ganztägiger Termin, der sich jedes Jahr wiederholt.</div>
+   <div class="kal-art">${KAL_ART.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chg="kalArt" data-k="${k}" ${a[k]?'checked':''}> <span>${l}</span> <span class="muted">(${alle.filter(e=>e.kind===k).length})</span></label>`).join('')}</div>
+   ${a.geb?'<div class="s">Apple Kalender zeigt Geburtstage schon aus Kontakten. Damit sie nicht doppelt erscheinen, dort in den Einstellungen den Geburtstagskalender ausschalten.</div>'
+    :`<div class="s">Geburtstage zeigt Apple Kalender von allein, sobald der Kontakt mit Geburtstag in Apple Kontakte steht. Deshalb sind sie hier nicht dabei.</div>${gf?`<div class="s"><span>${gf===1?'1 Kontakt mit Geburtstag ist':gf+' Kontakte mit Geburtstag sind'} seit dem letzten Export für Apple neu oder geändert.</span> <button class="btn sm" data-act="appleExp">Für Apple exportieren</button></div>`:''}`}
+   ${d?`<div class="s">${d.neu+d.weg?`Letzte Kalenderdatei: ${fmt(S.kalStand.am)}. Seitdem neu oder geändert: ${d.neu}, weggefallen: ${d.weg}.`:`Letzte Kalenderdatei: ${fmt(S.kalStand.am)}. Seitdem hat sich nichts geändert.`}</div>`:''}
+   <details class="how" ${d?'':'open'}><summary>So geht's am Mac</summary><ol class="s"><li>${d?'Den bisherigen Kalender „Ehrentage“ in Apple Kalender löschen, sonst stehen die Termine doppelt.':'In Apple Kalender unter Ablage › Neuer Kalender einen Kalender „Ehrentage“ anlegen, am besten in iCloud.'}</li>${d?'<li>Unter Ablage › Neuer Kalender den Kalender „Ehrentage“ neu anlegen, am besten in iCloud.</li>':''}<li>Ablage › Importieren wählen, die Datei öffnen und als Ziel „Ehrentage“ angeben.</li></ol><div class="s">Mit iCloud erscheint der Kalender auch auf iPhone und iPad.</div></details>
+   <div class="s muted">BusyCal zeigt auch Hochzeitstage aus Kontakten, wenn dort der Kalender für Jahrestage eingeschaltet ist: dann oben „Hochzeitstage“ abwählen. Google Kalender zeigt die Ehrentage aus Google Kontakten, dort ist keine Datei nötig.</div>`,
+   `<button class="btn" data-act="close">Schließen</button><button class="btn primary" data-act="kalSave" ${n?'':'disabled'}>Kalenderdatei laden (${n})</button>`)}
+CHG.kalArt=el=>{S.kalArt=Object.assign(kalArt(),{[el.dataset.k]:el.checked});save();kalDlg()};
+Object.assign(ACT,{kalDlg:()=>kalDlg(),
+  kalSave:()=>{const l=kalWahl();if(!l.length)return;fileSave('ABC_Kontakte_Ehrentage_'+T+'.ics',new Blob([icsText(l)],{type:'text/calendar;charset=utf-8'}));
+    S.kalStand={am:T,t:Object.fromEntries(l.map(e=>[e.uid,hashStr(e.titel)]))};log('Export: '+l.length+' Ehrentage als Kalenderdatei');save();closeModal();render();toast(l.length+' Ehrentage als Kalenderdatei')}});
 
 /* Auswertungen */
 const awAge=p=>{const y=ehrYear(p.geburtstag);if(!y||p.gebOJ)return null;const b=new Date(y,+p.geburtstag.slice(5,7)-1,+p.geburtstag.slice(8,10));let a=TODAY.getFullYear()-y;if(new Date(TODAY.getFullYear(),b.getMonth(),b.getDate())>TODAY)a--;return a};
@@ -8024,6 +8104,71 @@ Object.assign(ACT,{
 if(/[?&]test=1\b/.test(location.search))window.KB_TAB_TEST={tabPrep,tabAuto,tabRec,tabKopf,tabIsHeaderCell,textTabelle,tabBeste,tabVorschau,pdfTabelle};
 if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
 if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName,nmSplit,hhParse,tabName,parseVcard,famBdayFix},window.KB_ORG_TEST={orgVgl:(a,b)=>orgVgl(orgNorm(a),orgNorm(b)),orgTreffer,orgOffen,orgAlias,dupPairs},window.KB_ANR_TEST={trZuordnen,hhLike,nmImNach,nmNachCheck,nmNachIssues,pflegeThemen,takeItem,dubInfo,openOrdered,vNothing,vorgNeu,erkAuto,ERK,trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
+/* ---------- Auswahlmenüs mit Suchfeld (Wunsch 28.12.2026) ----------
+ * Jedes Auswahlmenü mit mehr als zehn Einträgen öffnet statt der Geräteliste ein Fenster mit Suchfeld, auch künftige Menüs:
+ * Das <select> bleibt stehen und behält den Wert, nur das Öffnen wird abgefangen (CSS: pointer-events:none, siehe .sw).
+ * Gesucht wird nach allen getippten Wörtern in beliebiger Reihenfolge, Umlaute und Akzente egal. */
+const SW_SEL='select:not([multiple]):has(option:nth-child(11))',SW_AN=!!(window.CSS&&CSS.supports&&CSS.supports('selector(:has(a))'));
+const SW_FEST=/^(__neu|neu|neu-org)$/; // „Neue …“ bleibt beim Suchen immer erreichbar
+const swIst=e=>SW_AN&&!!e&&e.tagName==='SELECT'&&!e.disabled&&e.matches(SW_SEL);
+const swPlain=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ß/g,'ss');
+const swFold=s=>swPlain(fold(String(s||'').normalize('NFC')));
+const swWorte=s=>s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// 0 = Anfang des Eintrags, 1 = Wortanfänge, 2 = irgendwo enthalten, -1 = passt nicht
+function swRang(x,q){let best=-1;[[x.a,swFold(q)],[x.b,swPlain(q)]].forEach(([t,k])=>{const w=swWorte(k);if(!w.length)return;const tw=swWorte(t);
+  const r=tw.join(' ').startsWith(w.join(' '))?0:w.every(y=>tw.some(z=>z.startsWith(y)))?1:w.every(y=>t.includes(y))?2:-1;if(r>=0&&(best<0||r<best))best=r});return best}
+function swTreffer(l,q){if(!swWorte(swPlain(q)).length)return l;const r=[[],[],[]],fest=[];l.forEach(x=>{if(x.fest){fest.push(x);return}if(x.leer)return;const k=swRang(x,q);if(k>=0)r[k].push(x)});return [...r.flat(),...fest]}
+let SW=null;
+function swZu(fokus){if(!SW)return;const s=SW;SW=null;s.ab();s.el.remove();if(fokus&&s.von&&s.von.isConnected&&!matchMedia('(pointer:coarse)').matches)s.von.focus({preventScroll:true})}
+/* o: von (Element, an dem das Fenster hängt), titel, liste [{v,t,s,leer,fest}], wert, mehrere, knopf, fertig(Werte) */
+function swAuf(o){swZu();const l=o.liste;l.forEach(x=>{x.a=swFold(x.t);x.b=swPlain(x.t)});const gew=new Set();let zeig=[],akt=-1;
+  const el=document.createElement('div');el.className='sw';
+  el.innerHTML=`<div class="sw-p" role="dialog" aria-modal="true" aria-label="${esc(o.titel)}"><div class="sw-h"><input type="search" role="combobox" aria-expanded="true" aria-controls="sw-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Tippen zum Suchen" aria-label="Suchen: ${esc(o.titel)}"><button type="button" class="btn ghost sm" data-sw="zu">Schließen</button></div><div class="sw-l" id="sw-l" role="listbox"${o.mehrere?' aria-multiselectable="true"':''} aria-label="${esc(o.titel)}"></div>${o.mehrere?'<div class="sw-f"><button type="button" class="btn primary" data-sw="ok"></button></div>':''}</div>`;
+  const p=el.firstChild,inp=p.querySelector('input'),L=p.querySelector('.sw-l'),ok=p.querySelector('[data-sw="ok"]');
+  const setz=(k,roll)=>{const b=L.querySelectorAll('.org-o');if(b[akt])b[akt].classList.remove('akt');akt=k;if(b[k]){b[k].classList.add('akt');inp.setAttribute('aria-activedescendant',b[k].id);if(roll)b[k].scrollIntoView({block:'nearest'})}else inp.removeAttribute('aria-activedescendant')};
+  const mal=()=>{const q=inp.value.trim();zeig=swTreffer(l,q);if(o.mehrere&&!q)zeig=[...zeig.filter(x=>gew.has(x.v)),...zeig.filter(x=>!gew.has(x.v))];
+    const an=x=>o.mehrere?gew.has(x.v):x.v===o.wert;
+    L.innerHTML=(q&&!zeig.some(x=>!x.fest)?'<div class="s muted org-m">Kein passender Eintrag vorhanden.</div>':'')+zeig.map((x,i)=>`<button type="button" class="org-o" role="option" tabindex="-1" id="sw-${i}" data-i="${i}" aria-selected="${an(x)}"><span class="sw-k" aria-hidden="true">${o.mehrere?(an(x)?'☑':'☐'):an(x)?'✓':''}</span><span class="grow"><span translate="no"${x.leer?' class="muted"':''}>${esc(x.t)}</span>${x.s?`<span class="s muted">${esc(x.s)}</span>`:''}</span>${x.g?`<span class="s muted">${esc(x.g)}</span>`:''}</button>`).join('');
+    if(ok){ok.disabled=!gew.size;ok.textContent=gew.size?gew.size+' '+o.knopf.toLowerCase():o.knopf}
+    akt=-1;const i=q?(zeig.length?0:-1):o.mehrere?-1:zeig.findIndex(an);L.scrollTop=0;if(i>=0)setz(i,true)};
+  const fertig=w=>{swZu(true);o.fertig(w)};
+  const nimm=(i,taste)=>{const x=zeig[i];if(!x)return;if(!o.mehrere){fertig([x.v]);return}
+    if(gew.has(x.v))gew.delete(x.v);else gew.add(x.v);const y=L.scrollTop,q=inp.value;if(q){inp.value='';mal()}else{mal();L.scrollTop=y;if(taste)setz(zeig.indexOf(x),true)}
+    if(q||taste)inp.focus({preventScroll:true})};
+  const lage=()=>{const vv=window.visualViewport,h=vv?vv.height:innerHeight,ot=vv?vv.offsetTop:0;
+    if(innerWidth<=640){p.style.cssText=`left:8px;right:8px;top:calc(${ot}px + env(safe-area-inset-top,0px) + 8px);height:calc(${h}px - env(safe-area-inset-top,0px) - 16px)`;return}
+    const r=o.von.isConnected?o.von.getBoundingClientRect():SW.r;SW.r=r;const b=Math.min(Math.max(r.width,340),innerWidth-16),u=innerHeight-r.bottom-12,ob=r.top-12,unten=u>=300||u>=ob;
+    p.style.cssText=`width:${b}px;left:${Math.max(8,Math.min(r.left,innerWidth-b-8))}px;max-height:${Math.max(180,Math.min(420,unten?u:ob))}px;`+(unten?`top:${Math.min(r.bottom+4,innerHeight-190)}px`:`bottom:${innerHeight-r.top+4}px`)};
+  el.addEventListener('click',ev=>{ev.stopPropagation();const t=ev.target,k=t.closest('[data-sw]'),b=t.closest('.org-o');
+    if(t===el||k&&k.dataset.sw==='zu')swZu(true);else if(k)fertig([...gew]);else if(b)nimm(+b.dataset.i)});
+  // Antippen in der Liste lässt den Fokus im Suchfeld
+  el.addEventListener('mousedown',ev=>{ev.stopPropagation();if(ev.target!==inp)ev.preventDefault()});
+  el.addEventListener('input',ev=>{ev.stopPropagation();mal()});
+  el.addEventListener('keydown',ev=>{ev.stopPropagation();const n=zeig.length;if(ev.isComposing)return;
+    if(ev.key==='Escape'){ev.preventDefault();swZu(true)}
+    else if(ev.key==='Tab'){const f=[...p.querySelectorAll('input,[data-sw]:not([disabled])')],i=f.indexOf(document.activeElement);ev.preventDefault();f[(i+(ev.shiftKey?f.length-1:1))%f.length].focus()}
+    else if(ev.target!==inp)return;
+    else if(ev.key==='Enter'){ev.preventDefault();if(akt>=0)nimm(akt,true);else if(gew.size)fertig([...gew])}
+    else if((ev.key==='ArrowDown'||ev.key==='ArrowUp')&&n){ev.preventDefault();setz(ev.key==='ArrowDown'?Math.min(akt+1,n-1):Math.max(akt-1,0),true)}});
+  const vv=window.visualViewport;addEventListener('resize',lage);if(vv){vv.addEventListener('resize',lage);vv.addEventListener('scroll',lage)}
+  SW={el,von:o.von,r:o.von.getBoundingClientRect(),ab:()=>{removeEventListener('resize',lage);if(vv){vv.removeEventListener('resize',lage);vv.removeEventListener('scroll',lage)}}};
+  document.body.appendChild(el);lage();inp.value=o.start||'';mal();inp.focus({preventScroll:true})}
+function swSelect(e,start){const lb=e.labels&&e.labels[0]&&!e.labels[0].contains(e)?e.labels[0].textContent:'';const titel=(e.getAttribute('aria-label')||lb||(e.closest('label')&&e.closest('label').querySelector('span')||{}).textContent||'Auswahl').trim();
+  const liste=[...e.options].filter(x=>!x.disabled&&!x.hidden).map(x=>({v:x.value,t:x.text,leer:!x.value,fest:SW_FEST.test(x.value)&&/^(Eigener )?(neu|new)/i.test(x.text),g:x.parentNode.tagName==='OPTGROUP'?x.parentNode.label:''}));
+  swAuf({von:e,titel,liste,wert:e.value,start,fertig:([v])=>{
+    // Wurde die Seite inzwischen neu gezeichnet, gilt das Menü mit derselben Kennung
+    const s=e.isConnected?e:e.id&&document.getElementById(e.id);if(!s||s.value===v)return;s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}})}
+// Personen suchen, mehrere ankreuzen, gemeinsam übernehmen (Organisation)
+function swPersonen(von,titel,knopf,filter,zusatz,fertig){const l=S.per.filter(filter).sort((a,b)=>String(a.nachname||'').localeCompare(String(b.nachname||''),'de')||String(a.vorname||'').localeCompare(String(b.vorname||''),'de'));
+  if(!l.length){toast('Keine weiteren Personen vorhanden');return}
+  swAuf({von,titel,knopf,mehrere:true,liste:l.map(p=>({v:p.id,t:pname(p),s:zusatz(p)})),fertig:ids=>{const r=ids.map(P).filter(p=>p&&filter(p));if(r.length)fertig(r)}})}
+document.addEventListener('click',ev=>{const t=ev.target;if(!SW_AN||!t||!t.querySelectorAll)return;let e=null;
+  // Das Menü selbst nimmt keine Klicks an: hier kommt das Element darunter an, die Lage entscheidet
+  if(ev.detail||ev.clientX||ev.clientY)e=[...t.querySelectorAll(SW_SEL)].find(s=>{const r=s.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom});
+  if(!e){if(swIst(t))e=t;else{const lb=t.closest('label');if(lb&&swIst(lb.control)&&!t.closest('button,a,input,textarea'))e=lb.control}}
+  if(!swIst(e))return;ev.preventDefault();ev.stopPropagation();swSelect(e)},true);
+document.addEventListener('keydown',ev=>{const e=ev.target;if(!swIst(e)||ev.ctrlKey||ev.metaKey||ev.altKey&&ev.key!=='ArrowDown')return;const z=ev.key.length===1&&ev.key!==' ';
+  if(!z&&!/^( |Enter|ArrowDown|ArrowUp|F4)$/.test(ev.key))return;ev.preventDefault();ev.stopPropagation();swSelect(e,z?ev.key:'')},true);
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f){if(VS_ACTS.has(el.dataset.act))vsRun(()=>f(el.dataset,el,ev));else f(el.dataset,el,ev)}});
 // Eingang: schon beim Tippen am Vorgang merken. Auf iPhone und iPad verlässt ein Tipp auf einen Knopf das Feld nicht, „change“ käme zu spät
 const V_TIPP={vKorr:(v,el,i)=>i&&vKorrSet(v,i,el.value),vSet:(v,el,i)=>{if(!i||i.status!=='offen')return;if(el.dataset.f==='neu'&&!i.manuell&&i.neuQ==null)i.neuQ=i.neu;i[el.dataset.f]=el.value;i.vonHand=true},

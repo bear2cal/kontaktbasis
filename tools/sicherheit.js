@@ -18,9 +18,9 @@ const fund = (stufe, text) => funde.push({ stufe, text });
 // Erlaubte Gegenstellen. Jede Erweiterung muss hier bewusst eingetragen werden.
 const CONNECT_OK = ["'self'", 'https://graph.microsoft.com', 'https://login.microsoftonline.com', 'https://login.live.com', 'https://api.onedrive.com',
   'https://*.1drv.com', 'https://*.sharepoint.com', 'https://*.livefilestore.com', 'https://*.microsoftpersonalcontent.com', 'https://*.svc.ms',
-  'https://sheets.googleapis.com', 'https://www.googleapis.com',
+  'https://people.googleapis.com', 'https://sheets.googleapis.com', 'https://www.googleapis.com',
   'https://openplzapi.org', 'https://nominatim.openstreetmap.org', 'https://www.wikidata.org', 'https://query.wikidata.org', 'https://commons.wikimedia.org'];
-const SCOPES_OK = { scopes: ['User.Read', 'Files.ReadWrite'], scopesWide: ['User.Read', 'Files.ReadWrite.All'] };
+const SCOPES_OK = { scopes: ['User.Read', 'Files.ReadWrite'], scopesWide: ['User.Read', 'Files.ReadWrite.All'], scopesKontakte: ['Contacts.ReadWrite'] };
 
 function bibliotheken() {
   const out = [];
@@ -100,7 +100,7 @@ function pruefeRechte() {
     const mehr = ist.filter(s => !soll.includes(s));
     if (mehr.length) fund('hoch', `Microsoft-Berechtigung ${k} erweitert: ${mehr.join(', ')} (vereinbart: ${soll.join(', ')})`);
   }
-  if (/Mail\.|Contacts\.|Sites\.|offline_access.*Directory/.test(c)) fund('hoch', 'config.js fordert Rechte außerhalb von Dateien an');
+  if (/Mail\.|Contacts\.(?!ReadWrite'\])|Sites\.|offline_access.*Directory/.test(c)) fund('hoch', 'config.js fordert Rechte außerhalb von Dateien und Kontakten an');
   else console.log('  ✓ Microsoft-Berechtigungen wie vereinbart');
 }
 

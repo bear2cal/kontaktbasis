@@ -121,6 +121,20 @@ Liegt die Mappe schon in Google Drive, darf die Client-ID nicht zu einem anderen
 - Es kommen die Tabellen der App mit, auch eigene Spalten darin. Eigene Blätter ohne Tabelle, Formeln, Farben und Diagramme aus Excel bleiben in der alten Mappe.
 - Sicherungen liegen im Ordner `Kontaktbasis Sicherungen` in Google Drive. Google Drive legt auf dem Mac nur Verweise ab, Time Machine sichert die Kontakte dort also nicht mit. Die monatliche Kopie auf den Mac bleibt deshalb wichtig.
 
+## 5c. 👤 Abgleich mit Google Kontakte und Outlook (freiwillig)
+
+Beides steht in der App unter Einstellungen › Konten und lässt sich dort verbinden, starten, automatisch schalten und trennen.
+
+- **Outlook:** „Outlook verbinden“ antippen und bei Microsoft einmal zustimmen (Recht `Contacts.ReadWrite`). An der Registrierung aus Schritt 2 ist nichts zu ändern.
+- **Google:** „Google verbinden“ antippen, die Google-Adresse eintragen und bei Google einmal zustimmen. Es gilt dieselbe Client-ID wie für die Mappe in Google Drive (Abschnitt 5b), dort muss auch die **People API** eingeschaltet sein. Liegt die Mappe in Google Drive, muss es dasselbe Google-Konto sein.
+
+So arbeitet der Abgleich:
+
+- Jede Person, jeder Haushalt und jede Organisation wird dort ein eigener Kontakt, zugeordnet über eine unsichtbare Kennung. Kontakte ohne diese Kennung fasst die App nie an.
+- Verglichen wird je Angabe. Was unterwegs nur verloren ging oder verstümmelt wurde, stellt die App still wieder her. Echte Änderungen von dort kommen als Vorschlag in den Eingang.
+- Angaben ohne eigenes Feld stehen bei Google in eigenen Feldern, bei Outlook als lesbare Zeilen am Ende der Notiz (z. B. „Namenstag: 15.08.“). Von dort finden sie allein ins richtige Feld zurück.
+- Automatisch läuft er nur, solange die App offen ist.
+
 ## 6. 👤 Testweise befüllen
 
 Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet ungefragt in der Mappe.
@@ -154,6 +168,8 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 
 ## Noch nicht getestet
 
+Der Abgleich mit Google Kontakte und Outlook ist gegen nachgebaute Schnittstellen geprüft (`tests/abgleich.js`), noch nicht mit echten Konten.
+
 Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnten vorab nicht online getestet werden. Fallen sie aus, arbeitet die App ohne sie weiter.
 
 ## Wie die Mappe aufgebaut ist
@@ -174,6 +190,7 @@ Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPL
 | `google.js` | Google-Anmeldung (gemeinsam für Google Drive und Google Kontakte) |
 | `store-google.js` | Mappe als Google-Tabelle in Google Drive |
 | `config.js` | Vorgabe für die Client-IDs (in der App änderbar) |
+| `tools/abgleich.js` | Abgleich mit Google Kontakte und Outlook (Teil von `index.html`) |
 | `i18n.js`, `i18n-en.js` | Sprache der Oberfläche (Einstellungen › App & Sicherung › Sprache · Language): übersetzt nur die Anzeige, Tabelle Deutsch → Englisch in `i18n-en.js` |
 | `version.json`, `sw.js` | Update-Erkennung, Offline-Start |
 | `vendor/msal-browser.min.js` | Microsoft-Anmeldebibliothek (MSAL 3.28.1, MIT-Lizenz) |
