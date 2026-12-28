@@ -3690,6 +3690,7 @@ const server = http.createServer((req, res) => {
   await require('./todestag-pruefen.js')({ page, ok, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./abgleich.js')({ page, ok, BASE });
+  await require('./verweise-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
 
   await b.close(); server.close();
 
