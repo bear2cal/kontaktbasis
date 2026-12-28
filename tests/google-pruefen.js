@@ -149,7 +149,7 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
     await C.pg.click('#kbIdsPanel [data-act="kbIds"]'); await C.pg.fill('#ids-g', G1); await C.pg.click('[data-act="kbIdsSichern"]'); ok(/eingetragen/.test(await C.pg.locator('#kbIdsPanel .chip').first().innerText()), 'in den Einstellungen eingetragen');
     await C.pg.waitForTimeout(500); ok(!(await C.pg.evaluate(() => KB_TEST_API.S().googleId)), 'ungeprüfte ID kommt noch nicht in die Mappe');
     await C.pg.evaluate(() => KB_STORE.googleLogin('umzug', true)); await C.pg.waitForSelector('[data-act="kbUmzugLos"]', { timeout: 15000 }); await C.pg.waitForTimeout(2000); await idle(C.pg);
-    ok(wb3.tableObjs('tblEinstellungen').some(r => r['Schlüssel'] === 'googleId' && String(r.Wert).includes(G1)), 'bewährte ID steht in der Mappe');
+    ok(wb3.tableObjs('tblEinstellungen').some(r => r['Schlüssel'] === 'googleId' && JSON.parse(r.Wert).id === G1), 'bewährte ID steht in der Mappe');
     const D = await leer(conn, wb3); await D.pg.goto(BASE); await bereit(D.pg); await D.pg.waitForFunction(i => KB_GOOGLE.zugang().clientId === i, G1, { timeout: 10000 }); ok(true, 'zweites Gerät übernimmt sie von selbst'); await D.ctx.close();
     await C.ctx.close();
     // Mappe in Google: ID eines anderen Google-Projekts sähe die Mappe nicht
