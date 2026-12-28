@@ -103,7 +103,8 @@
   function cellOut(type, v) {
     if (v === undefined || v === null || v === '') return '';
     switch (type) {
-      case 'd': return /^\d{4}-\d{2}-\d{2}$/.test(v) ? serialFromIso(v) : String(v);
+      // 29.2. ohne Jahr: 1900 war kein Schaltjahr, als Zahl würde daraus der 1.3., deshalb als Text
+      case 'd': if (v === '1900-02-29') return "'29.02."; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? serialFromIso(v) : String(v);
       case 'b': return v ? 'ja' : '';
       case 'n': return v === '' ? '' : Number(v);
       case 'l': return Array.isArray(v) ? v.join('; ') : String(v);
@@ -116,7 +117,7 @@
   function cellIn(type, v) {
     if (v === undefined || v === null) v = '';
     switch (type) {
-      case 'd': return typeof v === 'number' && v > 0 ? isoFromSerial(v) : String(v).trim();
+      case 'd': return typeof v === 'number' && v > 0 ? isoFromSerial(v) : /^'?29\.02\.$/.test(String(v).trim()) ? '1900-02-29' : String(v).trim();
       case 'b': return /^(ja|wahr|true|1|x)$/i.test(String(v).trim());
       case 'n': return v === '' ? '' : Number(v);
       case 'l': return String(v).split(/\s*[;,]\s*/).map(x => x.trim()).filter(Boolean);

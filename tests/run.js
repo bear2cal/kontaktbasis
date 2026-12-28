@@ -3697,6 +3697,7 @@ const server = http.createServer((req, res) => {
   await require('./abgleich.js')({ page, ok, BASE });
   await require('./verweise-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./suche-alt-pruefen.js')({ page, ok, BASE });
+  await require('./ohnejahr-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
 
   await b.close(); server.close();
 
