@@ -476,10 +476,10 @@ ACT.abEin=d=>{if(!abKern())return;if(d.ds==='o'){modal('Outlook verbinden',`<div
   const z=GG.zugang();if(!z.clientId){KBS.idsDlg(()=>ACT.abEin({ds:'g'}));return}
   modal('Google verbinden',`<div class="s">Google fragt gleich einmal, ob ABC Kontakte auf deine Kontakte zugreifen darf. Danach zeigt die App, was übertragen wird, und schreibt erst nach deinem Ja.</div>
    <div class="form" style="margin-top:8px"><label for="g-mail">Google-Adresse</label><input type="email" id="g-mail" value="${esc(z.email||'')}" autocomplete="off" placeholder="name@gmail.com"></div>
-   <details style="margin-top:8px"><summary class="s">Google lässt dich nicht weiter?</summary><div class="howto">
+   <details style="margin-top:8px"><summary class="s">Google lässt dich nicht weiter?</summary><div class="howto" style="grid-template-columns:1fr;margin-top:8px">
    <div><span class="step-n">1</span><span>${abLink('https://console.cloud.google.com/apis/library/people.googleapis.com','People API öffnen')} und „Aktivieren“ drücken. Oben muss das Projekt der App gewählt sein.</span></div>
    <div><span class="step-n">2</span><span>${abLink('https://console.cloud.google.com/auth/audience','Zielgruppe öffnen')} und das Google-Konto als Testnutzer eintragen. Bei Testnutzern verlangt Google etwa alle 7 Tage eine neue Anmeldung.</span></div>
-   <div><span class="step-n">3</span><span>Die Client-ID der App prüfen:</span> <button class="btn ghost sm" data-act="kbIds">Zugangs-IDs</button></div></div></details>`,
+   <div><span class="step-n">3</span><span>Die Client-ID der App prüfen: <button class="btn ghost sm" data-act="kbIds">Zugangs-IDs</button></span></div></div></details>`,
    '<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="abVerbG">Weiter zu Google</button>')};
 // Erst die Mappe sichern, dann die Seite verlassen
 function abHin(ds,zweck){KBS.flush().then(()=>{if(KBS.error)toast('Erst muss die Mappe gespeichert sein: '+KBS.error);else Promise.resolve(AB_DIENST[ds].zugang(zweck,false)).then(()=>{if(AB_DIENST[ds].bereit()){try{sessionStorage.removeItem('kb-ms-weg')}catch(e){}abVorschau(ds)}},e=>{AL.f[ds]={t:e.message,code:'anmelden',am:Date.now()};render()})})}

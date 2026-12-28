@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-J/oRR7i7khMAl78E6qVcKiVHfnlzfz2zf6wFCRiqjDI=' 'sha256-Sp2qp9zVUYitac9zJmgG7oSRd1rXOFxbbtx24ce1qKI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-CWBO5iz3xPVJEetBWsH+Y6PHFD/nolOhxL5jKQwjRd4=' 'sha256-p+FGq+a1wcYx5H10BoL3Z4kllYuOqxoAtUNHtt1Ab3Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -647,7 +647,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 15:29";</script>
+<script>window.KB_BUILD="2026-12-28 15:30";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -8664,10 +8664,10 @@ ACT.abEin=d=>{if(!abKern())return;if(d.ds==='o'){modal('Outlook verbinden',`<div
   const z=GG.zugang();if(!z.clientId){KBS.idsDlg(()=>ACT.abEin({ds:'g'}));return}
   modal('Google verbinden',`<div class="s">Google fragt gleich einmal, ob ABC Kontakte auf deine Kontakte zugreifen darf. Danach zeigt die App, was übertragen wird, und schreibt erst nach deinem Ja.</div>
    <div class="form" style="margin-top:8px"><label for="g-mail">Google-Adresse</label><input type="email" id="g-mail" value="${esc(z.email||'')}" autocomplete="off" placeholder="name@gmail.com"></div>
-   <details style="margin-top:8px"><summary class="s">Google lässt dich nicht weiter?</summary><div class="howto">
+   <details style="margin-top:8px"><summary class="s">Google lässt dich nicht weiter?</summary><div class="howto" style="grid-template-columns:1fr;margin-top:8px">
    <div><span class="step-n">1</span><span>${abLink('https://console.cloud.google.com/apis/library/people.googleapis.com','People API öffnen')} und „Aktivieren“ drücken. Oben muss das Projekt der App gewählt sein.</span></div>
    <div><span class="step-n">2</span><span>${abLink('https://console.cloud.google.com/auth/audience','Zielgruppe öffnen')} und das Google-Konto als Testnutzer eintragen. Bei Testnutzern verlangt Google etwa alle 7 Tage eine neue Anmeldung.</span></div>
-   <div><span class="step-n">3</span><span>Die Client-ID der App prüfen:</span> <button class="btn ghost sm" data-act="kbIds">Zugangs-IDs</button></div></div></details>`,
+   <div><span class="step-n">3</span><span>Die Client-ID der App prüfen: <button class="btn ghost sm" data-act="kbIds">Zugangs-IDs</button></span></div></div></details>`,
    '<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="abVerbG">Weiter zu Google</button>')};
 // Erst die Mappe sichern, dann die Seite verlassen
 function abHin(ds,zweck){KBS.flush().then(()=>{if(KBS.error)toast('Erst muss die Mappe gespeichert sein: '+KBS.error);else Promise.resolve(AB_DIENST[ds].zugang(zweck,false)).then(()=>{if(AB_DIENST[ds].bereit()){try{sessionStorage.removeItem('kb-ms-weg')}catch(e){}abVorschau(ds)}},e=>{AL.f[ds]={t:e.message,code:'anmelden',am:Date.now()};render()})})}
