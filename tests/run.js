@@ -1274,7 +1274,7 @@ const server = http.createServer((req, res) => {
     ok(await card.locator('.vi-ziel:visible').count() === 1, nm + ': mit eigener Organisation: Ziel nur wo es abweicht (Web → Organisation)');
     // E-Mail und Adresse auf privat, Web auf geschäftlich: Ziel wechselt von der Firma zur Person
     await kat.nth(0).selectOption('privat'); await kat.nth(2).selectOption('privat'); await kat.nth(3).selectOption('geschäftlich'); await pg.waitForTimeout(150);
-    ok(await card.locator('.vi-ziel:visible').count() === 1 && /Haushalt/.test(await card.locator('.vi-ziel:visible').innerText()), nm + ': Ziel passt sich der Kategorie an (private Adresse → Haushalt, Web jetzt bei der Person)');
+    ok(await card.locator('.vi-ziel:visible').count() === 0, nm + ': Ziel passt sich der Kategorie an (Web jetzt bei der Person, private Adresse einer Einzelperson ohne Hinweis auf einen Haushalt)');
     await card.locator('.org-wahl input[value="0"]').check();
     // einzelnes Übernehmen legt die Person mit an
     await card.locator('.vi').filter({ hasText: 'E-Mail' }).locator('[data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
@@ -3044,7 +3044,7 @@ const server = http.createServer((req, res) => {
       ok(await pg.evaluate(() => { const S = KB_ANR_TEST.S(), p = S.per.find(p => p.nachname === 'Nurtext'); return S.kw.some(k => k.owner === p.id && /0000881/.test(k.wert)); }), nm + ': Eingang: Zentrale steht bei der Person');
       const w = await pg.evaluate(rec => { const v = KB_ANR_TEST.mkVorg(Object.assign({ emails: [], adressen: [], famNo: true }, rec), 'Mail', 'y'); return v.items.filter(i => i.status === 'offen').length; }, rec); ok(w === 0, nm + ': Neuimport bietet die Organisation nicht erneut an ' + w); }
     // Die Wahl bleibt, wenn der Vorgang zum Haushalt und wieder zur Person wird
-    { q = await neu({ vorname: 'Rita', nachname: 'Wechsel', org: 'Molkerei Wechsel' }, 'Rita Wechsel'); await pg.check(q + '[id^="vo-"]'); await pg.click(q + '[data-act="vArt"][data-m="F"]'); await pg.waitForTimeout(250); const f = await pg.isChecked(q + '[id^="vfo-"]'); await pg.click(q + '[data-act="famAsOne"]'); await pg.waitForTimeout(250); ok(f && await pg.isChecked(q + '[id^="vo-"]'), nm + ': Wahl bleibt beim Wechsel Person/Haushalt'); }
+    { q = await neu({ vorname: 'Rita', nachname: 'Wechsel', org: 'Molkerei Wechsel' }, 'Rita Wechsel'); await pg.check(q + '[id^="vo-"]'); await pg.click(q + '[data-act="vArt"][data-m="F"]'); await pg.waitForTimeout(250); const f = await pg.isChecked(q + '[id^="vfo-"]'); await pg.click(q + '[data-act="famEine"]'); await pg.waitForTimeout(250); await ohneGrp(pg); await pg.waitForTimeout(250); const p = await pers('Wechsel'); ok(f && p && p.org === 'Molkerei Wechsel', nm + ': Wahl bleibt beim Wechsel Person/Haushalt/Person ' + JSON.stringify(p)); }
     // Die Wahl ist zu sehen, hell und dunkel, und der Klick auf den Text zeigt Wirkung (28.12.2026: Punkte waren unsichtbar)
     { q = await neu({ vorname: 'Pia', nachname: 'Sichtbar', org: 'Glashütte Sichtbar, a. s.', funktion: 'CFO' }, 'Pia Sichtbar'); const wk = pg.locator(q + '.org-wk');
       const mess = () => wk.evaluateAll(l => l.map(w => { const e = w.querySelector('input'), b = e.getBoundingClientRect(), c = getComputedStyle(e); return { b: Math.round(b.width), h: Math.round(b.height), an: e.checked, app: c.appearance, rand: c.borderTopWidth + c.borderTopColor, fl: getComputedStyle(w).backgroundColor, rk: getComputedStyle(w).borderTopColor }; }));
@@ -3685,6 +3685,7 @@ const server = http.createServer((req, res) => {
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
+  await require('./einzelperson-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./abgleich.js')({ page, ok, BASE });
