@@ -3594,6 +3594,7 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('#main .rule select[data-k="f"]').first().evaluate(e => e.selectedOptions[0].text) === w && /ort/i.test(w), nm + ': Feld der Bedingung per Suche gewählt (' + w + ')');
     ok(await pg.locator('#main .rule select[data-k="op"]').first().evaluate(e => getComputedStyle(e).pointerEvents) === 'auto', nm + ': kurze Menüs unverändert');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+  await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
 
   await b.close(); server.close();
