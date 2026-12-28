@@ -90,6 +90,20 @@ Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**
 
 **Eltern (einmal):** **Einstellungen › Familie & Rechte › Vorschläge von Clara**: den Link aus Claras Mail einfügen, **Verbinden**. Danach holt **Jetzt abholen** Claras Vorschläge in den Eingang, und ihr gebt jeden einzeln frei.
 
+## 5c. 👤 Abgleich mit Google Kontakte und Outlook (freiwillig)
+
+Beides steht in der App unter Einstellungen › Konten und lässt sich dort verbinden, starten, automatisch schalten und trennen.
+
+- **Outlook:** „Outlook verbinden“ antippen und bei Microsoft einmal zustimmen (Recht `Contacts.ReadWrite`). An der Registrierung aus Schritt 2 ist nichts zu ändern.
+- **Google:** „Google einrichten“ antippen. Die App führt Schritt für Schritt durch das kostenlose Anlegen einer Client-ID bei Google. Als Weiterleitungsadresse gilt genau die Adresse der App, einzuschalten ist die People API. Ein Clientschlüssel wird nicht gebraucht und darf nirgends eingetragen werden.
+
+So arbeitet der Abgleich:
+
+- Jede Person, jeder Haushalt und jede Organisation wird dort ein eigener Kontakt, zugeordnet über eine unsichtbare Kennung. Kontakte ohne diese Kennung fasst die App nie an.
+- Verglichen wird je Angabe. Was unterwegs nur verloren ging oder verstümmelt wurde, stellt die App still wieder her. Echte Änderungen von dort kommen als Vorschlag in den Eingang.
+- Angaben ohne eigenes Feld stehen bei Google in eigenen Feldern, bei Outlook als lesbare Zeilen am Ende der Notiz (z. B. „Namenstag: 15.08.“). Von dort finden sie allein ins richtige Feld zurück.
+- Automatisch läuft er nur, solange die App offen ist.
+
 ## 6. 👤 Testweise befüllen
 
 Alles Neue läuft über den **Eingang** und wird dort freigegeben. Nichts landet ungefragt in der Mappe.
@@ -122,6 +136,8 @@ Im Test schreibt die App **nichts** zurück nach Apple Kontakte. Apple Kontakte 
 **Einstellungen › App & Sicherung › Jetzt sichern** legt eine Kopie der Mappe im OneDrive-Ordner `Kontaktbasis Sicherungen` an. Die App sichert außerdem von selbst beim Öffnen, wenn die letzte Sicherung älter als 7 Tage ist, und behält die letzten Kopien. Jede Kopie enthält die ganze Mappe, also auch archivierte Kontakte und den Papierkorb. Ältere Stände findet ihr zusätzlich in OneDrive unter **Versionsverlauf**.
 
 ## Noch nicht getestet
+
+Der Abgleich mit Google Kontakte und Outlook ist gegen nachgebaute Schnittstellen geprüft (`tests/abgleich.js`), noch nicht mit echten Konten.
 
 Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPLZ konnten vorab nicht online getestet werden. Fallen sie aus, arbeitet die App ohne sie weiter.
 

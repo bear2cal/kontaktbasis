@@ -32,7 +32,7 @@ s = s.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
 s = rep(s, '</style>', '</style>\n</head>\n<body>', 1) if s.count('</style>') == 1 else s
 # Hauptskript erst starten, wenn die Speicherschicht geladen hat
 i = s.rindex('<script>')
-s = s[:i] + ('<script src="i18n-en.js"></script>\n<script src="i18n.js"></script>\n<script src="config.js"></script>\n<script src="vendor/msal-browser.min.js"></script>\n<script src="store.js"></script>\n'
+s = s[:i] + ('<script src="i18n-en.js"></script>\n<script src="i18n.js"></script>\n<script src="config.js"></script>\n<script src="vendor/msal-browser.min.js"></script>\n<script src="google.js"></script>\n<script src="store.js"></script>\n'
              '<script>window.KB_BUILD=' + json.dumps(build) + ';</script>\n') + s[i:]
 s = rep(s, '<script>\n(function(){', '<script>\nwindow.KB_MAIN=function(){') if '<script>\n(function(){' in s else s
 assert 'window.KB_MAIN=function(){' in s, 'Startfunktion nicht gefunden'
@@ -65,7 +65,10 @@ s = re.sub(r"const APP_VER='[^']*';", "const APP_VER='Version '+(window.KB_BUILD
 # Anbindung vor dem Start einfügen
 boot = 'migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();'
 nutzung = open(ROOT / 'tools' / 'nutzung.js', encoding='utf-8').read()
-s = rep(s, boot, real + '\n' + nutzung + '\n' + boot)
+abgleich = open(ROOT / 'tools' / 'abgleich.js', encoding='utf-8').read()
+s = rep(s, boot, real + '\n' + nutzung + '\n' + abgleich + '\n' + boot + '\nabStart();')
+# Einstellungen › Konten: Abgleich mit Google Kontakte und Outlook
+s = rep(s, "`:''}${U.stab==='archiv'?archPanel():''}", "`+abPanels():''}${U.stab==='archiv'?archPanel():''}")
 # Einstellungen › App & Sicherung: Nutzung der Abläufe (Monatsbericht für die Workflow-Prüfung)
 s = rep(s, "${U.stab==='app'?updPanel():''}", "${U.stab==='app'?updPanel()+(window.KB_NUTZUNG?window.KB_NUTZUNG.panelHtml():''):''}")
 # nach dem ersten Laden nicht sofort zurückschreiben, außer die Migration hat etwas ergänzt
@@ -77,7 +80,7 @@ CSP = ("default-src 'self'; script-src 'self' " + ' '.join(hashes) + "; style-sr
        "img-src 'self' data: blob: https:; "
        "connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com "
        "https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms "
-       "https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; "
+       "https://people.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; "
        "frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
 s = rep(s, '<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n')
 open(ROOT / 'index.html', 'w', encoding='utf-8').write(s)
