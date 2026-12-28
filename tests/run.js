@@ -3373,6 +3373,8 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.fl = { kats: ['Karte', 'Freunde'], zug: true, rules: [], logic: 'und' }; KB_TEST_API.render(); }); await pg.waitForTimeout(150); ok((await list()).split(',').includes(d.f), nm + ': „alle zugleich“ findet auch Haushalte, deren Gruppen auf Haushalt und Person verteilt sind');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');

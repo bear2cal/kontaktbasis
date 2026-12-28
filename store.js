@@ -4,6 +4,8 @@
  *  - Demo:  erfundene Beispieldaten, gespeichert nur in diesem Browser (ohne Anmeldung).
  *  - Mappe: die App liest und schreibt die Excel-Mappe Kontaktbasis.xlsx in OneDrive
  *           über Microsoft Graph. Die Mappe ist die einzige Datenquelle; es gibt keinen Server.
+ *           Statt in OneDrive kann sie auch als Google-Tabelle in Google Drive liegen (store-google.js).
+ *           Laden, Speichern und Zusammenführen hier gelten für beide Ablageorte.
  *
  * Aufbau der Mappe: je Datenart ein Blatt mit einer benannten Tabelle (SCHEMA unten),
  * je Anlass ein eigenes Blatt mit den Empfängern. Spalten „(App) …“ schreibt die App nur
@@ -31,6 +33,9 @@
   const SC_SMALL = CFG.scopes || ['User.Read', 'Files.ReadWrite'];
   const SC_WIDE = CFG.scopesWide || ['User.Read', 'Files.ReadWrite.All'];
   const WIDE_KEY = 'kb-recht-weit';
+  const UMZUG_DATEI = 'ABC Kontakte Umzug.json';
+  const googleFehler = c => c === 'access_denied' ? 'Bei Google wurde nicht zugestimmt' : c === 'recht_fehlt' ? 'Bei Google fehlt das Häkchen für Google Drive. Bitte neu anmelden und den Zugriff erlauben' : 'Die Anmeldung bei Google hat nicht geklappt (' + c + ')';
+  const googleDa = () => !!(window.KB_GOOGLE && window.KB_GOOGLE_MAPPE);
 
   /* ---------- Schema ---------- */
   // Typen: s Text, d Datum, b ja/nein, n Zahl, l Liste („; “), j JSON, x nur Anzeige (wird nicht gelesen)
@@ -88,6 +93,9 @@
   const serialFromIso = s => { const [y, m, d] = s.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5); };
   const colLetter = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   const colIndex = l => l.split('').reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  // Welche Spalten hat eine Tabelle? (für Datumsspalten in Google und beim Umzug)
+  const colsOf = name => (Object.values(SCHEMA).find(x => x.table === name) || (/^tblA_/.test(name) ? { cols: TEIL_COLS } : { cols: [] })).cols;
+  const gSchema = () => ({ blatt: Object.fromEntries(Object.values(SCHEMA).map(x => [x.sheet, x.table])), datum: new Set([...Object.values(SCHEMA).flatMap(x => x.cols), ...TEIL_COLS].filter(c => c[2] === 'd').map(c => c[1])) });
   const sheetRef = n => "worksheets('" + encodeURIComponent(n.replace(/'/g, "''")) + "')";
   const tableRef = n => "tables('" + encodeURIComponent(n) + "')";
   const headersOf = cols => [...cols.map(c => c[1]), REST];
@@ -348,6 +356,58 @@
     content() { return callRaw('GET', this.item + '/content'); }
   }
 
+  /* ---------- Umzug zwischen OneDrive und Google Drive ----------
+     Überträgt alle Tabellen und vergleicht danach Zelle für Zelle. Was fehlt oder abweicht, trägt die App selbst nach und
+     prüft erneut. Erst ohne jede Abweichung, und wenn sich die Quelle dabei nicht mehr geändert hat, gilt der Umzug. */
+  // Vergleich wie beim Lesen der App: Leerraum am Rand, Zeilenende und das Textzeichen von Excel sind kein Unterschied
+  const zn = v => v === undefined || v === null ? '' : typeof v === 'string' ? v.replace(/^'/, '').replace(/\r\n?/g, '\n').trim() : v;
+  const zeile = v => JSON.stringify(v.map(zn));
+  const voll = v => v.some(x => zn(x) !== '');
+  // Was fehlt im Ziel, was steht dort zu viel oder falsch? (soll: Zeilen der Quelle, ist: Tabelle im Ziel)
+  function abweichung(soll, ist) {
+    const offen = new Map(); soll.forEach(v => { const k = zeile(v); offen.set(k, (offen.get(k) || 0) + 1); });
+    const falsch = []; ist.rows.forEach((v, i) => { if (!voll(v)) return; const k = zeile(v), n = offen.get(k); if (n) offen.set(k, n - 1); else falsch.push(i); });
+    const fehlt = []; soll.slice().reverse().forEach(v => { const k = zeile(v), n = offen.get(k); if (n) { offen.set(k, n - 1); fehlt.unshift(v); } });
+    return { fehlt, falsch };
+  }
+  async function uebertrage(quelle, ziel, melde) {
+    const zelleZiel = v => { const w = typeof v === 'string' ? v.replace(/^'/, '').replace(/\r\n?/g, '\n') : v ?? ''; return ziel.google || typeof w !== 'string' ? w : cellOut('s', w); };
+    let nachgetragen = 0, zeilen = 0, namen = [];
+    for (let runde = 0; runde < 6; runde++) {
+      const stand = (await quelle.meta()).eTag;
+      namen = [...await quelle.tableNames()];
+      const Q = await quelle.readTables(namen);
+      for (const n of namen) if (Q[n] instanceof Error) throw Q[n];
+      // leere und selbst angelegte Google-Blätter (keine Anlass-Spalten) gehören nicht zur App
+      namen = namen.filter(n => Q[n].headers.some(Boolean) && !(quelle.google && /^tblA_/.test(n) && !Q[n].headers.includes('Ebene')));
+      const da = await ziel.tableNames();
+      const neu = namen.filter(n => !da.has(n)).map(n => { const c = colsOf(n); return { sheet: Q[n].sheet, table: n, headers: Q[n].headers, types: Q[n].headers.map(h => (c.find(x => x[1] === h) || [])[2] || 's') }; });
+      if (neu.length && ziel.createTables) await ziel.createTables(neu);
+      else for (let i = 0; i < neu.length; i++) { melde('Blätter werden angelegt: ' + (i + 1) + ' von ' + neu.length); await ziel.createTable(neu[i].sheet, neu[i].table, neu[i].headers, neu[i].types); }
+      let ab = 0, erst = runde === 0; zeilen = 0;
+      const Z = await ziel.readTables(namen);
+      for (let i = 0; i < namen.length; i++) {
+        const n = namen[i], z = Z[n]; if (z instanceof Error) throw z;
+        melde((erst ? 'Übertragen: ' : 'Vergleichen: ') + (i + 1) + ' von ' + namen.length);
+        if (JSON.stringify(z.headers) !== JSON.stringify(Q[n].headers)) { const e = new Error('Im Blatt „' + Q[n].sheet + '“ stimmen die Spalten nicht überein'); throw e; }
+        const soll = Q[n].rows.filter(voll); zeilen += soll.length;
+        const { fehlt, falsch } = abweichung(soll, z); if (!fehlt.length && !falsch.length) continue;
+        ab += Math.max(fehlt.length, falsch.length);
+        const ersetzt = falsch.splice(0, Math.min(falsch.length, fehlt.length));
+        for (const j of ersetzt) await ziel.patchRow(z, j, fehlt.shift().map(zelleZiel));
+        for (const j of falsch.reverse()) await ziel.patchRow(z, j, z.headers.map(() => ''));
+        // in Paketen: höchstens 200 Zeilen und rund 1,5 MB (Bilder)
+        let paket = [], gross = 0;
+        const ab_ = async () => { if (paket.length) await ziel.addRows(n, paket); paket = []; gross = 0; };
+        for (const v of fehlt) { const w = v.map(zelleZiel), g = JSON.stringify(w).length; if (paket.length >= 200 || gross + g > 15e5) await ab_(); paket.push(w); gross += g; }
+        await ab_();
+      }
+      if (!erst) nachgetragen += ab;
+      if (!erst && !ab && (await quelle.meta()).eTag === stand) return { tabellen: namen.length, zeilen, nachgetragen };
+    }
+    throw new Error('Quelle und Ziel stimmen nach mehreren Versuchen noch nicht überein');
+  }
+
   /* ---------- Laden und Speichern ---------- */
   const Store = {
     mode: 'demo', wb: null, file: null, snap: {}, status: 'bereit', lastSaved: null, pending: false, gen: 0, streit: new Set(), timer: null, busy: null, hooks: null, error: null, user: '',
@@ -356,6 +416,7 @@
       const conn = (() => { try { return JSON.parse(localStorage.getItem(CONN_KEY)); } catch (e) { return null; } })();
       let account = null;
       if (Auth.ready && !window.KB_TEST_TOKEN) { try { account = await Auth.init(); } catch (e) { this.error = 'Anmeldung: ' + e.message; } }
+      if (conn && conn.art === 'google') return this.bootGoogle(conn);
       this.user = (account && (account.name || account.username)) || (window.KB_TEST_TOKEN ? 'Test' : '');
       if (conn && (account || window.KB_TEST_TOKEN)) {
         this.file = conn; this.wb = new Workbook(conn); this.mode = 'graph';
@@ -368,7 +429,117 @@
       return this.mode;
     },
 
+    /* ---------- Google als Ablageort ---------- */
+    get google() { return !!(this.file && this.file.art === 'google'); },
+    get ort() { return this.google ? 'Google Drive' : 'OneDrive'; },
+    get anbieter() { return this.google ? 'Google' : 'Microsoft'; },
+    async bootGoogle(conn) {
+      const G = window.KB_GOOGLE; this.file = conn; this.user = conn.konto || '';
+      const zurueck = G.rueck && ['mappe', 'entsperren'].includes(G.rueck.zweck) && G.rueck;
+      if (zurueck && zurueck.ansicht && !location.hash) history.replaceState(null, '', zurueck.ansicht);
+      if (!G.hat(G.RECHT.drive)) {
+        if (navigator.onLine === false) this.error = 'keine Internetverbindung';
+        else if (!zurueck && this.googleStill()) return new Promise(() => {}); // Seite wechselt kurz zu Google und lädt neu
+        else this.error = zurueck && zurueck.fehler && !/_required$/.test(zurueck.fehler) ? googleFehler(zurueck.fehler) : 'Bitte neu bei Google anmelden';
+        this.neuAnmelden = true; return this.mode;
+      }
+      this.wb = new window.KB_GOOGLE_MAPPE(conn, gSchema()); this.mode = 'graph';
+      try {
+        const k = await window.KB_GOOGLE_MAPPE.konto(); this.user = k.name; G.merkeKonto(k.email);
+        const m = await this.wb.meta(); this.owner = !!m.file.ownedByMe; this.readOnly = !this.owner;
+        if (conn.konto !== k.name || conn.name !== m.name) { conn.konto = k.name; conn.name = m.name; localStorage.setItem(CONN_KEY, JSON.stringify(conn)); }
+        window.KB_BOOT_STATE = await this.load();
+      } catch (e) { this.error = 'Mappe konnte nicht geladen werden: ' + (e.status === 404 ? 'in diesem Google-Konto nicht gefunden. Ist es das richtige Konto?' : e.message); this.neuAnmelden = true; this.mode = 'demo'; window.KB_BOOT_STATE = null; }
+      return this.mode;
+    },
+    // Neuen Zugang ohne Rückfrage holen: Seite wechselt kurz zu Google. Höchstens einmal pro Minute, damit keine Schleife entsteht.
+    googleStill() {
+      const G = window.KB_GOOGLE; let zuletzt = 0; try { zuletzt = +sessionStorage.getItem('kb-google-still') || 0; } catch (e) {}
+      if (!G.zugang().clientId || Date.now() - zuletzt < 60e3) return false;
+      try { sessionStorage.setItem('kb-google-still', String(Date.now())); } catch (e) { return false; }
+      this.umleitung = true; G.anmelden({ zweck: 'mappe', rechte: [G.RECHT.drive], still: true, ansicht: location.hash }); return true;
+    },
+    // Zugang im laufenden Betrieb erneuern: nie mitten in einer Eingabe, und nur wenn Offenes sicher im Gerät liegt
+    googleErneuern(jetzt) {
+      if (!this.google || window.KB_GOOGLE.hat(window.KB_GOOGLE.RECHT.drive) || navigator.onLine === false) return false;
+      if (this.hooks && this.hooks.ruhig && !this.hooks.ruhig()) return false;
+      if (!jetzt && Date.now() - (this.eingabe || 0) < 8000) return false;
+      if (this.pending) { this.keepOffen(this.S, true); let o = null; try { o = JSON.parse(localStorage.getItem(OFFEN_KEY)); } catch (e) {} if (this.offenN && (!o || o.item !== this.file.itemId)) return false; }
+      if (jetzt) { this.umleitung = true; window.KB_GOOGLE.anmelden({ zweck: 'mappe', rechte: [window.KB_GOOGLE.RECHT.drive], ansicht: location.hash }); return true; }
+      return this.googleStill();
+    },
+    googleLogin(zweck, waehlen) {
+      const G = window.KB_GOOGLE;
+      if (!G.zugang().clientId) { this.hooks.toast('Der Google-Zugang ist noch nicht eingerichtet (Client-ID fehlt)'); return; }
+      this.umleitung = true; G.anmelden({ zweck, rechte: [G.RECHT.drive], waehlen, ansicht: location.hash });
+    },
+
+    // Umzug: legt am anderen Ort eine neue Mappe an und füllt sie. Die bisherige Mappe wird nur gelesen.
+    async umziehen(melde) {
+      if (this.mode !== 'graph' || this.readOnly) throw new Error('Nur mit eigener Mappe möglich');
+      await this.flush();
+      if (this.pending || this.streit.size || this.error) throw new Error('Erst müssen alle Änderungen gespeichert sein');
+      const G = window.KB_GOOGLE, quelle = this.wb, alt = this.file, d = new Date(), z = n => String(n).padStart(2, '0');
+      let ziel, neu;
+      melde('Neue Mappe wird angelegt …');
+      if (!this.google) {
+        const Q = await quelle.readTables(Object.values(SCHEMA).map(x => x.table));
+        const start = Object.values(SCHEMA).filter(x => Q[x.table] && !(Q[x.table] instanceof Error)).map(x => ({ sheet: Q[x.table].sheet, table: x.table, headers: Q[x.table].headers, types: Q[x.table].headers.map(h => (x.cols.find(c => c[1] === h) || [])[2] || 's') }));
+        ziel = await window.KB_GOOGLE_MAPPE.neu((alt.name || 'Kontaktbasis').replace(/\.xlsx$/i, ''), gSchema(), start);
+        const k = await window.KB_GOOGLE_MAPPE.konto(); G.merkeKonto(k.email);
+        neu = { art: 'google', itemId: ziel.id, name: ziel.file.name, konto: k.name };
+      } else {
+        const X = window.XLSX, b = X.utils.book_new(); X.utils.book_append_sheet(b, X.utils.aoa_to_sheet([['Mappe der App ABC Kontakte, aus Google Drive übernommen am ' + z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear()]]), 'Info');
+        const name = (alt.name || 'Kontaktbasis') + ' aus Google ' + z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '.xlsx';
+        const f = await callRaw('PUT', GRAPH + '/me/drive/root:/' + encodeURIComponent(name) + ':/content?@microsoft.graph.conflictBehavior=rename', new Uint8Array(X.write(b, { type: 'array', bookType: 'xlsx' })), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        neu = { driveId: f.parentReference.driveId, itemId: f.id, name: f.name, parentId: f.parentReference.id };
+        ziel = new Workbook(neu); await ziel.startSession(true);
+      }
+      let r;
+      try {
+        r = await uebertrage(quelle, ziel, melde);
+        // Seit der letzten Prüfung darf hier nichts Neues entstanden sein
+        if (this.pending || this.busy) { await this.flush(); r = await uebertrage(quelle, ziel, melde); }
+        if (ziel.google) await ziel.vermerk({ abcKontakte: 'mappe' });
+      } catch (e) {
+        try { if (ziel.google) await ziel.papierkorb(); else await call('DELETE', ziel.item); } catch (x) {}
+        throw e;
+      }
+      // Andere Geräte, die noch die alte Mappe öffnen, sollen vom Umzug erfahren. Die alte Mappe selbst bleibt unverändert.
+      try { await this.umzugVermerken({ von: alt.itemId, nach: neu, am: d.toISOString() }); } catch (e) { r.ohneVermerk = true; }
+      localStorage.setItem(CONN_KEY, JSON.stringify(neu)); localStorage.removeItem(OFFEN_KEY);
+      try { sessionStorage.setItem('kb-umzug', JSON.stringify(Object.assign(r, { ort: neu.art === 'google' ? 'Google Drive' : 'OneDrive' }))); } catch (e) {}
+      this.umleitung = true; return r;
+    },
+    async umzugVermerken(v) {
+      if (this.google) return this.wb.vermerk({ abcUmzug: v.nach.itemId, abcUmzugAm: v.am });
+      return this.putBeside(UMZUG_DATEI, new TextEncoder().encode(JSON.stringify(v)), 'application/json');
+    },
+    // Ist diese Mappe inzwischen umgezogen (auf einem anderen Gerät)?
+    async umzugPruefen() {
+      try {
+        if (this.google) { const a = (this.wb.info || {}).appProperties || {}; return a.abcUmzug ? { am: a.abcUmzugAm, ort: 'OneDrive', nach: null } : null; }
+        const p = (await this.wb.meta()).parentReference;
+        const l = await call('GET', GRAPH + '/drives/' + encodeURIComponent(p.driveId) + '/items/' + encodeURIComponent(p.id) + "/children?$select=id,name&$filter=name eq '" + UMZUG_DATEI + "'");
+        const f = (l.value || []).find(x => x.name === UMZUG_DATEI); if (!f) return null;
+        const v = JSON.parse(new TextDecoder().decode(await callRaw('GET', GRAPH + '/drives/' + encodeURIComponent(p.driveId) + '/items/' + encodeURIComponent(f.id) + '/content')));
+        return v.von === this.file.itemId && v.nach && v.nach.art === 'google' ? { am: v.am, ort: 'Google Drive', nach: v.nach } : null;
+      } catch (e) { return null; }
+    },
+    // Auf diesem Gerät zur umgezogenen Mappe wechseln
+    async umstellen(v) {
+      await this.flush(); if (this.pending || this.offenN) throw new Error('Auf diesem Gerät sind Änderungen noch nicht gespeichert');
+      this.umleitung = true;
+      if (v.nach) { localStorage.setItem(CONN_KEY, JSON.stringify(v.nach)); location.reload(); } else this.disconnect();
+    },
+    async neueGoogleMappe() {
+      const w = await window.KB_GOOGLE_MAPPE.neu('Kontaktbasis', gSchema(), Object.values(SCHEMA).map(x => ({ sheet: x.sheet, table: x.table, headers: headersOf(x.cols), types: x.cols.map(c => c[2] || 's') })));
+      await w.vermerk({ abcKontakte: 'mappe' });
+      localStorage.setItem(CONN_KEY, JSON.stringify({ art: 'google', itemId: w.id, name: w.file.name })); location.reload();
+    },
+
     async ensureTables(have) {
+      if (this.wb.createTables) { const neu = Object.values(SCHEMA).filter(x => !have.has(x.table)); if (neu.length) await this.wb.createTables(neu.map(x => ({ sheet: x.sheet, table: x.table, headers: headersOf(x.cols), types: x.cols.map(c => c[2] || 's') }))); neu.forEach(x => have.add(x.table)); return; }
       for (const k of Object.keys(SCHEMA)) { const s = SCHEMA[k]; if (!have.has(s.table)) { await this.wb.createTable(s.sheet, s.table, headersOf(s.cols), s.cols.map(c => c[2] || 's')); have.add(s.table); } }
     },
 
@@ -411,6 +582,7 @@
       if (!S.mappenTyp && this.file.typ && !this.readOnly) S.mappenTyp = this.file.typ;
       this.role = this.readOnly ? 'lesen' : (S.mappenTyp === 'kind' ? 'kind' : 'eltern');
       const m = await this.wb.meta();
+      if (m.file && m.file.trashed) throw new Error('Die Mappe liegt im Papierkorb von Google Drive. Bitte dort wiederherstellen.');
       if (still && (this.gen !== gen || this.pending || this.busy)) return null;
       const alt = this.snap; this.fremd = !gleicherStand(alt, snap);
       this.snap = snap; this.tables = tables; this.sent = {}; this.eTag = m.eTag; this.lastSaved = new Date();
@@ -483,7 +655,7 @@
       if (!this.pending) return;
       this.pending = false;
       this.busy = this._write(this.S).then(() => { this.lastSaved = new Date(); this.error = null; if (!this.pending) this.pendSince = 0; this.keepOffen(this.S, true); this.setStatus(); if (this.nachlesen) { this.nachlesen = false; setTimeout(this.nach || (() => this.reloadIfChanged()), 50); } },
-        e => { this.error = navigator.onLine === false ? 'keine Internetverbindung' : e instanceof TypeError ? 'keine Verbindung zu Microsoft' : e.message; this.pending = true; this.keepOffen(this.S); this.setStatus(e.moved ? e.message : 'Speichern fehlgeschlagen: ' + this.error); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), e.moved ? 1500 : 15000); })
+        e => { this.error = navigator.onLine === false ? 'keine Internetverbindung' : e instanceof TypeError ? 'keine Verbindung zu ' + this.anbieter : e.message; this.pending = true; this.keepOffen(this.S); this.setStatus(e.moved ? e.message : 'Speichern fehlgeschlagen: ' + this.error); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), e.moved ? 1500 : 15000); if (e.code === 'anmelden') this.googleErneuern(); })
         .finally(() => { this.busy = null; if (!this.error && this.afterWrite) { try { this.afterWrite(); } catch (e) {} } });
       return this.busy;
     },
@@ -565,7 +737,8 @@
       const missing = headersOf(cols).filter(h => !(h in t.hidx));
       if (missing.length) throw new Error('Im Blatt „' + t.sheet + '“ fehlen Spalten: ' + missing.join(', '));
       const order = t.headers;
-      const lay = row => { const out = order.map(() => ''); headersOf(cols).forEach((h, i) => { out[t.hidx[h]] = row[i]; }); return out; };
+      // Eigene Spalten der Person in vorhandenen Zeilen nie anfassen: null heißt bei Excel und Google „Zelle unverändert lassen“
+      const lay = (row, alt) => { const out = order.map(() => alt ? null : ''); headersOf(cols).forEach((h, i) => { out[t.hidx[h]] = row[i]; }); return out; };
       const rowOf = new Map(); const blanks = [];
       t.rows.forEach((v, i) => { const k = spec.append ? [v[t.hidx['Zeitpunkt']], v[t.hidx['bearbeitet von']], v[t.hidx['Änderung']]].join('|') : String(v[kIdx] ?? '').trim(); if (k && k !== '||') rowOf.set(k, i); else blanks.push(i); });
       // Gleichzeitige Änderungen: Sieht die Zeile in der Mappe anders aus als beim Laden, hat jemand anderes sie
@@ -605,7 +778,7 @@
       // Geänderte Zeilen sammeln und zusammenhängende Zeilen in einem Aufruf schreiben (max. 200 Zeilen je Aufruf)
       // keyAt: welche Zeile zu welchem Eintrag gehört, damit der Schnappschuss nach jedem geschriebenen Block stimmt
       const put = new Map(), keyAt = new Map();
-      for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else { put.set(i, lay(toRow(cur.get(k), cols, S))); keyAt.set(i, k); } }
+      for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else { put.set(i, lay(toRow(cur.get(k), cols, S), true)); keyAt.set(i, k); } }
       const newRows = [], newKeys = [];
       for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); const i = rowOf.has(k) ? rowOf.get(k) : blanks.length ? blanks.shift() : undefined;
         if (i === undefined) { newRows.push(row); newKeys.push(k); } else { put.set(i, row); keyAt.set(i, k); } }
@@ -616,6 +789,7 @@
         for (let q = 0; q < n; q++) if ((got[q] || '') !== want(i0 + q)) { const e = new Error('Die Mappe wurde gerade in Excel umsortiert. Die App liest neu und speichert gleich noch einmal.'); e.moved = true; throw e; } };
       const done = ks => ks.forEach(k => { if (k !== undefined) snap.set(k, sig(cur.get(k))); });
       mark(changed.concat(added));
+      if (this.wb.google) return this._writeGoogle(name, t, { kIdx, idx, put, keyAt, want, done, newRows, newKeys, removed, rowOf, snap });
       for (let j = 0; j < idx.length;) { let e = j; while (e + 1 < idx.length && idx[e + 1] === idx[e] + 1 && e + 1 - j < 200) e++; await check(idx[j], e - j + 1);
         const part = idx.slice(j, e + 1); await this.wb.patchRows(t, idx[j], part.map(i => put.get(i))); done(part.map(i => keyAt.get(i))); j = e + 1; }
       for (let i = 0; i < newRows.length; i += 200) { await this.wb.addRows(name, newRows.slice(i, i + 200)); done(newKeys.slice(i, i + 200)); }
@@ -628,6 +802,20 @@
         else { if (cnt > 1) await this.wb.deleteRows(t, top + 1, cnt - 1); total -= cnt - 1; await this.wb.patchRow(t, top, order.map(() => '')); }
         j = e + 1; }
       removed.forEach(k => snap.delete(k));
+    },
+
+    // Google erlaubt 60 Aufrufe je Minute und Konto: alle Blöcke einer Tabelle zusammen prüfen, schreiben und löschen
+    async _writeGoogle(name, t, w) {
+      const bloecke = l => { const out = []; l.forEach(i => { const b = out[out.length - 1]; if (b && b.i + b.n === i) b.n++; else out.push({ i, n: 1 }); }); return out; };
+      // Nur Zellen schreiben, die sich ändern: Speichert ein anderes Gerät im selben Moment ein anderes Feld derselben Zeile, bleibt es stehen
+      const nurNeu = i => w.put.get(i).map((v, c) => v === null || zn(v) === zn(t.rows[i][c]) ? null : v);
+      const pruefe = async bl => { if (w.want(bl[0].i) === null || w.kIdx === undefined) return; (await this.wb.readKeysMany(t, w.kIdx, bl)).forEach((ks, j) => ks.forEach((k, q) => { if (k !== w.want(bl[j].i + q)) { const e = new Error('Die Mappe wurde gerade in der Google-Tabelle umsortiert. Die App liest neu und speichert gleich noch einmal.'); e.moved = true; throw e; } })); };
+      for (let i = 0; i < w.idx.length; i += 200) { const teil = w.idx.slice(i, i + 200), bl = bloecke(teil); await pruefe(bl);
+        await this.wb.patchMany(t, bl.map(b => ({ i: b.i, rows: Array.from({ length: b.n }, (_, q) => nurNeu(b.i + q)) }))); w.done(teil.map(x => w.keyAt.get(x))); }
+      for (let i = 0; i < w.newRows.length; i += 200) { await this.wb.addRows(name, w.newRows.slice(i, i + 200)); w.done(w.newKeys.slice(i, i + 200)); }
+      const del = w.removed.map(k => w.rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => a - b);
+      if (del.length) { const bl = bloecke(del); await pruefe(bl); await this.wb.deleteMany(t, bl); }
+      w.removed.forEach(k => w.snap.delete(k));
     },
 
     // Änderungen von anderen Geräten nachladen. Nie mitten in eine Eingabe hinein (hooks.ruhig) und nie über eigene offene Änderungen.
@@ -643,7 +831,7 @@
         if (!ruhig()) { Object.assign(this, alt); return false; } // inzwischen tippt jemand: beim nächsten Mal
         if (this.hooks) this.hooks.replace(S);
         return true;
-      } catch (e) { return false; }
+      } catch (e) { if (e.code === 'anmelden') this.googleErneuern(); return false; }
       finally { this.lade = false; }
     },
 
@@ -651,6 +839,7 @@
     async backup(keep) {
       if (this.mode !== 'graph') throw new Error('nur mit verbundener Mappe');
       await this.flush();
+      if (this.google) { const d = new Date(), z = n => String(n).padStart(2, '0'); return this.wb.backup((this.file.name || 'Kontaktbasis') + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + z(d.getMinutes()), keep); }
       const m = await this.wb.meta(); const parent = m.parentReference; const drive = GRAPH + '/drives/' + encodeURIComponent(parent.driveId);
       let folder;
       try { folder = await call('GET', drive + '/items/' + parent.id + ':/Kontaktbasis Sicherungen'); }
@@ -683,13 +872,14 @@
     async download() { await this.flush(); return this.wb.content(); },
 
     /* Freigaben der Mappe (nur für das Konto, dem sie gehört) */
-    async permissions() { const r = await call('GET', this.wb.item + '/permissions'); return r.value || []; },
-    async removePermission(id) { return call('DELETE', this.wb.item + '/permissions/' + encodeURIComponent(id)); },
+    async permissions() { if (this.google) return this.wb.permissions(); const r = await call('GET', this.wb.item + '/permissions'); return r.value || []; },
+    async removePermission(id) { if (this.google) return this.wb.removePermission(id); return call('DELETE', this.wb.item + '/permissions/' + encodeURIComponent(id)); },
     /* Weitere Dateien neben der Mappe (Auszug, Vorschläge): schreiben, lesen freigeben, über Link lesen */
-    async putBeside(name, bytes) {
+    async putBeside(name, bytes, typ) {
+      if (this.google) throw new Error('mit einer Mappe in Google Drive nicht möglich');
       const m = await this.wb.meta(); const p = m.parentReference;
       const url = GRAPH + '/drives/' + encodeURIComponent(p.driveId) + '/items/' + encodeURIComponent(p.id) + ':/' + encodeURIComponent(name) + ':/content';
-      const r = await callRaw('PUT', url, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const r = await callRaw('PUT', url, bytes, typ || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       return { driveId: p.driveId, id: r.id, name: r.name, webUrl: r.webUrl };
     },
     async inviteRead(f, email, send) {
@@ -715,12 +905,13 @@
     // Mehrere Mappen: Ordner und Zahl der Personen dazu, damit die richtige erkennbar ist. Auszüge, Exporte und Listen ohne Kontakttabelle fallen weg.
     async findeMappen() {
       const el = document.getElementById('kbFund'); if (!el || el.dataset.an) return; el.dataset.an = '1';
+      if (!this.fund && googleDa() && window.KB_GOOGLE.hat(window.KB_GOOGLE.RECHT.drive)) try { el.textContent = 'Mappen in Google Drive werden gesucht …'; this.fund = await window.KB_GOOGLE_MAPPE.finde(gSchema()); this.sortFund(); if (!this.fund.length) this.fundLeer = true; } catch (e) { this.fund = []; this.fundFehler = e.message; }
       if (!this.fund) try {
         const r = await call('GET', GRAPH + "/me/drive/root/search(q='Kontakt')?$select=id,name,lastModifiedDateTime,parentReference&$top=50");
         const l = (r.value || []).filter(x => /\.xlsx$/i.test(x.name) && /kontakt/i.test(x.name) && x.parentReference && !/Sicherung/i.test(x.parentReference.path || x.parentReference.name || '') && !/ \d{4}-\d\d-\d\d \d{4}\.xlsx$/.test(x.name) && !/^ABC Kontakte (Familie für|Vorschläge von) |^Einladungsliste_/.test(x.name))
           .sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime))).slice(0, 8);
         el.textContent = l.length ? 'Mappen in diesem OneDrive werden angesehen …' : '';
-        this.fund = (await Promise.all(l.map(x => this.sieheMappe(x)))).filter(Boolean).sort((a, b) => (b.n > 0) - (a.n > 0) || b.ts.localeCompare(a.ts) || b.n - a.n);
+        this.fund = (await Promise.all(l.map(x => this.sieheMappe(x)))).filter(Boolean); this.sortFund();
       } catch (e) { this.fund = []; }
       const box = document.getElementById('kbFund'); if (!box) return;
       const F = this.fund; const mk = (c, t) => { const d = document.createElement('div'); d.className = c; if (t) d.textContent = t; return d; };
@@ -734,9 +925,11 @@
         if (x.ordner) { const o = mk('s', x.ordner); o.setAttribute('translate', 'no'); const z = mk('s', 'Ordner:'); z.append(' ', o); o.style.display = 'inline'; g.append(z); }
         g.append(mk('s', (x.ts ? 'Letzter Eintrag im Verlauf ' : 'Datei zuletzt geändert ') + new Date(x.ts || x.lastModifiedDateTime).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })));
         const b = document.createElement('button'); b.className = 'btn' + (F.length === 1 || (best && !i) ? ' primary' : ''); b.dataset.act = 'kbNimm'; b.dataset.i = i; b.textContent = 'Diese Mappe öffnen'; row.append(g, b); return row; });
-      if (F.length > 1) rows.unshift(mk('s', 'In diesem OneDrive liegen mehrere Mappen. Alle Geräte müssen dieselbe öffnen, sonst laufen die Kontakte auseinander. Öffnen löscht nichts.'));
+      if (F.length > 1) rows.unshift(mk('s', 'In diesem ' + (F[0].art === 'google' ? 'Google Drive' : 'OneDrive') + ' liegen mehrere Mappen. Alle Geräte müssen dieselbe öffnen, sonst laufen die Kontakte auseinander. Öffnen löscht nichts.'));
+      if (this.fundFehler) rows.push(mk('s', this.fundFehler)); else if (this.fundLeer) rows.push(mk('s', 'In diesem Google Drive liegt noch keine Mappe der App.'));
       box.replaceChildren(...rows);
     },
+    sortFund() { this.fund.sort((a, b) => (b.n > 0) - (a.n > 0) || b.ts.localeCompare(a.ts) || b.n - a.n); },
     // Nur die Spalten Personen-ID und Zeitpunkt (Verlauf) lesen, ohne Sitzung und ohne etwas zu ändern. null = keine Mappe dieser App
     async sieheMappe(x) {
       const item = GRAPH + '/drives/' + encodeURIComponent(x.parentReference.driveId) + '/items/' + encodeURIComponent(x.id);
@@ -751,10 +944,12 @@
     ordnerText(p) { let o = String((p && p.path) || ''); if (!o) return ''; try { o = decodeURIComponent(o); } catch (e) {} return 'OneDrive' + o.replace(/^.*?root:/, '').replace(/\//g, ' › '); },
     // Einstellungen: Ordner der geöffneten Mappe, damit gleichnamige Dateien unterscheidbar sind
     async zeigeOrdner() {
+      if (this.google) return;
       if (this.ordner == null) try { this.ordner = this.ordnerText((await this.wb.meta()).parentReference); } catch (e) { return; }
       document.querySelectorAll('.kbOrdner').forEach(el => { el.textContent = this.ordner; el.parentElement.hidden = !this.ordner; });
     },
-    nimm(x) { const typ = (document.querySelector('input[name="kbTyp"]:checked') || {}).value;
+    nimm(x) { if (x.art === 'google') { localStorage.setItem(CONN_KEY, JSON.stringify({ art: 'google', itemId: x.id, name: x.name })); location.reload(); return; }
+      const typ = (document.querySelector('input[name="kbTyp"]:checked') || {}).value;
       localStorage.setItem(CONN_KEY, JSON.stringify({ driveId: x.parentReference.driveId, itemId: x.id, name: x.name, parentId: x.parentReference.id, typ })); location.reload(); },
     disconnect() { localStorage.removeItem(CONN_KEY); localStorage.removeItem(OFFEN_KEY); location.reload(); },
 
@@ -771,11 +966,18 @@
       const acc = Auth.account; const f = this.file;
       const ROLE = { eltern: 'Eltern: du darfst alles ändern', kind: 'Eigene Mappe eines Kindes', lesen: 'Nur lesen: die Mappe gehört einem anderen Konto' };
       if (this.mode === 'graph') setTimeout(() => this.zeigeOrdner(), 0);
-      if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip ${this.readOnly ? 'gold' : 'ok'}">${this.readOnly ? 'nur lesen' : 'verbunden'}</span></div><div class="rows">
+      if (this.mode === 'graph') return `<div class="panel"><div class="panel-h"><h3>Mappe in ${this.ort}</h3><span class="chip ${this.readOnly ? 'gold' : 'ok'}">${this.readOnly ? 'nur lesen' : 'verbunden'}</span></div><div class="rows">
         <div class="row"><div class="grow"><div class="t">${esc(f.name || 'Kontaktbasis.xlsx')}</div><div class="s">Angemeldet als ${esc(this.user)} · ${esc(ROLE[this.role] || '')} · <span id="kbStoreStatus">${esc(this.status)}</span></div><div class="s" hidden>Ordner: <span class="kbOrdner" translate="no"></span></div></div></div></div>
-        <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
+        <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>${this.umzugHtml(esc)}`;
+      if (this.google && this.neuAnmelden) return `<div class="panel"><div class="panel-h"><h3>Mappe in Google Drive</h3><span class="chip">nicht angemeldet</span></div><div class="t" translate="no">${esc(f.name || 'Kontaktbasis')}</div>
+        <div class="s" style="margin-top:6px;overflow-wrap:anywhere">${esc(this.error || '')}</div><div class="toolbar end"><button class="btn" data-act="kbDisconnect">Andere Mappe</button><button class="btn primary" data-act="kbGoogle" data-z="mappe">Mit Google anmelden</button></div></div>`;
+      if (googleDa() && window.KB_GOOGLE.hat(window.KB_GOOGLE.RECHT.drive)) { setTimeout(() => this.findeMappen(), 0);
+        return `<div class="panel"><div class="panel-h"><h3>Mappe in Google Drive</h3><span class="chip">angemeldet</span></div><div id="kbFund" class="rows" aria-live="polite"></div>
+        <div class="s muted" style="margin-top:8px">Liegt eure Mappe noch in OneDrive? Dann meldet euch zuerst mit Microsoft an und wählt danach unter Einstellungen › Konten „Nach Google Drive umziehen“. So kommen alle Daten mit.</div>
+        <div class="toolbar end"><button class="btn" data-act="kbGoogleNeu">Neue, leere Mappe anlegen</button><button class="btn" data-act="kbGoogleAb">Doch OneDrive benutzen</button></div></div>`; }
       if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
-      if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div></div>`;
+      if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div>
+        ${googleDa() ? `<div class="s" style="border-top:1px solid var(--line,#ddd);margin-top:12px;padding-top:12px">Liegt die Mappe in Google Drive? Dann genügt das Google-Konto, ein Microsoft-Konto ist nicht nötig.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="toolbar end"><button class="btn" data-act="kbGoogle" data-z="mappe">Mit Google anmelden</button></div>` : ''}</div>`;
       if (this.mode !== 'graph') {
         setTimeout(() => this.findeMappen(), 0);
         const opt = (v, t, d, on) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;cursor:pointer"><input type="radio" name="kbTyp" value="${v}" ${on ? 'checked' : ''} style="margin-top:3px;flex:none"><span><span class="t" style="display:block;font-weight:600">${t}</span><span class="s muted">${d}</span></span></label>`;
@@ -796,28 +998,74 @@
         <div class="toolbar end"><button class="btn" data-act="kbReload">Neu laden</button><button class="btn" data-act="kbDisconnect">Mappe trennen</button><button class="btn" data-act="kbLogout">Abmelden</button></div></div>`;
     },
 
+    umzugHtml() {
+      if (this.readOnly || this.role === 'kind' || !googleDa()) return '';
+      const nach = this.google ? 'OneDrive' : 'Google Drive';
+      return `<div class="panel" id="kbUmzug"><div class="panel-h"><h3>Ablageort</h3><span class="chip ok">${this.ort}</span></div>
+        <div class="s">Eure Kontakte liegen in ${this.ort}. Sie können stattdessen in ${nach} liegen. Beim Umzug kopiert die App alles in eine neue Mappe und vergleicht jede Zelle. Was dabei fehlt, trägt sie selbst nach. Die bisherige Mappe bleibt unverändert.</div>
+        <div class="toolbar end"><button class="btn" data-act="kbUmzug">Nach ${nach} umziehen …</button></div></div>`;
+    },
+    umzugDlg() {
+      const h = this.hooks, G = window.KB_GOOGLE, zuG = !this.google, nach = zuG ? 'Google Drive' : 'OneDrive';
+      const da = zuG ? G.hat(G.RECHT.drive) && G.rest() > 15 * 60e3 : !!(Auth.account || window.KB_TEST_TOKEN);
+      const S = h.state(), clara = zuG && S && ((S.rechte || {}).auszug || (S.rechte || {}).vorschlagLink);
+      h.modal('Nach ' + nach + ' umziehen', `<div class="howto"><div><span class="step-n">1</span><span>${zuG ? 'Mit dem Google-Konto anmelden, in dem die Kontakte künftig liegen sollen. Die App sieht dort nur Dateien, die sie selbst anlegt.' : 'Mit dem Microsoft-Konto anmelden, in dessen OneDrive die Mappe liegen soll.'}</span></div>
+        <div><span class="step-n">2</span><span>Umzug starten und die App offen lassen, bis sie fertig ist. Bitte ändert in dieser Zeit auf keinem Gerät etwas.</span></div>
+        <div><span class="step-n">3</span><span>Danach auf jedem anderen Gerät die App öffnen. Sie zeigt dort einen Hinweis zum Umstellen.</span></div></div>
+        ${zuG ? '<div class="s muted" style="margin-top:8px">In Google Drive arbeiten alle mit demselben Google-Konto. Andere Konten können die Mappe in der App nicht öffnen.</div>' : ''}
+        ${clara ? '<div class="s" style="margin-top:8px;color:var(--bad,#b3261e)">Der Auszug und die Vorschläge für das Kind funktionieren nur mit OneDrive und ruhen nach dem Umzug.</div>' : ''}
+        <div class="s" id="kbUmzugStand" role="status" style="margin-top:10px"></div>`,
+        `<button class="btn" data-act="close">Abbrechen</button>${da ? '<button class="btn primary" data-act="kbUmzugLos">Umzug starten</button>' : `<button class="btn primary" data-act="${zuG ? 'kbGoogle' : 'kbLogin'}" data-z="umzug">Mit ${zuG ? 'Google' : 'Microsoft'} anmelden</button>`}`);
+    },
+    // Hinweis oben: Diese Mappe ist auf einem anderen Gerät umgezogen
+    async umzugHinweis() {
+      if (this.mode !== 'graph' || document.getElementById('kbUmgezogen')) return;
+      const v = await this.umzugPruefen(); if (!v) return; this.umgezogen = v;
+      const d = document.createElement('div'); d.id = 'kbUmgezogen'; d.setAttribute('role', 'status');
+      d.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:49;background:var(--gold-soft,#fff4d6);color:var(--gold,#7a5a00);border:1px solid currentColor;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 32px)';
+      const t = document.createElement('span'); t.textContent = 'Eure Kontakte liegen jetzt in ' + v.ort + '. Hier ist noch die alte Mappe offen, bitte nichts mehr darin ändern.';
+      const b = document.createElement('button'); b.className = 'btn sm primary'; b.dataset.act = 'kbUmstellen'; b.textContent = 'Umstellen'; d.append(t, b); document.body.appendChild(d);
+    },
+
     install(h) {
       this.hooks = h;
+      ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { this.eingabe = Date.now(); }, { passive: true, capture: true }));
       Object.assign(h.ACT, {
         kbLogin: () => Auth.login(),
-        kbLogout: () => Auth.logout(),
-        kbRelogin: () => Auth.relogin(),
+        kbLogout: () => { if (googleDa()) { const G = window.KB_GOOGLE, z = G.zugang(); G.vergiss(); if (this.google || !Auth.account) { this.umleitung = true; try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus').forEach(k => localStorage.removeItem(k)); } catch (e) {} if (z.clientId && z.clientId !== CFG.googleClientId) G.setzeZugang({ clientId: z.clientId }); if (!Auth.account) { location.reload(); return; } } } return Auth.logout(); },
+        kbRelogin: () => this.google ? this.googleLogin('entsperren', true) : Auth.relogin(),
+        kbGoogle: d => this.googleLogin(d.z || 'mappe', true),
+        kbGoogleAb: () => { window.KB_GOOGLE.vergiss(); location.reload(); },
+        kbGoogleNeu: async () => { if (this.legtAn) return; this.legtAn = true; h.toast('Mappe wird angelegt …'); try { await this.neueGoogleMappe(); } catch (e) { this.legtAn = false; h.toast('Anlegen fehlgeschlagen: ' + e.message); } },
+        kbUmzug: () => this.umzugDlg(),
+        kbUmzugLos: async () => { if (this.zieht) return; this.zieht = true; const st = t => { const el = document.getElementById('kbUmzugStand'); if (el) el.textContent = t; };
+          document.querySelectorAll('[data-act="kbUmzugLos"]').forEach(b => { b.disabled = true; });
+          try { await this.umziehen(st); st('Alles angekommen. Die App öffnet jetzt die neue Mappe …'); setTimeout(() => location.reload(), 600); }
+          catch (e) { this.zieht = false; st('Umzug abgebrochen: ' + e.message + '. Es bleibt alles beim Alten.'); document.querySelectorAll('[data-act="kbUmzugLos"]').forEach(b => { b.disabled = false; }); } },
+        kbUmstellen: async () => { try { await this.umstellen(this.umgezogen); } catch (e) { h.toast(e.message); } },
         kbConnect: async () => { const v = (document.getElementById('kbLink') || {}).value || ''; if (!v.trim()) { h.toast('Bitte den Link zur Mappe einfügen'); return; } h.toast('Mappe wird verbunden …'); const ty = (document.querySelector('input[name="kbTyp"]:checked') || {}).value; try { await this.connect(v, ty); } catch (e) { h.toast('Verbinden fehlgeschlagen: ' + e.message); } },
         kbNimm: d => { const x = (this.fund || [])[+d.i]; if (x) this.nimm(x); },
         // Ungespeichertes geht beim Trennen verloren: erst speichern, sonst warnen
-        kbDisconnect: async () => { if (this.offenN && !this.trennen) { try { await this.flush(); } catch (e) {} if (this.offenN) { this.trennen = true; h.toast('Noch nicht alles gespeichert. Noch einmal tippen trennt trotzdem, dann gehen diese Änderungen verloren.'); return; } } this.disconnect(); },
-        kbReload: async () => { h.toast('Daten werden neu geladen …'); await this.flush();
+        kbDisconnect: async () => { let liegt = false; try { liegt = this.mode !== 'graph' && !!localStorage.getItem(OFFEN_KEY); } catch (e) {} if (liegt && !this.trennen) { this.trennen = true; h.toast('Auf diesem Gerät liegen noch nicht gespeicherte Änderungen. Bitte erst anmelden. Noch einmal tippen trennt trotzdem, dann gehen sie verloren.'); return; }
+          if (this.offenN && !this.trennen) { try { await this.flush(); } catch (e) {} if (this.offenN) { this.trennen = true; h.toast('Noch nicht alles gespeichert. Noch einmal tippen trennt trotzdem, dann gehen diese Änderungen verloren.'); return; } } this.disconnect(); },
+        kbReload: async () => { if (this.googleErneuern(true)) return; h.toast('Daten werden neu geladen …'); await this.flush();
           if (this.pending) { h.toast('Erst speichern: ' + (this.error || 'es gibt noch offene Änderungen')); return; }
           try { const S = await this.load(true); if (!S) { h.toast('Bitte noch einmal versuchen'); return; } h.replace(S); h.toast('Daten neu geladen'); } catch (e) { h.toast('Laden fehlgeschlagen: ' + e.message); } }
       });
+      if (googleDa()) { const rk = window.KB_GOOGLE.rueck;
+        if (rk && rk.zweck === 'umzug' && this.mode === 'graph' && !this.google) setTimeout(() => { if (rk.fehler) h.toast(googleFehler(rk.fehler)); this.umzugDlg(); }, 600);
+        else if (rk && rk.zweck === 'mappe' && rk.fehler && this.mode !== 'graph' && !this.google) this.error = googleFehler(rk.fehler); }
       if (this.mode === 'graph') {
+        if (!this.readOnly) setTimeout(() => this.umzugHinweis(), 2500);
+        try { const u = JSON.parse(sessionStorage.getItem('kb-umzug')); sessionStorage.removeItem('kb-umzug');
+          if (u) setTimeout(() => { h.umgezogen(u); h.toast('Umzug nach ' + u.ort + ' fertig: ' + u.zeilen + ' Zeilen verglichen, alles angekommen' + (u.nachgetragen ? ' (' + u.nachgetragen + ' davon automatisch nachgetragen)' : '')); }, 900); } catch (e) {}
         window.addEventListener('online', () => { if (this.pending) this.flush(); });
         setInterval(() => { if (this.pending || this.offenN) this.setStatus(this.statusMsg); }, 3000);
         // Was andere ändern, erscheint beim Zurückkehren und sonst spätestens nach einer Minute von selbst
         const nach = () => { if (document.visibilityState === 'visible') this.reloadIfChanged().then(r => { if (r) h.toast('Änderungen von einem anderen Gerät geladen'); }); };
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nach(); else this.flush(); });
         this.nach = nach; window.addEventListener('focus', nach); window.addEventListener('online', nach); setInterval(nach, 60e3);
-        window.addEventListener('beforeunload', e => { if (this.pending || this.busy) { this.flush(); e.preventDefault(); e.returnValue = ''; } });
+        window.addEventListener('beforeunload', e => { if (!this.umleitung && (this.pending || this.busy)) { this.flush(); e.preventDefault(); e.returnValue = ''; } });
       }
     }
   };
@@ -848,5 +1096,5 @@
   Store.auth = Auth;
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
-  window.KB_STORE_TEST = { mergeRow, mergeVal, toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
+  window.KB_STORE_TEST = { abweichung, uebertrage, mergeRow, mergeVal, toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
 })();
