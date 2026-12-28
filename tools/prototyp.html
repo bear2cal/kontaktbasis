@@ -3235,7 +3235,7 @@ const gaSum=plan=>{const u=k=>[...new Set(plan.flatMap(x=>x[k]))];return {fam:u(
 function gaFoot(){const h=gaSum(gaPlan(gaTargets())),n=gaAll(h).length;return `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gaDo" ${n?'':'disabled'}>${n===1?'1 Eintrag ändern':n?n+' Einträge ändern':'Noch nichts geändert'}</button>`}
 function gaOpen(d){U.ga={s:d.s,set:{},als:'wie'};if(!gaAll(gaSel()).length){toast(d.s==='au'?'Die Auswahl ist leer':'Bitte zuerst Kontakte auswählen');return}modal('Gruppen ändern',gaBody(),gaFoot())}
 function gaNeu(sel){const b=document.querySelector('.modal-b'),y=b.scrollTop;b.innerHTML=gaBody();document.querySelector('.modal-f').innerHTML=gaFoot();b.scrollTop=y;const e=[...b.querySelectorAll('button')].find(sel);if(e)e.focus({preventScroll:true})}
-function gaTog(d){if(!U.ga)return;const v=d.v==='1';if(U.ga.set[d.c]===v)delete U.ga.set[d.c];else U.ga.set[d.c]=v;gaNeu(x=>x.dataset.c===d.c&&x.dataset.v===d.v)}
+function gaTog(d){if(!U.ga)return;const v=d.v==='1';if(U.ga.set[d.c]===v)delete U.ga.set[d.c];else U.ga.set[d.c]=v;gaNeu(x=>x.dataset.c===d.c&&x.dataset.v===d.v);const row=[...document.querySelectorAll('#gaList .ga-row')].find(x=>x.dataset.c===d.c);if(row)row.scrollIntoView({block:'nearest'})}
 function gaAls(d){if(!U.ga)return;U.ga.als=d.v;gaNeu(x=>x.dataset.act==='gaAls'&&x.dataset.v===d.v)}
 function gaDo(){if(!U.ga)return;const t=gaTargets(),plan=gaPlan(t);if(!plan.length)return;const h=gaSum(plan),au=U.ga.s==='au';
   bulkSnap([...new Set([...gaAll(h).map(x=>x.id),...h.per.map(p=>p.famId).filter(id=>id&&F(id))])],'');

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-JwQEhIY3G7R47iTUd5XBZXtYVOMwUczmPN5IBx5KgSU=' 'sha256-NXffYpKgOD9enSJFuRGwrMc1HTFGHI5W1KUnyFUjp+I='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-N7wih3FRSd1mSPAuFK01sYVNV5gpCDabaaV/T2TpECM=' 'sha256-tKTiLZSWZihFpA8IAJZyDxXCr2JrySOnnn84q/V8sdo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -631,7 +631,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 13:02";</script>
+<script>window.KB_BUILD="2026-12-28 13:09";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -3252,7 +3252,7 @@ const gaSum=plan=>{const u=k=>[...new Set(plan.flatMap(x=>x[k]))];return {fam:u(
 function gaFoot(){const h=gaSum(gaPlan(gaTargets())),n=gaAll(h).length;return `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gaDo" ${n?'':'disabled'}>${n===1?'1 Eintrag ändern':n?n+' Einträge ändern':'Noch nichts geändert'}</button>`}
 function gaOpen(d){U.ga={s:d.s,set:{},als:'wie'};if(!gaAll(gaSel()).length){toast(d.s==='au'?'Die Auswahl ist leer':'Bitte zuerst Kontakte auswählen');return}modal('Gruppen ändern',gaBody(),gaFoot())}
 function gaNeu(sel){const b=document.querySelector('.modal-b'),y=b.scrollTop;b.innerHTML=gaBody();document.querySelector('.modal-f').innerHTML=gaFoot();b.scrollTop=y;const e=[...b.querySelectorAll('button')].find(sel);if(e)e.focus({preventScroll:true})}
-function gaTog(d){if(!U.ga)return;const v=d.v==='1';if(U.ga.set[d.c]===v)delete U.ga.set[d.c];else U.ga.set[d.c]=v;gaNeu(x=>x.dataset.c===d.c&&x.dataset.v===d.v)}
+function gaTog(d){if(!U.ga)return;const v=d.v==='1';if(U.ga.set[d.c]===v)delete U.ga.set[d.c];else U.ga.set[d.c]=v;gaNeu(x=>x.dataset.c===d.c&&x.dataset.v===d.v);const row=[...document.querySelectorAll('#gaList .ga-row')].find(x=>x.dataset.c===d.c);if(row)row.scrollIntoView({block:'nearest'})}
 function gaAls(d){if(!U.ga)return;U.ga.als=d.v;gaNeu(x=>x.dataset.act==='gaAls'&&x.dataset.v===d.v)}
 function gaDo(){if(!U.ga)return;const t=gaTargets(),plan=gaPlan(t);if(!plan.length)return;const h=gaSum(plan),au=U.ga.s==='au';
   bulkSnap([...new Set([...gaAll(h).map(x=>x.id),...h.per.map(p=>p.famId).filter(id=>id&&F(id))])],'');
