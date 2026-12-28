@@ -109,5 +109,72 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
     ok(await Y.pg.evaluate(() => !KB_STORE.google && JSON.parse(localStorage.getItem('kb-mappe-v2')).itemId === 'ITEM1') && g3.mappen().length === 0 && Object.values(g3.files).every(f => f.trashed), 'Abbruch: OneDrive bleibt aktiv, angefangene Mappe entfernt'); await Y.ctx.close();
     const g4 = new MockGoogle(); g4.recht = false; const Z = await geraet(g4, null, null); await Z.pg.goto(BASE); await Z.pg.evaluate(() => KB_STORE.googleLogin('mappe', true)); await Z.pg.waitForFunction(() => window.KB_GOOGLE && KB_GOOGLE.rueck && window.KB_TEST_API, null, { timeout: 15000 }); await Z.pg.waitForTimeout(500);
     ok(/fehlt das Häkchen/.test(await Z.pg.evaluate(() => KB_STORE.error || '')) && /Häkchen/.test(await Z.pg.locator('#kbWelcome').innerText()), 'abgewähltes Recht wird verständlich gemeldet'); await Z.ctx.close(); }
+  console.log('G5. Zugangs-IDs in der App eintragen: Google');
+  { const G1 = '123456-abc.apps.googleusercontent.com', G2 = '999999-xyz.apps.googleusercontent.com', wb3 = new MockWB(), g5 = new MockGoogle();
+    const leer = async (c, w, o) => { const x = await page(o); if (w) await attach(x.pg, w); await attachGoogle(x.pg, g5);
+      // Unbekannte ID: Google zeigt eine eigene Fehlerseite und schickt niemanden zurück
+      await x.pg.route(/accounts\.google\.com\/o\/oauth2\/v2\/auth/, r => [G1, '123456-neu.apps.googleusercontent.com'].includes(new URL(r.request().url()).searchParams.get('client_id')) ? r.fallback() : r.fulfill({ status: 200, contentType: 'text/html', body: 'Error 401: invalid_client' }));
+      await x.pg.addInitScript(c => { window.KB_TEST_TOKEN = c.w ? 't' : ''; if (c.conn && !localStorage.getItem('test-da')) { localStorage.setItem('test-da', '1'); localStorage.setItem('kb-mappe-v2', JSON.stringify(c.conn)); } }, { conn: c, w: !!w }); return x; };
+    const fehler = pg => pg.locator('#idsFehler').innerText();
+    const A = await leer(null, null, { permissions: ['clipboard-read', 'clipboard-write'] }); await A.pg.goto(BASE); await A.pg.click('#kbWelcome [data-act="kbGoogle"]');
+    await A.pg.waitForSelector('#ids-g'); await A.pg.waitForTimeout(300); await bild(A.pg, 'ids-start');
+    ok(g5.logins === undefined, 'ohne ID geht es nicht zu Google, sondern ins Eintragen');
+    ok(await A.pg.locator('#ids-m').inputValue() === await A.pg.evaluate(() => KB_CONFIG.clientId), 'Microsoft-ID ist vorbelegt');
+    ok(await A.pg.locator('.modal-b code').first().innerText() === await A.pg.evaluate(() => KB_GOOGLE.heim()), 'genaue Weiterleitungsadresse steht in der Anleitung');
+    await A.pg.click('[data-act="kbIdsSichern"]'); ok(/bitte die client-id von google/i.test(await fehler(A.pg)), 'leeres Feld wird angemahnt');
+    await A.pg.fill('#ids-g', 'GOCSPX-geheim'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/Clientschlüssel/.test(await fehler(A.pg)) && !(await A.pg.evaluate(() => JSON.stringify(localStorage))).includes('GOCSPX'), 'Clientschlüssel wird abgewiesen und nicht gespeichert');
+    await A.pg.fill('#ids-g', 'abc'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/beginnt mit Ziffern/.test(await fehler(A.pg)), 'falsche Google-ID erkannt');
+    await A.pg.fill('#ids-g', G1); await A.pg.fill('#ids-m', '637a6fb4'); await A.pg.click('[data-act="kbIdsSichern"]'); ok(/fünf Gruppen/.test(await fehler(A.pg)), 'falsche Microsoft-ID erkannt');
+    await A.pg.click('[data-act="kbIdsVorgabe"]'); await A.pg.fill('#ids-g', '  ' + G1 + ' '); await A.pg.click('[data-act="kbIdsSichern"]');
+    await A.pg.waitForFunction(() => /noch keine Mappe/.test((document.getElementById('kbFund') || {}).textContent || ''), null, { timeout: 15000 });
+    ok(g5.logins[0].client_id === G1, 'nach dem Speichern geht die Anmeldung gleich weiter');
+    ok(await A.pg.evaluate(() => !(JSON.parse(localStorage.getItem('kb-zugangs-ids') || '{}').probe || {}).g), 'ID gilt nach der Antwort von Google als bewährt');
+    await A.pg.click('#kbWelcome [data-act="kbIds"]'); await A.pg.click('[data-act="kbIdsKopie"][data-w="link"]'); await A.pg.waitForTimeout(200); const link = await A.pg.evaluate(() => navigator.clipboard.readText()); ok(/#zugang=637a6fb4[^,]+,123456-abc/.test(link), 'Einrichtungslink kopiert');
+    // Neue, unbekannte ID: Google antwortet nicht, danach gilt wieder die alte
+    await A.pg.fill('#ids-g', G2); await A.pg.click('[data-act="kbIdsSichern"]'); await A.pg.click('#kbWelcome [data-act="kbGoogle"]'); await A.pg.waitForURL(/accounts\.google/); await A.pg.goto(BASE); await A.pg.waitForSelector('#kbWelcome');
+    ok(await A.pg.evaluate(() => KB_GOOGLE.zugang().clientId) === G1 && /wieder die vorige/.test(await A.pg.locator('#kbWelcome').innerText()), 'unbekannte ID: von selbst zurück zur bewährten, mit Hinweis');
+    ok(A.errs.length === 0, 'keine Fehler im Browser ' + A.errs.join(' | ')); await A.ctx.close();
+
+    const B = await leer(); await B.pg.goto(link.replace(/^.*#/, BASE + '#')); await B.pg.waitForSelector('#ids-g');
+    ok(await B.pg.locator('#ids-g').inputValue() === G1 && await B.pg.evaluate(() => !KB_GOOGLE.zugang().clientId) && !/zugang/.test(B.pg.url()), 'Einrichtungslink füllt aus, speichert aber nicht ungefragt');
+    await B.pg.fill('#ids-g', ''); await B.pg.fill('#ids-m', link); ok(await B.pg.locator('#ids-g').inputValue() === G1 && /^637a6fb4-[^,]+$/.test(await B.pg.locator('#ids-m').inputValue()), 'eingesetzter Link füllt beide Felder');
+    await B.pg.click('[data-act="kbIdsSichern"]'); ok(await B.pg.evaluate(() => KB_GOOGLE.zugang().clientId) === G1, 'aus dem Link gespeichert');
+    // Erste ID überhaupt falsch: Eintrag bleibt zum Verbessern stehen
+    await B.pg.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await B.pg.goto(BASE); await B.pg.click('#kbWelcome [data-act="kbGoogle"]'); await B.pg.fill('#ids-g', G2); await B.pg.click('[data-act="kbIdsSichern"]'); await B.pg.waitForURL(/accounts\.google/); await B.pg.goto(BASE); await B.pg.waitForSelector('#kbWelcome');
+    ok(/Zugangs-IDs prüfen/.test(await B.pg.locator('#kbWelcome').innerText()), 'erste ID unbekannt: Hinweis auf die Zugangs-IDs'); await B.pg.click('#kbWelcome [data-act="kbIds"]'); ok(await B.pg.locator('#ids-g').inputValue() === G2, 'und der Eintrag steht zum Verbessern da'); await B.ctx.close();
+
+    // Gerät mit offener OneDrive-Mappe: ID wandert in die Mappe, ein zweites Gerät übernimmt sie
+    const C = await leer(conn, wb3); await C.pg.goto(BASE); await bereit(C.pg); await C.pg.waitForTimeout(2000); await konten(C.pg); await C.pg.locator('#kbIdsPanel').scrollIntoViewIfNeeded(); await bild(C.pg, 'ids-einstellungen');
+    ok(/noch nicht eingetragen/.test(await C.pg.locator('#kbIdsPanel').innerText()) && /Vorgabe der App/.test(await C.pg.locator('#kbIdsPanel').innerText()), 'Einstellungen zeigen den Stand beider IDs');
+    await C.pg.click('#kbIdsPanel [data-act="kbIds"]'); await C.pg.fill('#ids-g', G1); await C.pg.click('[data-act="kbIdsSichern"]'); ok(/eingetragen/.test(await C.pg.locator('#kbIdsPanel .chip').first().innerText()), 'in den Einstellungen eingetragen');
+    await C.pg.waitForTimeout(500); ok(!(await C.pg.evaluate(() => KB_TEST_API.S().googleId)), 'ungeprüfte ID kommt noch nicht in die Mappe');
+    await C.pg.evaluate(() => KB_STORE.googleLogin('umzug', true)); await C.pg.waitForSelector('[data-act="kbUmzugLos"]', { timeout: 15000 }); await C.pg.waitForTimeout(2000); await idle(C.pg);
+    ok(wb3.tableObjs('tblEinstellungen').some(r => r['Schlüssel'] === 'googleId' && String(r.Wert).includes(G1)), 'bewährte ID steht in der Mappe');
+    const D = await leer(conn, wb3); await D.pg.goto(BASE); await bereit(D.pg); await D.pg.waitForFunction(i => KB_GOOGLE.zugang().clientId === i, G1, { timeout: 10000 }); ok(true, 'zweites Gerät übernimmt sie von selbst'); await D.ctx.close();
+    await C.ctx.close();
+    // Mappe in Google: ID eines anderen Google-Projekts sähe die Mappe nicht
+    const E = await leer({ art: 'google', itemId: gid, name: 'Kontaktbasis' }, null); await E.pg.goto(BASE); await E.pg.evaluate(i => KB_GOOGLE.setzeZugang({ clientId: i }), G1); await E.pg.evaluate(() => KB_STORE.idsDlg()); await E.pg.fill('#ids-g', G2); await E.pg.click('[data-act="kbIdsSichern"]');
+    ok(/zuerst .* nach OneDrive umziehen/.test(await fehler(E.pg)) && await E.pg.evaluate(() => KB_GOOGLE.zugang().clientId) === G1, 'anderes Google-Projekt bei Mappe in Google wird abgewiesen'); await E.ctx.close(); }
+
+  console.log('G6. Zugangs-IDs in der App eintragen: Microsoft');
+  { const M1 = '11111111-2222-3333-4444-555555555555', M2 = '99999999-2222-3333-4444-555555555555', vorgabe = '637a6fb4-f5e7-46f2-b9e4-1666453d0840'; const X = await page({}), pg = X.pg; await attach(pg, new MockWB());
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = ''; });
+    await pg.route(/vendor\/msal-browser/, r => r.fulfill({ contentType: 'text/javascript', body: `window.msal={InteractionRequiredAuthError:class extends Error{},PublicClientApplication:class{constructor(c){this.c=c.auth}
+      async initialize(){} async handleRedirectPromise(){if(/code=/.test(location.hash)){history.replaceState(null,'',location.pathname);localStorage.setItem('msal-da','1');return{account:this.getAllAccounts()[0]}}return null}
+      getAllAccounts(){return localStorage.getItem('msal-da')?[{name:'Familie Test',username:'test@example.org'}]:[]} async acquireTokenSilent(){return{accessToken:'t'}}
+      loginRedirect(){location.assign('https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id='+this.c.clientId+'&redirect_uri='+encodeURIComponent(this.c.redirectUri))}
+      logoutRedirect(){localStorage.removeItem('msal-da');location.reload()}}}` }));
+    const ids = []; await pg.route(/login\.microsoftonline\.com/, r => { const q = new URL(r.request().url()).searchParams; ids.push(q.get('client_id')); return q.get('client_id') === M2 ? r.fulfill({ contentType: 'text/html', body: 'AADSTS700016' }) : r.fulfill({ status: 302, headers: { Location: q.get('redirect_uri') + '#code=x&state=y' } }); });
+    const eintragen = async v => { await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.fill('#ids-m', v); await Promise.all([pg.waitForEvent('load'), pg.click('[data-act="kbIdsSichern"]')]); await pg.waitForSelector('#kbWelcome'); };
+    await pg.goto(BASE); await eintragen(M2); ok(await pg.evaluate(() => KB_CONFIG.clientId) === M2, 'eigene Microsoft-ID gilt nach dem Speichern');
+    await pg.click('#kbWelcome [data-act="kbLogin"]'); await pg.waitForURL(/microsoftonline/); await pg.goto(BASE); await pg.waitForSelector('#kbWelcome');
+    ok(ids[0] === M2 && await pg.evaluate(() => KB_CONFIG.clientId) === vorgabe && /wieder die vorige/.test(await pg.locator('#kbWelcome').innerText()), 'unbekannte Microsoft-ID sperrt niemanden aus: Vorgabe gilt wieder');
+    await eintragen(M1); await pg.click('#kbWelcome [data-act="kbLogin"]'); await pg.waitForFunction(() => /Angemeldet als/.test((document.getElementById('kbWelcome') || {}).innerText || ''), null, { timeout: 15000 });
+    ok(ids[1] === M1, 'Anmeldung mit der eigenen ID'); await pg.reload(); await pg.waitForSelector('#kbWelcome'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === M1, 'sie gilt weiter');
+    await Promise.all([pg.waitForEvent('load'), pg.click('#kbWelcome [data-act="kbLogout"]')]); await pg.waitForSelector('#kbWelcome [data-act="kbLogin"]'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === M1, 'auch nach dem Abmelden');
+    await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.click('[data-act="kbIdsVorgabe"]'); await Promise.all([pg.waitForEvent('load'), pg.click('[data-act="kbIdsSichern"]')]); await pg.waitForSelector('#kbWelcome'); ok(await pg.evaluate(() => KB_CONFIG.clientId) === vorgabe, 'Vorgabe wieder eingesetzt');
+    await pg.evaluate(() => { localStorage.setItem('kb-lang', 'en'); }); await pg.reload(); await pg.click('#kbWelcome [data-act="kbIds"]'); await pg.evaluate(() => document.querySelectorAll('.modal details').forEach(d => { d.open = true; })); await pg.waitForTimeout(400); await bild(pg, 'ids-englisch');
+    const en = await pg.locator('.modal').innerText() + await pg.locator('#kbWelcome').innerText(); ok(!/\b(und|die|der|das|mit|eine[nr]?|bitte|nicht|Zugangs|kopieren|Speichern|einsetzen)\b/.test(en), 'auf Englisch vollständig übersetzt ' + (en.match(/[^\n]*\b(und|die|der|das|mit|eine[nr]?|bitte|nicht|Zugangs|kopieren|Speichern|einsetzen)\b[^\n]*/g) || []).join(' | '));
+    ok(X.errs.length === 0, 'keine Fehler im Browser ' + X.errs.join(' | ')); await X.ctx.close(); }
   alleReqs.push(...g.reqs); if (process.env.GREQS) fs.writeFileSync(process.env.GREQS, JSON.stringify(alleReqs));
 };

@@ -201,6 +201,64 @@
   }
   const ersetze = (ziel, neu) => { Object.keys(ziel).forEach(k => { if (!(k in neu)) delete ziel[k]; }); Object.assign(ziel, neu); };
 
+  /* ---------- Zugangs-IDs ---------- */
+  // Mit einer Client-ID erkennen Microsoft (m) und Google (g) die App. Beide lassen sich in der App eintragen; ohne Eintrag
+  // gilt die Vorgabe aus config.js. Eine neue ID gilt erst als bewährt, wenn der Dienst damit geantwortet hat. Kennt er sie
+  // nicht, bleibt die Person auf seiner Fehlerseite stehen. Beim nächsten Öffnen gilt dann wieder die vorige ID, sonst käme
+  // niemand mehr in die App.
+  const IDS_KEY = 'kb-zugangs-ids', LINK_KEY = 'kb-zugangs-link', VORGABE = { m: CFG.clientId || '', g: CFG.googleClientId || '' };
+  const ID_MUSTER = { m: /(?:^|[^0-9a-f-])([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})(?![0-9a-f-])/i, g: /(?:^|[^0-9a-z-])(\d+-[a-z0-9]+\.apps\.googleusercontent\.com)(?![a-z0-9.-])/i };
+  const Ids = {
+    lies() { try { return JSON.parse(localStorage.getItem(IDS_KEY)) || {}; } catch (e) { return {}; } },
+    schreib(o) { try { localStorage.setItem(IDS_KEY, JSON.stringify(o)); } catch (e) {} },
+    finde(d, text) { const m = String(text || '').match(ID_MUSTER[d]); return m ? m[1].toLowerCase() : ''; },
+    // Eigener Eintrag dieses Geräts, leer = Vorgabe
+    eigen(d) { if (d === 'm') return this.finde('m', this.lies().m); const G = window.KB_GOOGLE, z = G ? G.zugang() : {}; return z.eigen ? z.clientId : ''; },
+    aktiv(d) { return this.eigen(d) || VORGABE[d]; },
+    leg(d, id, am) { if (d === 'm') { const o = this.lies(); o.m = id; this.schreib(o); return; } const G = window.KB_GOOGLE; if (G) { G.setzeZugang({ clientId: id, email: G.zugang().email, am }); G.vergiss(); } },
+    setze(d, id, am) {
+      const war = this.aktiv(d); if ((id || VORGABE[d]) === war) return false;
+      const o = this.lies(), alt = o.probe && o.probe[d] ? o.probe[d].alt : this.eigen(d);
+      o.probe = Object.assign({}, o.probe, { [d]: { alt, war: !!(alt || VORGABE[d]) } }); if (o.falsch) delete o.falsch[d];
+      if (!id || id === VORGABE[d] || id === alt) delete o.probe[d]; // zurück zu einer bewährten ID
+      this.schreib(o); this.leg(d, id === VORGABE[d] ? '' : id, am); return true;
+    },
+    hinaus(d) { const o = this.lies(); if (o.probe && o.probe[d]) { o.probe[d].weg = Date.now(); this.schreib(o); } },
+    zurueck(d) { const o = this.lies(); if (o.probe && o.probe[d] && o.probe[d].weg) { delete o.probe[d].weg; this.schreib(o); } },
+    bewaehrt(d) { const o = this.lies(); if (!(o.probe && o.probe[d]) && !(o.falsch && o.falsch[d])) return; if (o.probe) delete o.probe[d]; if (o.falsch) delete o.falsch[d]; this.schreib(o); },
+    gescheitert(d) {
+      const o = this.lies(), p = o.probe && o.probe[d]; if (!p) return;
+      o.falsch = Object.assign({}, o.falsch, { [d]: this.aktiv(d) }); this.meldung = d;
+      if (p.war) delete o.probe[d]; else delete p.weg; // ohne vorige ID bleibt der Eintrag zum Verbessern stehen
+      this.schreib(o); if (p.war) this.leg(d, p.alt);
+    },
+    falsch(d) { return (this.lies().falsch || {})[d] || ''; },
+    text(d) { const n = d === 'g' ? 'Google' : 'Microsoft';
+      return this.aktiv(d) === this.falsch(d) ? 'Die Anmeldung bei ' + n + ' kam nicht zurück. Hat ' + n + ' einen Fehler gezeigt, bitte die Zugangs-IDs prüfen.' : 'Mit der neuen ID hat die Anmeldung bei ' + n + ' nicht geklappt. Es gilt wieder die vorige.'; },
+    // Beim Öffnen: Kam die Person mit einer Antwort zurück?
+    start() {
+      const G = window.KB_GOOGLE, p = this.lies().probe || {}, unbekannt = f => /unauthorized_client|invalid_client|invalid_request|unsupported_response_type/.test(f);
+      if (G) { G.hinaus = () => this.hinaus('g');
+        if (G.rueck && unbekannt(G.rueck.fehler)) this.gescheitert('g');
+        else if (G.rueck) { let c = null; try { c = JSON.parse(localStorage.getItem(CONN_KEY)); } catch (e) {} if (c && c.art === 'google') this.zurueck('g'); else this.bewaehrt('g'); } // mit Mappe in Google erst, wenn sie sich öffnen lässt
+        else if (p.g && p.g.weg) this.gescheitert('g'); }
+      const f = (location.hash.match(/[#&]error=([^&]*)/) || [])[1];
+      if (f && unbekannt(f)) this.gescheitert('m'); else if (f || /[#&]code=/.test(location.hash)) this.zurueck('m'); else if (p.m && p.m.weg) this.gescheitert('m');
+      CFG.clientId = this.aktiv('m');
+      this.nimmLink();
+    },
+    // Einrichtungslink für andere Geräte: beide IDs hinter dem #, sie gehen also an keinen Server
+    link() { return location.origin + location.pathname.replace(/index\.html$/, '') + '#zugang=' + [this.aktiv('m'), this.aktiv('g')].join(','); },
+    nimmLink() { if (!/^#zugang=/.test(location.hash)) return false; try { sessionStorage.setItem(LINK_KEY, location.hash); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return true; },
+    // Alles entfernen, was die App in diesem Browser abgelegt hat. Tag/Nacht und die Zugangs-IDs bleiben, sonst ginge die nächste Anmeldung nicht.
+    raeumeGeraet() {
+      const G = window.KB_GOOGLE, z = G ? G.zugang() : {};
+      try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus' && k !== IDS_KEY).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      if (z.eigen) G.setzeZugang({ clientId: z.clientId, am: z.am });
+    }
+  };
+  Ids.start();
+
   /* ---------- Microsoft-Anmeldung ---------- */
   const Auth = {
     app: null, account: null,
@@ -211,6 +269,7 @@
       if (this.app.initialize) await this.app.initialize();
       const r = await this.app.handleRedirectPromise();
       this.account = (r && r.account) || this.app.getAllAccounts()[0] || null;
+      if (r && r.account) Ids.bewaehrt('m');
       return this.account;
     },
     wideOn() { try { return localStorage.getItem(WIDE_KEY) === '1'; } catch (e) { return false; } },
@@ -221,19 +280,18 @@
       try { localStorage.setItem(WIDE_KEY, '1'); } catch (e) {}
       if (window.KB_TEST_TOKEN || !this.app) return true;
       try { await this.app.acquireTokenSilent({ scopes: SC_WIDE, account: this.account }); return true; }
-      catch (e) { await this.app.acquireTokenRedirect({ scopes: SC_WIDE, account: this.account }); throw new Error('Microsoft fragt nach der Zustimmung für freigegebene Dateien'); }
+      catch (e) { Ids.hinaus('m'); await this.app.acquireTokenRedirect({ scopes: SC_WIDE, account: this.account }); throw new Error('Microsoft fragt nach der Zustimmung für freigegebene Dateien'); }
     },
-    login() { return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'select_account' }); },
+    login() { Ids.hinaus('m'); return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'select_account' }); },
     logout() {
-      // Abmelden löscht alles, was die App in diesem Browser abgelegt hat (außer der Tag/Nacht-Einstellung)
-      try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      Ids.raeumeGeraet();
       return this.app.logoutRedirect({ account: this.account });
     },
     // Erneut mit Passwort anmelden (Entsperren nach Inaktivität)
-    relogin() { return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'login', loginHint: this.account && this.account.username }); },
+    relogin() { Ids.hinaus('m'); return this.app.loginRedirect({ scopes: this.scopes(), prompt: 'login', loginHint: this.account && this.account.username }); },
     async token() {
       if (window.KB_TEST_TOKEN) return window.KB_TEST_TOKEN;
-      try { return (await this.app.acquireTokenSilent({ scopes: this.scopes(), account: this.account })).accessToken; }
+      try { const t = (await this.app.acquireTokenSilent({ scopes: this.scopes(), account: this.account })).accessToken; Ids.bewaehrt('m'); return t; }
       catch (e) {
         // Stilles Erneuern klappt nicht (abgelaufen, neue Berechtigung, oder Safari blockiert das unsichtbare Fenster):
         // dann über die Microsoft-Seite neu holen. Höchstens einmal pro Minute, damit keine Schleife entsteht.
@@ -243,7 +301,7 @@
         let zuletzt = 0; try { zuletzt = +sessionStorage.getItem('kb-auth-umleitung') || 0; } catch (x) {}
         if (interaktiv && Date.now() - zuletzt > 60e3) {
           try { sessionStorage.setItem('kb-auth-umleitung', String(Date.now())); } catch (x) {}
-          await this.app.acquireTokenRedirect({ scopes: this.scopes(), account: this.account, loginHint: this.account && this.account.username });
+          Ids.hinaus('m'); await this.app.acquireTokenRedirect({ scopes: this.scopes(), account: this.account, loginHint: this.account && this.account.username });
         }
         throw e;
       }
@@ -448,29 +506,35 @@
         const k = await window.KB_GOOGLE_MAPPE.konto(); this.user = k.name; G.merkeKonto(k.email);
         const m = await this.wb.meta(); this.owner = !!m.file.ownedByMe; this.readOnly = !this.owner;
         if (conn.konto !== k.name || conn.name !== m.name) { conn.konto = k.name; conn.name = m.name; localStorage.setItem(CONN_KEY, JSON.stringify(conn)); }
-        window.KB_BOOT_STATE = await this.load();
-      } catch (e) { this.error = 'Mappe konnte nicht geladen werden: ' + (e.status === 404 ? 'in diesem Google-Konto nicht gefunden. Ist es das richtige Konto?' : e.message); this.neuAnmelden = true; this.mode = 'demo'; window.KB_BOOT_STATE = null; }
+        window.KB_BOOT_STATE = await this.load(); Ids.bewaehrt('g');
+      } catch (e) { if (e.status === 404) Ids.gescheitert('g'); this.error = 'Mappe konnte nicht geladen werden: ' + (e.status === 404 ? 'in diesem Google-Konto nicht gefunden. Ist es das richtige Konto?' : e.message); this.neuAnmelden = true; this.mode = 'demo'; window.KB_BOOT_STATE = null; }
       return this.mode;
     },
     // Neuen Zugang ohne Rückfrage holen: Seite wechselt kurz zu Google. Höchstens einmal pro Minute, damit keine Schleife entsteht.
     googleStill() {
       const G = window.KB_GOOGLE; let zuletzt = 0; try { zuletzt = +sessionStorage.getItem('kb-google-still') || 0; } catch (e) {}
-      if (!G.zugang().clientId || Date.now() - zuletzt < 60e3) return false;
+      if (!G.zugang().clientId || Ids.falsch('g') === G.zugang().clientId || Date.now() - zuletzt < 60e3) return false;
       try { sessionStorage.setItem('kb-google-still', String(Date.now())); } catch (e) { return false; }
       this.umleitung = true; G.anmelden({ zweck: 'mappe', rechte: [G.RECHT.drive], still: true, ansicht: location.hash }); return true;
+    },
+    // Liegt alles noch nicht Gespeicherte sicher in diesem Gerät, sodass die Seite neu laden darf?
+    offenSicher() {
+      if (!this.pending) return true;
+      this.keepOffen(this.S, true); let o = null; try { o = JSON.parse(localStorage.getItem(OFFEN_KEY)); } catch (e) {}
+      return !this.offenN || !!(o && o.item === this.file.itemId);
     },
     // Zugang im laufenden Betrieb erneuern: nie mitten in einer Eingabe, und nur wenn Offenes sicher im Gerät liegt
     googleErneuern(jetzt) {
       if (!this.google || window.KB_GOOGLE.hat(window.KB_GOOGLE.RECHT.drive) || navigator.onLine === false) return false;
       if (this.hooks && this.hooks.ruhig && !this.hooks.ruhig()) return false;
       if (!jetzt && Date.now() - (this.eingabe || 0) < 8000) return false;
-      if (this.pending) { this.keepOffen(this.S, true); let o = null; try { o = JSON.parse(localStorage.getItem(OFFEN_KEY)); } catch (e) {} if (this.offenN && (!o || o.item !== this.file.itemId)) return false; }
+      if (!this.offenSicher()) return false;
       if (jetzt) { this.umleitung = true; window.KB_GOOGLE.anmelden({ zweck: 'mappe', rechte: [window.KB_GOOGLE.RECHT.drive], ansicht: location.hash }); return true; }
       return this.googleStill();
     },
     googleLogin(zweck, waehlen) {
       const G = window.KB_GOOGLE;
-      if (!G.zugang().clientId) { this.hooks.toast('Der Google-Zugang ist noch nicht eingerichtet (Client-ID fehlt)'); return; }
+      if (!G.zugang().clientId) { this.idsDlg(() => this.googleLogin(zweck, waehlen)); return; }
       this.umleitung = true; G.anmelden({ zweck, rechte: [G.RECHT.drive], waehlen, ansicht: location.hash });
     },
 
@@ -962,7 +1026,76 @@
       return late ? { n, error: this.error } : null; },
 
     /* Oberfläche in den Einstellungen */
-    panelHtml(esc) {
+    panelHtml(esc) { return this.ortHtml(esc) + this.idsHtml(esc); },
+    idsHtml(esc) {
+      const g = googleDa(), m = Ids.meldung ? `<div class="s" role="alert" style="color:var(--bad,#b3261e)">${esc(Ids.text(Ids.meldung))}</div>` : '';
+      if (this.mode !== 'graph') return `${m}<div><button class="btn ghost sm" data-act="kbIds">Zugangs-IDs eintragen oder ändern</button></div>`;
+      return `<div class="panel" id="kbIdsPanel"><div class="panel-h"><h3>Zugangs-IDs</h3></div>${m}<div class="s">Mit diesen IDs erkennen Microsoft und Google die App.</div><div class="rows">
+        ${g ? `<div class="row"><div class="grow"><div class="t">Google</div></div><span class="chip ${Ids.aktiv('g') ? 'ok' : ''}">${Ids.aktiv('g') ? 'eingetragen' : 'noch nicht eingetragen'}</span></div>` : ''}
+        <div class="row"><div class="grow"><div class="t">Microsoft</div></div><span class="chip ${Ids.aktiv('m') ? 'ok' : ''}">${Ids.eigen('m') ? 'eigene ID' : Ids.aktiv('m') ? 'Vorgabe der App' : 'noch nicht eingetragen'}</span></div></div>
+        <div class="toolbar end"><button class="btn" data-act="kbIds">Zugangs-IDs ansehen und ändern</button></div></div>`;
+    },
+    // Fenster zum Eintragen. weiter: läuft nach dem Speichern (z. B. die Anmeldung, für die die ID fehlte)
+    idsDlg(weiter, link) {
+      const h = this.hooks, g = googleDa(), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      this.idsWeiter = typeof weiter === 'function' ? weiter : null;
+      const vg = Ids.finde('g', link) || Ids.aktiv('g') || Ids.falsch('g'), vm = Ids.finde('m', link) || Ids.aktiv('m'), heim = location.origin + location.pathname.replace(/index\.html$/, '');
+      const feld = (id, name, wert, muster) => `<label for="${id}" class="s" style="display:block;margin-top:6px">${name}</label><input type="text" id="${id}" value="${esc(wert)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${muster}" style="width:100%">`;
+      const adresse = `<code translate="no" style="overflow-wrap:anywhere">${esc(heim)}</code> <button class="btn ghost sm" data-act="kbIdsKopie" data-w="adresse">Adresse kopieren</button>`;
+      const schritte = l => `<div style="display:grid;gap:8px;margin-top:8px">${l.map((t, i) => `<div style="display:flex;gap:8px"><span class="step-n">${i + 1}</span><span class="s">${t}</span></div>`).join('')}</div>`;
+      const url = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+      h.modal('Zugangs-IDs', `${link ? '<div class="s" style="margin-bottom:8px"><b>Aus dem Einrichtungslink übernommen.</b> Bitte nur speichern, wenn der Link von euch selbst stammt.</div>' : ''}
+        <div class="s">Mit diesen IDs erkennen Google und Microsoft die App. Sie sind nicht geheim. Passwörter und Clientschlüssel gehören nicht hierher.</div>
+        ${g ? `<h3 style="margin:16px 0 0">Google</h3>${feld('ids-g', 'Client-ID von Google', vg, '….apps.googleusercontent.com')}
+        <details style="margin-top:8px"${vg ? '' : ' open'}><summary class="s" style="cursor:pointer">So bekommt ihr die Client-ID (einmalig, kostenlos)</summary>${schritte([
+          url('https://console.cloud.google.com/projectcreate', 'Bei Google ein Projekt anlegen') + ' <span>mit dem Google-Konto, in dem die Kontakte liegen sollen.</span>',
+          `<span>Diese drei Schnittstellen öffnen und jeweils einschalten:</span> ${url('https://console.cloud.google.com/apis/library/drive.googleapis.com', 'Google Drive')}, ${url('https://console.cloud.google.com/apis/library/sheets.googleapis.com', 'Google Tabellen')}, ${url('https://console.cloud.google.com/apis/library/people.googleapis.com', 'Google Kontakte')}`,
+          url('https://console.cloud.google.com/auth/overview', 'Die Anmeldung einrichten') + ' <span>(Name der App und E-Mail-Adresse, Zielgruppe „Extern“). Danach unter „Zielgruppe“ das eigene Google-Konto als Testnutzer eintragen.</span>',
+          url('https://console.cloud.google.com/auth/clients', 'Einen Client erstellen') + ' <span>mit dem Typ „Webanwendung“. Als autorisierte Weiterleitungs-URI genau diese Adresse eintragen:</span> ' + adresse,
+          '<span>Die Client-ID kopieren und oben einsetzen. Den Clientschlüssel braucht die App nicht.</span>'])}</details>` : ''}
+        <h3 style="margin:18px 0 0">Microsoft</h3>${feld('ids-m', 'Anwendungs-ID (Client-ID) von Microsoft', vm, '00000000-0000-0000-0000-000000000000')}
+        ${VORGABE.m ? `<div class="s muted" style="margin-top:6px"><span>Die App bringt schon eine gültige ID mit. Ändern müsst ihr sie nur, wenn ihr die App selbst neu bei Microsoft registriert habt.</span> <button class="btn ghost sm" data-act="kbIdsVorgabe">Vorgabe einsetzen</button></div>` : ''}
+        <details style="margin-top:8px"${vm ? '' : ' open'}><summary class="s" style="cursor:pointer">So bekommt ihr eine eigene ID</summary>${schritte([
+          url('https://entra.microsoft.com/', 'Bei Microsoft Entra anmelden') + ' <span>und unter „App-Registrierungen“ eine neue Registrierung anlegen.</span>',
+          '<span>Als Kontotypen „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“ wählen.</span>',
+          '<span>Als Umleitungs-URI die Plattform „Single-Page-Anwendung (SPA)“ und genau diese Adresse eintragen:</span> ' + adresse,
+          '<span>Die Anwendungs-ID (Client-ID) kopieren und oben einsetzen.</span>'])}</details>
+        <h3 style="margin:18px 0 0">Weitere Geräte</h3><div class="s">Geräte, die eure Mappe öffnen, übernehmen die Google-ID von selbst. Für ein ganz neues Gerät gibt es einen Einrichtungslink. Als App auf dem iPhone-Home-Bildschirm: den Link dort in eines der Felder einsetzen.</div>
+        <div style="margin-top:6px"><button class="btn sm" data-act="kbIdsKopie" data-w="link">Einrichtungslink kopieren</button></div>
+        <div class="s" id="idsFehler" role="alert" style="margin-top:10px;color:var(--bad,#b3261e)"></div>`,
+        `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="kbIdsSichern">${this.idsWeiter ? 'Speichern und anmelden' : 'Speichern'}</button>`);
+      // Ein eingesetzter Einrichtungslink füllt beide Felder
+      ['ids-g', 'ids-m'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => { if (!/#zugang=/.test(el.value)) return; const t = el.value;
+        [['g', 'ids-g'], ['m', 'ids-m']].forEach(([d, i]) => { const f = document.getElementById(i), w = Ids.finde(d, t); if (f && (w || f === el)) f.value = w || Ids.aktiv(d); }); }); });
+    },
+    async idsSichern() {
+      const h = this.hooks, wert = id => ((document.getElementById(id) || {}).value || '').trim(), sag = t => { const el = document.getElementById('idsFehler'); if (el) { el.textContent = t; el.scrollIntoView({ block: 'nearest' }); } };
+      const tg = wert('ids-g'), tm = wert('ids-m'), g = Ids.finde('g', tg), m = Ids.finde('m', tm); sag('');
+      if (/GOCSPX-/i.test(tg + tm)) return sag('Das ist der Clientschlüssel. Er ist geheim und gehört nicht hierher. Gebraucht wird die Client-ID.');
+      if (tg && !g) return sag('Die Client-ID von Google beginnt mit Ziffern und endet auf .apps.googleusercontent.com.');
+      if (tm && !m) return sag('Die ID von Microsoft besteht aus 32 Zeichen in fünf Gruppen, getrennt durch Striche.');
+      if (!g && this.idsWeiter) return sag('Bitte die Client-ID von Google eintragen.');
+      // Google zeigt der App nur Dateien, die mit demselben Google-Projekt angelegt wurden (Zahl vor dem Strich)
+      if (googleDa() && this.google && (g || VORGABE.g).split('-')[0] !== Ids.aktiv('g').split('-')[0]) return sag('Eure Mappe liegt in Google Drive und lässt sich nur mit der bisherigen Google-ID öffnen. Bitte zuerst unter „Ablageort“ nach OneDrive umziehen.');
+      const neuM = (m || VORGABE.m) !== Ids.aktiv('m');
+      if (neuM && this.mode === 'graph') { await this.flush(); if (!this.offenSicher()) return sag('Erst müssen alle Änderungen gespeichert sein.'); }
+      const weiter = this.idsWeiter; this.idsWeiter = null;
+      const neuG = googleDa() && Ids.setze('g', g); if (neuG && !g) this.idsVergessen();
+      if (neuM) Ids.setze('m', m);
+      Ids.meldung = ''; h.closeModal(); h.toast(neuG || neuM ? 'Zugangs-IDs gespeichert' : 'Zugangs-IDs unverändert');
+      if (neuM) { this.umleitung = true; setTimeout(() => location.reload(), 500); return; } // die Microsoft-Anmeldung liest die ID nur beim Start
+      if (weiter) weiter(); else h.render();
+    },
+    // Die Google-ID steht auch in der Mappe, damit andere Geräte sie nicht abtippen müssen. Dorthin kommt nur eine bewährte.
+    idsVergessen() { const S = this.hooks.state(); if (this.mode === 'graph' && !this.readOnly && S && S.googleId) { S.googleId = { id: '', am: Date.now() }; this.schedule(S); } },
+    idsAbgleich() {
+      const S = this.hooks.state(), G = window.KB_GOOGLE; if (!S || !googleDa()) return;
+      const w = S.googleId || {}, id = Ids.finde('g', w.id), z = G.zugang(), am = +w.am || 0;
+      if (!this.google && id && id !== z.clientId && id !== Ids.falsch('g') && (!z.clientId || am > z.am)) { Ids.setze('g', id, am); return; }
+      const o = Ids.lies(); if (this.readOnly || !z.eigen || id === z.clientId || (am && am >= z.am) || (o.probe && o.probe.g) || Ids.falsch('g') === z.clientId) return;
+      S.googleId = { id: z.clientId, am: z.am || Date.now() }; this.schedule(S);
+    },
+    ortHtml(esc) {
       const acc = Auth.account; const f = this.file;
       const ROLE = { eltern: 'Eltern: du darfst alles ändern', kind: 'Eigene Mappe eines Kindes', lesen: 'Nur lesen: die Mappe gehört einem anderen Konto' };
       if (this.mode === 'graph') setTimeout(() => this.zeigeOrdner(), 0);
@@ -975,7 +1108,7 @@
         return `<div class="panel"><div class="panel-h"><h3>Mappe in Google Drive</h3><span class="chip">angemeldet</span></div><div id="kbFund" class="rows" aria-live="polite"></div>
         <div class="s muted" style="margin-top:8px">Liegt eure Mappe noch in OneDrive? Dann meldet euch zuerst mit Microsoft an und wählt danach unter Einstellungen › Konten „Nach Google Drive umziehen“. So kommen alle Daten mit.</div>
         <div class="toolbar end"><button class="btn" data-act="kbGoogleNeu">Neue, leere Mappe anlegen</button><button class="btn" data-act="kbGoogleAb">Doch OneDrive benutzen</button></div></div>`; }
-      if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Microsoft-Client-ID in <span class="mono">config.js</span> (siehe Anleitung).</div></div>`;
+      if (!CFG.clientId) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">Demo</span></div><div class="s">Die App läuft im Demo-Modus mit erfundenen Beispieldaten. Für den Betrieb mit eurer Mappe fehlt noch die Zugangs-ID.</div><div class="toolbar end"><button class="btn primary" data-act="kbIds">Zugangs-IDs eintragen</button></div></div>`;
       if (!acc && !window.KB_TEST_TOKEN) return `<div class="panel"><div class="panel-h"><h3>Mappe in OneDrive</h3><span class="chip">nicht angemeldet</span></div><div class="s">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die Mappe liegt oder für das sie freigegeben ist.</div><div class="toolbar end"><button class="btn primary" data-act="kbLogin">Mit Microsoft anmelden</button></div>
         ${googleDa() ? `<div class="s" style="border-top:1px solid var(--line,#ddd);margin-top:12px;padding-top:12px">Liegt die Mappe in Google Drive? Dann genügt das Google-Konto, ein Microsoft-Konto ist nicht nötig.</div>${this.error ? `<div class="s" style="color:var(--bad,#b3261e)">${esc(this.error)}</div>` : ''}<div class="toolbar end"><button class="btn" data-act="kbGoogle" data-z="mappe">Mit Google anmelden</button></div>` : ''}</div>`;
       if (this.mode !== 'graph') {
@@ -1032,12 +1165,17 @@
       ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { this.eingabe = Date.now(); }, { passive: true, capture: true }));
       Object.assign(h.ACT, {
         kbLogin: () => Auth.login(),
-        kbLogout: () => { if (googleDa()) { const G = window.KB_GOOGLE, z = G.zugang(); G.vergiss(); if (this.google || !Auth.account) { this.umleitung = true; try { Object.keys(localStorage).filter(k => /^(kontaktbasis|kb-)/.test(k) && k !== 'kb-modus').forEach(k => localStorage.removeItem(k)); } catch (e) {} if (z.clientId && z.clientId !== CFG.googleClientId) G.setzeZugang({ clientId: z.clientId }); if (!Auth.account) { location.reload(); return; } } } return Auth.logout(); },
+        kbLogout: () => { if (googleDa()) { window.KB_GOOGLE.vergiss(); if (this.google || !Auth.account) { this.umleitung = true; Ids.raeumeGeraet(); if (!Auth.account) { location.reload(); return; } } } return Auth.logout(); },
         kbRelogin: () => this.google ? this.googleLogin('entsperren', true) : Auth.relogin(),
         kbGoogle: d => this.googleLogin(d.z || 'mappe', true),
         kbGoogleAb: () => { window.KB_GOOGLE.vergiss(); location.reload(); },
         kbGoogleNeu: async () => { if (this.legtAn) return; this.legtAn = true; h.toast('Mappe wird angelegt …'); try { await this.neueGoogleMappe(); } catch (e) { this.legtAn = false; h.toast('Anlegen fehlgeschlagen: ' + e.message); } },
         kbUmzug: () => this.umzugDlg(),
+        kbIds: () => this.idsDlg(),
+        kbIdsSichern: () => this.idsSichern(),
+        kbIdsVorgabe: () => { const el = document.getElementById('ids-m'); if (el) el.value = VORGABE.m; },
+        kbIdsKopie: d => { const t = d.w === 'link' ? Ids.link() : location.origin + location.pathname.replace(/index\.html$/, ''), nein = () => h.toast('Kopieren ging nicht: ' + t);
+          try { navigator.clipboard.writeText(t).then(() => h.toast('Kopiert'), nein); } catch (e) { nein(); } },
         kbUmzugLos: async () => { if (this.zieht) return; this.zieht = true; const st = t => { const el = document.getElementById('kbUmzugStand'); if (el) el.textContent = t; };
           document.querySelectorAll('[data-act="kbUmzugLos"]').forEach(b => { b.disabled = true; });
           try { await this.umziehen(st); st('Alles angekommen. Die App öffnet jetzt die neue Mappe …'); setTimeout(() => location.reload(), 600); }
@@ -1052,6 +1190,9 @@
           if (this.pending) { h.toast('Erst speichern: ' + (this.error || 'es gibt noch offene Änderungen')); return; }
           try { const S = await this.load(true); if (!S) { h.toast('Bitte noch einmal versuchen'); return; } h.replace(S); h.toast('Daten neu geladen'); } catch (e) { h.toast('Laden fehlgeschlagen: ' + e.message); } }
       });
+      const link = () => { let l = ''; try { l = sessionStorage.getItem(LINK_KEY) || ''; sessionStorage.removeItem(LINK_KEY); } catch (e) {} if (l) this.idsDlg(null, l); };
+      setTimeout(link, 600); window.addEventListener('hashchange', () => { if (Ids.nimmLink()) link(); });
+      if (this.mode === 'graph') setTimeout(() => this.idsAbgleich(), 1500);
       if (googleDa()) { const rk = window.KB_GOOGLE.rueck;
         if (rk && rk.zweck === 'umzug' && this.mode === 'graph' && !this.google) setTimeout(() => { if (rk.fehler) h.toast(googleFehler(rk.fehler)); this.umzugDlg(); }, 600);
         else if (rk && rk.zweck === 'mappe' && rk.fehler && this.mode !== 'graph' && !this.google) this.error = googleFehler(rk.fehler); }

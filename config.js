@@ -1,5 +1,6 @@
 /* Einstellungen für die Kontaktbasis-App.
  * clientId: Anwendungs-ID (Client-ID) aus der App-Registrierung bei Microsoft (siehe EINRICHTUNG.md).
+ * Sie ist die Vorgabe. In der App lässt sie sich je Gerät ändern (Zugangs-IDs), ebenso die Client-ID von Google.
  * Ohne clientId läuft die App nur im Demo-Modus mit Beispieldaten. */
 window.KB_CONFIG = {
   clientId: '637a6fb4-f5e7-46f2-b9e4-1666453d0840',

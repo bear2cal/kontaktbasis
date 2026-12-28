@@ -41,16 +41,19 @@
 
   window.KB_GOOGLE = {
     RECHT, rueck, heim,
-    // Client-ID und Google-Adresse: fest aus config.js (googleClientId) oder in der App eingetragen
-    zugang() { let z = {}; try { z = JSON.parse(localStorage.getItem(ZUGANG)) || {}; } catch (e) {} const c = window.KB_CONFIG || {}; return { clientId: z.clientId || c.googleClientId || '', email: z.email || '' }; },
-    setzeZugang(z) { try { if (z) localStorage.setItem(ZUGANG, JSON.stringify({ clientId: z.clientId || '', email: z.email || '' })); else localStorage.removeItem(ZUGANG); } catch (e) {} },
+    // Client-ID und Google-Adresse: in der App eingetragen (Zugangs-IDs), sonst fest aus config.js (googleClientId).
+    // am: wann die Client-ID eingetragen wurde, damit unter mehreren Geräten die neuere gilt
+    zugang() { let z = {}; try { z = JSON.parse(localStorage.getItem(ZUGANG)) || {}; } catch (e) {} const c = window.KB_CONFIG || {}; return { clientId: z.clientId || c.googleClientId || '', email: z.email || '', am: z.clientId && z.am || 0, eigen: !!z.clientId }; },
+    setzeZugang(z) { try { if (!z) { localStorage.removeItem(ZUGANG); return; }
+      const alt = this.zugang(), id = z.clientId || '';
+      localStorage.setItem(ZUGANG, JSON.stringify({ clientId: id, email: z.email || '', am: z.am || (alt.eigen && alt.clientId === id ? alt.am : Date.now()) })); } catch (e) {} },
     // Gibt es gerade einen gültigen Zugang mit diesen Rechten?
     hat(...r) { return !!token && Date.now() < bis && r.every(x => rechte.has(x)); },
     // Wie viele Millisekunden gilt der Zugang noch?
     rest() { return token ? Math.max(0, bis - Date.now()) : 0; },
     vergiss() { token = ''; bis = 0; try { sessionStorage.removeItem(JETZT); } catch (e) {} },
     // Google-Adresse für die nächste stille Anmeldung merken, eine eingetragene Client-ID bleibt unverändert
-    merkeKonto(email) { let z = {}; try { z = JSON.parse(localStorage.getItem(ZUGANG)) || {}; } catch (e) {} this.setzeZugang({ clientId: z.clientId || '', email }); },
+    merkeKonto(email) { const z = this.zugang(); this.setzeZugang({ clientId: z.eigen ? z.clientId : '', email }); },
     // Verlässt die Seite. Danach steht in KB_GOOGLE.rueck: {zweck, ansicht, fehler}.
     // waehlen: Google zeigt immer die Kontoauswahl (Entsperren, anderes Konto).
     // still: ohne jede Rückfrage; geht das nicht, kommt die Person sofort mit fehler (z. B. login_required) zurück.
@@ -61,6 +64,7 @@
       const p = new URLSearchParams({ client_id: z.clientId, redirect_uri: heim(), response_type: 'token', scope: wollen.join(' '), include_granted_scopes: 'true', state });
       if (z.email) p.set('login_hint', z.email);
       if (o.still) p.set('prompt', 'none'); else if (o.waehlen) p.set('prompt', 'select_account');
+      if (this.hinaus) this.hinaus();
       location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
     },
     // roh: Antwort als Bytes (Datei). Aufruf einer Google-Schnittstelle. einmalig: bei unklarem Ausgang nicht wiederholen (Anlegen liefe sonst doppelt)
