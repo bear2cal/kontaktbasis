@@ -3634,5 +3634,8 @@ window.KB_I18N_EN = {
   "1 Eintrag": "1 entry",
   "Wählen oder eintippen": "Choose or type",
   "Weitere: Anfang eintippen.": "More: type the first letters.",
-  "Kein passender Eintrag vorhanden.": "No matching entry."
+  "Kein passender Eintrag vorhanden.": "No matching entry.",
+  "‹ Zurück zu {0}": "‹ Back to {0}",
+  "Zurück zu": "Back to",
+  "‹ Zurück zur Wochenrunde": "‹ Back to the weekly round"
 };
