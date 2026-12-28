@@ -11,8 +11,8 @@ Schritte mit 👤 könnt nur ihr selbst erledigen. Alles andere übernimmt Claud
 | # | Schritt | Wer | Dauer |
 |---|---|---|---|
 | 1 | Neue Version freigeben (Pull Request zusammenführen) | 👤 | 2 Min. |
-| 2 | App bei Microsoft registrieren, Client-ID schicken | 👤 | 20 Min. |
-| 3 | Client-ID eintragen | Claude | 5 Min. |
+| 2 | App bei Microsoft registrieren | 👤 | 20 Min. |
+| 3 | Client-ID in der App eintragen | 👤 | 5 Min. |
 | 4 | Testmappe in OneDrive ablegen | 👤 | 5 Min. |
 | 5 | App auf iPhone und Mac installieren, Mappe verbinden | 👤 | 10 Min. |
 | 6 | Testweise befüllen (Apple Kontakte, Excel-Listen) | 👤 | 30 Min. |
@@ -38,12 +38,19 @@ Wichtig vorab: Mit einem reinen Privatkonto (wie Microsoft 365 Family) kann man 
 3. Name: `Kontaktbasis` (interner Name bei Microsoft, die App heißt ABC Kontakte).
 4. Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
 5. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Adresse `https://kontakte.stoffels.name/` (mit Schrägstrich am Ende).
-6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren und an Claude schicken. Sie ist kein Geheimnis.
+6. **Registrieren** klicken. Die **Anwendungs-ID (Client-ID)** kopieren. Sie ist kein Geheimnis und wird in Schritt 3 eingetragen.
 7. Unter **API-Berechtigungen › Berechtigung hinzufügen › Microsoft Graph › Delegierte Berechtigungen** `Files.ReadWrite` und `Files.ReadWrite.All` hinzufügen (`User.Read` ist schon da). Die App fragt beim Anmelden nur `Files.ReadWrite` an, also die eigenen Dateien. `Files.ReadWrite.All` (auch Dateien, die andere Konten freigegeben haben) fordert sie erst an, wenn jemand den Auszug für Clara einrichtet, Vorschläge von Clara liest oder eine fremde Mappe öffnet. Microsoft fragt dann einmal zusätzlich um Zustimmung.
 
-## 3. Client-ID eintragen (Claude)
+## 3. Zugangs-IDs in der App eintragen
 
-Erledigt: Die Client-ID steht in `config.js`. Die App zeigt unter **Einstellungen › Konten** die Anmeldung.
+Erledigt: Die IDs von Microsoft und Google stehen als Vorgabe in `config.js` und gelten auf jedem Gerät. Wer die App selbst neu registriert hat, trägt die eigene ID in der App ein:
+
+- Vor der Anmeldung: auf der Startseite **Zugangs-IDs eintragen oder ändern**.
+- Später: **Einstellungen › Konten › Zugangs-IDs ansehen und ändern**.
+
+Die App prüft die Form der ID und führt im selben Fenster durch das Anlegen, mit der genauen Weiterleitungsadresse zum Kopieren. Kennt Microsoft oder Google eine neue ID nicht, gilt beim nächsten Öffnen von selbst wieder die vorige. Passwörter und Clientschlüssel gehören nicht in die App.
+
+**Weitere Geräte:** Hat die Anmeldung bei Google einmal geklappt, steht die Google-ID auch in der Mappe. Geräte, die dieselbe Mappe öffnen, übernehmen sie von selbst. Für ein ganz neues Gerät gibt es im selben Fenster **Einrichtungslink kopieren**. In der App auf dem iPhone-Home-Bildschirm den Link in eines der beiden Felder einsetzen, denn Safari und die App dort haben getrennte Speicher. Eine eigene Microsoft-ID gilt je Gerät und kommt ebenfalls mit dem Link mit.
 
 
 ## 4. 👤 Testmappe in OneDrive ablegen
@@ -94,13 +101,15 @@ Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**
 
 OneDrive bleibt der Standard. Wer möchte, legt die Mappe stattdessen in Google Drive ab. Sie ist dort eine Google-Tabelle mit denselben Blättern und Spalten.
 
-**Einmal einrichten:** Damit die App sich bei Google anmelden darf, braucht sie eine Client-ID von Google.
+**Einmal einrichten:** Damit die App sich bei Google anmelden darf, braucht sie eine Client-ID von Google. Sie ist angelegt und hinterlegt. Die Schritte 2 bis 4 müssen dazu bei Google vollständig erledigt sein.
 
 1. https://console.cloud.google.com mit dem Google-Konto öffnen, in dem die Kontakte liegen sollen, und ein Projekt anlegen (Name z. B. `ABC Kontakte`).
-2. Unter **APIs & Dienste › Bibliothek** die **Google Drive API** und die **Google Sheets API** einschalten.
-3. Den **Zustimmungsbildschirm** ausfüllen (App-Name, E-Mail-Adresse).
-4. Unter **Anmeldedaten › Anmeldedaten erstellen › OAuth-Client-ID** den Typ **Webanwendung** wählen. Als **autorisierte Weiterleitungs-URI** `https://kontakte.stoffels.name/` eintragen (mit Schrägstrich am Ende).
-5. Die **Client-ID** an Claude schicken. Sie ist kein Geheimnis und kommt in `config.js` (`googleClientId`). Den Clientschlüssel bitte **nicht** schicken, die App braucht ihn nicht.
+2. Unter **APIs & Dienste › Bibliothek** die **Google Drive API** und die **Google Sheets API** einschalten, für den Abgleich mit Google Kontakte auch die **People API**.
+3. Unter **Google Auth Platform** die Anmeldung einrichten (App-Name, E-Mail-Adresse, Zielgruppe **Extern**) und unter **Zielgruppe** das eigene Google-Konto als Testnutzer eintragen.
+4. Unter **Google Auth Platform › Clients › Client erstellen** den Typ **Webanwendung** wählen. Als **autorisierte Weiterleitungs-URI** `https://kontakte.stoffels.name/` eintragen (mit Schrägstrich am Ende).
+5. Die **Client-ID** in der App eintragen (Abschnitt 3). „Mit Google anmelden“ fragt von selbst danach, solange sie fehlt. Sie ist kein Geheimnis. Den Clientschlüssel braucht die App nicht.
+
+Liegt die Mappe schon in Google Drive, darf die Client-ID nicht zu einem anderen Google-Projekt gehören, weil Google der App dann ihre eigene Mappe nicht mehr zeigt. Dafür zuerst zurück nach OneDrive umziehen.
 
 **Umziehen:** **Einstellungen › Konten › Nach Google Drive umziehen**. Die App legt in Google Drive eine neue Mappe an, kopiert alles und vergleicht danach jede Zelle. Was unterwegs verloren ging oder abweicht, trägt sie selbst nach und prüft noch einmal. Erst wenn alles übereinstimmt, wechselt sie zur neuen Mappe. Bricht der Umzug ab, bleibt alles in OneDrive. Die alte Mappe ändert die App nicht. Daneben legt sie nur eine kleine Datei `ABC Kontakte Umzug.json` ab, damit andere Geräte vom Umzug erfahren und dort „Umstellen“ anbieten. Zurück nach OneDrive geht es auf demselben Weg.
 
@@ -164,7 +173,7 @@ Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPL
 | `store.js` | Lesen und Schreiben der Mappe über Microsoft Graph, Demo-Modus |
 | `google.js` | Google-Anmeldung (gemeinsam für Google Drive und Google Kontakte) |
 | `store-google.js` | Mappe als Google-Tabelle in Google Drive |
-| `config.js` | Client-ID |
+| `config.js` | Vorgabe für die Client-IDs (in der App änderbar) |
 | `i18n.js`, `i18n-en.js` | Sprache der Oberfläche (Einstellungen › App & Sicherung › Sprache · Language): übersetzt nur die Anzeige, Tabelle Deutsch → Englisch in `i18n-en.js` |
 | `version.json`, `sw.js` | Update-Erkennung, Offline-Start |
 | `vendor/msal-browser.min.js` | Microsoft-Anmeldebibliothek (MSAL 3.28.1, MIT-Lizenz) |
