@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-aeFfOQEyUNvZp69Ej9lOkL8udp7z3CXEHZmpGqQoaWA=' 'sha256-yzeYI3A3yIcbyaOPFbiO5JApow/Fht79JNW+TCFC9as='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3AtlNEoNZxUBo7cE/4HxKONau2lZ5xzGqiYf1FeCCYw=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-M+XIlBg7TbCvaPMBUCJ315WgPxOkzfg40qfOPoE5OFk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -501,6 +501,13 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .rules-h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .rule{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center}.rule select,.rule input{width:100%;min-width:0}
 .rv-w{position:relative;min-width:0}.rv-l{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;box-shadow:0 8px 24px rgba(0,0,0,.18)}.rv-l .org-o[aria-selected="true"]{background:var(--accent-soft)}
+/* Auswahlmenü mit Suchfeld: lange Menüs öffnen unser Fenster statt der Liste des Geräts */
+@supports selector(:has(a)){select:not([multiple]):has(option:nth-child(11)){pointer-events:none}}
+.sw{position:fixed;inset:0;z-index:80}.sw-p{position:fixed;display:flex;flex-direction:column;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.25);overflow:hidden}
+.sw-h{display:flex;gap:8px;align-items:center;padding:8px}.sw-h input{flex:1;min-width:0;width:100%;font-size:16px}.sw-l{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px}
+.sw-l .org-o{display:flex;gap:8px;align-items:center}.sw-l .org-o[hidden]{display:none}.sw-l .org-o.akt{background:var(--accent-soft)}.sw-l .org-o .grow{min-width:0}.sw-l .org-o .s{display:block}.sw-k{flex:none;width:1.1em;text-align:center;color:var(--accent)}
+.sw-f{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px;border-top:1px solid var(--line)}
+@media (max-width:640px){.sw{background:rgba(10,20,22,.45)}.sw-l .org-o{padding:11px 10px}}
 .rules-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #app.mobile .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}#app.mobile .rule>:nth-child(3){grid-column:1/3;grid-row:2}#app.mobile .rule>:nth-child(4){grid-column:3;grid-row:1}
 /* Filter in Kontakte: schmale Spalte, Bedingungen zweizeilig */
@@ -647,7 +654,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 15:50";</script>
+<script>window.KB_BUILD="2026-12-28 15:58";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2276,7 +2283,7 @@ function orgDetail(o){
    <div class="dhead-acts"><details class="dmore"><summary class="btn">Mehr …</summary><div class="dmore-m"><button class="btn ghost" data-act="firmCheck" data-id="${o.id}">Organisationsdaten aus dem Netz</button><button class="btn ghost" data-act="archOne" data-id="${o.id}">Archivieren …</button><button class="btn ghost danger" data-act="delOne" data-id="${o.id}">Löschen …</button></div></details><button class="btn primary" data-act="editOrg" data-id="${o.id}">Bearbeiten</button></div></div>
    <dl class="kv">${kvRows(ok)}${o.notiz?`<dt>Notiz</dt><dd style="white-space:pre-line">${esc(o.notiz)}</dd>`:''}${fi?`<dt>Aus dem Netz</dt><dd class="s muted">${esc(fi)}</dd>`:''}${fl&&!bildOf(o.id)?`<dt>Logo</dt><dd class="s"><a href="${esc(fl)}" target="_blank" rel="noopener">Logo der Webseite öffnen</a>, sichern und über das Bild oben hinzufügen.</dd>`:''}</dl>
    ${ok.length?'':'<div class="empty">Noch keine Telefonnummer, E-Mail oder Adresse. Unter „Bearbeiten“ ergänzen.</div>'}${archToggle([o.id])}</div>
-  <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><select id="oa-p" aria-label="Person zuordnen"><option value="">Person zuordnen …</option>${S.per.filter(p=>p.orgId!==o.id).sort((a,b)=>a.nachname.localeCompare(b.nachname,'de')).map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join('')}</select><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Zuordnen</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Organisation“ zuordnen.</div>'}</div></div>
+  <div class="panel"><div class="panel-h"><h3>Ansprechpartner</h3></div><div class="addrow"><button class="btn sm" data-act="orgAdd" data-o="${o.id}">Personen zuordnen …</button></div><div class="rows">${m.map(p=>`<div class="row clickable" data-act="openRef" data-id="${p.id}">${av(p.id,initials(pname(p)))}<div class="grow"><div class="t">${esc(pname(p))}</div><div class="s">${esc(p.funktion||'')} ${(prefKw(p.id,'E-Mail')&&activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich'))?'· '+esc(activeKw(p.id,'E-Mail').find(k=>k.typ==='geschäftlich').wert):''}</div></div></div>`).join('')||'<div class="empty">Noch keine Personen zugeordnet. Im Profil einer Person unter „Organisation“ zuordnen.</div>'}</div></div>
 `;
 }
 // Organisation bearbeiten: gleicher Aufbau wie Person und Haushalt (Name · Telefon · E-Mail · Adresse · Web · Gruppen · Sonstiges)
@@ -4124,7 +4131,7 @@ const V10_ACT={
     if(fu!==(p.funktion||'')){ch.push('Funktion '+(p.funktion||'–')+' → '+(fu||'–'));p.funktion=fu}
     if(!ch.length){toast('Nichts geändert');return}log(pname(p)+': '+ch.join(', '));syncLegacy();save();render();toast('Zuordnung gespeichert')},
   famAdd:d=>{const id=$('#fa-p').value;if(!id)return;const p=P(id);const f=F(d.f);const old=F(p.famId);p.famId=f.id;log(pname(p)+': Haushalt '+(old?fname(old):'–')+' → '+fname(f));syncLegacy();save();render();toast(pname(p)+' ist jetzt in '+fname(f))},
-  orgAdd:d=>{const id=$('#oa-p').value;if(!id)return;const p=P(id);const o=O(d.o);p.orgId=o.id;log(pname(p)+': Organisation → '+o.name);save();render();toast(pname(p)+' bei '+o.name+' zugeordnet')},
+  orgAdd:(d,el)=>swPersonen(el,'Personen zuordnen','Zuordnen',p=>p.orgId!==d.o,p=>firmOf(p)?'jetzt bei '+firmOf(p):'',l=>{const o=O(d.o);if(!o)return;l.forEach(p=>{p.orgId=o.id;log(pname(p)+': Organisation → '+o.name)});save();render();toast((l.length>1?l.length+' Personen':pname(l[0]))+' bei '+o.name+' zugeordnet')}),
   firmCheck:d=>{const v=firmCheck(O(d.id));if(v)render()},
   telAll:()=>{const l=telOff();modal('Telefonnummern vereinheitlichen',`<div class="s">Einheitliches Format: +Ländervorwahl Vorwahl Nummer, z. B. +49 351 1234567. Bitte prüfen und auswählen.</div><div class="rows">${l.map(k=>`<div class="row pkrow" data-act="pk" data-id="${k.owner}"><label class="bkrow"><input type="checkbox" class="tel-c" value="${k.id}" checked aria-label="${esc(ownerName(k.owner))} auswählen"></label><div class="grow"><div class="t">${pkN(k.owner)} · ${esc(k.art)}</div><div class="s"><s>${esc(k.wert)}</s> → <b>${esc(fmtTel(k.wert))}</b></div></div></div>`).join('')}</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="telDo">Ausgewählte übernehmen</button>`)},
   telDo:()=>{const ids=[...document.querySelectorAll('.tel-c:checked')].map(e=>e.value);ids.forEach(id=>{const k=S.kw.find(x=>x.id===id);const n=fmtTel(k.wert);log(ownerName(k.owner)+': '+k.art+' '+k.wert+' → '+n+' (vereinheitlicht)');k.wert=n});syncLegacy();save();closeModal();render();toast(ids.length+' Nummern vereinheitlicht')},
@@ -7854,6 +7861,71 @@ Object.assign(ACT,{
 if(/[?&]test=1\b/.test(location.search))window.KB_TAB_TEST={tabPrep,tabAuto,tabRec,tabKopf,tabIsHeaderCell,textTabelle,tabBeste,tabVorschau,pdfTabelle};
 if(/[?&]test=1\b/.test(location.search))window.KB_DOK_TEST={dokLesen,dokAuswerten,dokBlocks,dokRec,dokOpen,dokRtf,dokEml,dokHtml};
 if(/[?&]test=1\b/.test(location.search))window.KB_SIG_TEST={parseText,sigName,nmSplit,hhParse,tabName,parseVcard,famBdayFix},window.KB_ORG_TEST={orgVgl:(a,b)=>orgVgl(orgNorm(a),orgNorm(b)),orgTreffer,orgOffen,orgAlias,dupPairs},window.KB_ANR_TEST={trZuordnen,hhLike,nmImNach,nmNachCheck,nmNachIssues,pflegeThemen,takeItem,dubInfo,openOrdered,vNothing,vorgNeu,erkAuto,ERK,trAbdeckung,trNotiz,anrAusVorname,anrVorschlag,anrIssues,anrCheck,kidU16,anrEff,mkVorg,famTake,S:()=>S,P:id=>P(id),pname};
+/* ---------- Auswahlmenüs mit Suchfeld (Wunsch 28.12.2026) ----------
+ * Jedes Auswahlmenü mit mehr als zehn Einträgen öffnet statt der Geräteliste ein Fenster mit Suchfeld, auch künftige Menüs:
+ * Das <select> bleibt stehen und behält den Wert, nur das Öffnen wird abgefangen (CSS: pointer-events:none, siehe .sw).
+ * Gesucht wird nach allen getippten Wörtern in beliebiger Reihenfolge, Umlaute und Akzente egal. */
+const SW_SEL='select:not([multiple]):has(option:nth-child(11))',SW_AN=!!(window.CSS&&CSS.supports&&CSS.supports('selector(:has(a))'));
+const SW_FEST=/^(__neu|neu|neu-org)$/; // „Neue …“ bleibt beim Suchen immer erreichbar
+const swIst=e=>SW_AN&&!!e&&e.tagName==='SELECT'&&!e.disabled&&e.matches(SW_SEL);
+const swPlain=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ß/g,'ss');
+const swFold=s=>swPlain(fold(String(s||'').normalize('NFC')));
+const swWorte=s=>s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// 0 = Anfang des Eintrags, 1 = Wortanfänge, 2 = irgendwo enthalten, -1 = passt nicht
+function swRang(x,q){let best=-1;[[x.a,swFold(q)],[x.b,swPlain(q)]].forEach(([t,k])=>{const w=swWorte(k);if(!w.length)return;const tw=swWorte(t);
+  const r=tw.join(' ').startsWith(w.join(' '))?0:w.every(y=>tw.some(z=>z.startsWith(y)))?1:w.every(y=>t.includes(y))?2:-1;if(r>=0&&(best<0||r<best))best=r});return best}
+function swTreffer(l,q){if(!swWorte(swPlain(q)).length)return l;const r=[[],[],[]],fest=[];l.forEach(x=>{if(x.fest){fest.push(x);return}if(x.leer)return;const k=swRang(x,q);if(k>=0)r[k].push(x)});return [...r.flat(),...fest]}
+let SW=null;
+function swZu(fokus){if(!SW)return;const s=SW;SW=null;s.ab();s.el.remove();if(fokus&&s.von&&s.von.isConnected&&!matchMedia('(pointer:coarse)').matches)s.von.focus({preventScroll:true})}
+/* o: von (Element, an dem das Fenster hängt), titel, liste [{v,t,s,leer,fest}], wert, mehrere, knopf, fertig(Werte) */
+function swAuf(o){swZu();const l=o.liste;l.forEach(x=>{x.a=swFold(x.t);x.b=swPlain(x.t)});const gew=new Set();let zeig=[],akt=-1;
+  const el=document.createElement('div');el.className='sw';
+  el.innerHTML=`<div class="sw-p" role="dialog" aria-modal="true" aria-label="${esc(o.titel)}"><div class="sw-h"><input type="search" role="combobox" aria-expanded="true" aria-controls="sw-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Tippen zum Suchen" aria-label="Suchen: ${esc(o.titel)}"><button type="button" class="btn ghost sm" data-sw="zu">Schließen</button></div><div class="sw-l" id="sw-l" role="listbox"${o.mehrere?' aria-multiselectable="true"':''} aria-label="${esc(o.titel)}"></div>${o.mehrere?'<div class="sw-f"><button type="button" class="btn primary" data-sw="ok"></button></div>':''}</div>`;
+  const p=el.firstChild,inp=p.querySelector('input'),L=p.querySelector('.sw-l'),ok=p.querySelector('[data-sw="ok"]');
+  const setz=(k,roll)=>{const b=L.querySelectorAll('.org-o');if(b[akt])b[akt].classList.remove('akt');akt=k;if(b[k]){b[k].classList.add('akt');inp.setAttribute('aria-activedescendant',b[k].id);if(roll)b[k].scrollIntoView({block:'nearest'})}else inp.removeAttribute('aria-activedescendant')};
+  const mal=()=>{const q=inp.value.trim();zeig=swTreffer(l,q);if(o.mehrere&&!q)zeig=[...zeig.filter(x=>gew.has(x.v)),...zeig.filter(x=>!gew.has(x.v))];
+    const an=x=>o.mehrere?gew.has(x.v):x.v===o.wert;
+    L.innerHTML=(q&&!zeig.some(x=>!x.fest)?'<div class="s muted org-m">Kein passender Eintrag vorhanden.</div>':'')+zeig.map((x,i)=>`<button type="button" class="org-o" role="option" tabindex="-1" id="sw-${i}" data-i="${i}" aria-selected="${an(x)}"><span class="sw-k" aria-hidden="true">${o.mehrere?(an(x)?'☑':'☐'):an(x)?'✓':''}</span><span class="grow"><span translate="no"${x.leer?' class="muted"':''}>${esc(x.t)}</span>${x.s?`<span class="s muted">${esc(x.s)}</span>`:''}</span>${x.g?`<span class="s muted">${esc(x.g)}</span>`:''}</button>`).join('');
+    if(ok){ok.disabled=!gew.size;ok.textContent=gew.size?gew.size+' '+o.knopf.toLowerCase():o.knopf}
+    akt=-1;const i=q?(zeig.length?0:-1):o.mehrere?-1:zeig.findIndex(an);L.scrollTop=0;if(i>=0)setz(i,true)};
+  const fertig=w=>{swZu(true);o.fertig(w)};
+  const nimm=(i,taste)=>{const x=zeig[i];if(!x)return;if(!o.mehrere){fertig([x.v]);return}
+    if(gew.has(x.v))gew.delete(x.v);else gew.add(x.v);const y=L.scrollTop,q=inp.value;if(q){inp.value='';mal()}else{mal();L.scrollTop=y;if(taste)setz(zeig.indexOf(x),true)}
+    if(q||taste)inp.focus({preventScroll:true})};
+  const lage=()=>{const vv=window.visualViewport,h=vv?vv.height:innerHeight,ot=vv?vv.offsetTop:0;
+    if(innerWidth<=640){p.style.cssText=`left:8px;right:8px;top:calc(${ot}px + env(safe-area-inset-top,0px) + 8px);height:calc(${h}px - env(safe-area-inset-top,0px) - 16px)`;return}
+    const r=o.von.isConnected?o.von.getBoundingClientRect():SW.r;SW.r=r;const b=Math.min(Math.max(r.width,340),innerWidth-16),u=innerHeight-r.bottom-12,ob=r.top-12,unten=u>=300||u>=ob;
+    p.style.cssText=`width:${b}px;left:${Math.max(8,Math.min(r.left,innerWidth-b-8))}px;max-height:${Math.max(180,Math.min(420,unten?u:ob))}px;`+(unten?`top:${Math.min(r.bottom+4,innerHeight-190)}px`:`bottom:${innerHeight-r.top+4}px`)};
+  el.addEventListener('click',ev=>{ev.stopPropagation();const t=ev.target,k=t.closest('[data-sw]'),b=t.closest('.org-o');
+    if(t===el||k&&k.dataset.sw==='zu')swZu(true);else if(k)fertig([...gew]);else if(b)nimm(+b.dataset.i)});
+  // Antippen in der Liste lässt den Fokus im Suchfeld
+  el.addEventListener('mousedown',ev=>{ev.stopPropagation();if(ev.target!==inp)ev.preventDefault()});
+  el.addEventListener('input',ev=>{ev.stopPropagation();mal()});
+  el.addEventListener('keydown',ev=>{ev.stopPropagation();const n=zeig.length;if(ev.isComposing)return;
+    if(ev.key==='Escape'){ev.preventDefault();swZu(true)}
+    else if(ev.key==='Tab'){const f=[...p.querySelectorAll('input,[data-sw]:not([disabled])')],i=f.indexOf(document.activeElement);ev.preventDefault();f[(i+(ev.shiftKey?f.length-1:1))%f.length].focus()}
+    else if(ev.target!==inp)return;
+    else if(ev.key==='Enter'){ev.preventDefault();if(akt>=0)nimm(akt,true);else if(gew.size)fertig([...gew])}
+    else if((ev.key==='ArrowDown'||ev.key==='ArrowUp')&&n){ev.preventDefault();setz(ev.key==='ArrowDown'?Math.min(akt+1,n-1):Math.max(akt-1,0),true)}});
+  const vv=window.visualViewport;addEventListener('resize',lage);if(vv){vv.addEventListener('resize',lage);vv.addEventListener('scroll',lage)}
+  SW={el,von:o.von,r:o.von.getBoundingClientRect(),ab:()=>{removeEventListener('resize',lage);if(vv){vv.removeEventListener('resize',lage);vv.removeEventListener('scroll',lage)}}};
+  document.body.appendChild(el);lage();inp.value=o.start||'';mal();inp.focus({preventScroll:true})}
+function swSelect(e,start){const lb=e.labels&&e.labels[0]&&!e.labels[0].contains(e)?e.labels[0].textContent:'';const titel=(e.getAttribute('aria-label')||lb||(e.closest('label')&&e.closest('label').querySelector('span')||{}).textContent||'Auswahl').trim();
+  const liste=[...e.options].filter(x=>!x.disabled&&!x.hidden).map(x=>({v:x.value,t:x.text,leer:!x.value,fest:SW_FEST.test(x.value)&&/^(Eigener )?(neu|new)/i.test(x.text),g:x.parentNode.tagName==='OPTGROUP'?x.parentNode.label:''}));
+  swAuf({von:e,titel,liste,wert:e.value,start,fertig:([v])=>{
+    // Wurde die Seite inzwischen neu gezeichnet, gilt das Menü mit derselben Kennung
+    const s=e.isConnected?e:e.id&&document.getElementById(e.id);if(!s||s.value===v)return;s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}})}
+// Personen suchen, mehrere ankreuzen, gemeinsam übernehmen (Organisation)
+function swPersonen(von,titel,knopf,filter,zusatz,fertig){const l=S.per.filter(filter).sort((a,b)=>String(a.nachname||'').localeCompare(String(b.nachname||''),'de')||String(a.vorname||'').localeCompare(String(b.vorname||''),'de'));
+  if(!l.length){toast('Keine weiteren Personen vorhanden');return}
+  swAuf({von,titel,knopf,mehrere:true,liste:l.map(p=>({v:p.id,t:pname(p),s:zusatz(p)})),fertig:ids=>{const r=ids.map(P).filter(p=>p&&filter(p));if(r.length)fertig(r)}})}
+document.addEventListener('click',ev=>{const t=ev.target;if(!SW_AN||!t||!t.querySelectorAll)return;let e=null;
+  // Das Menü selbst nimmt keine Klicks an: hier kommt das Element darunter an, die Lage entscheidet
+  if(ev.detail||ev.clientX||ev.clientY)e=[...t.querySelectorAll(SW_SEL)].find(s=>{const r=s.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom});
+  if(!e){if(swIst(t))e=t;else{const lb=t.closest('label');if(lb&&swIst(lb.control)&&!t.closest('button,a,input,textarea'))e=lb.control}}
+  if(!swIst(e))return;ev.preventDefault();ev.stopPropagation();swSelect(e)},true);
+document.addEventListener('keydown',ev=>{const e=ev.target;if(!swIst(e)||ev.ctrlKey||ev.metaKey||ev.altKey&&ev.key!=='ArrowDown')return;const z=ev.key.length===1&&ev.key!==' ';
+  if(!z&&!/^( |Enter|ArrowDown|ArrowUp|F4)$/.test(ev.key))return;ev.preventDefault();ev.stopPropagation();swSelect(e,z?ev.key:'')},true);
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-node]')||ev.target.closest('.bkrow'))return;const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=ACT[el.dataset.act];if(f){if(VS_ACTS.has(el.dataset.act))vsRun(()=>f(el.dataset,el,ev));else f(el.dataset,el,ev)}});
 // Eingang: schon beim Tippen am Vorgang merken. Auf iPhone und iPad verlässt ein Tipp auf einen Knopf das Feld nicht, „change“ käme zu spät
 const V_TIPP={vKorr:(v,el,i)=>i&&vKorrSet(v,i,el.value),vSet:(v,el,i)=>{if(!i||i.status!=='offen')return;if(el.dataset.f==='neu'&&!i.manuell&&i.neuQ==null)i.neuQ=i.neu;i[el.dataset.f]=el.value;i.vonHand=true},
