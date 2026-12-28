@@ -3322,6 +3322,65 @@ const server = http.createServer((req, res) => {
     await regel('firma', 'kontakte'); await tipp(); ok((await liste()).length > 0, nm + ': Kontakte-Filter hat dieselben Vorschläge'); await pg.locator('.rv-l:visible .org-o').first().click(); await pg.waitForTimeout(200); ok(await inp.count() === 0 || (await inp.inputValue()) !== '', nm + ': Wahl im Kontakte-Filter bleibt stehen');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('76. Rückweg: nach Erledigung und beim Zurückgehen im Ablauf bleiben (Wunsch 28.12.2026)');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) { const mobil = nm !== 'Mac';
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const U = () => pg.evaluate(() => { const u = KB_TEST_API.U(); return { view: u.view, ptab: u.ptab, pOpen: u.pOpen, sel: u.sel, q: u.q, gtab: u.gtab }; });
+    const bar = async () => (await pg.locator('.ret-bar').count()) ? (await pg.locator('.ret-bar').first().innerText()).replace(/\s+/g, ' ') : '';
+    const hash = async v => { await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(250); };
+    const klick = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(300); };
+    const thema = async k => { await hash('start'); await klick(`.st-todo .st-link[data-o="${k}"]`); };
+    // Sechs erfundene Paare, damit nach dem ersten noch etwas zu tun ist
+    await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(); for (let i = 0; i < 6; i++) for (const s of ['a', 'b']) { const n = 'Quintus' + 'abcdef'[i].repeat(3);
+      S.per.push({ id: 'P-9' + i + s, vorname: n, nachname: 'Zweifach' + 'ghjklm'[i].repeat(3), geburtstag: '1970-01-0' + (i + 1), famId: '', orgId: '', kreise: [], status: 'aktiv', geprueft: '', tage: [], rel: [], notiz: '' }); } A.syncLegacy(); A.render(); });
+
+    // 1. Dubletten: zusammenführen und „zwei verschiedene“ bleiben in der Liste
+    await thema('dup'); const paare = pg.locator('#pt-dup + .pt-items [data-act="dupOpen"]'); const n0 = await paare.count();
+    const paar = i => `#pt-dup + .pt-items [data-act="dupOpen"][data-a="P-9${i}a"]`;
+    await pg.locator(paar(3)).scrollIntoViewIfNeeded(); const y0 = await pg.evaluate(() => document.querySelector('#main').scrollTop);
+    await klick(paar(3)); await klick('.modal [data-act="dupMerge"]'); let u = await U();
+    ok(u.view === 'pruefen' && u.ptab === 'bestand' && u.pOpen === 'dup' && await paare.count() === n0 - 1, nm + ': nach dem Zusammenführen bleibt die Dublettenliste offen (' + n0 + ' → ' + await paare.count() + ')');
+    ok(Math.abs(await pg.evaluate(() => document.querySelector('#main').scrollTop) - y0) < 120, nm + ': an derselben Stelle der Liste');
+    ok(await pg.evaluate(() => KB_TEST_API.S().per.filter(p => /^P-93/.test(p.id)).length) === 1, nm + ': das Paar ist zusammengeführt');
+    await klick(paar(4)); await klick('.modal [data-act="dupIgnore"]'); ok((await U()).pOpen === 'dup' && await paare.count() === n0 - 2, nm + ': „Zwei verschiedene“ bleibt ebenfalls in der Liste');
+
+    // 2. Aus der Dublettenliste einen Kontakt öffnen, zurück, dann löschen: jedes Mal wieder die Liste
+    const name = i => pg.locator(`#pt-dup + .pt-items .lnk[data-id="P-9${i}a"]`).first();
+    await name(2).click(); await pg.waitForTimeout(300); ok((await U()).sel === 'P-92a' && /Zurück zu Doppelte/.test(await bar()), nm + ': Kontakt aus der Liste geöffnet, Rückweg oben'); ok(await pg.locator('.back:visible').count() === 0, nm + ': nur ein Zurück-Knopf');
+    await klick('[data-act="retGo"]'); ok((await U()).pOpen === 'dup' && await name(2).isVisible(), nm + ': Zurück führt zur Liste an dieselbe Stelle');
+    await name(2).click(); await pg.waitForTimeout(300); await pg.goBack(); await pg.waitForTimeout(400); ok((await U()).view === 'pruefen' && (await U()).pOpen === 'dup' && await name(2).isVisible(), nm + ': „Zurück“ des Browsers führt ebenfalls zur Liste');
+    await name(2).click(); await pg.waitForTimeout(300); await mehr(pg, '.detail [data-act="delOne"]'); await pg.waitForTimeout(200); await klick('.modal [data-act="delDo"]'); u = await U();
+    ok(u.view === 'pruefen' && u.pOpen === 'dup' && await paare.count() === n0 - 3, nm + ': nach dem Löschen geht es von selbst zurück zur Liste'); ok(await pg.locator('[data-act="delUndo"]:visible').count() === 1, nm + ': „Rückgängig“ steht dort');
+    await klick('[data-act="delUndo"]'); ok(await paare.count() === n0 - 2, nm + ': Rückgängig holt das Paar zurück');
+
+    // 3. Prüfdatum: Kontakt bearbeitet und gespeichert, dann zurück zum Thema
+    await thema('old'); const id = await pg.locator('#pt-old + .pt-items [data-act="openRef"].btn').first().getAttribute('data-id'); await klick('#pt-old + .pt-items [data-act="openRef"].btn');
+    await klick('.detail [data-act="editPerson"]'); await klick('.modal [data-act="edSave"]'); u = await U();
+    ok(u.view === 'pruefen' && u.pOpen === 'old' && await pg.locator(`#pt-old + .pt-items [data-id="${id}"]`).count() === 0, nm + ': gespeichert, erledigt, wieder in der Liste „Prüfdatum“');
+
+    // 4. Adressen: Vorschlag im Eingang erledigt, zurück zum Thema
+    await thema('adr'); await klick('#pt-adr + .pt-items [data-act="ptOne"]'); ok((await U()).ptab === 'neu' && /Zurück zu Adressen/.test(await bar()), nm + ': Vorschlag im Eingang mit Rückweg');
+    await klick('.vcur .vfoot [data-act="vDropAll"]'); if (await pg.locator('.modal [data-act="vDropAll"]').count()) await klick('.modal [data-act="vDropAll"]'); u = await U();
+    ok(u.view === 'pruefen' && u.ptab === 'bestand', nm + ': Vorgang erledigt, zurück im Prüfthema (' + u.ptab + ')');
+
+    // 5. Kontakt → Haushalt → zurück, Suche bleibt erhalten
+    const px = await pg.evaluate(() => { const S = KB_TEST_API.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id && p.status === 'aktiv').length > 1); return { p: S.per.find(p => p.famId === f.id && p.status === 'aktiv'), f: f.id }; });
+    await pg.evaluate(() => { KB_TEST_API.U().ret = null; KB_TEST_API.U().sel = null; KB_TEST_API.U().kmode = 'P'; }); await hash('kontakte'); await pg.fill('#kSearch', px.p.vorname); await klick(`#klist [data-id="${px.p.id}"]`); await klick(`.detail [data-act="openRef"][data-id="${px.f}"]`);
+    ok((await U()).sel === px.f && (await bar()).includes('Zurück zu ' + px.p.vorname), nm + ': vom Kontakt zum Haushalt, Rückweg nennt den Kontakt: ' + await bar());
+    await klick('[data-act="retGo"]'); u = await U(); ok(u.sel === px.p.id && u.q === px.p.vorname && await bar() === '', nm + ': zurück beim Kontakt, Suche erhalten');
+    // Kind im Haushalt anlegen: danach weiter im Haushalt
+    await klick(`.detail [data-act="openRef"][data-id="${px.f}"]`); await klick('.detail [data-act="newPerson"][data-rolle="Kind"]'); await pg.fill('.modal #e-vorname', 'Quirina'); await klick('.modal [data-act="edSave"]');
+    ok((await U()).sel === px.f && /Quirina/.test(await pg.locator('.detail').innerText()), nm + ': Kind angelegt, weiter im Haushalt');
+
+    // 6. Ehrentage und Wochenrunde
+    await hash('ehrentage'); await klick('#main [data-act="openRef"]'); ok(/Zurück zu Ehrentage/.test(await bar()), nm + ': aus den Ehrentagen mit Rückweg'); await klick('[data-act="retGo"]'); ok((await U()).view === 'ehrentage', nm + ': zurück in den Ehrentagen');
+    await hash('start'); await klick('[data-act="wrStart"]'); await klick('.modal [data-act="wrTo"][data-i="2"]'); await klick('.modal [data-act="wrGo"]'); ok(/Zurück zur Wochenrunde/.test(await bar()), nm + ': aus der Wochenrunde mit Rückweg'); if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/rueckweg-wochenrunde-' + nm.toLowerCase() + '.png' });
+    await klick('[data-act="retGo"]'); ok(/Schritt 3 von 5/.test(await pg.locator('.modal').innerText()), nm + ': Wochenrunde geht beim selben Schritt weiter'); await klick('.modal [data-act="wrTo"]');
+    // Menü beendet den Rückweg
+    await pg.keyboard.press('Escape'); await thema('dup'); await name(0).click(); await pg.waitForTimeout(300); if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/rueckweg-kontakt-' + nm.toLowerCase() + '.png' });
+    await klick((mobil ? '#tabbar' : '#nav') + ' [data-v="gruppen"]'); ok(await bar() === '' && (await U()).view === 'gruppen', nm + ': über das Menü beginnt ein neuer Weg');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   console.log('75. Gruppenzuordnungen gesammelt ändern, Filter „alle zugleich“');
   for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { deviceScaleFactor: process.env.SHOTS ? 2 : 1 }); const nm = mobil ? 'iPhone' : 'Mac';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
@@ -3373,7 +3432,7 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.fl = { kats: ['Karte', 'Freunde'], zug: true, rules: [], logic: 'und' }; KB_TEST_API.render(); }); await pg.waitForTimeout(150); ok((await list()).split(',').includes(d.f), nm + ': „alle zugleich“ findet auch Haushalte, deren Gruppen auf Haushalt und Person verteilt sind');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
-  console.log('76. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
+  console.log('77. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#gruppen'); await pg.waitForTimeout(1500);
     const auf = () => pg.locator('.pkw').count(), zu = async () => { await pg.locator('.pkw .modal-f [data-act="pkZu"]').click(); await pg.waitForTimeout(100); };

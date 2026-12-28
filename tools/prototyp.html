@@ -105,6 +105,7 @@ textarea{width:100%;resize:vertical}
 .st-link .st-lt{color:var(--link)}.st-link:hover .st-lt{text-decoration:underline}.st-chev{color:var(--muted);font-size:1.2rem;line-height:1;margin-left:2px}.st-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .lnk{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--link);cursor:pointer;text-align:left}.lnk:hover{text-decoration:underline}
 .pt-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ret-k~.split .back{display:none!important}
 .ret-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .st-th{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-right:4px}.st-th.bad{color:var(--bad)}
 .st-qs{display:flex;flex-direction:column;gap:8px}
@@ -845,13 +846,53 @@ function layout(){
 /* ---------- Zu erledigen → Prüfthema → Kontakt und zurück (Wunsch 16.12.2026) ----------
  * Jeder Eintrag unter Start › Zu erledigen führt direkt zu den betroffenen Kontakten. Wer von dort einen Kontakt
  * oder einen Vorschlag im Eingang öffnet, sieht oben „‹ Zurück zu …“ und kommt wieder zur Liste des Themas. */
-function retBar(html){if(!U.ret||isKind()||U.view==='pruefen'&&U.ptab==='bestand')return html;const t=pflegeThemen().find(x=>x.k===U.ret.k);if(!t)return html;
-  const bar=`<div class="ret-bar"><button class="btn ghost sm" data-act="retGo">‹ Zurück zu ${esc(t.l)}</button><span class="s muted">${t.n?'Im Bestand: '+esc(t.t):'Dieses Thema ist erledigt.'}</span></div>`;
-  return html.replace(/<section class="view[^"]*">/,m=>m+bar)}
+/* Rückweg (Wunsch 28.12.2026): Wer aus einer Ansicht heraus etwas öffnet, kommt danach genau dorthin zurück.
+ * U.ret={snap,up,at,k,id,war,v,q,wr}: snap = Stand der Ansicht, aus der man kam (Reiter, Filter, Auswahl, Scrollposition), up = Rückweg davor,
+ * at = Ansicht, für die der Rückweg gilt, k = Prüfthema, id = geöffneter Kontakt, v/q = Vorgang bzw. Quelle im Eingang, wr = aus der Wochenrunde, gl = aus der Abhakliste dieser Gruppe.
+ * Listen brauchen nur data-act="openRef" data-id="…"; ACT.openRef merkt sich den Rückweg selbst. Ist die Sache erledigt
+ * (Kontakt nicht mehr im Thema, Vorgang erledigt, Kontakt gelöscht oder archiviert), geht retCheck() von selbst zurück. */
+const RET_K=['view','ptab','pOpen','gtab','atab','stab','kmode','sel','q','fl','flOpen','aSel','vOpen','arq','arTyp','kbq'];
+function retSnap(){const s={};RET_K.forEach(k=>s[k]=U[k]);const m=$('#main'),l=$('#klist');s.y=m?m.scrollTop:0;s.ly=l?l.scrollTop:0;return s}
+function retOpen(at,ext){let up=U.ret&&U.ret.at===U.view?U.ret:null;let n=0;for(let r=up;r;r=r.up)if(++n>=20)r.up=null;
+  U.retWeg=null;U.ret=Object.assign({snap:retSnap(),up,at},ext||{})}
+const retDa=id=>!!anyObj(id)&&!isArch(id);
+// Nächstes gültiges Ziel: gelöschte oder archivierte Kontakte überspringen, zusammengeführte durch den verbliebenen ersetzen
+function retTop(){let r=U.ret;while(r){const s=r.snap;if(s.view!=='kontakte'||!s.sel||retDa(s.sel))return r;const m=(S.merged||{})[s.sel];if(m&&retDa(m)){s.sel=m;return r}if(!r.up){s.sel=null;return r}r=r.up}return null}
+function retBar(html){
+  if(isKind())return html;
+  const undo=U.retWeg===U.view&&undoStand()?undoBar():'';const r=U.ret&&U.ret.at===U.view?retTop():null;let bar='';
+  if(r&&!(U.view==='pruefen'&&r.snap.view==='pruefen'&&U.ptab===r.snap.ptab&&!r.wr)){
+    const t=r.k&&pflegeThemen().find(x=>x.k===r.k);const s=r.snap;
+    const btn=l=>`<button class="btn ghost sm" data-act="retGo">${l}</button>`;
+    bar=`<div class="ret-bar${U.view==='kontakte'?' ret-k':''}">${r.wr?btn('‹ Zurück zur Wochenrunde'):t?btn('‹ Zurück zu '+esc(t.l))+`<span class="s muted">${t.n?'Im Bestand: '+esc(t.t):'Dieses Thema ist erledigt.'}</span>`
+      :s.view==='kontakte'&&s.sel?btn('‹ <span>Zurück zu</span> <span translate="no">'+esc(ownerName(s.sel))+'</span>'):btn('‹ Zurück zu '+esc((VIEWS.find(v=>v[0]===s.view)||[,'Start'])[1]))}</div>`}
+  return bar||undo?html.replace(/<section class="view[^"]*">/,m=>m+bar+undo):html}
+function retZurueck(){const r=retTop();U.ret=r?r.up:null;if(!r){go('start');return}const s=r.snap;RET_K.forEach(k=>U[k]=s[k]);U.pJump=null;U.vJump=null;
+  if(r.k){U.ptab='bestand';U.pOpen=r.k}
+  go(s.view);const m=$('#main'),l=$('#klist');if(m)m.scrollTop=s.y;if(l)l.scrollTop=s.ly;if(r.wr)wrDlg();else if(r.gl)gListOpen(r.gl)}
+// Steht der Kontakt noch in der Liste des Prüfthemas?
+const PT_HAT={bounce:id=>bounceList().some(x=>x.id===id),name:id=>nameIssues().some(x=>x.id===id),nmnach:id=>nmNachIssues().some(x=>x.id===id),kinder:id=>kidNoteIssues().some(x=>x.ms[0].id===id),
+  dup:id=>dupPairs().some(x=>x.a.id===id||x.b.id===id),kwdup:id=>kwDups().some(x=>x.keep.owner===id),adr:id=>adrIssues().some(x=>x.owner===id),anr:id=>anrIssues().some(x=>x.p.id===id),
+  ansprache:id=>anspracheIssues().some(x=>x.f.id===id),notiz:id=>noteIssues().some(x=>x.id===id),tel:id=>telOff().some(x=>x.owner===id),firm:id=>firmLuecken().some(x=>x.id===id),
+  gap:id=>gapList().some(x=>x.id===id),loesch:id=>loeschList().some(x=>x.id===id),old:id=>{const p=P(id);return !!p&&p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365)}};
+const ptHat=(k,id)=>!!(PT_HAT[k]&&PT_HAT[k](id));
+// Vor jedem Zeichnen: Ist erledigt, wofür man hergekommen ist? Dann zurück (true = schon gezeichnet)
+function retCheck(){const r=U.ret;if(!r||r.at!==U.view||isKind()||document.querySelector('.scrim'))return false;
+  let fertig=false;
+  if(U.view==='pruefen'&&U.ptab==='neu'){
+    if(r.v){const v=S.vorg.find(x=>x.id===r.v);fertig=!v||v.status!=='offen'}
+    else if(r.q)fertig=!S.vorg.some(v=>v.status==='offen'&&altWort(v.quelle)===r.q)}
+  else if(U.view==='kontakte'&&r.id){
+    if(!retDa(r.id)){fertig=!U.sel||U.sel===r.id}
+    else fertig=!!r.war&&U.sel===r.id&&!ptHat(r.k,r.id)}
+  if(!fertig)return false;
+  const hin=r.id&&!retDa(r.id)&&undoStand()||(r.v||r.q)&&U.vErg;retZurueck();if(hin){U.retWeg=U.view;render()}return true}
+// Neu angelegt: aus einer anderen Ansicht heraus den Kontakt mit Rückweg zeigen
+function zeigNeu(t,id){if(U.view!=='kontakte'){retOpen('kontakte',{id});U.view='kontakte';if(location.hash!=='#kontakte')location.hash='kontakte'}U.kmode=t;U.sel=id}
 const RET_ACT={
-  retGo:()=>{const k=U.ret&&U.ret.k;U.ret=null;U.ptab='bestand';U.pOpen=k;U.pJump=k;go('pruefen')},
+  retGo:()=>retZurueck(),
   ptMore:d=>{U.ptLim=U.ptLim||{};U.ptLim[d.k]=(U.ptLim[d.k]||50)+50;render()},
-  ptVorg:d=>{U.ptab='neu';U.vOpen=d.v;U.vJump=d.v;U.ret={k:d.k};go('pruefen')},
+  ptVorg:d=>{retOpen('pruefen',{k:d.k,v:d.v});U.ptab='neu';U.vOpen=d.v;U.vJump=d.v;go('pruefen')},
   // Vorschlag nur für diesen einen Kontakt erstellen und gleich im Eingang öffnen
   ptOne:d=>{const q={adr:'Adressprüfung',anr:'Anredeprüfung',notiz:'Notizprüfung',kwdup:'Bestandsprüfung',firm:'Organisationsrecherche',nmnach:'Namensprüfung'}[d.k];
     if(d.k==='nmnach')nmNachCheck(true,d.id);else if(d.k==='adr')adrCheck(true,d.id);else if(d.k==='anr')anrCheck(true,d.id);else if(d.k==='notiz')noteCheck(true,d.id);else if(d.k==='kwdup')kwDupCheck(d.id,true);else if(d.k==='firm'&&O(d.id))firmCheck(O(d.id),false);
@@ -947,7 +988,7 @@ function vKontakte(){
          <button class="btn ghost" data-act="bulkMode">${U.bulkOn?'Auswahl beenden':'Mehrere auswählen'}</button>
         </div></details></div>
        ${U.flOpen||kFlActive()?kFilterBar():''}
-       ${undoStand()?`<div class="toolbar end" style="margin:0">${U.undoArch?`<span class="s" style="flex:1">${esc(U.undoArch.label)}</span><button class="btn sm" data-act="archUndo">Rückgängig</button>`:U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:`<span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button>`}</div>`:''}
+       ${undoStand()?undoBar():''}
        ${U.bulkOn?`<div class="bulkbar"><span id="bulkN">${(U.bulk||[]).length} ausgewählt</span><button class="btn sm" data-act="bulkMode">Auswahl beenden</button><button class="btn sm" data-act="bulkAll">Alle</button><button class="btn sm primary" data-act="gaOpen" data-s="k">Gruppen ändern …</button>${true?`<span class="bq"><select id="bq-g" aria-label="Gruppe" data-chg="bqG"><option value="">Gruppe …</option>${S.kats.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}<option value="__neu">Neue Gruppe …</option></select><input type="text" id="bq-n" placeholder="Name der neuen Gruppe" aria-label="Name der neuen Gruppe" hidden><button class="btn sm" data-act="bqAdd">Hinzufügen</button><button class="btn sm ghost" data-act="bqDel">Entfernen</button></span><button class="btn sm" data-act="bulkOpen">Weitere Änderungen …</button>`:''}<button class="btn sm" data-act="archOpen">Archivieren …</button><button class="btn sm danger" data-act="delOpen">Löschen …</button></div>`:''}
        <div class="list" id="klist" role="listbox" aria-label="Kontakte"></div>
      </div>
@@ -955,6 +996,7 @@ function vKontakte(){
    </div></section>`;
 }
 // „Rückgängig“ verschwindet, sobald alles schon auf anderem Weg zurückgeholt ist
+function undoBar(){return `<div class="toolbar end" style="margin:0">${U.undoArch?`<span class="s" style="flex:1">${esc(U.undoArch.label)}</span><button class="btn sm" data-act="archUndo">Rückgängig</button>`:U.undoDel?`<span class="s" style="flex:1">${esc(U.undoDel.label)}</span><button class="btn sm" data-act="delUndo">Rückgängig</button>`:`<span class="s" style="flex:1">${esc(U.undoBulk.label)}</span><button class="btn sm" data-act="bulkUndo">Rückgängig</button>`}</div>`}
 function undoStand(){if(U.undoArch&&!U.undoArch.ids.some(isArch))U.undoArch=null;if(U.undoDel&&!(U.undoDel.korbIds||[]).some(k=>(S.korb||[]).some(e=>e.id===k)))U.undoDel=null;return U.undoArch||U.undoDel||U.undoBulk}
 function fillKList(){
   const el=$('#klist');if(!el)return;const {kwHit,q}=kPreds();
@@ -1213,7 +1255,7 @@ function vEingang2(){U.ptab=U.ptab||'neu';vFrischAlle();
   if(!open.length&&S.lastReview!==T){S.lastReview=T;log('Eingang leer, Prüfung vermerkt');save()}
   if(U.ptab==='neu')body=impBericht()+impPanel(open.length>0)+(open.length?dubPanel(open)+(S.vorg.some(safeVorg)||newVorgs().length>1?`<div class="toolbar end" style="margin-top:0">${S.vorg.some(safeVorg)?`<button class="btn" data-act="safeAll">Eindeutige übernehmen (${S.vorg.filter(safeVorg).length})</button>`:''}${newVorgs().length>1?`<button class="btn" data-act="newAll">Neue übernehmen (${newVorgs().length})</button>`:''}</div>`:'')+vListe(open)+(open.length>(U.vLim||50)?`<div class="toolbar end"><span class="s muted" style="flex:1">${(U.vLim||50)} von ${open.length} angezeigt</span><button class="btn" data-act="vMore">Weitere 50 anzeigen</button></div>`:''):vErgHtml()+'<div class="panel empty">Keine neuen Änderungen. Sie erscheinen hier, sobald jemand etwas erfasst oder ein Abgleich etwas findet.</div>')
    +`<details class="panel howto-d"><summary class="panel-h"><h3>So kommt etwas in den Eingang</h3></summary><div class="howto"><div><span class="step-n">1</span><span>In WhatsApp oder Mail die Nachricht markieren und <b>Teilen</b> tippen.</span></div><div><span class="step-n">2</span><span><b>An ABC Kontakte</b> wählen. Der Kurzbefehl legt den Text mit Datum und Absender hier ab.</span></div><div><span class="step-n">3</span><span>Fotos, vCards, Excel-Listen und LinkedIn über die Kacheln oben.</span></div><div><span class="step-n">4</span><span>Je Vorgang stehen alt und neu nebeneinander. Du übernimmst oder verwirfst jede Zeile einzeln. Ersetzte Werte bleiben als veraltet erhalten. Verworfenes wird nicht gespeichert, der Kontakt bleibt wie er war.</span></div></div></details>`;
-  else if(U.ptab==='bestand')body=pflegePanel(true);
+  else if(U.ptab==='bestand')body=(U.retWeg==='pruefen'?vErgHtml():'')+pflegePanel(true);
   else body=done.length?`<div class="panel"><div class="rows">${done.map(v=>{const t=vTakenN(v),d=vVerwItems(v).length,w=vVerw(v);const erg=w?'nichts gespeichert':v.fam?(/^F-/.test(v.ziel||'')?'Haushalt übernommen':'nichts Neues'):t||d?t+' übernommen, '+d+' verworfen':'nichts Neues';return `<div class="row clickable" data-act="vShow" data-v="${esc(v.id)}"><div class="grow"><div class="t">${esc(vTitle(v)||v.text.split('\n')[0])}</div><div class="s">${esc(altWort(v.quelle))} · ${fmt(v.datum)} · ${erg}</div></div>${w?'<span class="chip">verworfen</span>':d?'<span class="chip gold">teilweise verworfen</span>':t||v.fam&&/^F-/.test(v.ziel||'')?'<span class="chip ok">übernommen</span>':''}</div>`}).join('')}</div></div>`:'<div class="panel empty">Noch nichts erledigt.</div>';
   return `<section class="view">
   <div class="view-head"><div><h1>Eingang</h1><div class="sub">Alles Neue kommt hier an und wird einzeln freigegeben. <span class="chip ${since>7?'gold':'ok'}">letzte Prüfung ${fmt(S.lastReview)}</span></div></div></div>
@@ -2168,8 +2210,9 @@ function saveOrg(id){const g=x=>{const e=$('#o-'+x);return e?e.value.trim():''};
   else{o=Object.assign({id:nextId(S.org,'O-',3),kategorie:''},v);S.org.push(o);log('Organisation „'+o.name+'“ angelegt')}
   if(grp){const og=orgGrp(o).join('|');setOrgGrp(o,grp);if(id&&og!==orgGrp(o).join('|'))log('Organisation „'+o.name+'“: Gruppen '+(og.split('|').join(', ')||'keine')+' → '+(orgGrp(o).join(', ')||'keine'))}
   const shown=new Set(U.edShown||[]);edApplyKw(o.name,rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>o.id);
+  const fuer=!id&&U.assignFor&&U.view==='kontakte'&&U.sel===U.assignFor;
   if(!id&&U.assignFor){const p=P(U.assignFor);if(p){p.orgId=o.id;log(pname(p)+' arbeitet bei '+o.name)}U.assignFor=null}
-  if(nmOk===v.name)orgKeinDup(o);syncLegacy();save();closeModal();U.kmode='O';U.sel=o.id;U.view='kontakte';render();toast(id?'Gespeichert':'Organisation angelegt')}
+  if(nmOk===v.name)orgKeinDup(o);syncLegacy();save();closeModal();if(!id&&!fuer)zeigNeu('O',o.id);render();toast(id?'Gespeichert':'Organisation angelegt')}
 
 /* Transparenz beim Import: jede Angabe aus der Quelle mit ihrem Ziel (Person, Haushalt, Organisation) oder als „nicht übernommen“ */
 const TR_STOP=new Set('tel telefon tele fon phone mobil handy mobile cell email mail web www http https adresse anschrift familie fam eheleute zentrale durchwahl privat priv geschaeftlich gesch dienstlich buero work home und u nr von an the de com org net'.split(' '));
@@ -2656,7 +2699,7 @@ function pflegeThemen(){
     items:()=>lim('nmnach',nn,p=>{const t=nmImNach(p);return row(nm(p.id,'nmnach'),'Vorname „'+esc(t.vorname)+'“ · Nachname „'+esc(t.nachname)+'“'+(t.titel?' · Titel „'+esc(t.titel)+'“':''),vor(p.id,'nmnach','Namensprüfung'))})},
    {k:'kinder',chip:'gold',l:'Kinder',n:kn.length,t:pl(kn.length,'Haushalt','Haushalte')+' mit Kindern oder Geburtstagen, die nur in einer Notiz stehen',s:kn.slice(0,3).map(x=>esc(fname(x.f))+': '+esc([...x.neu.map(y=>y.k.vorname),...x.geb.map(y=>'Geburtstag '+y.m.vorname)].join(', '))).join(' · ')+'. Je Haushalt ein Vorschlag, jede Angabe gibst du einzeln frei.',
     btn:'<button class="btn sm primary" data-act="kidNoteCheck">Vorschläge<span class="pt-lg"> erstellen</span></button>',
-    items:()=>kn.map(x=>row(nm(x.f.id,'kinder'),esc([...x.neu.map(y=>y.k.vorname+' fehlt'),...x.geb.map(y=>'Geburtstag '+y.m.vorname)].join(' · ')),`<button class="btn sm" data-act="openRef" data-id="${x.ms[0].id}">Ansehen</button>`))},
+    items:()=>kn.map(x=>row(nm(x.f.id,'kinder'),esc([...x.neu.map(y=>y.k.vorname+' fehlt'),...x.geb.map(y=>'Geburtstag '+y.m.vorname)].join(' · ')),`<button class="btn sm" data-act="openRef" data-id="${x.ms[0].id}" data-ret="kinder">Ansehen</button>`))},
    {k:'dup',chip:d.some(x=>x.strong)?'bad':'gold',l:'Doppelte',n:d.length,t:pl(d.length,'möglicher doppelter Kontakt','mögliche doppelte Kontakte'),s:(()=>{const st=d.filter(x=>x.strong).length;return st?st+' davon mit gleicher Angabe oder gleichem Namen':'nur ähnliche Namen'})(),
     items:()=>d.slice(0,U.dLim||50).map(x=>row(`<span class="chip ${x.strong?'bad':'gold'}">doppelt?</span> ${nm(x.a.id,'dup')} und ${nm(x.b.id,'dup')}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).concat(d.length>(U.dLim||50)?[row(`${U.dLim||50} von ${d.length} möglichen Paaren angezeigt`,'','<button class="btn sm" data-act="dMore">Weitere 50</button>')]:[])},
    {k:'kwdup',chip:'gold',l:'Doppelte Angabe',n:kd.length,t:pl(kd.length,'Angabe','Angaben')+' beim selben Kontakt doppelt gespeichert',s:kd.slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',
@@ -2750,7 +2793,11 @@ function doMerge(aId,bId){
   (S.merged=S.merged||{})[dId]=kId;
   if(!bildOf(kId)&&bildOf(dId))setBild(kId,bildOf(dId));setBild(dId,'');
   log(ownerName(kId)+': zusammengeführt mit doppeltem Eintrag „'+dN+'“');
-  syncLegacy();save();closeModal();U.kmode=t;U.sel=kId;go('kontakte');toast('Zusammengeführt');
+  syncLegacy();save();closeModal();
+  // im Ablauf bleiben: aus der Dublettenliste zurück in die Liste, nur aus einem Kontakt heraus zum verbliebenen Kontakt
+  for(let r=U.ret;r;r=r.up)if(r.id===dId)r.id=kId;
+  if(U.view==='kontakte'){if(U.sel!==kId){U.kmode=t;U.sel=kId}}else if(U.sel===dId)U.sel=kId;
+  render();toast('Zusammengeführt: '+ownerName(kId));
 }
 function dupCheckNew(v,proceed){
   const key=nameKey(v.vorname+' '+v.nachname);
@@ -3313,7 +3360,7 @@ const MENU_ACT={
   imCam:()=>{ACT.imOpenTab({k:'foto'});const c=$('#fo-cam');if(c)c.click()},
   imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';U.impGrp=[];fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
   imArt:d=>{U.impArt=d.k;const keep=U.impRows;const tx=($('#im-t')||{}).value;importDlg(U.impTab);if(tx&&$('#im-t'))$('#im-t').value=tx;U.impRows=keep;if(keep&&$('#im-map'))$('#im-map').innerHTML=mapHtml()},
-  more:()=>moreDlg(),goMore:d=>{closeModal();go(d.v)}
+  more:()=>moreDlg(),goMore:d=>{closeModal();U.ret=null;U.retWeg=null;go(d.v)}
 };
 const MENU_CHG={
   auSort:el=>{auDef().sort=el.value;render()},
@@ -3350,6 +3397,7 @@ function renderShell(){
 function render(){
   if(window.KB_I18N)KB_I18N.protect([...(S.kats||[]),...((S.rechte&&S.rechte.kats)||[])]);
   if(isKind()&&!VIEWS_K.some(v=>v[0]===U.view))U.view='start';
+  if(retCheck())return;
   renderShell();
   // Ansicht nur aus der festen Liste (U.view kommt aus der Adresszeile, z. B. #constructor darf nichts aufrufen)
   const html=isKind()?(U.view==='kontakte'?vKindKontakte():U.view==='einstellungen'?vKindSettings():vKindStart())
@@ -3569,7 +3617,7 @@ const V7_ACT={
   stCopy:()=>{const d=stData(stHouses());const t=tsvOf(d.map(x=>x[U.stSh]));const lbl=ST_SHEETS.find(s=>s[0]===U.stSh)[1];const done=()=>{log('Stoffels.name: Blatt „'+lbl+'“ kopiert, '+d.length+' Haushalte');save();toast('Kopiert. In der Mappe ab Zeile 5 einfügen.')};try{navigator.clipboard.writeText(t).then(done,done)}catch(e){done()}},
   stXlsx:()=>{const d=stData(stHouses());if(!window.XLSX){toast('Excel-Modul nicht geladen. Bitte „Zeilen kopieren“ nutzen.');return}const wb=XLSX.utils.book_new();ST_SHEETS.forEach(([k,l])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(stAoa(k,d)),l));fileSave('Einladungsliste_ABC_Kontakte_'+T+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})));log('Stoffels.name: Einladungsliste als Excel-Datei erzeugt, '+d.length+' Haushalte');save();toast('Datei erzeugt')},
   stImp:()=>stImportDlg(),stDemo:()=>{stResult(stDemo())},
-  stAnl:d=>{U.aSel=d.a;U.atab='anlaesse';go('anlaesse')},
+  stAnl:d=>{if(U.view!=='gruppen')retOpen('gruppen');U.aSel=d.a;U.atab='anlaesse';go('anlaesse')},
   bakNow:()=>{const b=bakGet();b.unshift({ts:isoOf(new Date())+'T'+z(new Date().getHours())+':'+z(new Date().getMinutes()),wer:U.user,data:JSON.stringify(S)});try{localStorage.setItem(BAK,JSON.stringify(b.slice(0,4)))}catch(e){}S.sync.backupLast=T;log('Backup: Kopie angelegt');save();render();toast('Kopie angelegt')},
   bakList:()=>{const b=bakGet();modal('Aus Backup wiederherstellen',`<div class="s">Demo: die letzten Kopien in diesem Browser. Mit verbundener Mappe liegen die Kopien in OneDrive.</div><div class="rows">${b.map((x,i)=>`<div class="row"><div class="grow"><div class="t">${fmt(x.ts.slice(0,10))} ${x.ts.slice(11)}</div><div class="s">${esc(x.wer)}</div></div><button class="btn sm" data-act="bakDo" data-i="${i}">Wiederherstellen</button></div>`).join('')||'<div class="empty">Noch keine Kopie. „Jetzt Kopie anlegen“ erstellt eine.</div>'}</div>`,'<button class="btn" data-act="close">Schließen</button>')},
   bakDo:d=>{const b=bakGet()[+d.i];if(!b)return;S=JSON.parse(b.data);log('Backup vom '+fmt(b.ts.slice(0,10))+' wiederhergestellt');save();closeModal();render();toast('Wiederhergestellt')},
@@ -3966,7 +4014,7 @@ const V10_ACT={
   gHH:d=>gHHDlg(d.c),gHHDo:d=>gHHDo(d.c),
   atab:d=>{U.atab=d.t;U.gtab='versand';if(U.view!=='gruppen')go('gruppen');else render()},
   vtab:d=>{if(d.t==='anlaesse'||d.t==='stoffels'){U.atab=d.t;go('anlaesse')}else{U.gtab=d.t==='export'?'export':'auswahl';go('gruppen')}},
-  ptab:d=>{U.ptab=d.t;render()},
+  ptab:d=>{if(U.ret&&(U.ret.v||U.ret.q))U.ret=null;U.retWeg=null;U.ptab=d.t;render()},
   gRen:d=>{modal('Gruppe umbenennen',`<div class="form au-form"><label for="g-n">Neuer Name</label><input type="text" id="g-n" value="${esc(d.c)}"></div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="gRenDo" data-c="${esc(d.c)}">Umbenennen</button>`)},
   gRenDo:d=>{const n=$('#g-n').value.trim();if(!n||n===d.c){closeModal();return}if(S.kats.some(k=>k.toLowerCase()===n.toLowerCase()&&k!==d.c)){toast('Diese Gruppe gibt es schon');return}
     const r=x=>x===d.c?n:x;S.kats=S.kats.map(r);S.per.forEach(p=>{p.kreise=(p.kreise||[]).map(r);p.kategorie=r(p.kategorie)});S.fam.forEach(f=>{if(hhGrp(f).length)setHHGrp(f,hhGrp(f).map(r))});S.org.forEach(o=>{if(orgGrp(o).length)setOrgGrp(o,orgGrp(o).map(r))});if(S.rechte)S.rechte.kats=S.rechte.kats.map(r);const a=auDef();a.kats=a.kats.map(r);
@@ -4527,16 +4575,22 @@ document.addEventListener('keydown',ev=>{if(!PK)return;const m={Escape:0,ArrowLe
 /* ---------- Aktionen ---------- */
 function go(v){pkZu(true);const a=ALIAS[v];if(a){v=a[0];if(a[1])U[a[2]||'vtab']=a[1]}U.view=v;if(location.hash!=='#'+v)location.hash=v;render();$('#main').scrollTop=0}
 const ACT={
-  go:(d,el)=>{U.ret=null;if(el&&el.closest&&el.closest('#nav,#tabbar')){if(d.v==='pruefen')U.ptab='neu';if(d.v==='gruppen'&&U.au&&U.au.pick&&U.au.pick.src==='anlass')U.au.pick=null}if(d.stab)U.stab=d.stab;U.vTop=d.v==='pruefen';go(d.v)},
+  go:(d,el)=>{U.ret=null;U.retWeg=null;if(el&&el.closest&&el.closest('#nav,#tabbar')){if(d.v==='pruefen')U.ptab='neu';if(d.v==='gruppen'&&U.au&&U.au.pick&&U.au.pick.src==='anlass')U.au.pick=null}if(d.stab)U.stab=d.stab;U.vTop=d.v==='pruefen';go(d.v)},
   kmode:d=>{U.kmode=d.m;U.sel=null;U.bulk=[];render()},
-  sel:(d,el,ev)=>{if(U.bulkOn&&/^[PFO]-/.test(d.id)){pkOpen(d,el);return}U.sel=d.id;render()},
-  unsel:()=>{U.sel=null;render()},
+  sel:(d,el,ev)=>{if(U.bulkOn&&/^[PFO]-/.test(d.id)){pkOpen(d,el);return}
+    const m=$('#main'),voll=!U.sel;if(voll)U.kY=m.scrollTop;U.sel=d.id;render();if(voll&&(kFamVoll()||$('#app').classList.contains('mobile')))m.scrollTop=0},
+  unsel:()=>{U.sel=null;render();if(U.kY){$('#main').scrollTop=U.kY;U.kY=0}},
   pk:(d,el)=>pkOpen(d,el),pkZu:()=>pkZu(),pkBg:(d,el,ev)=>{if(ev.target===el)pkZu()},pkGeh:d=>pkGeh(+d.n),
   pkBack:()=>{if(PK&&PK.stack.length){PK.id=PK.stack.pop();pkDraw(true)}},
-  pkVoll:()=>{if(!PK)return;const id=PK.id;pkZu(true);if(U.view==='kontakte'&&!document.querySelector('.scrim')&&!isArch(id)){U.sel=id;render();return}ACT.openRef({id})},
+  pkVoll:()=>{if(!PK)return;const id=PK.id;pkZu(true);if(U.view==='kontakte'&&!document.querySelector('.scrim')&&!isArch(id)){if(!U.sel)U.kY=$('#main').scrollTop;U.sel=id;render();return}ACT.openRef({id})},
   unselA:()=>{U.aSel=null;render()},
-  openRef:d=>{closeModal();U.ret=d.ret?{k:d.ret}:null;if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};if(isArch(d.id)){U.stab='archiv';U.arq='';U.arTyp='';go('einstellungen');arView(d.id);return}if(!anyObj(d.id)&&korbOf(d.id)){U.stab='archiv';U.kbq=d.id;go('einstellungen');return}U.kmode=d.id[0]==='F'?'F':d.id[0]==='O'?'O':'P';U.sel=d.id;U.q='';U.fl=null;go('kontakte')},
-  openAnlass:d=>{U.aSel=d.id;U.atab='anlaesse';go('anlaesse')},
+  openRef:d=>{const gl=U.gl&&U.gl.c;closeModal();const o=d;if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};const id=d.id,k=o.ret,ext={k,id,war:!!k&&ptHat(k,id),wr:!!o.wr,gl};
+    if(isArch(id)){retOpen('einstellungen',ext);U.stab='archiv';U.arq='';U.arTyp='';go('einstellungen');arView(id);return}
+    if(!anyObj(id)&&korbOf(id)){retOpen('einstellungen',ext);U.stab='archiv';U.kbq=id;go('einstellungen');return}
+    // von A zu B und wieder zu A: zurückgehen statt den Rückweg zu verlängern
+    if(U.view==='kontakte'&&U.sel){if(U.sel===id){render();return}const r=U.ret&&U.ret.at==='kontakte'?retTop():null;if(r&&r.snap.view==='kontakte'&&r.snap.sel===id){retZurueck();return}}
+    retOpen('kontakte',ext);U.kmode=id[0]==='F'?'F':id[0]==='O'?'O':'P';U.sel=id;U.q='';U.fl=null;go('kontakte')},
+  openAnlass:d=>{if(U.view!=='gruppen')retOpen('gruppen');U.aSel=d.id;U.atab='anlaesse';go('anlaesse')},
   newPerson:d=>editPerson(null,d.fam),editPerson:d=>editPerson(d.id),savePerson:d=>savePerson(d.id),
   newFam:()=>editFam(null),editFam:d=>editFam(d.id),saveFam:d=>saveFam(d.id),
   checked:d=>{const p=P(d.id);p.geprueft=T;log(pname(p)+' als geprüft markiert');save();render();toast('Als geprüft markiert')},
@@ -4775,7 +4829,7 @@ function edSave(id){
   {const sc=$('#e-single');if(sc&&!hh)setHHSingle(F(p.famId),sc.checked,'')}
   // nach einem Umzug in einen Haushalt noch einmal: „Kind“ dort passend zu den Beziehungen
   if(U.famRelMsg&&(p.rel||[]).some(r=>r.ref&&relFamArt(r.label)))U.famRelMsg.push(...famRelSync(p,p.rel));
-  syncLegacy();save();closeModal();U.kmode='P';U.sel=p.id;U.view='kontakte';render();toast(isNew?'Person angelegt':'Gespeichert');famRelToast(U.famRelMsg);U.famRelMsg=null;
+  syncLegacy();save();closeModal();if(isNew){const f=U.view==='kontakte'&&U.sel===p.famId;if(!f)zeigNeu('P',p.id)}render();toast(isNew?'Person angelegt':'Gespeichert');famRelToast(U.famRelMsg);U.famRelMsg=null;
   if(U.stFolge===p.id){U.stFolge=null;stFolgeDlg(p)}}
 // Kommt ein Vorname als ganzes Wort im Text vor?
 const wortIn=(txt,w)=>!!w&&String(txt||'').toLowerCase().split(/[^\p{L}-]+/u).includes(String(w).toLowerCase());
@@ -4870,7 +4924,7 @@ function edHHSave(id){
    const og=hhGrp(f).join(', ');setHHGrp(f,grp);if(og!==hhGrp(f).join(', '))log(fname(f)+': Gruppen des Haushalts '+(og||'keine')+' → '+(hhGrp(f).join(', ')||'keine'))}
   const rows=[...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...edRead('.ed-sec[data-kind="web"]')];
   const shown=new Set(U.edShown||[]);edApplyKw(fname(f),rows,S.kw.filter(k=>k.status==='aktiv'&&shown.has(k.id)),()=>f.id);
-  syncLegacy();save();closeModal();U.kmode='F';U.sel=f.id;U.view='kontakte';render();toast(id?'Gespeichert':'Haushalt angelegt');famRelToast(U.famRelMsg);U.famRelMsg=null}
+  syncLegacy();save();closeModal();if(!id)zeigNeu('F',f.id);render();toast(id?'Gespeichert':'Haushalt angelegt');famRelToast(U.famRelMsg);U.famRelMsg=null}
 // Anzeige: eine Karte mit allen Angaben, wie in Apple Kontakte
 // Kontaktweg als Link: Mail, Anruf, Google Maps, Webseite, Profil
 function kwHref(k){const w=String(k.wert||'').trim();if(!w)return '';const d=(k.dienst||'').toLowerCase();
@@ -6866,14 +6920,14 @@ function wrDlg(){const i=Math.max(0,Math.min(WR.length-1,U.wr||0));U.wr=i;
    `<button class="btn" data-act="${i?'wrTo':'close'}" data-i="${i-1}">${i?'Zurück':'Später'}</button>${i<WR.length-1?`<button class="btn primary" data-act="wrTo" data-i="${i+1}">Weiter</button>`:`<button class="btn primary" data-act="wrDone">Runde erledigt</button>`}`)}
 // Start: Kacheln und „fehlen“ führen in die passende Ansicht
 Object.assign(ACT,RET_ACT);
-Object.assign(ACT,{stGo:d=>{U.ret=null;if(d.m)U.kmode=d.m;if(d.t)U.ptab=d.t;if(d.o){U.pOpen=d.o;U.pJump=d.o}if(d.v==='kontakte')U.sel=null;go(d.v)},
+Object.assign(ACT,{stGo:d=>{U.ret=null;U.retWeg=null;if(d.m)U.kmode=d.m;if(d.t)U.ptab=d.t;if(d.o){U.pOpen=d.o;U.pJump=d.o}if(d.v==='kontakte')U.sel=null;go(d.v)},
   stPick:d=>{const ids=ST_SETS[d.l]||[];if(!ids.length)return;const a=auDef();
     Object.assign(a,{kats:[],ring:'',dist:'',reach:'',ex:[],rules:[],unit:'per',pick:{label:'Ohne '+d.l,kind:'P',src:'start',ids:ids.slice()}});
     U.gtab='auswahl';go('gruppen');toast(ids.length+' Personen als Auswahl unter Gruppen')}});
 ACT.wrStart=()=>{if(U.wr==null)U.wr=0;wrDlg()};
 ACT.wrTo=d=>{U.wr=+d.i;wrDlg()};
-ACT.wrGo=d=>{closeModal();if(d.t)U.ptab=d.t;go(d.v);toast('Danach weiter mit „Wochenrunde fortsetzen“ auf Start')};
-ACT.wrRef=d=>{closeModal();ACT.openRef({id:d.id})};
+ACT.wrGo=d=>{closeModal();U.ret=null;retOpen(d.v,{wr:true});if(d.t)U.ptab=d.t;go(d.v)};
+ACT.wrRef=d=>{closeModal();ACT.openRef({id:d.id,wr:1})};
 ACT.wrDone=()=>{const n=openCount();S.lastReview=T;S.wrLast=T;U.wr=null;log('Wochenrunde erledigt'+(n?', '+n+' Vorgänge bleiben offen':''));save();closeModal();render();toast('Wochenrunde erledigt')};
 {const _vs=vStart;vStart=function(){let h=_vs.apply(this,arguments);
   const lbl=U.wr!=null?'Wochenrunde fortsetzen ('+(U.wr+1)+'/'+WR.length+')':'Wochenrunde'+(days(parse(S.lastReview),TODAY)>7?' (fällig)':'');
@@ -7687,7 +7741,13 @@ document.addEventListener('change',ev=>{const el=ev.target.closest('[data-chg]')
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.inp==='q'){U.q=el.value;fillKList()}if(el.dataset&&el.dataset.inp==='qk'){$('#qkRes').innerHTML=quickRes(el.value)}if(el.dataset&&el.dataset.inp==='kq'){U.kq=el.value;const pos=el.selectionStart;render();const e=document.querySelector('[data-inp="kq"]');if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}if(el.dataset&&el.dataset.inp==='arch'){U.archQ=el.value;$('#archRes').innerHTML=archSearch(el.value)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')modalWeg();else if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.st-link')){ev.preventDefault();ev.target.click()}});
 window.addEventListener('resize',layout);
-function fromHash(){let h=location.hash.slice(1);const a=ALIAS[h];if(a){h=a[0];if(a[1])U[a[2]||'vtab']=a[1]}if(VIEWS.some(v=>v[0]===h)&&(h!==U.view||a)){pkZu(true);U.view=h;render()}}
+// „Alle vorschlagen“ aus einem Prüfthema: sind diese Vorschläge im Eingang durch, geht es zurück zum Thema
+[['adrCheck','adr','Adressprüfung'],['nmNachCheck','nmnach','Namensprüfung'],['kwDupCheck','kwdup','Bestandsprüfung'],['anrCheck','anr','Anredeprüfung'],['noteCheck','notiz','Notizprüfung'],['kidNoteCheck','kinder','Bestandsprüfung']].forEach(([a,k,q])=>{const f=ACT[a];ACT[a]=(...x)=>{
+  if(U.view!=='pruefen'||U.ptab!=='bestand')return f(...x);const vor=U.ret;retOpen('pruefen',{k,q});f(...x);if(U.ptab==='bestand')U.ret=vor}});
+function fromHash(){let h=location.hash.slice(1);const a=ALIAS[h];if(a){h=a[0];if(a[1])U[a[2]||'vtab']=a[1]}if(VIEWS.some(v=>v[0]===h)&&(h!==U.view||a)){pkZu(true);
+  // „Zurück“ des Browsers: denselben Rückweg nehmen, mit Reiter, Filter und Scrollposition
+  let r=U.ret&&U.ret.at===U.view?U.ret:null;while(r&&r.snap.view!==h)r=r.up;if(r&&h!==U.view){U.ret=r;retZurueck();return}
+  U.ret=null;U.retWeg=null;U.view=h;render()}}
 window.addEventListener('hashchange',fromHash);
 let h0=location.hash.slice(1);if(ALIAS[h0]){if(ALIAS[h0][1])U[ALIAS[h0][2]||'vtab']=ALIAS[h0][1];h0=ALIAS[h0][0]}if(VIEWS.some(v=>v[0]===h0))U.view=h0;
 migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
