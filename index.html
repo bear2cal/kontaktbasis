@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4c8P8FjW/Ac0OL0Mdz2LByc07Q9V16Y10P9eCW8cDPE=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-pYutXnWn8TqAdtN+Xl78fviKpHn3WmadEesO9gzdNEs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2qNG0YkK6x7iihBERHOkzETKReftuDha4WPafmO1si4=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-XHxEVxgxEnTprDLwGIjwU0M5zTSs6B8Ffo4cdkUVh2Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -661,7 +661,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 21:14";</script>
+<script>window.KB_BUILD="2026-12-28 21:37";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -2337,8 +2337,8 @@ function trZielName(id){return !id?'':id[0]==='P'?'Person '+pname(P(id)):id[0]==
 function trItemZiel(v,i){const r=v.rec||{};const z=v.ziel||'neu';const neuP='neue Person '+[r.vorname,r.nachname].filter(Boolean).join(' ');
   if(z==='neu-org')return 'neue Organisation '+(r.org||'');
   if(i.kind==='org')return (z==='neu-org'?'neue Organisation ':'Organisation ')+i.neu;
-  if(i.kind==='kw'||i.kind==='adr'){if(z==='neu')return i.typ==='Zentrale'&&orgEigen(v)?'Organisation '+orgEigen(v):i.art==='Adresse'&&i.typ==='privat'?'neuer Haushalt '+(r.nachname||''):neuP;
-    if(i.kind==='adr'){const k=S.kw.find(k=>k.id===i.altId);return trZielName(k?k.owner:z)}return trZielName(ownerFor(z,{art:i.art,typ:i.typ}))}
+  if(i.kind==='kw'||i.kind==='adr'){if(z==='neu')return i.typ==='Zentrale'&&orgEigen(v)?'Organisation '+orgEigen(v):neuP;
+    if(i.kind==='adr'){const k=S.kw.find(k=>k.id===i.altId);return trZielName(k?k.owner:z)}const w=ownerFor(z,{art:i.art,typ:i.typ});return trZielName(w&&w[0]==='F'&&z[0]==='P'&&!isHH(F(w))?z:w)}
   if(i.kind==='anyfeld'||i.kind==='kwdup'||i.kind==='altneu'||i.kind==='abg')return trZielName(z);
   return z==='neu'?neuP:trZielName(z)}
 // Alles, was der Vorgang übernimmt, mit Ziel; von Hand Verworfenes mit TR_VERW
@@ -5969,7 +5969,7 @@ Object.assign(ACT,{
     fm.persons.splice(k,1,...t.map(vn=>({...p,vorname:vn,anrede:''})));save();render();toast(t.length+' Personen statt einer: bitte prüfen')},
   famPAdd:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!v.fam)return;const inp=document.getElementById('vf-add-'+v.id);const t=(inp&&inp.value||'').trim();famSync(v);const fm=v.fam;const kind=d.kind==='1';
     const neu=t?(kind?hhKids(t).map(x=>famPersonNeu(fm,x.vorname,true,x)):vnTeile(t).map(vn=>{const x=nmVnNn(vn,fm.nach);return famPersonNeu(fm,x.vorname,false,{nachname:x.nachname})})):[famPersonNeu(fm,'',kind)];
-    if(!neu.length){toast('Keinen Vornamen erkannt');return}delete fm.add;fm.persons.push(...neu);fm.persons.forEach(p=>{if(p.leer&&p.vorname)delete p.leer});save();render();toast(neu.length===1?'Person ergänzt':neu.length+' Personen ergänzt')},
+    if(!neu.length){toast('Keinen Vornamen erkannt');return}v.hhJa=true;delete fm.add;fm.persons.push(...neu);fm.persons.forEach(p=>{if(p.leer&&p.vorname)delete p.leer});save();render();toast(neu.length===1?'Person ergänzt':neu.length+' Personen ergänzt')},
   // Bearbeiten: „Anna und Peter“ in einem Personeneintrag → einzelne Personen im selben Haushalt
   pSplit:d=>{const p=P(d.id);if(!p)return;const t=vnTeile(p.vorname);if(t.length<2){toast('Nur ein Vorname erkannt');return}let f=p.famId&&F(p.famId);if(!f){f=newHousehold(p);p.famId=f.id}
     const alt=p.vorname;p.vorname=t[0];const neu=t.slice(1).map(vn=>{const np={id:nextId(S.per,'P-',3),famId:f.id,anrede:'',vorname:vn,nachname:p.nachname,geburtstag:'',email:'',mobil:'',kategorie:p.kategorie||'',beziehung:'',status:'aktiv',geprueft:T,kreise:(p.kreise||[]).slice(),letzter:'',angelegt:T,tage:[],rel:[]};S.per.push(np);return np});
@@ -6447,9 +6447,16 @@ function famBdayFix(v){const fm=v&&v.fam;if(!fm||!Array.isArray(fm.persons)||v.s
   // Zuordnungen der Kontaktwege auf die neuen Positionen umstellen
   (fm.items||[]).forEach(it=>{if(typeof it.to==='number'){const k=keep.indexOf(it.to);it.to=k>=0?k:'F'}});
   fm.persons=neu;return true}
-function famCard(v,ctx){if(famBdayFix(v))setTimeout(save,0);const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
+// Im Haushalts-Vorgang ist nur ein Erwachsener genannt (Personen ohne Häkchen „anlegen“ zählen nicht): diese Person, sonst null
+function famSolo(v){const fm=v.fam;if(!fm||fm.fid||v.reakt||!Array.isArray(fm.persons)||fm.persons.some(p=>p.pid||p.ent))return null;const l=fm.persons.filter(p=>p.vorname&&!p.skip);return l.length===1&&!l[0].kind?l[0]:null}
+// Als Haushalt eingelesen, aber nur ein Vorname bekannt: erst fragen, statt eine zweite Person anzunehmen. v.hhJa = „Haushalt“ bewusst gewählt
+const famFrage=v=>{const p=v.status==='offen'&&!v.hhJa&&famSolo(v);return !!p&&!p.leer&&v.fam.persons.some(x=>x.leer)};
+function famFrageHtml(v){const p=famSolo(v);return `<div class="checkbox-line warnline artfrage"><div><b>Nur diese Person oder ein Haushalt?</b> <span translate="no">„${esc([p.vorname,p.nachname||v.fam.nach].filter(Boolean).join(' '))}“</span></div><div class="s">Der Eintrag wurde als Haushalt eingelesen, es ist aber nur ein Vorname bekannt. Bitte wählen, danach kannst du alles prüfen und übernehmen.</div><div class="dub-b" role="group" aria-label="Anlegen als"><button type="button" class="btn sm" data-act="famAsOne" data-v="${esc(v.id)}">Nur diese Person</button><button type="button" class="btn sm" data-act="famHH" data-v="${esc(v.id)}">Haushalt</button></div></div>`}
+function famCard(v,ctx){if(famBdayFix(v))setTimeout(save,0);if(famFrage(v)){const id=esc(v.id);return `<div class="panel vorg famv${ctx?' vcur':''}" id="vorg-${id}">${vHead(v)}${vErgLine(v)}${dubLine(v)}${ablHinweis(v)}
+   <details open><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>${famFrageHtml(v)}${vFoot(v,ctx,0,ablKnopf(v)+`<button class="btn sm" data-act="famDrop" data-v="${id}" title="Nichts davon speichern">Alles verwerfen</button>`)}</div>`}
+  const fm=v.fam;const ex=fm.fid&&F(fm.fid);const o=v.status==='offen';const id=v.id;
   const opts=(cur)=>`<option value="F" ${cur==='F'?'selected':''}>Haushalt (gemeinsam)</option>${fm.persons.map((p,k)=>p.ent?'':`<option value="${k}" ${cur===k?'selected':''}>${esc(p.vorname||'Person '+(k+1))}</option>`).join('')}<option value="x" ${cur==='x'?'selected':''}>nicht übernehmen</option>`;
-  const acts=o?ablKnopf(v)+`<button class="btn sm" data-act="famDrop" data-v="${esc(id)}" title="Nichts davon speichern">Alles verwerfen</button><button class="btn sm" data-act="famAsOne" data-v="${esc(id)}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button><button class="btn sm primary" data-act="famTake" data-v="${esc(id)}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:'';
+  const acts=o?ablKnopf(v)+`<button class="btn sm" data-act="famDrop" data-v="${esc(id)}" title="Nichts davon speichern">Alles verwerfen</button>${famSolo(v)?`<button class="btn sm" data-act="famEine" data-v="${esc(id)}" title="Kein Haushalt: nur diese Person anlegen">Als einzelne Person anlegen</button>`:`<button class="btn sm" data-act="famAsOne" data-v="${esc(id)}" title="Nicht aufteilen, als eine Person behandeln">Nicht aufteilen</button>`}<button class="btn sm primary" data-act="famTake" data-v="${esc(id)}">${ex?'Übernehmen':'Haushalt und Personen anlegen'}</button>`:'';
   return `<div class="panel vorg famv${ctx?' vcur':''}" id="vorg-${esc(v.id)}">${vHead(v)}${vErgLine(v)}${dubLine(v)}${ablHinweis(v)}
    <details><summary class="muted" style="cursor:pointer;font-size:.82rem">Original</summary><div class="quote" translate="no" style="margin-top:6px">${esc(v.text)}${v.rec&&v.rec.felder&&v.rec.felder.notiz?'\n\nNotiz: '+esc(v.rec.felder.notiz):''}</div></details>${trHtml(v)}
    <div class="s">${fm.persons.some(p=>p.leer)?'<b>Vornamen fehlen in der Liste.</b> Bitte unten eintragen, sonst wird nur der Haushalt angelegt. ':''}Dieser Eintrag steht für mehrere Menschen. Die App legt einen <b>Haushalt</b> mit den gemeinsamen Angaben an und dazu <b>jede Person einzeln</b> mit ihren eigenen Angaben. Bitte die Zuordnung prüfen, vor allem die gelb markierten.</div>
@@ -6461,7 +6468,7 @@ function famGsCfg(v){const fm=v.fam,id=v.id;const el=x=>document.getElementById(
   return gsSetup('vg-'+id,{store:v.gs,onChg:()=>save(),dflt:g=>({m:gsDef(g,'A'),sel:null}),
     src:()=>fm.persons.map((p,k)=>{const c=el('vf-pc-'+id+'-'+k),n=el('vf-pv-'+id+'-'+k);if(p.ent||!p.pid&&(c?!c.checked:p.skip))return null;
       const l=p.pid&&P(p.pid)?P(p.pid).vorname||pname(P(p.pid)):(n?n.value.trim():p.vorname)||'Person '+(k+1);return {key:'k'+k,label:l+(p.kind?' (Kind)':'')}}).filter(Boolean)})}
-function famTake(v,quiet){if(orgOffen(v)){if(!quiet)orgFragen(v);return false}const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
+function famTake(v,quiet){if(famFrage(v)){if(!quiet)toast('Bitte zuerst wählen: nur diese Person oder Haushalt');return false}if(orgOffen(v)){if(!quiet)orgFragen(v);return false}const fm=v.fam;const id=v.id;const src=v.quelle+', Vorgang '+v.id+', gemeldet von '+v.von;const dv=(x,def)=>{const e=document.getElementById(x);return e?(e.type==='checkbox'?e.checked:e.value):def};
   const nach=String(dv('vf-n-'+id,fm.nach)).trim()||fm.nach;let f=fm.fid&&F(fm.fid);
   if(!f){f={id:nextId(S.fam,'F-',3),name:nach,eltern:'',briefanrede:fm.anrede||'',strasse:'',plz:'',ort:'',land:fm.land||'Deutschland',email:'',festnetz:'',hochzeitstag:''};S.fam.push(f);log(fname(f)+' als Haushalt angelegt ('+src+')')}
   if(v.rec.uid&&!f.appleUid)f.appleUid=v.rec.uid;
@@ -6487,8 +6494,17 @@ function famTake(v,quiet){if(orgOffen(v)){if(!quiet)orgFragen(v);return false}co
 Object.assign(V15_ACT,{
   famTake:d=>{const v=S.vorg.find(x=>x.id===d.v);famTake(v)},
   famDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||v.status!=='offen')return;famSync(v);dropAll(v)},
-  famAsOne:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!v.fam)return;famSync(v);const fm=v.fam;const a=fm.persons.filter(p=>!p.kind&&p.vorname);const r=v.rec;
-    r.vorname=a.map(p=>p.vorname).join(' und ')||r.vorname;r.nachname=fm.nach||r.nachname;delete r.erwachsene;delete r.kinder;const nz=fm.items.filter(i=>ntNotiz(i)&&String(i.wert||'').trim()).map(i=>i.wert.trim()).join('\n\n');const korr=vKorrAus(v).filter(x=>x.k!=='notiz'||!nz);r.famForce=false;r.famNo=true;v.recFest=true;delete v.fam;const m=matchRec(r);v.ziel=m?m.id:'neu';v.grund=m?m.grund:'kein passender Kontakt gefunden';buildItems(v);vKorrEin(v,korr);if(nz)v.items.push(Object.assign(ntItem(v,'Notiz'),{neu:nz}));save();render()}
+  famAsOne:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!v.fam)return;famSync(v);delete v.hhJa;const fm=v.fam;const solo=famSolo(v),a=solo?[solo]:fm.persons.filter(p=>!p.kind&&p.vorname);const r=v.rec;const nn=r.nachname,weg=fm.items.filter(i=>i.to==='x');
+    r.vorname=a.map(p=>p.vorname).join(' und ')||r.vorname;r.nachname=fm.nach||r.nachname;
+    // eine einzelne Person: was in ihrer Zeile steht (Nachname, Anrede, Geburtstag), kommt mit
+    if(solo){if(solo.nachname&&solo.nachname!==nn)r.nachname=solo.nachname;if(solo.anrede)r.anrede=solo.anrede;if(solo.geb){r.geburtstag=solo.geb;r.gebOJ=solo.geb.startsWith('1900-')}}
+    delete r.erwachsene;delete r.kinder;const nz=fm.items.filter(i=>ntNotiz(i)&&String(i.wert||'').trim()).map(i=>i.wert.trim()).join('\n\n');const korr=vKorrAus(v).filter(x=>x.k!=='notiz'||!nz);r.famForce=false;r.famNo=true;v.recFest=true;delete v.fam;const m=matchRec(r);v.ziel=m?m.id:'neu';v.grund=m?m.grund:'kein passender Kontakt gefunden';buildItems(v);vKorrEin(v,korr);if(nz)v.items.push(Object.assign(ntItem(v,'Notiz'),{neu:nz}));
+    // „nicht übernehmen“ gilt auch für die einzelne Person
+    weg.forEach(w=>{const i=v.items.find(i=>i.status==='offen'&&(w.kind==='geb'?i.feld==='geburtstag':w.kind==='notiz'?i.feld==='notiz':w.kind==='tag'?i.kind==='tag'&&i.tag&&w.tag&&i.tag.datum===w.tag.datum:w.kind==='org'?i.kind==='orglink':w.kind==='kw'&&i.kind==='kw'&&sameArt(i.art,w.art)&&[w.wert,w.wertQ].includes(i.neu)));if(i){dropMark(v,i);if(w.kind==='org'){const o=vOrgItem(v);if(o){dropMark(v,o);o.mitZeile=true}}}});save();render()},
+  // „Haushalt“ bewusst gewählt: die Haushaltskarte zeigen
+  famHH:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!v.fam)return;v.hhJa=true;save();render()},
+  // ohne Haushalt gleich anlegen; gibt es den Kontakt schon oder sind mehrere genannt, erst prüfen lassen
+  famEine:d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v||!v.fam||v.status!=='offen')return;famSync(v);const eine=!!famSolo(v);ACT.famAsOne(d);if(eine&&v.ziel==='neu')ACT.vTakeAll({v:v.id})}
 });
 
 /* ---------- V17: Änderungsdatum aus der Quelle übernehmen (vCard REV, Excel-Spalte) ---------- */
@@ -6569,7 +6585,7 @@ ACT.themeSet=d=>{try{localStorage.setItem('kb-modus',d.m)}catch(e){}themeApply()
 ACT.famVoll=d=>{U.famVoll=d.v==='1';try{localStorage.setItem(KEY+'-famvoll',U.famVoll?'1':'0')}catch(e){}render()};
 // Organisation ohne Person: Vorgang auf „Neue Organisation“ (oder die vorhandene Organisation) umstellen
 // Anlegen als Person oder als Organisation, frei wählbar, unabhängig von der Apple-Markierung
-ACT.vArt=d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v)return;const r=v.rec;v.hand=true;v.recFest=true;delete v.artFrage;
+ACT.vArt=d=>{const v=S.vorg.find(x=>x.id===d.v);if(!v)return;const r=v.rec;v.hand=true;v.recFest=true;delete v.artFrage;v.hhJa=d.m==='F';
   if(d.m==='F'){recAlsPerson(r);delete r.famNo;r.famForce=true;const man=(v.items||[]).filter(i=>i.manuell&&i.status==='offen').map(i=>Object.assign({},i,{neu:ntVal(v,i)}));const korr=v.fam?[]:vKorrAus(v);if(!famPrep(v)){toast('Bitte zuerst einen Namen eintragen');return}v.fam.force=true;vKorrEin(v,korr);
     man.forEach(i=>{if(ntNotiz(i)){v.fam.items.push({id:'n'+(++itN),manuell:true,kind:'notiz',wert:i.neu,to:'F'});return}const tag=i.kind==='tag'||i.feld==='geburtstag';if(i.feld==='geburtstag')return;const erw=v.fam.persons.findIndex(p=>!p.kind);v.fam.items.push(Object.assign({id:'n'+(++itN),manuell:true,to:/^(Mobil|Social Media|Messenger|Namenstag)$/.test(i.art||i.tag&&i.tag.art)&&erw>=0?erw:'F'},tag?{kind:'tag',tag:{art:i.tag.art,label:''},wert:'',roh:i.neu}:{kind:'kw',art:i.art,typ:i.typ,dienst:i.dienst||'',wert:i.neu}))});v.grund='als Haushalt';save();render();return}
   if(d.m==='O'){if(!r.firma){r._pers={vorname:r.vorname,nachname:r.nachname,titel:r.titel||''}}if(!r.org)r.org=recName(r);if(!r.org){toast('Bitte zuerst einen Namen eintragen');return}

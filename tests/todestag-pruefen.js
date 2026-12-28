@@ -1,6 +1,6 @@
 /* Todestage erkennen, eintragen und nachtragen; Ehrentage Verstorbener laufen weiter. Nur erfundene Daten. */
 module.exports = async ({ page, ok, BASE }) => {
-  console.log('87. Verstorbene: Todestag aus Notizen und anderen Angaben, Nachtragen, alle Ehrentage laufen weiter');
+  console.log('88. Verstorbene: Todestag aus Notizen und anderen Angaben, Nachtragen, alle Ehrentage laufen weiter');
   // [Notiz, erwartetes sicheres Datum ('' = nicht sicher), erwarteter Vorschlag]
   const F = [['† 12.03.2019', '2019-03-12'], ['Gestorben am 12. März 2019 in Kempten', '2019-03-12'], ['* 3.4.1940 † 12.3.2019', '2019-03-12'], ['*03.04.1940, +12.03.2019', '2019-03-12'],
     ['am 12.3.2019 nach langer Krankheit verstorben', '2019-03-12'], ['verst. 12.3.19', '2019-03-12'], ['Todestag: 12.3.', '1900-03-12'], ['Todestag\n12.03.2019', '2019-03-12'], ['Chorleiter\n† 12.03.2019', '2019-03-12'],
