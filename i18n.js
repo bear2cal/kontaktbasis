@@ -92,6 +92,8 @@
     let r = cache.get(k);
     if (r === undefined) {
       r = trCore(k, 0);
+      // Liegt die Mappe in Google Drive, heißen dieselben Sätze nur anders: über die OneDrive-Fassung nachschlagen
+      if (r === null && /Google/.test(k)) { const u = trCore(k.replace(/Google Drive/g, 'OneDrive').replace(/Google/g, 'Microsoft'), 0); if (u !== null) r = u.replace(/OneDrive/g, 'Google Drive').replace(/Microsoft/g, 'Google'); }
       if (cache.size > 20000) cache.clear();
       cache.set(k, r);
     }

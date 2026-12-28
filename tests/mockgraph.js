@@ -15,6 +15,10 @@ class MockWB{
     const u=decodeURIComponent(url);
     this.blobs=this.blobs||{};this.perms=this.perms||[{id:'own',roles:['owner'],grantedToV2:{user:{displayName:'Eltern'}}}];this.invites=this.invites||[];
     if(/\/me\/drive\/root\/search\(/.test(u))return {value:this.suche||[]};
+    // Umzug von Google zurück: neue Datei im Stammordner (hier steht ITEM1 dafür), Vermerk neben der alten Mappe
+    if(method==='PUT'&&/\/me\/drive\/root:\/.+:\/content/.test(u)){this.neueDatei=decodeURIComponent(url.match(/root:\/(.+):\/content/)[1]);return {id:'ITEM1',name:this.neueDatei,parentReference:{driveId:'D1',id:'ROOT'}}}
+    if(method==='DELETE'&&/\/items\/ITEM1$/.test(u)){this.geloescht=true;return null}
+    if(/\/items\/ROOT\/children\?.*filter=name eq/.test(u)){const n=u.match(/name eq '([^']+)'/)[1];return {value:Object.values(this.blobs).filter(b=>b.name===n)}}
     if(/\/me\/drive(\?|$)/.test(u))return {id:this.me||'D1'};
     if(/\/workbook\/createSession$/.test(u)){this.sessions=(this.sessions||0)+1;return {id:'S'+this.sessions,persistChanges:body&&body.persistChanges}}
     if(/\/v1\.0\/\$batch$/.test(url)){if(this.noBatch)throw Object.assign(new Error('batch aus'),{status:400});this.batches=(this.batches||0)+1;return {responses:body.requests.map(r=>{try{const x=this.handle(r.method,'https://graph.microsoft.com/v1.0'+r.url,null);return {id:r.id,status:200,body:x}}catch(e){return {id:r.id,status:e.status||500,body:{error:{code:'Mock',message:e.message}}}}})}}
@@ -48,7 +52,7 @@ class MockWB{
       const sh=m[1].replace(/''/g,"'"),c0=colIndex(m[2]),r0=+m[3],c1=colIndex(m[4]),r1=+m[5];
       if(m[6]){// Zeile löschen, nach oben schieben
         const t=Object.values(this.tables).find(t=>t.sheet===sh&&r0>t.r0&&r0<=t.r0+t.nrow);const s=this.sheet(sh);const cnt=r1-r0+1;s.splice(r0,cnt);if(t)t.nrow-=cnt;this.etag++;return null}
-      if(method==='PATCH'&&!body.values)return {};if(method==='PATCH'){body.values.forEach((row,i)=>row.forEach((v,j)=>this.set(sh,r0+i,c0+j,v)));this.etag++;if(this.lostReply){this.lostReply--;throw Object.assign(new Error('Verbindung abgebrochen (geschrieben, Antwort verloren)'),{status:500})}return {}}
+      if(method==='PATCH'&&!body.values)return {};if(method==='PATCH'){body.values.forEach((row,i)=>row.forEach((v,j)=>{if(v!==null)this.set(sh,r0+i,c0+j,v)}));this.etag++;if(this.lostReply){this.lostReply--;throw Object.assign(new Error('Verbindung abgebrochen (geschrieben, Antwort verloren)'),{status:500})}return {}}
       if(this.keyReads!==undefined)this.keyReads++;if(this.sortOnKeyRead&&c0===c1&&method==='GET'){this.sortOnKeyRead=false;const tb=Object.values(this.tables).find(x=>x.sheet===sh);const s=this.sheet(sh);const a1=s[tb.r0+1];s[tb.r0+1]=s[tb.r0+2];s[tb.r0+2]=a1;this.etag++}const vals=[];for(let r=r0;r<=r1;r++){const row=[];for(let c=c0;c<=c1;c++)row.push(this.get(sh,r,c));vals.push(row)}return {values:vals}}
     throw Object.assign(new Error('Mock: unbekannt '+method+' '+u),{status:400});
   }

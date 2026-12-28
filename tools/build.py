@@ -32,7 +32,7 @@ s = s.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
 s = rep(s, '</style>', '</style>\n</head>\n<body>', 1) if s.count('</style>') == 1 else s
 # Hauptskript erst starten, wenn die Speicherschicht geladen hat
 i = s.rindex('<script>')
-s = s[:i] + ('<script src="i18n-en.js"></script>\n<script src="i18n.js"></script>\n<script src="config.js"></script>\n<script src="vendor/msal-browser.min.js"></script>\n<script src="google.js"></script>\n<script src="store.js"></script>\n'
+s = s[:i] + ('<script src="i18n-en.js"></script>\n<script src="i18n.js"></script>\n<script src="config.js"></script>\n<script src="vendor/msal-browser.min.js"></script>\n<script src="google.js"></script>\n<script src="store-google.js"></script>\n<script src="store.js"></script>\n'
              '<script>window.KB_BUILD=' + json.dumps(build) + ';</script>\n') + s[i:]
 s = rep(s, '<script>\n(function(){', '<script>\nwindow.KB_MAIN=function(){') if '<script>\n(function(){' in s else s
 assert 'window.KB_MAIN=function(){' in s, 'Startfunktion nicht gefunden'
@@ -80,7 +80,8 @@ CSP = ("default-src 'self'; script-src 'self' " + ' '.join(hashes) + "; style-sr
        "img-src 'self' data: blob: https:; "
        "connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com "
        "https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms "
-       "https://people.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; "
+       "https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com "
+       "https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; "
        "frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
 s = rep(s, '<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n')
 open(ROOT / 'index.html', 'w', encoding='utf-8').write(s)

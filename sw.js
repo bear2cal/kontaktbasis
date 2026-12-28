@@ -1,7 +1,7 @@
 /* Service Worker: hält nur die App-Dateien offline bereit. Kontaktdaten werden nie zwischengespeichert
    (Aufrufe an Microsoft Graph gehen an eine andere Adresse und laufen nicht über diesen Cache). */
 const CACHE = 'kontaktbasis-v7';
-const FILES = ['./', 'index.html', 'i18n.js', 'i18n-en.js', 'config.js', 'google.js', 'store.js', 'vendor/msal-browser.min.js', 'vendor/xlsx.full.min.js', 'vendor/fonts/fonts.css', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'i18n.js', 'i18n-en.js', 'config.js', 'google.js', 'store-google.js', 'store.js', 'vendor/msal-browser.min.js', 'vendor/xlsx.full.min.js', 'vendor/fonts/fonts.css', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

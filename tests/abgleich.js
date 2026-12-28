@@ -2,10 +2,11 @@
  * Läuft in run.js mit; einzeln: node abgleich.js */
 const { MockWB, attach } = require('./mockgraph.js');
 const { MockPeople, attachPeople, MockOutlook, attachOutlook } = require('./mockkontakte.js');
+const { MockGoogle, attachGoogle } = require('./mockgoogle.js');
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 module.exports = async ({ page, ok, BASE }) => {
-  console.log('76. Verlusterkennung beim Import und Umwandlung für Google und Outlook ohne Verlust');
+  console.log('K1. Verlusterkennung beim Import und Umwandlung für Google und Outlook ohne Verlust');
   let demo;
   { const { ctx, pg, errs } = await page(); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
     demo = await pg.evaluate(() => JSON.parse(JSON.stringify(KB_TEST_API.S())));
@@ -25,7 +26,7 @@ module.exports = async ({ page, ok, BASE }) => {
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await Promise.all(['g', 'o'].map(async ds => { const zeilen = [], sag = t => zeilen.push(() => console.log(t)), ok0 = ok; { const ok = (c, m) => zeilen.push(() => ok0(c, m)); try {
-    const nm = ds === 'g' ? 'Google' : 'Outlook'; sag((ds === 'g' ? '77' : '78') + '. Abgleich mit ' + nm);
+    const nm = ds === 'g' ? 'Google' : 'Outlook'; sag((ds === 'g' ? 'K2' : 'K3') + '. Abgleich mit ' + nm);
     const wb = new MockWB(), D = ds === 'g' ? new MockPeople() : new MockOutlook(); const { ctx, pg, errs, outside } = await page(); await attach(pg, wb); await (ds === 'g' ? attachPeople(pg, D) : attachOutlook(pg, D));
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
     // Eigene Kontakte der Person: dürfen nie verändert werden
@@ -55,6 +56,10 @@ module.exports = async ({ page, ok, BASE }) => {
     ok(ds === 'g' ? !!D.id('P-002').photos : D.fotos[D.id('P-002').id], 'Bild übertragen');
     await konten(); if (process.env.SHOTS) await pg.locator('#abPanel-' + ds).screenshot({ path: process.env.SHOTS + '/panel-' + ds + '.png' });
     let n0 = schreib(); await ab(); r = await res(); ok(schreib() === n0 && !r.vorg.length, 'zweiter Abgleich: nichts zu tun, keine Vorschläge ' + r.vorg.join(' | '));
+
+    // Rückkehr nach der Zustimmung bei Microsoft: der Zugang wird erst jetzt geholt
+    if (ds === 'o') { const l0 = await pg.evaluate(() => { const l = KB_TEST_API.S().abgo.last; localStorage.removeItem('kb-ms-kontakte'); sessionStorage.setItem('kb-ms-weg', '{}'); return l; }); await pg.reload(); await pg.waitForTimeout(1500); await ruhe();
+      ok(await pg.evaluate(l => KB_TEST_API.U().stab === 'konten' && !KB_TEST_ABGLEICH.AL().f.o && KB_TEST_API.S().abgo.last !== l, l0), 'nach der Zustimmung bei Microsoft läuft der Abgleich weiter'); }
 
     // Verluste: alles, was andere Programme gern kaputtmachen, darf keine Frage auslösen
     const kaputt = () => { D.per.forEach(p => { if (p === D.per.get(eigen.resourceName || eigen.id)) return;
@@ -97,4 +102,20 @@ module.exports = async ({ page, ok, BASE }) => {
     const rest = [...D.per.values()]; ok(rest.length <= 2 && JSON.stringify(D.per.get(eigen.resourceName || eigen.id)) === eigen0, 'Trennen entfernt nur eigene, unveränderte Kontakte; der Kontakt der Person blieb die ganze Zeit unberührt (' + rest.length + ')');
     ok(await pg.evaluate(ds => { const S = KB_TEST_API.S(); return !S['abg' + ds] && !Object.keys(S).some(k => k.startsWith('abgE' + ds)); }, ds), 'kein Rest der Verbindung in der Mappe');
     const fremd = outside.filter(u => !/openplzapi|nominatim|wikidata|apple-touch-icon|duckduckgo/.test(u)); ok(fremd.length === 0 && errs.length === 0, 'keine fremden Aufrufe, keine Fehler ' + fremd.slice(0, 2).join(' ') + errs.slice(0, 3).join(' | ')); await ctx.close(); } finally { zeilen.forEach(f => f()); } } }));
+
+  console.log('K4. Mappe in Google Drive und Google Kontakte mit einem Zugang');
+  { const g = new MockGoogle(), D = new MockPeople(); const { ctx, pg, errs } = await page(); await attachPeople(pg, D); await attachGoogle(pg, g);
+    await pg.addInitScript(() => { window.KB_TEST_TOKEN = localStorage.getItem('kb-mappe-v2') ? 't' : ''; if (!localStorage.getItem('test-da')) { localStorage.setItem('test-da', '1'); localStorage.setItem('kb-google-zugang', JSON.stringify({ clientId: '123-abc.apps.googleusercontent.com' })); } });
+    await pg.goto(BASE + '?test=1'); await pg.waitForTimeout(1200); await pg.click('#kbWelcome [data-act="kbGoogle"]'); await pg.waitForSelector('[data-act="kbGoogleNeu"]', { timeout: 15000 }); await pg.click('[data-act="kbGoogleNeu"]');
+    const da = () => pg.waitForFunction(() => window.KB_STORE && KB_STORE.mode === 'graph' && KB_STORE.google && window.KB_TEST_API, null, { timeout: 20000 }); await da(); await pg.waitForTimeout(500);
+    await pg.evaluate(async d => { const S = KB_TEST_API.S(); ['per', 'fam', 'org', 'kw'].forEach(k => { S[k] = d[k]; }); KB_STORE.schedule(S); await KB_STORE.flush(); }, demo);
+    await pg.evaluate(() => { const U = KB_TEST_API.U(); U.view = 'einstellungen'; U.stab = 'konten'; KB_TEST_API.render(); }); const mail = await pg.evaluate(() => KB_GOOGLE.zugang().email);
+    await pg.click('[data-act="abEin"][data-ds="g"]'); await pg.fill('#g-mail', 'anderes@example.org'); await pg.click('[data-act="abVerbG"]'); ok(!!mail && await pg.locator('#g-mail').count() === 1, 'anderes Google-Konto als das der Mappe wird abgewiesen');
+    await pg.fill('#g-mail', mail); await pg.click('[data-act="abVerbG"]'); await pg.waitForSelector('#abVor', { timeout: 15000 }); await da(); const l = g.logins.at(-1);
+    ok(/auth\/contacts/.test(l.scope) && /drive\.file/.test(l.scope) && await pg.evaluate(() => KB_GOOGLE.hat(...Object.values(KB_GOOGLE.RECHT))), 'ein Zugang für Mappe und Kontakte');
+    await pg.click('[data-act="abLos"]'); await pg.waitForFunction(() => { const c = KB_TEST_API.S().abgg; return c && c.last && !KB_TEST_ABGLEICH.AL().an; }, null, { timeout: 30000 });
+    const n = await pg.evaluate(() => KB_TEST_API.S().abgg.n); ok(n > 15 && D.per.size === n, n + ' Kontakte übertragen'); await pg.evaluate(() => KB_STORE.flush()); const lg = g.logins.length;
+    await pg.reload(); await da(); await pg.waitForTimeout(500); ok(g.logins.length === lg && await pg.evaluate(n => KB_TEST_API.S().abgg.n === n, n), 'nach dem Neuladen ohne neue Anmeldung weiter, Stand liegt in der Mappe');
+    await pg.evaluate(() => { const U = KB_TEST_API.U(); U.view = 'einstellungen'; U.stab = 'app'; KB_TEST_API.render(); }); ok(/Google Kontakte/.test(await pg.locator('#dienste').innerText()), 'Abgleich steht unter Online-Dienste');
+    ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 };

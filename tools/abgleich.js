@@ -441,7 +441,7 @@ function abStart(){if(!abKern())return;['pointerdown','keydown','scroll'].forEac
   setInterval(()=>abPruefen(false),5*60e3);
   const zeigKonten=()=>{U.view='einstellungen';U.stab='konten'};
   let m=null;try{m=JSON.parse(sessionStorage.getItem('kb-ms-weg'));sessionStorage.removeItem('kb-ms-weg')}catch(e){}
-  if(m){zeigKonten();setTimeout(()=>AB_O.bereit()?abVorschau('o'):(AL.f.o={t:'Microsoft hat die Zustimmung nicht erteilt',code:'anmelden',am:Date.now()},render()),0);return}
+  if(m){zeigKonten();setTimeout(()=>KBS.auth.kontakte(true).then(()=>abVorschau('o'),e=>{AL.f.o={t:e.code==='netz'?e.message:'Microsoft hat die Zustimmung nicht erteilt',code:e.code||'anmelden',am:Date.now()};render()}),0);return}
   const r=GG&&GG.rueck;if(!r||!/^abgleich-/.test(r.zweck||'')){setTimeout(()=>{if(!/[?&]hinweis=/.test(location.search))abPruefen(true)},window.KB_TEST_TOKEN?600:2500);return}
   const a=r.ansicht||{};if(r.zweck==='abgleich-auto'){if(a.view)U.view=a.view;U.kmode=a.kmode||U.kmode;U.sel=a.sel||null;U.stab=a.stab||U.stab;
     if(AB_G.bereit())setTimeout(()=>abAuto('g'),0);else{abLokSet('g',{hand:true});setTimeout(()=>toast('Google braucht eine neue Anmeldung: Einstellungen › Konten'),800)}return}
@@ -470,7 +470,7 @@ function abPanel(ds){const A=AB_DIENST[ds],c=abCfg(ds),l=abLok(ds),r=c.res||{},f
 const abPanels=()=>abPanel('g')+abPanel('o');
 // Zeilen unter „Online-Dienste“: die einzigen Dienste, die Daten über Personen bekommen
 const abDienste=()=>Object.keys(AB_DIENST).filter(ds=>abCfg(ds).an).map(ds=>`<div class="row"><div class="grow"><div class="t">${AB_DIENST[ds].name}</div><div class="s">Abgleich mit eurem eigenen Konto · übermittelt alle Kontakte mit Notizen und Bildern · verwalten unter Einstellungen › Konten</div></div><span class="chip ok">verbunden</span></div>`).join('');
-{const _dp=dienstePanel;dienstePanel=function(){const h=_dp.apply(this,arguments),z=abDienste();return z?h.replace('Daten über Privatpersonen gehen nie hinaus.','Daten über Privatpersonen bekommt nur der Abgleich, den ihr selbst eingerichtet habt.').replace('<div class="row"><div class="grow"><div class="t">Microsoft</div>',z+'<div class="row"><div class="grow"><div class="t">Microsoft</div>'):h}}
+{const _dp=dienstePanel;dienstePanel=function(){const h=_dp.apply(this,arguments),z=abDienste();return z?h.replace('Daten über Privatpersonen gehen nie hinaus.','Daten über Privatpersonen bekommt nur der Abgleich, den ihr selbst eingerichtet habt.').replace(/<div class="row"><div class="grow"><div class="t">(Microsoft|Google)<\/div>/,m=>z+m):h}}
 
 ACT.abEin=d=>{if(!abKern())return;if(d.ds==='o'){modal('Outlook verbinden',`<div class="s">Microsoft fragt gleich einmal, ob ABC Kontakte auf deine Kontakte zugreifen darf. Danach zeigt die App, was übertragen wird, und schreibt erst nach deinem Ja.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="abVerbO">Weiter zu Microsoft</button>');return}
   const z=GG.zugang(),h=GG.heim(),api=n=>'https://console.cloud.google.com/apis/library/'+n+'.googleapis.com';modal('Google einrichten',`<div class="s">Einmalig, etwa 10 Minuten, kostenlos. Google ändert seine Seiten öfter, einzelne Knöpfe können anders heißen.</div><div class="howto">
@@ -489,7 +489,8 @@ ACT.abVerbG=()=>{if(!abKern())return;const id=$('#g-id').value.trim(),em=$('#g-m
   if(/^GOCSPX-/.test(id)){toast('Das ist der Clientschlüssel. Gebraucht wird die Client-ID');return}
   if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id)){toast('Die Client-ID endet auf .apps.googleusercontent.com');return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Bitte die Google-Adresse eintragen');return}
-  const z=GG.zugang();if(z.email&&z.email!==em&&abCfg('g').an){abWeg('g','Google Kontakte: anderes Konto gewählt')}GG.setzeZugang({clientId:id,email:em});GG.vergiss();closeModal();toast('Weiter zu Google …');abHin('g','verbinden')};
+  const z=GG.zugang();if(KBS.google&&z.email&&z.email.toLowerCase()!==em.toLowerCase()){toast('Eure Mappe liegt in Google Drive. Bitte dasselbe Google-Konto nehmen: '+z.email);return}
+  if(z.email&&z.email!==em&&abCfg('g').an){abWeg('g','Google Kontakte: anderes Konto gewählt')}GG.setzeZugang({clientId:id,email:em});GG.vergiss();closeModal();toast('Weiter zu Google …');abHin('g','verbinden')};
 ACT.abJetzt=d=>{const ds=d.ds;if(!abKern()||AL.an)return;if(ds==='g'&&!GG.zugang().clientId){ACT.abEin({ds});return}if(!AB_DIENST[ds].bereit()){abHin(ds,'jetzt');return}abVorschau(ds)};
 const abVorschau=ds=>abLauf(ds,async()=>{const A=AB_DIENST[ds],pl=AL.plan=await abPlanen(ds);
   // Schon einmal bestätigt und nichts Ungewöhnliches: gleich ausführen

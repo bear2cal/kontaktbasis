@@ -18,7 +18,7 @@ const fund = (stufe, text) => funde.push({ stufe, text });
 // Erlaubte Gegenstellen. Jede Erweiterung muss hier bewusst eingetragen werden.
 const CONNECT_OK = ["'self'", 'https://graph.microsoft.com', 'https://login.microsoftonline.com', 'https://login.live.com', 'https://api.onedrive.com',
   'https://*.1drv.com', 'https://*.sharepoint.com', 'https://*.livefilestore.com', 'https://*.microsoftpersonalcontent.com', 'https://*.svc.ms',
-  'https://people.googleapis.com',
+  'https://people.googleapis.com', 'https://sheets.googleapis.com', 'https://www.googleapis.com',
   'https://openplzapi.org', 'https://nominatim.openstreetmap.org', 'https://www.wikidata.org', 'https://query.wikidata.org', 'https://commons.wikimedia.org'];
 const SCOPES_OK = { scopes: ['User.Read', 'Files.ReadWrite'], scopesWide: ['User.Read', 'Files.ReadWrite.All'], scopesKontakte: ['Contacts.ReadWrite'] };
 
@@ -104,10 +104,16 @@ function pruefeRechte() {
   else console.log('  ✓ Microsoft-Berechtigungen wie vereinbart');
 }
 
+// Google: nur Kontakte und die von der App selbst angelegten Dateien, nie das ganze Google Drive
+function pruefeGoogle() {
+  const ok = ['contacts', 'drive.file'], ist = [...(read('google.js') + read('store-google.js') + read('store.js')).matchAll(/googleapis\.com\/auth\/([\w.]+)/g)].map(m => m[1]).filter(x => !ok.includes(x));
+  if (ist.length) fund('hoch', 'Google-Berechtigung erweitert: ' + ist.join(', ')); else console.log('  ✓ Google-Berechtigungen wie vereinbart');
+}
+
 function pruefeSchluessel() {
   const muster = [[/AKIA[0-9A-Z]{16}/, 'AWS-Schlüssel'], [/ghp_[A-Za-z0-9]{36}/, 'GitHub-Token'], [/sk-[A-Za-z0-9]{32,}/, 'API-Schlüssel'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'privater Schlüssel'],
     [/client_secret\s*[:=]\s*['"][^'"]{8,}/i, 'Client-Secret'], [/eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\./, 'Anmelde-Token (JWT)']];
-  const dateien = ['index.html', 'store.js', 'google.js', 'config.js', 'sw.js', 'i18n.js', 'i18n-en.js', ...fs.readdirSync(path.join(ROOT, 'tools')).map(f => 'tools/' + f).filter(f => /\.(js|py|html)$/.test(f))];
+  const dateien = ['index.html', 'store.js', 'google.js', 'store-google.js', 'config.js', 'sw.js', 'i18n.js', 'i18n-en.js', ...fs.readdirSync(path.join(ROOT, 'tools')).map(f => 'tools/' + f).filter(f => /\.(js|py|html)$/.test(f))];
   let n = 0;
   for (const f of dateien) { const t = read(f); for (const [re, was] of muster) if (re.test(t)) { fund('kritisch', `${was} in ${f}`); n++; } }
   if (!n) console.log('  ✓ keine Schlüssel oder Tokens im Code');
@@ -115,7 +121,7 @@ function pruefeSchluessel() {
 
 (async () => {
   console.log('Sicherheitsprüfung ABC Kontakte');
-  await pruefeBibliotheken(); pruefeCsp(); pruefeRechte(); pruefeSchluessel();
+  await pruefeBibliotheken(); pruefeCsp(); pruefeRechte(); pruefeGoogle(); pruefeSchluessel();
   const ord = ['kritisch', 'hoch', 'mittel', 'hinweis'];
   funde.sort((a, b) => ord.indexOf(a.stufe) - ord.indexOf(b.stufe));
   funde.forEach(f => console.log(`  ${f.stufe === 'hinweis' ? 'ℹ' : '✗'} [${f.stufe}] ${f.text}`));

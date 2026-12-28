@@ -1,13 +1,13 @@
 /* ---------- Echte App: Anbindung an Speicherschicht, Online-Dienste, Updates ---------- */
 const KBS=window.KB_STORE;const REAL=!!(KBS&&KBS.mode==='graph');
-if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()},state:()=>S,conflict:c=>kbConflict(c),ruhig:()=>!document.querySelector('.scrim,#kbLock')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&![...document.querySelectorAll('#main input:not([type=checkbox]):not([type=radio]):not([type=search]):not([type=file]),#main textarea')].some(e=>e.value!==e.defaultValue),nurLesen:()=>nurLesen(),offen:i=>kbOffen(i)});
+if(KBS)KBS.install({ACT,CHG,toast,render,modal,closeModal,replace:x=>{S=x;migrate();syncLegacy();render()},state:()=>S,conflict:c=>kbConflict(c),ruhig:()=>!document.querySelector('.scrim,#kbLock')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&![...document.querySelectorAll('#main input:not([type=checkbox]):not([type=radio]):not([type=search]):not([type=file]),#main textarea')].some(e=>e.value!==e.defaultValue),umgezogen:u=>{log('Umzug der Mappe nach '+u.ort+': '+u.zeilen+' Zeilen verglichen');if(u.ort==='Google Drive'&&S.bakMac)S.bakMac='';save();render()},nurLesen:()=>nurLesen(),offen:i=>kbOffen(i)});
 /* Ungespeicherte Änderungen: oben deutlich zeigen */
 function kbOffen(i){let el=document.getElementById('kbOffen');
   if(!i){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='kbOffen';el.setAttribute('role','status');document.body.appendChild(el)}
   const html=i.streit?`<span class="grow"><b>${i.n===1?'1 Eintrag wurde':i.n+' Einträge wurden'} gleichzeitig geändert.</b> Bitte wähle, welche Fassung gilt.</span><button class="btn sm primary" data-act="confOpen">Ansehen</button>`:`<span class="grow"><b>${i.n===1?'1 Änderung':i.n+' Änderungen'} noch nicht gespeichert.</b> ${i.error?esc(i.error)+'. ':''}Sie bleiben auf diesem Gerät, bis das Speichern klappt.</span><button class="btn sm primary" data-act="kbFlush">Jetzt speichern</button>`;
   if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false}
-ACT.kbFlush=()=>{if(!KBS)return;toast('Speichere …');KBS.error=null;KBS.flush().then(()=>{if(!KBS.error)toast('Gespeichert')})};
+ACT.kbFlush=()=>{if(!KBS)return;if(KBS.googleErneuern(true))return;toast('Speichere …');KBS.error=null;KBS.flush().then(()=>{if(!KBS.error)toast('Gespeichert')})};
 ACT.confOpen=()=>confDlg();
 /* Gleichzeitige Änderungen: beide Fassungen zeigen und wählen lassen */
 const CONF_T={per:'Person',fam:'Haushalt',org:'Organisation',kw:'Kontaktweg',anl:'Anlass',vorg:'Eingang',kind:'Eigener Kontakt',bild:'Bild'};
@@ -43,7 +43,7 @@ const demoOn=()=>{try{return localStorage.getItem(DEMO_KEY)==='1'}catch(e){retur
 function kbWelcome(){let el=document.getElementById('kbWelcome');
   if(REAL||demoOn()){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='kbWelcome';el.className='kb-welcome';el.setAttribute('role','dialog');el.setAttribute('aria-label','Anmelden');document.body.appendChild(el)}
-  const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>ABC Kontakte</h1><div class="s muted">Eure Kontakte aus der Excel-Mappe in OneDrive</div></div></div>
+  const html=`<div class="kb-welcome-box"><div class="kb-logo"><img src="icons/icon-192.png" alt=""><div><h1>ABC Kontakte</h1><div class="s muted">Eure Kontakte aus eurer Mappe in OneDrive oder Google Drive</div></div></div>
    ${KBS?KBS.panelHtml(esc):''}
    <div class="s muted">Die App speichert keine Kontaktdaten auf einem fremden Server. Sie liest und schreibt nur eure Mappe.</div>
    <div><button class="btn ghost sm" data-act="demoStart">Demo mit erfundenen Beispieldaten ansehen</button>${window.KB_I18N?` · <button class="btn ghost sm" data-act="langSet" data-l="${KB_I18N.lang==='en'?'de':'en'}" translate="no">${KB_I18N.lang==='en'?'Deutsch':'English'}</button>`:''}</div></div>`;
@@ -59,11 +59,12 @@ if(REAL){
   bakMake=function(auto){KBS.backup((S.backupPlan||{}).behalten||10).then(n=>{S.backupPlan.last=T;S.sync.backupLast=T;log((auto?'Automatische ':'')+'Sicherung angelegt: '+n);save();render();toast('Sicherung angelegt: '+n)},e=>toast('Sicherung fehlgeschlagen: '+e.message))};
   ACT.bakNow=()=>{toast('Sicherung wird angelegt …');bakMake(false)};
   ACT.bakList=()=>modal('Sicherung wiederherstellen',`<div class="howto"><div><span class="step-n">1</span><span>In OneDrive den Ordner <b>Kontaktbasis Sicherungen</b> neben eurer Mappe öffnen.</span></div><div><span class="step-n">2</span><span>Die gewünschte Kopie herunterladen oder öffnen und prüfen.</span></div><div><span class="step-n">3</span><span>Zum Zurücksetzen: in OneDrive bei der Mappe <b>Versionsverlauf</b> wählen und eine ältere Version wiederherstellen, oder die Kopie umbenennen und hier unter Konten neu verbinden.</span></div></div>`,'<button class="btn primary" data-act="close">Verstanden</button>');
+  if(KBS.google)ACT.bakList=()=>modal('Sicherung wiederherstellen',`<div class="howto"><div><span class="step-n">1</span><span>In Google Drive eure Mappe öffnen und <b>Datei › Versionsverlauf</b> wählen. Dort lässt sich ein früherer Stand wiederherstellen.</span></div><div><span class="step-n">2</span><span>Oder im Ordner <b>Kontaktbasis Sicherungen</b> die gewünschte Kopie umbenennen, sodass das Datum am Ende wegfällt. Dann hier unter Konten <b>Mappe trennen</b> und die Kopie öffnen.</span></div></div>`,'<button class="btn primary" data-act="close">Verstanden</button>');
   bakGet=()=>[];
   bakExternDl=()=>KBS.download().then(buf=>fileSave((KBS.file.name||'Kontaktbasis.xlsx').replace(/\.xlsx$/i,'')+' Kopie '+T+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})));
 }
 // Nutzer umbenennen (Personen-Tab der Einstellungen)
-function usersPanel(){return `<div class="panel"><div class="panel-h"><h3>Namen in der App</h3></div><div class="s muted">Erscheinen in „bearbeitet von“; wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung. Die dritte Person sieht die Kinder-Ansicht.</div><div class="form">${USERS.map((u,i)=>`<label for="usr-${i}">${i<2?'Elternteil '+(i+1):'Kind'}</label><input type="text" id="usr-${i}" value="${esc(u)}">`).join('')}</div><div class="toolbar end"><button class="btn primary" data-act="usersSave">Speichern</button></div></div>`}
+function usersPanel(){return `<div class="panel"><div class="panel-h"><h3>Namen in der App</h3></div><div class="s muted">Erscheinen in „bearbeitet von“; wer bearbeitet, ergibt sich aus der ${REAL?KBS.anbieter:'Microsoft'}-Anmeldung. Die dritte Person sieht die Kinder-Ansicht.</div><div class="form">${USERS.map((u,i)=>`<label for="usr-${i}">${i<2?'Elternteil '+(i+1):'Kind'}</label><input type="text" id="usr-${i}" value="${esc(u)}">`).join('')}</div><div class="toolbar end"><button class="btn primary" data-act="usersSave">Speichern</button></div></div>`}
 ACT.usersSave=()=>{const n=[0,1,2].map(i=>($('#usr-'+i).value||'').trim());if(n.some(x=>!x)||new Set(n).size<3){toast('Bitte drei verschiedene Namen');return}const old=USERS.slice();S.users=n;USERS.splice(0,3,...n);if(old.includes(U.user))U.user=n[old.indexOf(U.user)];try{localStorage.setItem(KEY+'-user',U.user)}catch(e){}log('Namen in der App: '+n.join(', '));save();renderShell();render();toast('Gespeichert')};
 // Organisationsdaten aus Wikidata (öffentlich, ohne Anmeldung)
 const WD={};const WD_API='https://www.wikidata.org/w/api.php?format=json&origin=*&';
@@ -129,7 +130,7 @@ landOnline=async w=>{const a=adrParts(w);if(!a||a.land||adrLand(a).sicher)return
 // Update: neue Version erkennen
 const KB_BUILD=window.KB_BUILD||'';
 async function updFetch(){try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).build}catch(e){return null}}
-async function updApply(){try{await Promise.all(['./','index.html','store.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>null)))}catch(e){}try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
+async function updApply(){try{await Promise.all(['./','index.html','google.js','store-google.js','store.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>null)))}catch(e){}try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}if(KBS&&KBS.flush)await KBS.flush();location.reload()}
 // Neue Version: nur ein Hinweis oben mit „Jetzt neu laden“ (Updates kommen automatisch über GitHub Pages)
 ACT.updNow=()=>updApply();
 function updBanner(b){if(document.getElementById('kbUpd'))return;const d=document.createElement('div');d.id='kbUpd';d.setAttribute('role','status');
@@ -160,7 +161,7 @@ const VORSCHLAG_NAME=()=>'ABC Kontakte Vorschläge von '+KID()+'.xlsx';
 const fmtD=d=>d?fmt(String(d).slice(0,10)):'–';
 // Wer bearbeitet, ergibt sich aus der Microsoft-Anmeldung; Umschalten gibt es nur in der Demo.
 {const _rs2=renderShell;renderShell=function(){_rs2.apply(this,arguments);if(!REAL)return;
-  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc('+(innerWidth<760?70:12)+'px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Die Mappe gehört einem anderen Microsoft-Konto.';document.body.appendChild(d)}}}
+  if(ROLE==='lesen'&&!document.getElementById('kbRo')){const d=document.createElement('div');d.id='kbRo';d.setAttribute('role','status');d.style.cssText='position:fixed;bottom:calc('+(innerWidth<760?70:12)+'px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:.86rem;max-width:calc(100vw - 32px)';d.textContent='Nur lesen: Die Mappe gehört einem anderen '+KBS.anbieter+'-Konto.';document.body.appendChild(d)}}}
 if(REAL){
   if(ROLE==='eltern')U.user=KBS.user||USERS[0];
   if(ROLE==='kind')U.user=KID();
@@ -178,7 +179,7 @@ function auszugAoa(){const fam=S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p
   return [['Familie',[AZ_COLS,...fam.map(p=>[p.id,p.vorname,p.nachname,p.mobil||'',p.email||'',p.geburtstag||'',p.gebOJ?'ja':'',adr(p),p.famId&&F(p.famId)?fname(F(p.famId)):''])]],
     ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.']]]]}
 let AZ_T=null,AZ_SIG='';
-async function auszugWrite(force){const r=S.rechte;if(ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
+async function auszugWrite(force){const r=S.rechte;if(KBS.google||ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
   const a=auszugAoa();const sig=JSON.stringify(a[0][1]);if(!force&&sig===AZ_SIG)return;
   const f=await KBS.putBeside(AUSZUG_NAME(),xlsxBytes(a));AZ_SIG=sig;r.auszug=Object.assign({},r.auszug||{},{driveId:f.driveId,id:f.id,name:f.name,stand:new Date().toISOString().slice(0,16)});return f}
 if(REAL&&ROLE==='eltern')KBS.afterWrite=()=>{if(!S.rechte.auszug)return;clearTimeout(AZ_T);AZ_T=setTimeout(()=>auszugWrite(false).then(f=>{if(f)save()}).catch(()=>{}),4000)};
@@ -195,11 +196,11 @@ ACT.permRefresh=()=>{PERM=null;render();permLoad()};
 ACT.permDel=d=>{const p=(PERM||[]).find(x=>x.id===d.id);if(!p)return;modal('Freigabe entfernen',`<div class="s">Danach kann <b>${esc(permWho(p))}</b> die Mappe nicht mehr öffnen.</div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="permDelDo" data-id="${esc(p.id)}">Entfernen</button>`)};
 ACT.permDelDo=d=>{closeModal();KBS.removePermission(d.id).then(()=>{log('Freigabe der Mappe entfernt: '+permWho((PERM||[]).find(x=>x.id===d.id)||{}));save();toast('Freigabe entfernt');ACT.permRefresh()},e=>toast('Fehlgeschlagen: '+e.message))};
 function accessPanel(){if(!REAL)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3><span class="chip">Demo</span></div><div class="s">Mit verbundener Mappe zeigt die App hier, welche Microsoft-Konten die Mappe öffnen dürfen, und warnt bei riskanten Freigaben.</div></div>`;
-  if(ROLE!=='eltern')return '';if(PERM===null){setTimeout(permLoad,0);return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s muted">Wird bei Microsoft abgefragt …</div></div>`}
+  if(ROLE!=='eltern')return '';if(PERM===null){setTimeout(permLoad,0);return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s muted">Wird bei ${KBS.anbieter} abgefragt …</div></div>`}
   if(PERM.err)return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3></div><div class="s">Konnte nicht abgefragt werden: ${esc(PERM.err)}</div><div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`;
   const risky=PERM.filter(permRisk);
   return `<div class="panel"><div class="panel-h"><h3>Zugriff auf die Mappe</h3>${risky.length?`<span class="chip bad">${risky.length} Warnung${risky.length>1?'en':''}</span>`:'<span class="chip ok">in Ordnung</span>'}</div>
-   <div class="s muted" style="margin-bottom:6px">So steht es in OneDrive. Nur das Eltern-Konto soll die Mappe bearbeiten können.</div><div class="rows">${PERM.map(p=>{const rk=permRisk(p);const own=p.roles&&p.roles.includes('owner');
+   <div class="s muted" style="margin-bottom:6px">So steht es in ${KBS.ort}. Nur das Eltern-Konto soll die Mappe bearbeiten können.</div><div class="rows">${PERM.map(p=>{const rk=permRisk(p);const own=p.roles&&p.roles.includes('owner');
    return `<div class="row"><div class="grow"><div class="t">${esc(own?'Eltern-Konto (Besitzer)':permWho(p))}</div><div class="s">${esc((p.roles||[]).map(x=>({owner:'Besitzer',write:'bearbeiten',read:'lesen'}[x]||x)).join(', '))}${p.link?' · Link':''}${rk?` · <b style="color:var(--bad)">${esc(rk)}</b>`:''}</div></div>${own?'':`<button class="btn sm" data-act="permDel" data-id="${esc(p.id)}">Entfernen</button>`}</div>`}).join('')}</div>
    <div class="toolbar end"><button class="btn sm" data-act="permRefresh">Erneut prüfen</button></div></div>`}
 function auszugPanel(){const r=S.rechte;const a=r.auszug;
@@ -213,7 +214,7 @@ CHG.azMail=el=>{S.rechte.kindKonto=el.value.trim();save()};
 function vorschlagPanel(){const r=S.rechte;return `<div class="panel"><div class="panel-h"><h3>Vorschläge von ${esc(KID())}</h3>${r.vorschlagLink?'<span class="chip ok">verbunden</span>':''}</div>
    <div class="s">${esc(KID())} schreibt Änderungswünsche in eine eigene Datei und teilt sie lesend mit euch. Den Link aus der E-Mail von Microsoft hier einmal einfügen. Neue Vorschläge landen im Eingang zur Freigabe.</div>
    <div class="addrow" style="margin-top:8px"><input type="url" id="vs-link" value="${esc(r.vorschlagLink||'')}" placeholder="Link zur Datei ${esc(VORSCHLAG_NAME())}" aria-label="Link zur Vorschlagsdatei"><button class="btn" data-act="vsSave">${r.vorschlagLink?'Jetzt abholen':'Verbinden'}</button></div>${r.vorschlagStand?`<div class="s muted">Zuletzt abgeholt ${esc(r.vorschlagStand.replace('T',', '))}</div>`:''}</div>`}
-async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'||!r.vorschlagLink||!window.XLSX)return 0;
+async function vorschlagFetch(quiet){const r=S.rechte;if(!REAL||ROLE!=='eltern'||!r.vorschlagLink||!window.XLSX||KBS.google)return 0;
   const {buf}=await KBS.readShared(r.vorschlagLink);const rows=xlsxRows(buf,'Vorschläge');const seen=new Set(S.vorg.map(v=>v.sugId).filter(Boolean));let n=0;
   rows.forEach(x=>{const id=String(x['ID']||'');if(!id||seen.has(id))return;const p=x['Kontakt-ID']&&P(x['Kontakt-ID']);const t=String(x['Text']||'');const rec=parseText(t);if(p){rec.vorname=p.vorname;rec.nachname=p.nachname}
     const v=mkVorg(rec,'Vorschlag von '+KID(),(x['Kontakt']||'')+': '+t,KID(),String(x['Datum']||'').slice(0,10)||T);v.sugId=id;if(p&&v.ziel!==p.id){v.ziel=p.id;v.grund='Vorschlag zu diesem Kontakt';buildItems(v)}n++});
@@ -253,12 +254,12 @@ if(REAL&&ROLE==='kind'){
    <div class="panel"><div class="rows"><div class="row"><div class="grow"><div class="t">Apple Kontakte</div><div class="s">Austausch mit deiner eigenen Apple ID, nur deine Mappe.</div></div><button class="btn sm" data-act="kidVcf">vCard holen</button></div></div></div></section>`};
 }
 // Einstellungen › Personen: Zugriff, Auszug und Vorschläge unter den Namen
-{const _up=usersPanel;usersPanel=function(){if(REAL&&ROLE!=='eltern')return _up();return _up()+accessPanel()+auszugPanel()+vorschlagPanel()}}
+{const _up=usersPanel;usersPanel=function(){if(REAL&&ROLE!=='eltern')return _up();if(REAL&&KBS.google)return _up()+accessPanel()+`<div class="panel"><div class="panel-h"><h3>Auszug und Vorschläge für ${esc(KID())}</h3><span class="chip">nur mit OneDrive</span></div><div class="s">Der Auszug der Familienkontakte und die Vorschläge zurück funktionieren nur, wenn eure Mappe in OneDrive liegt.</div></div>`;return _up()+accessPanel()+auszugPanel()+vorschlagPanel()}}
 /* Sperre nach 15 Minuten ohne Eingabe (echte App) */
 if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{last=Date.now()},{passive:true}));
   ACT.kbUnlock=()=>{if(window.KB_TEST_TOKEN){document.getElementById('kbLock').remove();last=Date.now();return}KBS.flush().finally(()=>KBS.hooks.ACT.kbRelogin())};
   setInterval(()=>{if(Date.now()-last<15*60*1000||document.getElementById('kbLock'))return;KBS.flush();const d=document.createElement('div');d.id='kbLock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
-    d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
+    d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. '+(KBS.google?'Zum Entsperren meldest du dich neu bei Google an.':'Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.')+'</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
 if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={nextId,landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};

@@ -90,12 +90,34 @@ Clara arbeitet mit ihrem **eigenen Microsoft-Konto** und ihrer **eigenen Mappe**
 
 **Eltern (einmal):** **Einstellungen › Familie & Rechte › Vorschläge von Clara**: den Link aus Claras Mail einfügen, **Verbinden**. Danach holt **Jetzt abholen** Claras Vorschläge in den Eingang, und ihr gebt jeden einzeln frei.
 
+## 5b. 👤 Mappe in Google Drive statt in OneDrive (wahlweise)
+
+OneDrive bleibt der Standard. Wer möchte, legt die Mappe stattdessen in Google Drive ab. Sie ist dort eine Google-Tabelle mit denselben Blättern und Spalten.
+
+**Einmal einrichten:** Damit die App sich bei Google anmelden darf, braucht sie eine Client-ID von Google.
+
+1. https://console.cloud.google.com mit dem Google-Konto öffnen, in dem die Kontakte liegen sollen, und ein Projekt anlegen (Name z. B. `ABC Kontakte`).
+2. Unter **APIs & Dienste › Bibliothek** die **Google Drive API** und die **Google Sheets API** einschalten.
+3. Den **Zustimmungsbildschirm** ausfüllen (App-Name, E-Mail-Adresse).
+4. Unter **Anmeldedaten › Anmeldedaten erstellen › OAuth-Client-ID** den Typ **Webanwendung** wählen. Als **autorisierte Weiterleitungs-URI** `https://kontakte.stoffels.name/` eintragen (mit Schrägstrich am Ende).
+5. Die **Client-ID** an Claude schicken. Sie ist kein Geheimnis und kommt in `config.js` (`googleClientId`). Den Clientschlüssel bitte **nicht** schicken, die App braucht ihn nicht.
+
+**Umziehen:** **Einstellungen › Konten › Nach Google Drive umziehen**. Die App legt in Google Drive eine neue Mappe an, kopiert alles und vergleicht danach jede Zelle. Was unterwegs verloren ging oder abweicht, trägt sie selbst nach und prüft noch einmal. Erst wenn alles übereinstimmt, wechselt sie zur neuen Mappe. Bricht der Umzug ab, bleibt alles in OneDrive. Die alte Mappe ändert die App nicht. Daneben legt sie nur eine kleine Datei `ABC Kontakte Umzug.json` ab, damit andere Geräte vom Umzug erfahren und dort „Umstellen“ anbieten. Zurück nach OneDrive geht es auf demselben Weg.
+
+**Gut zu wissen:**
+- Die App sieht in Google Drive nur Dateien, die sie selbst angelegt hat, nie eure übrigen Dateien. Deshalb arbeiten alle mit **demselben Google-Konto**, andere Konten können die Mappe in der App nicht öffnen.
+- Google gibt Web-Apps nur für etwa eine Stunde Zugang. Danach lädt die App in einer Arbeitspause kurz neu und holt einen neuen Zugang. Offene Änderungen bleiben dabei erhalten.
+- Beim Entsperren nach 15 Minuten zeigt Google die Kontoauswahl. Ein Passwort verlangt Google dabei nicht jedes Mal.
+- Der Auszug für Clara und ihre Vorschläge funktionieren nur mit einer Mappe in OneDrive.
+- Es kommen die Tabellen der App mit, auch eigene Spalten darin. Eigene Blätter ohne Tabelle, Formeln, Farben und Diagramme aus Excel bleiben in der alten Mappe.
+- Sicherungen liegen im Ordner `Kontaktbasis Sicherungen` in Google Drive. Google Drive legt auf dem Mac nur Verweise ab, Time Machine sichert die Kontakte dort also nicht mit. Die monatliche Kopie auf den Mac bleibt deshalb wichtig.
+
 ## 5c. 👤 Abgleich mit Google Kontakte und Outlook (freiwillig)
 
 Beides steht in der App unter Einstellungen › Konten und lässt sich dort verbinden, starten, automatisch schalten und trennen.
 
 - **Outlook:** „Outlook verbinden“ antippen und bei Microsoft einmal zustimmen (Recht `Contacts.ReadWrite`). An der Registrierung aus Schritt 2 ist nichts zu ändern.
-- **Google:** „Google einrichten“ antippen. Die App führt Schritt für Schritt durch das kostenlose Anlegen einer Client-ID bei Google. Als Weiterleitungsadresse gilt genau die Adresse der App, einzuschalten ist die People API. Ein Clientschlüssel wird nicht gebraucht und darf nirgends eingetragen werden.
+- **Google:** „Google einrichten“ antippen. Die App führt Schritt für Schritt durch das kostenlose Anlegen einer Client-ID bei Google. Als Weiterleitungsadresse gilt genau die Adresse der App, einzuschalten ist die **Google People API** (für die Mappe in Google Drive zusätzlich die beiden aus 5b, dieselbe Client-ID gilt für beides). Liegt die Mappe in Google Drive, muss es dasselbe Google-Konto sein. Ein Clientschlüssel wird nicht gebraucht und darf nirgends eingetragen werden.
 
 So arbeitet der Abgleich:
 
@@ -156,8 +178,9 @@ Die Organisationsdaten aus Wikidata und die Postleitzahlen-Prüfung über OpenPL
 |---|---|
 | `index.html` | die App (aus `tools/prototyp.html` und `tools/app-real.js` gebaut) |
 | `store.js` | Lesen und Schreiben der Mappe über Microsoft Graph, Demo-Modus |
+| `google.js` | Google-Anmeldung (gemeinsam für Google Drive und Google Kontakte) |
+| `store-google.js` | Mappe als Google-Tabelle in Google Drive |
 | `config.js` | Client-ID |
-| `google.js` | Anmeldung bei Google per Weiterleitung, ohne Skripte von Google |
 | `tools/abgleich.js` | Abgleich mit Google Kontakte und Outlook (Teil von `index.html`) |
 | `i18n.js`, `i18n-en.js` | Sprache der Oberfläche (Einstellungen › App & Sicherung › Sprache · Language): übersetzt nur die Anzeige, Tabelle Deutsch → Englisch in `i18n-en.js` |
 | `version.json`, `sw.js` | Update-Erkennung, Offline-Start |
