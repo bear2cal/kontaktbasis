@@ -537,7 +537,7 @@ const server = http.createServer((req, res) => {
     await pg.click('.kbox-t[data-c="Verein"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('#glList .glrow').count() > 5, 'Gruppenname öffnet die Abhakliste');
     await pg.fill('[data-inp="glq"]', 'jonas'); await pg.waitForTimeout(100);
-    await pg.click(`#glList .glrow[data-id="${jid}"]`); await pg.waitForTimeout(100);
+    await pg.click(`#glList .glchk[data-id="${jid}"]`); await pg.waitForTimeout(100);
     ok((await kr()).includes('Verein'), 'Abhaken nimmt in die Gruppe auf');
     await pg.click('.modal-f [data-act="close"]'); await pg.waitForTimeout(200);
     ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip[data-node="${jid}"]`).count() === 1, 'Ansicht nach „Fertig“ aktuell');
@@ -1958,7 +1958,7 @@ const server = http.createServer((req, res) => {
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
     const bad = new Set();
     const pruefe = async wo => { const r = await pg.evaluate(() => { const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }; const out = [];
-        document.querySelectorAll('button, [data-act]').forEach(e => { if (!vis(e) || e.closest('.leaflet-container')) return; const a = e.dataset.act || ''; if (/^(sel|openRef|openAnlass|awPick|vOpen|stGo|bildDlg|close|glTog|gPick|critKat|ruleDel)$/.test(a)) return;
+        document.querySelectorAll('button, [data-act]').forEach(e => { if (!vis(e) || e.closest('.leaflet-container')) return; const a = e.dataset.act || ''; if (/^(sel|openRef|openAnlass|awPick|vOpen|stGo|bildDlg|close|pk|pkZu|pkGeh|glTog|gPick|critKat|ruleDel)$/.test(a)) return;
           const t = (e.innerText || '').replace(/\s+/g, ' ').trim(); if (!t) return;
           if (!/[A-Za-zÄÖÜäöüß0-9]/.test(t)) out.push('nur Symbol: ' + t + ' (' + a + ')');
           else if (/^[a-zäöü]/.test(t) && e.tagName === 'BUTTON' && !/btn\b/.test('') && !e.closest('.seg, .kmode, [role="group"]')) out.push('klein: ' + t + ' (' + a + ')'); });
@@ -3244,9 +3244,9 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const S = KB_TEST_API.S(); S.kw = S.kw.filter(k => k.owner !== 'P-005' || !/Mobil|Messenger/.test(k.art)); [['Mobil', ''], ['Messenger', 'WhatsApp']].forEach(([art, dienst], i) => S.kw.push({ id: 'KT' + i, owner: 'P-005', art, typ: 'privat', wert: '+49 160 0000202', dienst, status: 'aktiv', bev: true, ab: '', bis: '', quelle: '' })); });
     await zeig('P-005', 'P'); await pg.locator('[data-act="editPerson"]:visible').first().click(); await pg.fill('.ed-row[data-id="KT0"] .ed-wert', '+49 160 0000303'); await pg.click('[data-act="edSave"]'); await pg.waitForTimeout(400);
     const wa = await S(`S.kw.filter(k=>k.owner==='P-005'&&k.status==='aktiv'&&/Mobil|Messenger/.test(k.art)).map(k=>k.wert)`); ok(wa.length === 2 && wa.every(x => /303$/.test(x)), nm + ': WhatsApp-Nummer folgt dem Handy ' + wa);
-    // Auswahlmodus: Zeile kreuzt an
-    await geh('kontakte'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.sel = null; U.bulkOn = true; U.bulk = []; KB_TEST_API.render(); }); await pg.locator('#klist .item .t').first().click();
-    ok(await pg.locator('#bulkN').innerText() === '1 ausgewählt', nm + ': Tippen auf die Zeile wählt aus'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.bulk = []; KB_TEST_API.render(); });
+    // Auswahlmodus: Kästchen kreuzt an, die Zeile zeigt den Kontakt zum An- und Abwählen (Wunsch 28.12.2026)
+    await geh('kontakte'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.sel = null; U.bulkOn = true; U.bulk = []; KB_TEST_API.render(); }); await pg.locator('#klist .item .t').first().click(); await pg.click('.pk-sel'); await pg.locator('.pkw .modal-f [data-act="pkZu"]').click();
+    ok(await pg.locator('#bulkN').innerText() === '1 ausgewählt', nm + ': Tippen auf die Zeile zeigt den Kontakt, dort auswählen'); await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.bulk = []; KB_TEST_API.render(); });
     // Einzeln löschen, Papierkorb zeigt einen Eintrag, Wiederherstellen bringt Person und Haushalt
     await S(`(S.per.find(p=>p.vorname==='Renate').kreise=['Freunde'],1)`); const rid = await S(`S.per.find(p=>p.vorname==='Renate').id`); await zeig(rid, 'P');
     await pg.locator('.dhead-acts .dmore summary:visible').first().click(); { const r = await pg.locator('.dhead-acts .dmore-m').boundingBox(); ok(r.x >= 0 && r.x + r.width <= vp.width, nm + ': Menü „Mehr …“ ganz im Bild'); } await pg.locator('[data-act="delOne"]:visible').click(); await pg.click('[data-act="delDo"]'); await pg.waitForTimeout(300);
@@ -3322,6 +3322,65 @@ const server = http.createServer((req, res) => {
     await regel('firma', 'kontakte'); await tipp(); ok((await liste()).length > 0, nm + ': Kontakte-Filter hat dieselben Vorschläge'); await pg.locator('.rv-l:visible .org-o').first().click(); await pg.waitForTimeout(200); ok(await inp.count() === 0 || (await inp.inputValue()) !== '', nm + ': Wahl im Kontakte-Filter bleibt stehen');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('76. Rückweg: nach Erledigung und beim Zurückgehen im Ablauf bleiben (Wunsch 28.12.2026)');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) { const mobil = nm !== 'Mac';
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const U = () => pg.evaluate(() => { const u = KB_TEST_API.U(); return { view: u.view, ptab: u.ptab, pOpen: u.pOpen, sel: u.sel, q: u.q, gtab: u.gtab }; });
+    const bar = async () => (await pg.locator('.ret-bar').count()) ? (await pg.locator('.ret-bar').first().innerText()).replace(/\s+/g, ' ') : '';
+    const hash = async v => { await pg.evaluate(v => { location.hash = v; }, v); await pg.waitForTimeout(250); };
+    const klick = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(300); };
+    const thema = async k => { await hash('start'); await klick(`.st-todo .st-link[data-o="${k}"]`); };
+    // Sechs erfundene Paare, damit nach dem ersten noch etwas zu tun ist
+    await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(); for (let i = 0; i < 6; i++) for (const s of ['a', 'b']) { const n = 'Quintus' + 'abcdef'[i].repeat(3);
+      S.per.push({ id: 'P-9' + i + s, vorname: n, nachname: 'Zweifach' + 'ghjklm'[i].repeat(3), geburtstag: '1970-01-0' + (i + 1), famId: '', orgId: '', kreise: [], status: 'aktiv', geprueft: '', tage: [], rel: [], notiz: '' }); } A.syncLegacy(); A.render(); });
+
+    // 1. Dubletten: zusammenführen und „zwei verschiedene“ bleiben in der Liste
+    await thema('dup'); const paare = pg.locator('#pt-dup + .pt-items [data-act="dupOpen"]'); const n0 = await paare.count();
+    const paar = i => `#pt-dup + .pt-items [data-act="dupOpen"][data-a="P-9${i}a"]`;
+    await pg.locator(paar(3)).scrollIntoViewIfNeeded(); const y0 = await pg.evaluate(() => document.querySelector('#main').scrollTop);
+    await klick(paar(3)); await klick('.modal [data-act="dupMerge"]'); let u = await U();
+    ok(u.view === 'pruefen' && u.ptab === 'bestand' && u.pOpen === 'dup' && await paare.count() === n0 - 1, nm + ': nach dem Zusammenführen bleibt die Dublettenliste offen (' + n0 + ' → ' + await paare.count() + ')');
+    ok(Math.abs(await pg.evaluate(() => document.querySelector('#main').scrollTop) - y0) < 120, nm + ': an derselben Stelle der Liste');
+    ok(await pg.evaluate(() => KB_TEST_API.S().per.filter(p => /^P-93/.test(p.id)).length) === 1, nm + ': das Paar ist zusammengeführt');
+    await klick(paar(4)); await klick('.modal [data-act="dupIgnore"]'); ok((await U()).pOpen === 'dup' && await paare.count() === n0 - 2, nm + ': „Zwei verschiedene“ bleibt ebenfalls in der Liste');
+
+    // 2. Aus der Dublettenliste einen Kontakt öffnen, zurück, dann löschen: jedes Mal wieder die Liste
+    const name = i => pg.locator(`#pt-dup + .pt-items .lnk[data-id="P-9${i}a"]`).first();
+    await name(2).click(); await pg.waitForTimeout(300); ok((await U()).sel === 'P-92a' && /Zurück zu Doppelte/.test(await bar()), nm + ': Kontakt aus der Liste geöffnet, Rückweg oben'); ok(await pg.locator('.back:visible').count() === 0, nm + ': nur ein Zurück-Knopf');
+    await klick('[data-act="retGo"]'); ok((await U()).pOpen === 'dup' && await name(2).isVisible(), nm + ': Zurück führt zur Liste an dieselbe Stelle');
+    await name(2).click(); await pg.waitForTimeout(300); await pg.goBack(); await pg.waitForTimeout(400); ok((await U()).view === 'pruefen' && (await U()).pOpen === 'dup' && await name(2).isVisible(), nm + ': „Zurück“ des Browsers führt ebenfalls zur Liste');
+    await name(2).click(); await pg.waitForTimeout(300); await mehr(pg, '.detail [data-act="delOne"]'); await pg.waitForTimeout(200); await klick('.modal [data-act="delDo"]'); u = await U();
+    ok(u.view === 'pruefen' && u.pOpen === 'dup' && await paare.count() === n0 - 3, nm + ': nach dem Löschen geht es von selbst zurück zur Liste'); ok(await pg.locator('[data-act="delUndo"]:visible').count() === 1, nm + ': „Rückgängig“ steht dort');
+    await klick('[data-act="delUndo"]'); ok(await paare.count() === n0 - 2, nm + ': Rückgängig holt das Paar zurück');
+
+    // 3. Prüfdatum: Kontakt bearbeitet und gespeichert, dann zurück zum Thema
+    await thema('old'); const id = await pg.locator('#pt-old + .pt-items [data-act="openRef"].btn').first().getAttribute('data-id'); await klick('#pt-old + .pt-items [data-act="openRef"].btn');
+    await klick('.detail [data-act="editPerson"]'); await klick('.modal [data-act="edSave"]'); u = await U();
+    ok(u.view === 'pruefen' && u.pOpen === 'old' && await pg.locator(`#pt-old + .pt-items [data-id="${id}"]`).count() === 0, nm + ': gespeichert, erledigt, wieder in der Liste „Prüfdatum“');
+
+    // 4. Adressen: Vorschlag im Eingang erledigt, zurück zum Thema
+    await thema('adr'); await klick('#pt-adr + .pt-items [data-act="ptOne"]'); ok((await U()).ptab === 'neu' && /Zurück zu Adressen/.test(await bar()), nm + ': Vorschlag im Eingang mit Rückweg');
+    await klick('.vcur .vfoot [data-act="vDropAll"]'); if (await pg.locator('.modal [data-act="vDropAll"]').count()) await klick('.modal [data-act="vDropAll"]'); u = await U();
+    ok(u.view === 'pruefen' && u.ptab === 'bestand', nm + ': Vorgang erledigt, zurück im Prüfthema (' + u.ptab + ')');
+
+    // 5. Kontakt → Haushalt → zurück, Suche bleibt erhalten
+    const px = await pg.evaluate(() => { const S = KB_TEST_API.S(); const f = S.fam.find(f => S.per.filter(p => p.famId === f.id && p.status === 'aktiv').length > 1); return { p: S.per.find(p => p.famId === f.id && p.status === 'aktiv'), f: f.id }; });
+    await pg.evaluate(() => { KB_TEST_API.U().ret = null; KB_TEST_API.U().sel = null; KB_TEST_API.U().kmode = 'P'; }); await hash('kontakte'); await pg.fill('#kSearch', px.p.vorname); await klick(`#klist [data-id="${px.p.id}"]`); await klick(`.detail [data-act="openRef"][data-id="${px.f}"]`);
+    ok((await U()).sel === px.f && (await bar()).includes('Zurück zu ' + px.p.vorname), nm + ': vom Kontakt zum Haushalt, Rückweg nennt den Kontakt: ' + await bar());
+    await klick('[data-act="retGo"]'); u = await U(); ok(u.sel === px.p.id && u.q === px.p.vorname && await bar() === '', nm + ': zurück beim Kontakt, Suche erhalten');
+    // Kind im Haushalt anlegen: danach weiter im Haushalt
+    await klick(`.detail [data-act="openRef"][data-id="${px.f}"]`); await klick('.detail [data-act="newPerson"][data-rolle="Kind"]'); await pg.fill('.modal #e-vorname', 'Quirina'); await klick('.modal [data-act="edSave"]');
+    ok((await U()).sel === px.f && /Quirina/.test(await pg.locator('.detail').innerText()), nm + ': Kind angelegt, weiter im Haushalt');
+
+    // 6. Ehrentage und Wochenrunde
+    await hash('ehrentage'); await klick('#main [data-act="openRef"]'); ok(/Zurück zu Ehrentage/.test(await bar()), nm + ': aus den Ehrentagen mit Rückweg'); await klick('[data-act="retGo"]'); ok((await U()).view === 'ehrentage', nm + ': zurück in den Ehrentagen');
+    await hash('start'); await klick('[data-act="wrStart"]'); await klick('.modal [data-act="wrTo"][data-i="2"]'); await klick('.modal [data-act="wrGo"]'); ok(/Zurück zur Wochenrunde/.test(await bar()), nm + ': aus der Wochenrunde mit Rückweg'); if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/rueckweg-wochenrunde-' + nm.toLowerCase() + '.png' });
+    await klick('[data-act="retGo"]'); ok(/Schritt 3 von 5/.test(await pg.locator('.modal').innerText()), nm + ': Wochenrunde geht beim selben Schritt weiter'); await klick('.modal [data-act="wrTo"]');
+    // Menü beendet den Rückweg
+    await pg.keyboard.press('Escape'); await thema('dup'); await name(0).click(); await pg.waitForTimeout(300); if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/rueckweg-kontakt-' + nm.toLowerCase() + '.png' });
+    await klick((mobil ? '#tabbar' : '#nav') + ' [data-v="gruppen"]'); ok(await bar() === '' && (await U()).view === 'gruppen', nm + ': über das Menü beginnt ein neuer Weg');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   console.log('75. Gruppenzuordnungen gesammelt ändern, Filter „alle zugleich“');
   for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { deviceScaleFactor: process.env.SHOTS ? 2 : 1 }); const nm = mobil ? 'iPhone' : 'Mac';
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1300);
@@ -3350,7 +3409,7 @@ const server = http.createServer((req, res) => {
     ok(s.a === 'Verwandtschaft,Karte,Sonst' && s.b === 'Verwandtschaft,Sonst' && s.f === 'Verwandtschaft,Sonst' && s.o === 'Verwandtschaft; Sonst' && s.k === '' && s.c === 'Freunde', nm + ': zwei Gruppen in einem Schritt geändert, Karte und Unbeteiligte bleiben ' + JSON.stringify(s));
     await pg.locator('[data-act="bulkUndo"]').first().click(); await pg.waitForTimeout(250); ok(JSON.stringify(await st()) === JSON.stringify(vor), nm + ': „Rückgängig“ stellt alles wieder her');
     // Einen Teil ändern: die Auswahl bleibt an, der Rest steht noch da
-    await pg.evaluate(() => { KB_TEST_API.U().bulkOn = true; KB_TEST_API.U().bulk = []; KB_TEST_API.render(); }); await pg.locator(`#klist .item[data-id="${d.b}"] .t`).click(); await pg.click('[data-act="gaOpen"][data-s="k"]'); await tu('Verwandtschaft', 0); await pg.click('[data-act="gaDo"]'); await pg.waitForTimeout(250); s = await st();
+    await pg.evaluate(() => { KB_TEST_API.U().bulkOn = true; KB_TEST_API.U().bulk = []; KB_TEST_API.render(); }); await pg.locator(`#klist .item[data-id="${d.b}"] input.bk`).click(); await pg.click('[data-act="gaOpen"][data-s="k"]'); await tu('Verwandtschaft', 0); await pg.click('[data-act="gaDo"]'); await pg.waitForTimeout(250); s = await st();
     ok(s.b === 'Freunde' && await list() === [d.a, d.f, d.o].sort().join() && await pg.locator('.bulkbar').count() === 1 && await pg.locator('#klist .bk:checked').count() === 0, nm + ': übrige Treffer lassen sich gleich weiterbearbeiten');
     // Gruppen › Auswählen: derselbe Filter und derselbe Dialog
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.gtab = 'auswahl'; U.au = null; location.hash = 'gruppen'; }); await pg.waitForTimeout(300);
@@ -3372,6 +3431,92 @@ const server = http.createServer((req, res) => {
     // „alle zugleich“: Haushalt in der einen, seine Personen in der anderen Gruppe
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.fl = { kats: ['Karte', 'Freunde'], zug: true, rules: [], logic: 'und' }; KB_TEST_API.render(); }); await pg.waitForTimeout(150); ok((await list()).split(',').includes(d.f), nm + ': „alle zugleich“ findet auch Haushalte, deren Gruppen auf Haushalt und Person verteilt sind');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('77. Eingang: eigene Notiz beim Einpflegen ergänzen, vorhandene Notiz bleibt');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); const shot = async (c, n) => { if (process.env.SHOTS) await c.screenshot({ path: process.env.SHOTS + '/' + n + '-' + nm.toLowerCase() + '.png' }); };
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
+    const neu = (rec, txt, ziel) => pg.evaluate(([rec, txt, ziel]) => { const A = window.KB_TEST_API, U = A.U(); const v = A.mkVorg(rec, 'Text', txt); if (ziel) { v.ziel = ziel; v.zielFest = true; v.items = v.items.filter(i => i.kind === 'kw'); } U.view = 'pruefen'; location.hash = 'pruefen'; U.vOpen = v.id; A.render(); return v.id; }, [rec, txt, ziel]);
+    const card = id => pg.locator('#vorg-' + id).first();
+    const notiz = (l, id) => pg.evaluate(([l, id]) => (window.KB_TEST_API.S()[l].find(x => x.id === id) || {}).notiz || '', [l, id]);
+    // Neue Person: Knopf ohne Aufklappen sichtbar, mehrzeilig, leere Notiz wird nicht übernommen
+    let id = await neu({ vorname: 'Nora', nachname: 'Notizneu', famNo: true, emails: [{ typ: 'privat', wert: 'nora.n@beispiel.de' }] }, 'Nora Notizneu'); await pg.waitForTimeout(300); let c = card(id);
+    ok(await c.locator('[data-act="vAdd"][data-k="Notiz"]').isVisible(), nm + ': neue Person: „+ Notiz“ steht sichtbar da');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Kennen wir vom Chor\nSingt Alt');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200);
+    ok(await c.locator('.nt-man textarea').count() === 1 && await c.locator('.nt-man textarea').inputValue() === 'Kennen wir vom Chor\nSingt Alt', nm + ': zweiter Tipp führt zur selben Notiz, Text bleibt');
+    await c.locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.KB_TEST_API.S().per.find(p => p.nachname === 'Notizneu').notiz) === 'Kennen wir vom Chor\nSingt Alt', nm + ': Notiz mit Zeilenumbruch an der neuen Person');
+    // Vorhandene Person: wird ergänzt, nie ersetzt
+    const d = await pg.evaluate(() => { const S = window.KB_TEST_API.S(); const p = S.per[0], o = S.org[0]; p.notiz = 'Mag Jazz\n\nMag Jazz sehr'; o.notiz = 'Empfang bis 16 Uhr'; return { p: p.id, o: o.id, vn: p.vorname, nn: p.nachname }; });
+    id = await neu({ vorname: d.vn, nachname: d.nn, famNo: true, phones: [{ art: 'Mobil', typ: 'privat', wert: '+49 171 5550777' }] }, 'Neue Nummer', d.p); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Neue Nummer seit Umzug');
+    ok(/Mag Jazz sehr/.test(await c.locator('.nt-man').innerText()) && !(await c.locator('.nt-man s').count()), nm + ': vorhandene Notiz wird gezeigt und bleibt'); await shot(c, 'eingang-notiz');
+    await c.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await notiz('per', d.p) === 'Mag Jazz\n\nMag Jazz sehr\n\nNeue Nummer seit Umzug', nm + ': Person: Notiz ergänzt, Bisheriges unverändert ' + JSON.stringify(await notiz('per', d.p)));
+    // Eingelesene Notiz und eigene Notiz im selben Vorgang: beide kommen an
+    await pg.evaluate(p => { window.KB_TEST_API.S().per.find(x => x.id === p).notiz = 'Alt'; }, d.p);
+    id = await neu({ vorname: d.vn, nachname: d.nn, famNo: true, felder: { notiz: 'Aus der Karte' } }, 'x', d.p);
+    await pg.evaluate(([id, p]) => { const A = window.KB_TEST_API, v = A.S().vorg.find(x => x.id === id); v.items = [{ id: 'i90001', status: 'offen', manuell: true, kind: 'anyfeld', feld: 'notiz', label: 'Notiz', neu: 'Von Hand', alt: '' }, { id: 'i90002', status: 'offen', kind: 'feld', feld: 'notiz', label: 'Notiz', alt: 'Alt', neu: 'Alt\n\nAus der Karte' }]; A.render(); }, [id, d.p]);
+    await pg.waitForTimeout(200); await card(id).locator('[data-act="vTakeAll"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    { const t = await notiz('per', d.p); ok(['Alt', 'Von Hand', 'Aus der Karte'].every(x => t.split(x).length === 2), nm + ': eigene und eingelesene Notiz bleiben beide ' + JSON.stringify(t)); }
+    // Organisation
+    id = await neu({ org: 'x', firma: true, famNo: true, phones: [{ art: 'Telefon', typ: 'Zentrale', wert: '+49 40 5550778' }] }, 'x', d.o); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Parkplatz im Hof'); await c.locator('.nt-man [data-act="vTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await notiz('org', d.o) === 'Empfang bis 16 Uhr\n\nParkplatz im Hof', nm + ': Organisation: Notiz ergänzt');
+    // Haushalt: gemeinsame Notiz und eine für eine Person; danach „Nicht aufteilen“ nimmt sie mit
+    const hh = { vorname: 'Lea und Tom', nachname: 'Hausnotiz', famForce: true }; id = await neu(hh, 'Lea und Tom Hausnotiz'); await pg.waitForTimeout(300); c = card(id);
+    ok(await c.locator('[data-act="vfAdd"][data-k="Notiz"]').isVisible(), nm + ': Haushalt: „+ Notiz“ steht sichtbar da');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').last().fill('Nachbarn aus Hamburg');
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').last().fill('Isst vegetarisch'); await c.locator('.nt-man select[aria-label="Gehört zu"]').last().selectOption({ label: 'Tom' }); await shot(c, 'eingang-notiz-haushalt');
+    await c.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    const h = await pg.evaluate(() => { const S = window.KB_TEST_API.S(), f = S.fam.find(f => f.name === 'Hausnotiz'); return { f: f.id, n: f.notiz, t: S.per.find(p => p.famId === f.id && p.vorname === 'Tom').notiz, l: S.per.find(p => p.famId === f.id && p.vorname === 'Lea').notiz || '' }; });
+    ok(h.n === 'Nachbarn aus Hamburg' && h.t === 'Isst vegetarisch' && h.l === '', nm + ': Haushalt und Person bekommen je ihre Notiz ' + JSON.stringify(h));
+    id = await neu(Object.assign({}, hh, { phones: [{ art: 'Telefon', typ: 'privat', wert: '+49 40 5550779' }] }), 'Lea und Tom Hausnotiz, neue Nummer'); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); ok(/Nachbarn aus Hamburg/.test(await c.locator('.nt-man').innerText()), nm + ': vorhandener Haushalt: gespeicherte Notiz wird gezeigt');
+    await c.locator('.nt-man select[aria-label="Gehört zu"]').selectOption({ label: 'Tom' }); ok(/Isst vegetarisch/.test(await c.locator('.nt-man').innerText()), nm + ': „Gehört zu“ zeigt die Notiz der gewählten Person');
+    await c.locator('.nt-man textarea').fill('Neuer Beruf'); await c.locator('[data-act="famTake"]').click(); await ohneGrp(pg); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(f => window.KB_TEST_API.S().per.find(p => p.famId === f && p.vorname === 'Tom').notiz, h.f) === 'Isst vegetarisch\n\nNeuer Beruf', nm + ': Notiz der Person im Haushalt ergänzt');
+    id = await neu({ vorname: 'Uta und Jan', nachname: 'Wechselnotiz', famForce: true }, 'Uta und Jan Wechselnotiz'); await pg.waitForTimeout(300); c = card(id);
+    await c.locator('[data-k="Notiz"]').click(); await pg.waitForTimeout(200); await c.locator('.nt-man textarea').fill('Bleibt dabei'); await c.locator('[data-act="famAsOne"]').click(); await pg.waitForTimeout(300);
+    ok(await card(id).locator('.nt-man textarea').inputValue() === 'Bleibt dabei', nm + ': „Nicht aufteilen“ behält die Notiz');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt hinaus');
+    ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('78. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#gruppen'); await pg.waitForTimeout(1500);
+    const auf = () => pg.locator('.pkw').count(), zu = async () => { await pg.locator('.pkw .modal-f [data-act="pkZu"]').click(); await pg.waitForTimeout(100); };
+    const U = f => pg.evaluate(f); const n0 = +(await pg.locator('#auCount').innerText());
+    // Gruppen › Auswählen
+    const z = pg.locator('#main .item.pkrow'); const erste = await z.first().getAttribute('data-id'); await z.nth(1).locator('.t').click(); await pg.waitForTimeout(150);
+    ok(await auf() === 1 && /^2 von /.test(await pg.locator('.pk-nav .num').innerText()) && +(await pg.locator('#auCount').innerText()) === n0, nm + ': Antippen zeigt den Kontakt und ändert die Auswahl nicht');
+    ok(await pg.locator('.pkw .modal-b input, .pkw .modal-b select, .pkw [data-act="editPerson"], .pkw [data-act="delOne"]').count() === 0, nm + ': Ansicht nur zum Lesen');
+    if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/kontakt-ansehen-' + nm.toLowerCase() + '.png' });
+    await pg.click('.pkw [data-act="pkGeh"][data-n="-1"]'); await pg.click('.pk-sel'); await pg.waitForTimeout(150);
+    ok((await U(() => KB_TEST_API.U().au.ex.join())) === erste && +(await pg.locator('#auCount').innerText()) === n0 - 1 && !(await z.first().locator('input').isChecked()), nm + ': im Fenster abgewählt, Liste und Zahl folgen');
+    ok(await pg.locator('.pkw [data-act="pkGeh"][data-n="-1"]').isDisabled(), nm + ': am Anfang geht es nicht weiter zurück');
+    await zu(); ok(await auf() === 0 && +(await pg.locator('#auCount').innerText()) === n0 - 1 && await U(() => KB_TEST_API.U().view) === 'gruppen', nm + ': zurück zur Liste, Auswahl bleibt');
+    await z.first().locator('input').click(); await pg.waitForTimeout(100); ok(await auf() === 0 && +(await pg.locator('#auCount').innerText()) === n0, nm + ': Kästchen wählt wie bisher, ohne Fenster');
+    // Haushalt → Person → zurück im Fenster
+    const f = pg.locator('#main .item.pkrow[data-id^="F-"]').first(); await f.locator('.pkn').click(); await pg.locator('.pkw .modal-b .row[data-act="pk"]').first().click(); await pg.waitForTimeout(100);
+    ok(/PERSON/i.test(await pg.locator('.pkw .modal-b').innerText()) && await pg.locator('.pkw [data-act="pkBack"]').count() === 1, nm + ': Person aus dem Haushalt im selben Fenster'); await pg.click('.pkw [data-act="pkBack"]');
+    ok(/HAUSHALT/i.test(await pg.locator('.pkw .modal-b .detail-head').innerText()), nm + ': zurück zum Haushalt'); await pg.keyboard.press('Escape'); ok(await auf() === 0, nm + ': Esc schließt');
+    // Abhakliste im Dialog: Filter bleibt, Gruppe im Fenster setzen
+    await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(150); await pg.click('.kbox-t[data-c="Verein"]'); await pg.waitForTimeout(150); await pg.fill('[data-inp="glq"]', 'jonas'); const jr = pg.locator('#glList .glrow[data-id^="P-"]:visible').first(), jid = await jr.getAttribute('data-id'); await jr.locator('.pkn').click();
+    const inV = () => pg.evaluate(id => KB_TEST_API.S().per.find(p => p.id === id).kreise.includes('Verein'), jid); const vor = await inV(); await pg.click('.pk-sel'); await pg.waitForTimeout(150);
+    ok(await inV() === !vor && /Verein/.test(await pg.locator('.pk-sel').innerText()), nm + ': Gruppe im Fenster geändert'); await pg.keyboard.press('Escape');
+    ok(await pg.locator('.scrim #glList').count() === 1 && await pg.inputValue('[data-inp="glq"]') === 'jonas' && await jr.locator('.glchk').getAttribute('aria-pressed') === String(!vor), nm + ': Abhakliste mit Filter noch offen und aktuell'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+    // Häkchenblatt mit mehreren
+    await U(() => { const A = KB_TEST_API; A.U().nSel = ['P-001', 'P-002']; A.render(); }); await pg.click('.gsheet [data-act="pk"]'); ok(/^1 von 2$/.test(await pg.locator('.pk-nav .num').innerText()), nm + ': Bearbeiten: Ausgewählte ansehen und blättern'); await zu();
+    // Kontakte, Mehrere auswählen: Dialog mit Namen, danach ist er noch da
+    await U(() => { const A = KB_TEST_API, u = A.U(); location.hash = 'kontakte'; u.view = 'kontakte'; u.kmode = 'A'; u.bulkOn = true; u.bulk = []; A.render(); }); await pg.waitForTimeout(200); await pg.locator('#klist [data-act="sel"][data-id="P-001"] .t').click(); await pg.click('.pk-sel'); await pg.waitForTimeout(100);
+    ok(await U(() => KB_TEST_API.U().bulk.join()) === 'P-001' && await pg.locator('#bulkN').innerText() === '1 ausgewählt', nm + ': Kontakte: im Fenster ausgewählt'); await zu();
+    await pg.click('[data-act="archOpen"]'); await pg.fill('#ar-g', 'Test'); await pg.locator('.scrim .pkn').first().click(); ok(await auf() === 1 && await pg.locator('.pkw [data-act="pkVoll"]').count() === 0, nm + ': Name im Dialog zeigt den Kontakt'); await zu(); ok(await pg.inputValue('#ar-g') === 'Test', nm + ': Dialog mit Eingaben noch da'); await pg.locator('.scrim .modal-f [data-act="close"]').click();
+    // Anlass: Empfänger ansehen, von dort in Kontakte öffnen
+    await U(() => { const A = KB_TEST_API, u = A.U(); u.bulkOn = false; u.view = 'gruppen'; u.gtab = 'versand'; u.aSel = A.S().anl[0].id; A.render(); }); await pg.waitForTimeout(150); const en = pg.locator('.rrow .pkn').first(), eid = await en.getAttribute('data-id'); await en.click(); await pg.click('.pkw [data-act="pkVoll"]'); await pg.waitForTimeout(200);
+    ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
 
