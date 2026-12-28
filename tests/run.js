@@ -3043,6 +3043,8 @@ const server = http.createServer((req, res) => {
       const p = await pers('Nurtext'); ok(p && p.firma === 'Ziegelei Muster GmbH' && !p.org && p.fu === 'Leiter' && (await st()).n === n, nm + ': Eingang: nur bei der Person angegeben ' + JSON.stringify(p));
       ok(await pg.evaluate(() => { const S = KB_ANR_TEST.S(), p = S.per.find(p => p.nachname === 'Nurtext'); return S.kw.some(k => k.owner === p.id && /0000881/.test(k.wert)); }), nm + ': Eingang: Zentrale steht bei der Person');
       const w = await pg.evaluate(rec => { const v = KB_ANR_TEST.mkVorg(Object.assign({ emails: [], adressen: [], famNo: true }, rec), 'Mail', 'y'); return v.items.filter(i => i.status === 'offen').length; }, rec); ok(w === 0, nm + ': Neuimport bietet die Organisation nicht erneut an ' + w); }
+    // Die Wahl bleibt, wenn der Vorgang zum Haushalt und wieder zur Person wird
+    { q = await neu({ vorname: 'Rita', nachname: 'Wechsel', org: 'Molkerei Wechsel' }, 'Rita Wechsel'); await pg.check(q + '[id^="vo-"]'); await pg.click(q + '[data-act="vArt"][data-m="F"]'); await pg.waitForTimeout(250); const f = await pg.isChecked(q + '[id^="vfo-"]'); await pg.click(q + '[data-act="famAsOne"]'); await pg.waitForTimeout(250); ok(f && await pg.isChecked(q + '[id^="vo-"]'), nm + ': Wahl bleibt beim Wechsel Person/Haushalt'); }
     // leer gelassen: stört nicht
     q = await neu({ vorname: 'Lea', nachname: 'Leerlass' }, 'Lea Leerlass'); await pg.click(q + '[data-act="vAdd"][data-k="Organisation"]'); await pg.click(q + '[data-act="vTakeAll"]'); await pg.waitForTimeout(300); await ohneGrp(pg); { const p = await pers('Leerlass'); ok(p && !p.org && !p.firma, nm + ': Eingang: leeres Feld stört nicht'); }
 
@@ -3150,7 +3152,7 @@ const server = http.createServer((req, res) => {
   console.log('69. Zwei Geräte zugleich an derselben Mappe: nichts geht verloren');
   { const wb = new MockWB(); const B = [];
     const dev = async (opt) => { const x = await page(opt); await attach(x.pg, wb);
-      await x.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); }); B.push(x); return x.pg; };
+      await x.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; Math.random = () => 0.5; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); }); B.push(x); return x.pg; };
     const idle = async pg => { for (let i = 0; i < 50; i++) { await wait(300); const s = await pg.evaluate(() => KB_STORE.pending || !!KB_STORE.busy || !!KB_STORE.lade); if (!s && i > 1) return; } };
     const tu = (pg, f) => pg.evaluate(`(()=>{const S=KB_TEST_API.S();${f};KB_STORE.schedule(S)})()`);
     const per = () => wb.tableObjs('tblPersonen').filter(r => r['Personen-ID']); const anna = () => per().find(r => r.Vorname === 'Anna');
@@ -3159,7 +3161,9 @@ const server = http.createServer((req, res) => {
     const A = await dev(), C = await dev();
     await A.goto(BASE); await A.waitForTimeout(1800); await tu(A, anl('Anna')); await idle(A);
     await C.goto(BASE); await C.waitForTimeout(1800); await idle(C); await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
-    await Promise.all([tu(A, anl('VonA')), tu(C, anl('VonC'))]); await idle(A); await idle(C);
+    // beide in derselben Tausendstelsekunde (28.12.2026: so entstand einmal zweimal dieselbe Nummer, eine Person ging verloren)
+    const gleichzeitig = (t => n => `const dn=Date.now;Date.now=()=>${t};${anl(n)};Date.now=dn`)(Date.now());
+    await Promise.all([tu(A, gleichzeitig('VonA')), tu(C, gleichzeitig('VonC'))]); await idle(A); await idle(C);
     ok(per().map(r => r.Vorname).sort().join() === 'Anna,VonA,VonC' && new Set(per().map(r => r['Personen-ID'])).size === 3, 'beide legen gleichzeitig jemanden an: beide sind da, mit eigener Nummer ' + per().map(r => r.Vorname));
     await wait(900); await C.evaluate(() => KB_STORE.reloadIfChanged()); await A.evaluate(() => KB_STORE.reloadIfChanged()); await wait(300); ok(await hat(C, 'VonA') && await hat(A, 'VonC'), 'nach dem Speichern liest das Gerät die Änderung des anderen nach');
     await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
@@ -3167,10 +3171,16 @@ const server = http.createServer((req, res) => {
     await tu(A, `const p=S.per.find(p=>p.vorname==='Anna');p.spitzname='Anni';p.kreise=['Familie'];S.kats.push('Chor')`); await idle(A);
     await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='von C';p.kreise=['Freunde'];S.kats.push('Tennis')`); await idle(C);
     const a = anna(), kats = wb.tableObjs('tblEinstellungen').find(r => r['Schlüssel'] === 'kats').Wert;
-    ok(a.Rufname === 'Anni' && a.Notiz === 'von C' && a.Gruppen === 'Freunde; Familie' || a.Gruppen === 'Familie; Freunde', 'verschiedene Felder und Gruppen einer Person: beides gespeichert ' + [a.Rufname, a.Notiz, a.Gruppen]);
+    ok(a.Rufname === 'Anni' && a.Notiz === 'von C' && ['Freunde; Familie', 'Familie; Freunde'].includes(a.Gruppen), 'verschiedene Felder und Gruppen einer Person: beides gespeichert ' + [a.Rufname, a.Notiz, a.Gruppen]);
     ok(await C.locator('.modal [data-act="confPick"]').count() === 0, 'ohne Rückfrage');
     ok(/Chor/.test(kats) && /Tennis/.test(kats), 'beide neuen Gruppen bleiben ' + kats);
     await A.evaluate(() => KB_STORE.reloadIfChanged()); await C.evaluate(() => KB_STORE.reloadIfChanged());
+    // C speichert ein anderes Feld genau zwischen Lesen und Schreiben von A
+    { const zelle = (h, v) => { const t = wb.tables.tblPersonen, V = wb.tableValues(t), z = V.findIndex(r => r[V[0].indexOf('Vorname')] === 'Anna'); wb.set(t.sheet, t.r0 + z, t.c0 + V[0].indexOf(h), v); wb.etag++; };
+      let traf = false; wb.beiKeyRead = sh => { traf = sh === 'Personen'; zelle('Geburtsname', 'Meier'); };
+      await tu(A, `S.per.find(p=>p.vorname==='Anna').funktion='Leitung'`); await idle(A);
+      ok(traf && anna().Funktion === 'Leitung' && anna().Geburtsname === 'Meier', 'anderes Feld mitten im Schreiben geändert: bleibt stehen ' + [anna().Funktion, anna().Geburtsname]);
+      await C.evaluate(() => KB_STORE.reloadIfChanged()); }
     // dasselbe Feld: fragen, „Später“ überschreibt nichts, Hinweis führt zurück
     await tu(A, `S.per.find(p=>p.vorname==='Anna').notiz='A sagt'`); await idle(A);
     await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='C sagt';p.titel='Dr.'`); await idle(C); await C.waitForTimeout(200);
@@ -3572,7 +3582,41 @@ const server = http.createServer((req, res) => {
     ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('79. Lange Auswahlmenüs mit Suchfeld: Namen tippen statt blättern, mehrere Personen auf einmal zuordnen');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#kontakte'); await pg.waitForTimeout(1500);
+    const shot = async n => { if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/menue-suche-' + n + '-' + nm.toLowerCase() + '.png' }); };
+    const ids = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), p = S.per[0]; const neu = (id, v, n) => { S.per.push({ ...JSON.parse(JSON.stringify(p)), id, vorname: v, nachname: n, orgId: '', firma: '', famId: '', rel: [], tage: [] }); return id; };
+      const r = { a: neu('P-901', 'Jürgen', 'Müllerschön'), b: neu('P-902', 'Zoé', 'Müllerschön'), o: S.org[0].id, f: S.per[0].famId }; const u = A.U(); u.view = 'kontakte'; u.sel = r.o; A.render(); return r; });
+    const tipp = pg.locator('.sw input'), zeilen = pg.locator('.sw .org-o'), auf = () => pg.locator('.sw').count(), klick = async l => { await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox(); await (nm === 'Mac' ? pg.mouse.click(r.x + 20, r.y + r.height / 2) : pg.touchscreen.tap(r.x + 20, r.y + r.height / 2)); await pg.waitForTimeout(150); };
+    // Organisation: mehrere Personen suchen und gemeinsam zuordnen
+    await pg.click('[data-act="orgAdd"]'); ok(await auf() === 1 && await tipp.evaluate(e => e === document.activeElement), nm + ': Fenster offen, sofort tippen');
+    await tipp.fill('mullersch jurg'); ok(await zeilen.count() === 1 && /Jürgen Müllerschön/.test(await zeilen.innerText()), nm + ': mehrere Wörter, beliebige Reihenfolge, ohne Umlaut');
+    await tipp.fill('muellerschoen'); ok(await zeilen.count() === 2, nm + ': „ue“ findet „ü“'); await tipp.fill('gibtsnicht'); ok(/Kein passender/.test(await pg.locator('.sw-l').innerText()), nm + ': ohne Treffer klar gesagt');
+    await tipp.fill('Jürgen Mül'); await tipp.press('Enter'); ok(await tipp.inputValue() === '' && /^1 /.test(await pg.locator('.sw [data-sw="ok"]').innerText()), nm + ': Enter wählt, Feld ist frei für den nächsten Namen');
+    await tipp.fill('Zoe'); await shot('personen'); await zeilen.first().click(); await shot('gewaehlt'); await pg.click('.sw [data-sw="ok"]'); await pg.waitForTimeout(200);
+    ok(await auf() === 0 && await pg.evaluate(r => [r.a, r.b].every(i => KB_TEST_API.S().per.find(p => p.id === i).orgId === r.o), ids), nm + ': beide in einem Schritt zugeordnet');
+    // Esc ändert nichts
+    await pg.click('[data-act="orgAdd"]'); await tipp.fill('gerd'); await tipp.press('Enter'); await tipp.press('Escape'); ok(await auf() === 0 && await pg.evaluate(r => KB_TEST_API.S().per.find(p => p.vorname === 'Gerd').orgId !== r.o, ids), nm + ': Esc verwirft die Auswahl');
+    // Haushalt bearbeiten: vorhandene Person per Suche
+    await pg.evaluate(f => KB_TEST_API.edHH(f), ids.f); await pg.click('#h-addmore > summary'); await klick(pg.locator('#h-add')); await tipp.fill('zoe'); await tipp.press('Enter'); await pg.click('[data-act="edHHSave"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(r => KB_TEST_API.S().per.find(p => p.id === r.b).famId === r.f, ids), nm + ': in den Haushalt per Suche aufgenommen');
+    // Gewöhnliches Menü im Dialog: Antippen öffnet die Suche, der Wert landet im Menü
+    await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'relNew'; b.dataset.o = 'P-901'; document.body.append(b); b.click(); b.remove(); }); await pg.waitForTimeout(150);
+    await klick(pg.locator('#rl-r')); ok(await auf() === 1, nm + ': Menü im Dialog öffnet die Suche'); await tipp.fill('zoe'); await shot('dialog'); await zeilen.first().click(); await pg.waitForTimeout(100);
+    ok(await auf() === 0 && await pg.locator('#rl-r').inputValue() === 'P-902' && await pg.locator('.scrim').count() === 1, nm + ': gewählter Name steht im Menü, Dialog bleibt offen');
+    if (nm === 'Mac') { await pg.focus('#rl-r'); await pg.keyboard.press('j'); ok(await tipp.inputValue() === 'j', 'Mac: Lostippen auf dem Menü öffnet die Suche'); await pg.keyboard.type('ürgen'); await pg.keyboard.press('Escape'); ok(await pg.locator('#rl-r').inputValue() === 'P-902' && await pg.locator('.scrim').count() === 1, 'Mac: Esc schließt nur die Suche'); }
+    await klick(pg.locator('label[for="rl-r"]')); ok(await auf() === 1, nm + ': auch die Beschriftung öffnet die Suche'); await pg.click('.sw [data-sw="zu"]'); await pg.locator('.scrim [data-act="close"]').first().click();
+    // Menü, das beim Ändern neu zeichnet; kurze Menüs bleiben, wie sie sind
+    await pg.evaluate(() => { const A = KB_TEST_API, u = A.U(); u.view = 'gruppen'; u.gtab = 'auswahl'; A.render(); }); await pg.evaluate(() => { location.hash = 'gruppen'; }); await pg.waitForTimeout(300);
+    await pg.locator('#main [data-act="ruleAdd"]').first().click(); await pg.waitForTimeout(150); const feld = pg.locator('#main .rule select[data-k="f"]').first(); await klick(feld); await tipp.fill('ort'); const w = (await zeilen.first().innerText()).trim(); await tipp.press('Enter'); await pg.waitForTimeout(200);
+    ok(await pg.locator('#main .rule select[data-k="f"]').first().evaluate(e => e.selectedOptions[0].text) === w && /ort/i.test(w), nm + ': Feld der Bedingung per Suche gewählt (' + w + ')');
+    ok(await pg.locator('#main .rule select[data-k="op"]').first().evaluate(e => getComputedStyle(e).pointerEvents) === 'auto', nm + ': kurze Menüs unverändert');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+  await require('./korrekturen-pruefen.js')({ page, ok, BASE, ohneGrp });
+  await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
+  await require('./abgleich.js')({ page, ok, BASE });
 
   await b.close(); server.close();
 
