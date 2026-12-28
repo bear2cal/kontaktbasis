@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-84lDUtBN6GOdPt5N5BhioE81AQuPc+MphCNPn2w5rPQ=' 'sha256-BXdH6nMi37RNVZDJtWdvfBD08IA/qYXOg3iqQB5J/JU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-mtZ5vqhkfhA6ShwdKGwHtbkhCyfX+P5dtcOechbAQqA=' 'sha256-o47K57+gfYU7HRFuauX850MJcXJhtt8w6WnZRdakqIs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -654,7 +654,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 14:36";</script>
+<script>window.KB_BUILD="2026-12-28 15:27";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1137,11 +1137,14 @@ function formHtml(defs,obj){
 // Datumsfelder liefern JJJJ-MM-TT; ist eines ungültig, gibt readForm null zurück (Hinweis erscheint schon)
 const readForm=defs=>{const o=Object.fromEntries(defs.map(([k,l,t])=>{const el=$('#f-'+k);return [k,t==='date'&&el?datVal(el,l):(el||{}).value?.trim()??'']}));return Object.values(o).includes(null)?null:o};
 // Mit verbundener Mappe arbeiten mehrere Geräte zugleich: Fortlaufende Nummern wären dort doppelt vergeben, und der zweite Kontakt
-// überschriebe den ersten. Darum Zeitstempel plus Zufallszahl je Gerät. In der Demo bleiben kurze Nummern.
+// überschriebe den ersten. Darum Zeitstempel plus neun Zufallsziffern je Nummer
+// (drei Ziffern je Gerät reichten nicht: im selben Moment konnte dieselbe Nummer entstehen). In der Demo bleiben kurze Nummern.
 const mehrere=()=>!!(window.KB_STORE&&window.KB_STORE.mode==='graph');
-const NR_G=Math.floor(Math.random()*1000);let NR_Z=0;const neuNr=()=>{NR_Z=Math.max(NR_Z+1,Date.now()-1767225600000);return String(NR_Z*1000+NR_G)};
+const zufall=(n,zeichen)=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>zeichen[x%zeichen.length]).join('');
+let NR_Z=0;const neuNr=()=>{NR_Z=Math.max(NR_Z+1,Date.now()-1767225600000);return NR_Z+zufall(9,'0123456789')};
+const tagId=()=>'t'+Date.now().toString(36)+zufall(5,'abcdefghijklmnopqrstuvwxyz0123456789');
 const vId=()=>'V-'+(mehrere()?neuNr():String(Math.max(0,...S.vorg.map(x=>+x.id.slice(2)||0))+1).padStart(3,'0'));
-const aId=datum=>{const b='A-'+datum.slice(0,7)+(mehrere()?'-'+String(NR_G).padStart(3,'0'):'');let id=b,k=2;while(A(id))id=b+'-'+(k++);return id};
+const aId=datum=>{const b='A-'+datum.slice(0,7)+(mehrere()?'-'+zufall(5,'abcdefghijkmnpqrstuvwxyz23456789'):'');let id=b,k=2;while(A(id))id=b+'-'+(k++);return id};
 // Neue IDs zählen Archiv und Papierkorb mit, damit eine wiederhergestellte ID nie doppelt vergeben ist
 const nextId=(arr,pre,w)=>{if(mehrere())return pre+neuNr();const ex=pre==='P-'?S.archP:pre==='F-'?S.archF:pre==='O-'?S.archO:[];const kb=(S.korb||[]).map(e=>e.daten&&e.daten.obj).filter(o=>o&&o.id&&String(o.id).startsWith(pre));
   return pre+String(Math.max(0,...arr.concat(ex||[],kb).map(x=>+String(x.id).split('-').pop()||0))+1).padStart(w,'0')};
@@ -1774,12 +1777,32 @@ function vFrischI(v,i,idx){const z=v.ziel||'';if(!/^[PFO]-/.test(z)||v.fam)retur
   if((i.kind==='feld'||i.kind==='anyfeld'||i.kind==='orgfeld')&&i.feld){const c=String(o[i.feld]||'');const w=i.feld==='geburtstag'&&c?(o.gebOJ?c.slice(8)+'.'+c.slice(5,7)+'.':fmt(c)):c;
     if(w&&w.trim()===String(i.neu||'').trim()){da();return}{const g=x=>String(x||'').replace(/\r/g,'').trim();if(g(w)===g(i.alt))return}
     if(i.feld==='notiz'){i.neu=nzVereinen(z,c,i.neu);if(i.roh)i.roh=nzVereinen(z,c,i.roh)}i.alt=w;return}
+  if(i.kind==='uid'){if(uidHat(o,i.neu))da();return}
   if(i.kind==='org'){if(S.org.some(x=>x.name.toLowerCase()===String(i.neu||'').trim().toLowerCase()))da();return}
   if(i.kind==='orglink'&&p){const c=firmaTxt(p);if(c&&c.toLowerCase()===String(i.vorwahl||i.neu||'').toLowerCase())da();else i.alt=c;return}
   if(i.kind==='tag'&&i.tag){const own=i.tag.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):o;if(own&&(i.tag.art==='Hochzeitstag'&&own.hochzeitstag===i.tag.datum||(own.tage||[]).some(x=>x.art===i.tag.art&&(x.label||'')===(i.tag.label||'')&&x.datum===i.tag.datum)))da();return}
   if(i.kind==='rel'&&i.rel&&(o.rel||[]).some(y=>y.label===i.rel.label&&(y.name===i.rel.name||y.ref&&ownerName(y.ref)===i.rel.name)))da()}
 function vFrisch(v,idx){if(v&&v.status==='offen'){(v.items||[]).forEach(i=>vFrischI(v,i,idx));entPruef(v)}}
-function vFrischAlle(){ENT=null;const l=openVorg();if(l.length){const idx=kwNach();l.forEach(v=>vFrisch(v,idx))}}
+function vFrischAlle(){ENT=null;const l=openVorg();if(l.length){const idx=kwNach();l.forEach(v=>vFrisch(v,idx));const n=l.filter(uidAuto).length;if(n)setTimeout(()=>{save();toast(uidTxt(n))},0)}}
+/* Apple-ID automatisch abgleichen (Wunsch 28.12.2026): Bleibt in einem Vorgang nur „Mit Apple Kontakte verknüpfen“ offen und steht der Kontakt
+   sicher fest, verknüpft die App selbst und schließt den Vorgang ab. Nicht sicher (nur ähnlich, mehrere mit gleichem Namen, Kennung gehört schon
+   einem anderen Kontakt) oder von dir zurückgeholt: bleibt zur Entscheidung stehen. */
+const uidHat=(o,uid)=>!!o&&!!uid&&(o.appleUid===uid||(o.appleUids||[]).includes(uid));
+// Neue Kennung gilt, die bisherige bleibt als weitere erhalten: beide Karten werden künftig wiedererkannt
+function uidSetz(o,uid){if(uidHat(o,uid))return;const alt=o.appleUid;o.appleUid=uid;if(alt)o.appleUids=[...new Set([...(o.appleUids||[]),alt])]}
+const uidFrei=(id,uid)=>![...S.per,...S.org,...S.fam,...(S.archP||[]),...(S.archO||[]),...(S.archF||[])].some(o=>o.id!==id&&uidHat(o,uid));
+const uidTxt=n=>n===1?'1 Kontakt automatisch mit Apple Kontakte verknüpft':n+' Kontakte automatisch mit Apple Kontakte verknüpft';
+function uidSicher(v){if((v.items||[]).some(i=>i.status==='übernommen'))return true;const d=dubInfo(v);if(!d||d.stufe!=='hoch'||d.id!==v.ziel)return false;
+  if(d.gruende.some(g=>/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|früher so zugeordnet|von Hand zugeordnet)$/.test(g)))return true;
+  const n=o=>nameKey(o.name||(o.vorname||'')+' '+(o.nachname||'')),z=anyObj(v.ziel),k=n(z);
+  return d.gruende.some(g=>g==='gleicher Name'||g==='gleiche Organisation')&&!(v.ziel[0]==='P'?S.per:S.org).some(o=>o!==z&&n(o)===k)}
+function uidAuto(v){if(!v||v.status!=='offen'||v.fam||v.artFrage||v.entAus===true||!entGeht(v)||window.KB_STORE&&window.KB_STORE.readOnly)return false;
+  const l=(v.items||[]).filter(i=>i.status==='offen'),i=l[0];if(l.length!==1||i.kind!=='uid'||entAn(v,entKey(v,i)))return false;
+  const o=/^[PO]-/.test(v.ziel||'')&&!isArch(v.ziel)&&anyObj(v.ziel);if(!o||!uidFrei(v.ziel,i.neu)||!uidSicher(v))return false;
+  uidSetz(o,i.neu);if(v.rec.geaendert)stampRev(o,v.rec.geaendert);if(!v.items.some(x=>x.status==='verworfen'))grpApply(v,o);
+  i.status='übernommen';i.auto=true;i.am=T;ENT=null;v.status='erledigt';log(ownerName(v.ziel)+': automatisch mit Apple Kontakte verknüpft ('+v.quelle+', Vorgang '+v.id+')');return true}
+// Haushaltskarte ohne Neues: Kennung beim Haushalt merken, wie beim Übernehmen
+function uidFam(v){const f=v.fam&&v.fam.fid&&F(v.fam.fid),u=(v.rec||{}).uid;if(!f||!u||f.appleUid||isArch(f.id)||!uidFrei(f.id,u)||window.KB_STORE&&window.KB_STORE.readOnly)return;f.appleUid=u;log(fname(f)+': automatisch mit Apple Kontakte verknüpft ('+v.quelle+', Vorgang '+v.id+')')}
 // Woher ein schon gespeicherter Wert kommt und was vorher galt; die vorherige Angabe lässt sich hier direkt zurückholen
 function vDaHtml(v,i,k){const a=vVorher(k,i);const at=[k.ab?'gespeichert seit '+fmt(k.ab):'',k.quelle&&k.quelle!=='Bestand'?'Quelle: '+k.quelle:'',k.von?'eingetragen von '+k.von:''].filter(Boolean);
   return `<div class="vi-da">${at.length?`<div class="s muted">${at.map(x=>`<span>${esc(x)}</span>`).join(' · ')}</div>`:''}${a?`<div class="vi-vor"><span><span class="muted">Vorher galt</span> <b translate="no">${esc(a.wert)}</b> <span class="chip">veraltet</span></span><button class="btn sm" data-act="vTausch" data-v="${esc(v.id)}" data-i="${esc(i.id)}">Vorherige wieder aktuell machen</button></div>`:''}</div>`}
@@ -1822,7 +1845,7 @@ function buildItems(v){if(vPruef(v))return;vAltSeed(v);
     if(!kid&&g.a&&(!p||!p.anrede&&(r.anrede||!dubHoch(v))||r.anrede&&r.anrede!==p.anrede))it({kind:'feld',feld:'anrede',label:'Anrede'+(r.anrede?'':' (aus dem Vornamen'+(g.sicher?'':', geschätzt')+')'),alt:p&&p.anrede||'',neu:g.a})}
   (r.tage||[]).forEach(t=>{const own=t.art==='Hochzeitstag'&&p&&p.famId?F(p.famId):p;const have=own&&(t.art==='Hochzeitstag'&&own.hochzeitstag===t.datum||(own.tage||[]).some(x=>x.art===t.art&&x.datum.slice(5)===t.datum.slice(5)));if(!have)it({kind:'tag',label:tagTxt(t),tag:t,neu:t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)})});
   (r.rel||[]).forEach(x=>{if(!(p&&(p.rel||[]).some(y=>y.label===x.label&&(y.name===x.name||ownerName(y.ref)===x.name))))it({kind:'rel',label:'Beziehung: '+x.label,rel:x,neu:x.name})});
-  if(r.uid&&!(p&&p.appleUid===r.uid)&&!(isO&&(O(zid)||{}).appleUid===r.uid))it({kind:'uid',label:'Mit Apple Kontakte verknüpfen',neu:r.uid});
+  if(r.uid&&!uidHat(p||isO&&O(zid),r.uid))it({kind:'uid',label:'Mit Apple Kontakte verknüpfen',neu:r.uid});
   const gTxt=(d,oj)=>oj?d.slice(8)+'.'+d.slice(5,7)+'.':fmt(d);
   if(r.geburtstag&&!(p&&(p.geburtstag===r.geburtstag||r.gebOJ&&p.geburtstag&&p.geburtstag.slice(5)===r.geburtstag.slice(5))))it({kind:'feld',feld:'geburtstag',label:'Geburtstag',alt:p&&p.geburtstag?gTxt(p.geburtstag,p.gebOJ):'',neu:gTxt(r.geburtstag,r.gebOJ)});
   // von Hand Nachgetragenes bleibt beim Wechsel der Zuordnung erhalten (bei Organisationen nur Kontaktwege, Typ dann Zentrale)
@@ -2021,12 +2044,13 @@ const entListe=v=>v.fam?[...(v.fam.ent||[]).map(i=>({l:famLbl(i),w:famVal(i),e:i
 // Viele Vorgänge nacheinander: erst am Ende einmal speichern (der Aufrufer ruft save()), sonst dauern große Neuimporte Minuten
 const amStueck=fn=>{BULK++;try{return fn()}finally{BULK--}};
 // Vorgang, in dem nur noch schon Entschiedenes steht: abschließen, er bleibt unter „Erledigt“ mit „Doch anbieten“
-function entZu(v){if(!v||v.status!=='offen')return false;if(v.fam){if(!entFamLeer(v))return entDopZu(v);if(v.fam.entNeu)v.verw=true;v.status='erledigt';if(v.fam.fid&&(v.grp||[]).length&&F(v.fam.fid))gsAdd(F(v.fam.fid),v.grp,'Vorgang '+v.id);log('Eingang „'+vTitle(v)+'“: nichts Neues, alles schon früher entschieden');return true}
-  return (v.items||[]).some(i=>i.ent)&&vClose(v,'nichts Neues, alles schon früher entschieden')||!vNothing(v)&&entDopZu(v)}
+function entZu(v){if(!v||v.status!=='offen')return false;if(v.fam){if(!entFamLeer(v))return entDopZu(v);if(v.fam.entNeu)v.verw=true;else uidFam(v);v.status='erledigt';if(v.fam.fid&&(v.grp||[]).length&&F(v.fam.fid))gsAdd(F(v.fam.fid),v.grp,'Vorgang '+v.id);log('Eingang „'+vTitle(v)+'“: nichts Neues, alles schon früher entschieden');return true}
+  return uidAuto(v)||(v.items||[]).some(i=>i.ent)&&vClose(v,'nichts Neues, alles schon früher entschieden')||!vNothing(v)&&entDopZu(v)}
 // Beim Start: alle Vorgänge im Eingang einmal abgleichen
-function entAuto(){let n=0,k=0;try{ENT=null;const idx=kwNach();amStueck(()=>openVorg().forEach(v=>{try{const vor=entListe(v).length;vFrisch(v,idx);const d=entListe(v).length-vor;if(d>0)n+=d;if(entZu(v)||v.quelle==='Adressprüfung'&&v.status==='offen'&&(v.items||[]).length&&v.items.every(i=>i.status!=='offen')&&vClose(v,'Adresse ist schon einheitlich'))k++}catch(e){console.error(e)}}))}catch(e){console.error(e)}
+function entAuto(){let n=0,k=0,u=0;try{ENT=null;const idx=kwNach();amStueck(()=>openVorg().forEach(v=>{try{const vor=entListe(v).length;vFrisch(v,idx);const d=entListe(v).length-vor;if(d>0)n+=d;if(uidAuto(v))u++;else if(entZu(v)||v.quelle==='Adressprüfung'&&v.status==='offen'&&(v.items||[]).length&&v.items.every(i=>i.status!=='offen')&&vClose(v,'Adresse ist schon einheitlich'))k++}catch(e){console.error(e)}}))}catch(e){console.error(e)}
+  if(u)setTimeout(()=>toast(uidTxt(u)),n?4500:2000);
   if(n||k){log('Eingang abgeglichen: '+n+' schon früher entschiedene Angaben werden nicht mehr gefragt, '+k+' Vorgänge ohne Neues abgeschlossen');
-    setTimeout(()=>toast(n===1?'1 schon entschiedene Angabe aus dem Eingang genommen':n+' schon entschiedene Angaben aus dem Eingang genommen'),2000)}return {n,k}}
+    if(n)setTimeout(()=>toast(n===1?'1 schon entschiedene Angabe aus dem Eingang genommen':n+' schon entschiedene Angaben aus dem Eingang genommen'),2000)}return {n,k,u}}
 const ENT_ST={verworfen:'von dir verworfen',übernommen:'schon einmal übernommen',ersetzt:'schon einmal ersetzt',bekannt:'schon bekannt, danach geändert',offen:'liegt schon im Eingang',veraltet:'als veraltet gespeichert'};
 function entHtml(v){const l=entListe(v);if(!l.length)return '';const geht=!v.fam||v.status==='offen'||!/^F-/.test(v.ziel||'');
   return `<details class="vsame vent"><summary class="s muted">${l.length===1?'1 Angabe schon früher entschieden':l.length+' Angaben schon früher entschieden'}</summary><div class="s muted">Darüber wurde bei einem früheren Import schon entschieden. Deshalb wird hier nicht noch einmal gefragt.</div>
@@ -2101,9 +2125,9 @@ function takeItem(v,i,quiet,direkt){
   else if(i.kind==='org'){if(!neu){if(!quiet)toast('Bitte den Namen der Organisation eintragen');return false}if(v.ziel==='neu-org')vNameSet(v,{org:neu});const o={id:nextId(S.org,'O-',3),name:neu,rechtsform:(neu.match(/(GmbH|AG|e\.\s?V\.|KG|UG)$/)||[''])[0],branche:'',kategorie:v.ziel==='neu-org'&&(v.grp||[]).length?'':'Beruf',status:'aktiv',notiz:''};S.org.push(o);if(v.ziel==='neu-org'&&v.dubNein)orgKeinDup(o);if(S.firmAuto)setTimeout(()=>{if(firmCheck(o,true))renderShell()},0);if(/^P-/.test(v.ziel||'')){const p=P(v.ziel);if(p&&(!p.orgId)&&(!p.firma||p.firma.toLowerCase()===o.name.toLowerCase())){p.orgId=o.id;p.firma=''}}if(v.ziel==='neu-org')v.ziel=o.id;log('Organisation „'+o.name+'“ angelegt ('+src+')')}
   else if(i.kind==='orglink'){const p=P(v.ziel);const [on,fu]=neu.split(' · ');const o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(o){p.orgId=o.id;p.firma=''}else{p.orgId='';p.firma=on}if(fu||!i.manuell)p.funktion=fu||'';log(pname(p)+': Organisation '+(i.alt||'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='feld'&&i.feld!=='geburtstag'){const p=P(v.ziel);const old=p[i.feld]||'';p[i.feld]=neu;log(pname(p)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
-  else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
+  else if(i.kind==='tag'){const p=P(v.ziel);const t=i.tag;if(t.art==='Hochzeitstag'&&p.famId){const f=F(p.famId);f.hochzeitstag=t.datum;log(fname(f)+': Hochzeitstag '+neu+' ('+src+')')}else{(p.tage=p.tage||[]).push(Object.assign({id:tagId()},t));log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')')}}
   else if(i.kind==='rel'){const p=P(v.ziel);const ref=S.per.find(x=>pname(x).toLowerCase()===neu.toLowerCase());const alt=(p.rel||[]).slice();(p.rel=p.rel||[]).push({label:i.rel.label,name:neu,ref:ref?ref.id:''});log(pname(p)+': '+i.label+' '+neu+' eingetragen ('+src+')');famRelSync(p,alt)}
-  else if(i.kind==='uid'){const p=anyObj(v.ziel);if(!p)return false;p.appleUid=neu;log(ownerName(v.ziel)+': mit Apple Kontakte verknüpft ('+src+')')}
+  else if(i.kind==='uid'){const p=anyObj(v.ziel);if(!p)return false;uidSetz(p,neu);log(ownerName(v.ziel)+': mit Apple Kontakte verknüpft ('+src+')')}
   else if(i.kind==='feld'){const p=P(v.ziel);const gd=gebParse(neu);if(!gd){toast('Datum bitte als TT.MM.JJJJ oder TT.MM.');return false}const old=p.geburtstag;p.geburtstag=gd;p.gebOJ=gd.startsWith('1900-');log(pname(p)+': Geburtstag '+(old?fmt(old):'–')+' → '+neu+' ('+src+')')}
   else if(i.kind==='adr'){const alt=S.kw.find(k=>k.id===i.altId&&k.status==='aktiv');if(alt){alt.status='archiviert';alt.bis=T;const nk=addKw(alt.owner,'Adresse',alt.typ,neu,{bev:alt.bev,quelle:v.quelle,dienst:alt.dienst||''});alt.bev=false;log(ownerName(alt.owner)+': Adresse '+alt.wert+' → '+neu+' (alter Wert archiviert, '+src+')')}syncLegacy()}
   else if(i.kind==='anyfeld'){const o=anyObj(v.ziel);const old=o[i.feld]||'';o[i.feld]=neu;log(ownerName(v.ziel)+': '+i.label+' '+(old||'–')+' → '+neu+' ('+src+')')}
@@ -3063,10 +3087,10 @@ const APPLE_ACT={
   tagNew:d=>tagForm(d.o,null),tagEdit:d=>tagForm(d.o,(recOf(d.o).tage||[]).find(t=>t.id===d.id)),
   tagSave:d=>{const o=recOf(d.o);const art=$('#tg-art').value,label=$('#tg-label').value.trim(),dv=datVal('#tg-d','Datum');if(dv===null)return;if(!dv){toast('Bitte ein Datum eintragen');$('#tg-d').focus();return}
     const datum=dv,oj=dv.startsWith('1900-');o.tage=o.tage||[];
-    if(d.id){Object.assign(o.tage.find(t=>t.id===d.id),{art,label,datum,ohneJahr:oj})}else o.tage.push({id:'t'+Date.now().toString(36),art,label,datum,ohneJahr:oj});
+    if(d.id){Object.assign(o.tage.find(t=>t.id===d.id),{art,label,datum,ohneJahr:oj})}else o.tage.push({id:tagId(),art,label,datum,ohneJahr:oj});
     log(ownerName(d.o)+': '+tagTxt({art,label})+' '+(oj?datum.slice(8)+'.'+datum.slice(5,7)+'.':fmt(datum))+(d.id?' geändert':' eingetragen'));save();closeModal();render();toast('Gespeichert')},
   tagDel:d=>{const o=recOf(d.o);const t=o.tage.find(x=>x.id===d.id);o.tage=o.tage.filter(x=>x!==t);log(ownerName(d.o)+': '+tagTxt(t)+' gelöscht');save();render()},
-  tagNamens:d=>{const p=P(d.o);const md=NAMENSTAG[p.vorname.toLowerCase().split(/[\s-]/)[0]];(p.tage=p.tage||[]).push({id:'t'+Date.now().toString(36),art:'Namenstag',label:'',datum:'1900-'+md,ohneJahr:true});log(pname(p)+': Namenstag '+md.split('-').reverse().join('.')+'. eingetragen');save();render()},
+  tagNamens:d=>{const p=P(d.o);const md=NAMENSTAG[p.vorname.toLowerCase().split(/[\s-]/)[0]];(p.tage=p.tage||[]).push({id:tagId(),art:'Namenstag',label:'',datum:'1900-'+md,ohneJahr:true});log(pname(p)+': Namenstag '+md.split('-').reverse().join('.')+'. eingetragen');save();render()},
   relNew:d=>{const p=P(d.o);modal('Beziehung hinzufügen',`<div class="form"><label for="rl-l">Beziehung</label><select id="rl-l">${REL_ART.map(r=>`<option>${r}</option>`).join('')}</select>
     <label for="rl-r">Person</label><select id="rl-r"><option value="">nicht in ABC Kontakte, Name eintragen</option>${S.per.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}">${esc(pname(x))}</option>`).join('')}</select>
     <label for="rl-n">Name</label><input type="text" id="rl-n" placeholder="nur wenn oben keine Person gewählt"></div>`,`<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="relSave" data-o="${p.id}">Speichern</button>`)},
@@ -3151,7 +3175,7 @@ const BENCH_ACT={
   xbCopy:d=>{const ta=$('#xb-'+d.k);if(!ta)return;if(U.view==='gruppen'&&typeof anlVermerk==='function'&&!U.xbVermerkt){anlVermerk();U.xbVermerkt=1}const ok=()=>toast('Kopiert');try{navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.select();ok()})}catch(e){ta.select();ok()}},
   xbSave:d=>{const ta=$('#xb-'+d.k);if(!ta)return;if(U.view==='gruppen'&&typeof anlVermerk==='function'&&!U.xbVermerkt){anlVermerk();U.xbVermerkt=1}fileSave(d.n,new Blob([(/csv/.test(d.t)?'\uFEFF':'')+ta.value],{type:d.t+';charset=utf-8'}));log('Export: '+d.n);save()},
   fSave:()=>{const c=critFrom(kFl());const t=critTxt(c);modal('Filter speichern',`<div class="form"><label for="fl-n">Name</label><input type="text" id="fl-n" value="${esc([t,U.q].filter(Boolean).join(' · '))}"></div><div class="s muted">Gespeichert werden ${esc(t||'alle Gruppen')} und Suche „${esc(U.q||'–')}“. ${filterHits({...c,q:U.q}).length} aktive Personen passen gerade.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="fSaveDo">Speichern</button>')},
-  fSaveDo:()=>{const n=$('#fl-n').value.trim()||'Filter';S.filter.push({id:'fl'+Date.now().toString(36),name:n,...critFrom(kFl()),q:U.q});log('Filter „'+n+'“ gespeichert');save();closeModal();render()},
+  fSaveDo:()=>{const n=$('#fl-n').value.trim()||'Filter';S.filter.push({id:'f'+tagId(),name:n,...critFrom(kFl()),q:U.q});log('Filter „'+n+'“ gespeichert');save();closeModal();render()},
   fUse:d=>{const fl=S.filter.find(x=>x.id===d.id);U.kmode='P';U.fl=critFrom(fl);U.flOpen=kFlActive();U.q=fl.q||'';U.sel=null;render()},
   fDel:d=>{S.filter=S.filter.filter(x=>x.id!==d.id);save();render()},
   fAnlass:d=>{wizard(null);const r=document.querySelector('input[name="w-mode"][value="saved"]');if(r){r.checked=true;$('#w-saved').value=d.id;wizUpdate()}},
@@ -5791,7 +5815,7 @@ function famPrep(v){vAltSeed(v);const r=v.rec;const sp=famSplit(r);if(!sp)return
       if(i.kind==='notiz')return ![ex,...ms].some(o=>(o.notiz||'').includes(i.wert.trim()));if(i.kind==='org'){const p=pOf(i);return !(p&&p.orgId)}return true})}
   if(ex&&r.briefanrede&&r.briefanrede!==(ex.briefanrede||''))items.push({id:'f'+(items.length+90),kind:'anrede',wert:r.briefanrede,to:'F'});
   v.fam={qid,nach:sp.nach,fid:ex?ex.id:'',persons:sp.persons,items,anrede:ex?'':r.briefanrede||'',land:r.land||'',force:!!sp.force};items.forEach(i=>{const w=i.kind==='kw'&&(v.altWahl||{})[awKey(i.art,i.wert)];if(w){i.altHand=true;if(w==='archiv')i.veraltet=true}else famAltVorab(v,i)});v.ziel='neu';v.grund=ex?'Haushalt schon vorhanden ('+fx.grund+')':sp.force?'als Haushalt eingelesen':'Haushalt erkannt';v.items=[];
-  if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt'}else entPruef(v);
+  if(ex&&!items.length&&sp.persons.every(p=>p.pid)){v.status='erledigt';uidFam(v)}else entPruef(v);
   return true}
 const famGuessy=v=>v.fam&&(v.fam.items.some(i=>i.guess)||v.fam.persons.some(p=>p.guess&&!p.pid&&!p.ent));
 
@@ -6304,8 +6328,8 @@ function famTake(v,quiet){if(orgOffen(v)){if(!quiet)orgFragen(v);return false}co
     else if(i.kind==='kw'){const bev=!prefKw(owner,i.art);addKw(owner,i.art,i.typ||'privat',i.wert,{bev,quelle:v.quelle,dienst:i.dienst||''});log(ownerName(owner)+': '+i.art+' '+i.wert+' hinzugefügt ('+src+')')}
     else if(i.kind==='geb'){const p=P(owner);if(p){p.geburtstag=i.wert;p.gebOJ=i.oj;log(pname(p)+': Geburtstag '+famVal(i)+' ('+src+')')}}
     else if(i.kind==='alt'){addKw(owner,i.art,i.typ||'privat',i.wert,{status:'archiviert',bev:false,ab:'',bis:T,quelle:v.quelle+' (Notiz „Alt“)'});log(ownerName(owner)+': veraltete '+i.art+' '+i.wert+' aus der Notiz übernommen ('+src+')')}
-    else if(i.kind==='tag'&&i.teil){const d=gebParse(dv('vf-td-'+id+'-'+i.id,''));if(!d||d.startsWith('1900-')){const tx=String(dv('vf-td-'+id+'-'+i.id,'')).trim()||i.teil;if(owner===f.id&&/hochzeit/i.test(i.tag.art)&&!f.hochzeitstag){f.hochzeitTeil=tx;log(fname(f)+': Hochzeitstag ungefähr „'+tx+'“ ('+src+')')}return}const o=recOf(owner);const tg=Object.assign({},i.tag,{datum:d});if(owner===f.id&&/hochzeit/i.test(tg.art))f.hochzeitstag=d;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},tg));log(ownerName(owner)+': '+famLbl(i)+' '+fmt(d)+' ('+src+')')}
-    else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:'t'+Date.now().toString(36)+i.id},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
+    else if(i.kind==='tag'&&i.teil){const d=gebParse(dv('vf-td-'+id+'-'+i.id,''));if(!d||d.startsWith('1900-')){const tx=String(dv('vf-td-'+id+'-'+i.id,'')).trim()||i.teil;if(owner===f.id&&/hochzeit/i.test(i.tag.art)&&!f.hochzeitstag){f.hochzeitTeil=tx;log(fname(f)+': Hochzeitstag ungefähr „'+tx+'“ ('+src+')')}return}const o=recOf(owner);const tg=Object.assign({},i.tag,{datum:d});if(owner===f.id&&/hochzeit/i.test(tg.art))f.hochzeitstag=d;else (o.tage=o.tage||[]).push(Object.assign({id:tagId()},tg));log(ownerName(owner)+': '+famLbl(i)+' '+fmt(d)+' ('+src+')')}
+    else if(i.kind==='tag'){const o=recOf(owner);if(owner===f.id&&/hochzeit/i.test(i.tag.art))f.hochzeitstag=i.wert;else (o.tage=o.tage||[]).push(Object.assign({id:tagId()},i.tag));log(ownerName(owner)+': '+famLbl(i)+' '+famVal(i)+' ('+src+')')}
     else if(i.kind==='anrede'){if(owner===f.id){f.briefanrede=i.wert;log(fname(f)+': Ansprache „'+i.wert+'“ ('+src+')')}}
     else if(i.kind==='notiz'){const o=recOf(owner);o.notiz=i.manuell?nzDazu(o.notiz,i.wert):nzVereinen(owner,o.notiz,i.wert);log(ownerName(owner)+': Notiz übernommen ('+src+')')}
     else if(i.kind==='org'){const p=P(owner);if(!p)return;const [on,fu]=i.wert.split(' · ').map(x=>x.trim());if(!on)return;let o=S.org.find(o=>o.name.toLowerCase()===on.toLowerCase());if(!o){o={id:nextId(S.org,'O-',3),name:on,rechtsform:(on.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);if(i.orgNeu===on)orgKeinDup(o);log('Organisation „'+on+'“ angelegt ('+src+')')}p.orgId=o.id;p.firma='';p.funktion=fu||'';log(pname(p)+': Organisation '+i.wert+' ('+src+')')}});
