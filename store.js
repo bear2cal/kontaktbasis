@@ -805,6 +805,8 @@
       const lay = (row, alt) => { const out = order.map(() => alt ? null : ''); headersOf(cols).forEach((h, i) => { out[t.hidx[h]] = row[i]; }); return out; };
       const rowOf = new Map(); const blanks = [];
       t.rows.forEach((v, i) => { const k = spec.append ? [v[t.hidx['Zeitpunkt']], v[t.hidx['bearbeitet von']], v[t.hidx['Änderung']]].join('|') : String(v[kIdx] ?? '').trim(); if (k && k !== '||') rowOf.set(k, i); else blanks.push(i); });
+      // Leere Zeilen nur in einer noch leeren Tabelle füllen. Sonst immer anhängen: Zwei Geräte könnten im selben Moment dieselbe leere Zeile nehmen
+      if (rowOf.size) blanks.length = 0;
       // Gleichzeitige Änderungen: Sieht die Zeile in der Mappe anders aus als beim Laden, hat jemand anderes sie
       // inzwischen geändert. Dann nichts überschreiben, sondern beide Fassungen zur Wahl stellen.
       // Erst feldweise zusammenführen: Hat jeder etwas anderes geändert, gilt beides, ohne Rückfrage. Nur wenn beide
@@ -843,9 +845,11 @@
       // keyAt: welche Zeile zu welchem Eintrag gehört, damit der Schnappschuss nach jedem geschriebenen Block stimmt
       const put = new Map(), keyAt = new Map();
       for (const k of changed) { const i = rowOf.get(k); if (i === undefined) added.push(k); else { put.set(i, lay(toRow(cur.get(k), cols, S), true)); keyAt.set(i, k); } }
-      const newRows = [], newKeys = [];
-      for (const k of added) { const row = lay(toRow(cur.get(k), cols, S)); const i = rowOf.has(k) ? rowOf.get(k) : blanks.length ? blanks.shift() : undefined;
-        if (i === undefined) { newRows.push(row); newKeys.push(k); } else { put.set(i, row); keyAt.set(i, k); } }
+      const newRows = [], newKeys = [], ganz = new Set(); // ganz: bisher leere Zeilen, vollständig schreiben
+      for (const k of added) { const row = lay(toRow(cur.get(k), cols, S), rowOf.has(k)); const i = rowOf.has(k) ? rowOf.get(k) : blanks.length ? blanks.shift() : undefined;
+        if (i === undefined) { newRows.push(row); newKeys.push(k); } else { put.set(i, row); keyAt.set(i, k); if (!rowOf.has(k)) ganz.add(i); } }
+      // Nur Zellen schreiben, die sich ändern: Speichert ein anderes Gerät im selben Moment ein anderes Feld derselben Zeile, bleibt es stehen
+      put.forEach((row, i) => { if (!ganz.has(i)) put.set(i, row.map((v, c) => v === null || zn(v) === zn(t.rows[i][c]) ? null : v)); });
       const idx = [...put.keys()].sort((a, b) => a - b);
       // Vor dem Schreiben prüfen, ob an der Zielposition noch die erwartete ID steht (jemand könnte in Excel sortiert haben)
       const want = i => spec.append ? null : String(t.rows[i][kIdx] ?? '').trim();
@@ -871,11 +875,9 @@
     // Google erlaubt 60 Aufrufe je Minute und Konto: alle Blöcke einer Tabelle zusammen prüfen, schreiben und löschen
     async _writeGoogle(name, t, w) {
       const bloecke = l => { const out = []; l.forEach(i => { const b = out[out.length - 1]; if (b && b.i + b.n === i) b.n++; else out.push({ i, n: 1 }); }); return out; };
-      // Nur Zellen schreiben, die sich ändern: Speichert ein anderes Gerät im selben Moment ein anderes Feld derselben Zeile, bleibt es stehen
-      const nurNeu = i => w.put.get(i).map((v, c) => v === null || zn(v) === zn(t.rows[i][c]) ? null : v);
       const pruefe = async bl => { if (w.want(bl[0].i) === null || w.kIdx === undefined) return; (await this.wb.readKeysMany(t, w.kIdx, bl)).forEach((ks, j) => ks.forEach((k, q) => { if (k !== w.want(bl[j].i + q)) { const e = new Error('Die Mappe wurde gerade in der Google-Tabelle umsortiert. Die App liest neu und speichert gleich noch einmal.'); e.moved = true; throw e; } })); };
       for (let i = 0; i < w.idx.length; i += 200) { const teil = w.idx.slice(i, i + 200), bl = bloecke(teil); await pruefe(bl);
-        await this.wb.patchMany(t, bl.map(b => ({ i: b.i, rows: Array.from({ length: b.n }, (_, q) => nurNeu(b.i + q)) }))); w.done(teil.map(x => w.keyAt.get(x))); }
+        await this.wb.patchMany(t, bl.map(b => ({ i: b.i, rows: Array.from({ length: b.n }, (_, q) => w.put.get(b.i + q)) }))); w.done(teil.map(x => w.keyAt.get(x))); }
       for (let i = 0; i < w.newRows.length; i += 200) { await this.wb.addRows(name, w.newRows.slice(i, i + 200)); w.done(w.newKeys.slice(i, i + 200)); }
       const del = w.removed.map(k => w.rowOf.get(k)).filter(i => i !== undefined).sort((a, b) => a - b);
       if (del.length) { const bl = bloecke(del); await pruefe(bl); await this.wb.deleteMany(t, bl); }
