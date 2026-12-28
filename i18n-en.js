@@ -2,6 +2,9 @@
  * Schlüssel: der deutsche Text genau so, wie er in der App steht; {0}, {1} … sind Lücken für Zahlen, Namen usw.
  * Neue deutsche Texte hier ergänzen. tests/run.js meldet, wenn auf den geprüften Seiten etwas fehlt. */
 window.KB_I18N_EN = {
+  "Dein Text kommt als neuer Absatz darunter.": "Your text is added below as a new paragraph.",
+  "z. B. woher ihr euch kennt": "e.g. how you know each other",
+  "+ Notiz": "+ Note",
   "schon bekannt, danach geändert": "already known, changed since",
   "liegt schon im Eingang": "already in the inbox",
   "1 Angabe schon früher entschieden": "1 detail already decided earlier",
