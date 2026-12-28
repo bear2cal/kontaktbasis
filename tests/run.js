@@ -3373,6 +3373,43 @@ const server = http.createServer((req, res) => {
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.bulkOn = false; U.fl = { kats: ['Karte', 'Freunde'], zug: true, rules: [], logic: 'und' }; KB_TEST_API.render(); }); await pg.waitForTimeout(150); ok((await list()).split(',').includes(d.f), nm + ': „alle zugleich“ findet auch Haushalte, deren Gruppen auf Haushalt und Person verteilt sind');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
+  console.log('76. Nur die Apple-ID offen: sicher erkannte Kontakte werden automatisch verknüpft');
+  for (const mobil of [false, true]) { const { ctx, pg, errs } = await page(mobil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}); const nm = mobil ? 'iPhone' : 'Mac';
+    await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1200);
+    const r = await pg.evaluate(async () => { const A = KB_TEST_API, S = A.S(), o = {}; const wait = ms => new Promise(f => setTimeout(f, ms));
+      const act = (a, d) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d); document.body.append(b); b.click(); b.remove(); };
+      const imp = (...l) => { const n = S.vorg.length; act('imOpenTab', { k: 'vcard' }); document.querySelector('#im-t').value = ['BEGIN:VCARD', 'VERSION:3.0', ...l, 'END:VCARD'].join('\n'); act('imDo', {}); return S.vorg.slice(n)[0]; };
+      const neu = (id, vorname, nachname, mail, x) => { S.per.push(Object.assign({ id, famId: '', anrede: '', titel: '', vorname, nachname, kreise: [], status: 'aktiv', tage: [], rel: [] }, x)); if (mail) S.kw.push({ id: 'K-' + id, owner: id, art: 'E-Mail', typ: 'privat', wert: mail, bev: true, status: 'aktiv' }); return S.per.find(p => p.id === id); };
+      const offen = v => v.status !== 'offen' ? '' : v.items.filter(i => i.status === 'offen').map(i => i.kind).join();
+      const karte = (vn, nn, uid, ...m) => [`N:${nn};${vn};;;`, `FN:${vn} ${nn}`, ...m.map(x => 'EMAIL;TYPE=HOME:' + x), 'UID:' + uid];
+      // sicher erkannt, nur die Kennung fehlt
+      const a = neu('P-901', 'Quirin', 'Zwieselmann', 'quirin@example.org', { anrede: 'Herr' }); o.a = imp(...karte('Quirin', 'Zwieselmann', 'U-A1', 'quirin@example.org')).status + a.appleUid;
+      o.log = S.log.some(l => /Quirin Zwieselmann: automatisch mit Apple Kontakte verknüpft/.test(l.text || l.t || JSON.stringify(l)));
+      // zweite Karte derselben Person: beide Kennungen bleiben, danach keine Frage mehr
+      o.a2 = imp(...karte('Quirin', 'Zwieselmann', 'U-A2', 'quirin@example.org')).status + a.appleUid + a.appleUids; const w = imp(...karte('Quirin', 'Zwieselmann', 'U-A1', 'quirin@example.org')); o.a3 = w.status + w.items.filter(i => i.kind === 'uid').length + a.appleUid;
+      // etwas Neues dabei: bleibt offen, nach der letzten Entscheidung läuft der Rest von selbst
+      const b = neu('P-902', 'Ottokar', 'Wendelstein', 'ottokar@example.org', { anrede: 'Herr' }); const v = imp(...karte('Ottokar', 'Wendelstein', 'U-B', 'ottokar@example.org', 'neu.ottokar@example.org')); o.b = offen(v) + (b.appleUid || '-');
+      act('vTake', { v: v.id, i: v.items.find(i => i.kind === 'kw' && i.status === 'offen').id }); await wait(80); o.b2 = v.status + b.appleUid;
+      // zwei mit gleichem Namen, gleiche E-Mail aber anderer Name, Kennung gehört schon jemand anderem: bleibt zur Prüfung
+      neu('P-903', 'Emil', 'Doppelgang', '', { anrede: 'Herr' }); neu('P-904', 'Emil', 'Doppelgang', '', { anrede: 'Herr' }); const d = imp(...karte('Emil', 'Doppelgang', 'U-D')); await wait(80); o.d = offen(d);
+      const e = neu('P-905', 'Peer', 'Hollerbusch', 'paar@example.org', { anrede: 'Herr' }); const ve = imp(...karte('Anke', 'Tannenhain', 'U-E', 'paar@example.org')); await wait(80); o.e = offen(ve).includes('uid') + (e.appleUid || '-');
+      // von Hand zugeordnet: danach automatisch
+      act('dubJa', { v: d.id, id: 'P-904' }); await wait(80); o.d2 = d.status + S.per.find(p => p.id === 'P-904').appleUid + (S.per.find(p => p.id === 'P-903').appleUid || '-');
+      // Vorgang, der schon offen im Eingang liegt, wird beim Start erledigt; „Doch anbieten“ wird nicht übergangen
+      const f = neu('P-906', 'Fridolin', 'Ackerknecht', 'frido@example.org', { anrede: 'Herr' }), g = neu('P-907', 'Gundula', 'Ackerknecht', 'gundi@example.org', { anrede: 'Frau' });
+      const rec = (p, m, uid) => ({ vorname: p.vorname, nachname: p.nachname, emails: [{ wert: m, typ: 'privat' }], uid }); const vf = A.mkVorg(rec(f, 'frido@example.org', 'U-F'), 'vCard', 'x', 'T'), vg = A.mkVorg(rec(g, 'gundi@example.org', 'U-G'), 'vCard', 'x', 'T'); vg.entAn = ['uid|' + 'u-g', 'uid|U-G']; o.f = offen(vf);
+      o.auto = A.entAuto().u; o.f2 = vf.status + f.appleUid; o.g = offen(vg);
+      // Haushaltskarte ohne Neues: Kennung steht danach beim Haushalt
+      const hk = ['N:Zirbelnuss;Ute und Udo;;;', 'FN:Ute und Udo Zirbelnuss', 'EMAIL;TYPE=HOME:zirbel@example.org']; const h1 = imp(...hk); A.famTake(h1, true); const fam = S.fam.find(x => x.id === h1.ziel); o.h = (fam.appleUid || '-') + imp(...hk, 'UID:U-H').status + fam.appleUid;
+      o.id = vf.id; return o; });
+    ok(r.a === 'erledigtU-A1' && r.log, nm + ': sicher erkannt, nur Apple-ID neu: verknüpft und erledigt, steht im Protokoll ' + JSON.stringify(r));
+    ok(r.a2 === 'erledigtU-A2U-A1' && r.a3 === 'erledigt0U-A2', nm + ': zweite Apple-Karte: beide Kennungen bleiben erhalten, keine erneute Frage');
+    ok(r.b === 'kw,uid-' && r.b2 === 'erledigtU-B', nm + ': mit neuer E-Mail bleibt der Vorgang offen, die Apple-ID folgt nach der Entscheidung von selbst');
+    ok(r.d === 'uid' && r.e === 'true-', nm + ': unsichere Zuordnung bleibt zur Prüfung'); ok(r.d2 === 'erledigtU-D-', nm + ': nach „Ist dieselbe Person“ automatisch verknüpft');
+    ok(r.f === 'uid' && r.auto === 1 && r.f2 === 'erledigtU-F' && r.g === 'uid', nm + ': schon offene Vorgänge beim Start erledigt, ausdrücklich Zurückgeholtes nicht'); ok(r.h === '-erledigtU-H', nm + ': Haushalt ebenso');
+    await pg.evaluate(() => { location.hash = 'pruefen'; KB_TEST_API.U().ptab = 'erledigt'; KB_TEST_API.render(); }); await pg.locator(`[data-act="vShow"][data-v="${r.id}"]`).click(); await pg.waitForTimeout(150);
+    ok(/Mit Apple Kontakte verknüpfen/.test(await pg.locator('.modal').innerText()) && !/undefined/.test(await pg.locator('.modal').innerText()), nm + ': unter „Erledigt“ nachzulesen'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
   await b.close(); server.close();
 
   console.log(fails ? fails + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden');

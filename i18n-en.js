@@ -1948,6 +1948,8 @@ window.KB_I18N_EN = {
   "mit allen Personen.": "with all people.",
   "mit App-Version": "with app version",
   "Mit Apple Kontakte verknüpfen": "Link with Apple Contacts",
+  "1 Kontakt automatisch mit Apple Kontakte verknüpft": "1 contact linked with Apple Contacts automatically",
+  "{0} Kontakte automatisch mit Apple Kontakte verknüpft": "{0} contacts linked with Apple Contacts automatically",
   "mit Apple Kontakte verknüpft": "linked with Apple Contacts",
   "mit Apple verknüpft": "linked with Apple",
   "Mit Auswahl weiter ›": "Continue with selection ›",
