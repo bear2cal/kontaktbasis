@@ -537,7 +537,7 @@ const server = http.createServer((req, res) => {
     await pg.click('.kbox-t[data-c="Verein"]'); await pg.waitForTimeout(200);
     ok(await pg.locator('#glList .glrow').count() > 5, 'Gruppenname öffnet die Abhakliste');
     await pg.fill('[data-inp="glq"]', 'jonas'); await pg.waitForTimeout(100);
-    await pg.click(`#glList .glrow[data-id="${jid}"]`); await pg.waitForTimeout(100);
+    await pg.click(`#glList .glchk[data-id="${jid}"]`); await pg.waitForTimeout(100);
     ok((await kr()).includes('Verein'), 'Abhaken nimmt in die Gruppe auf');
     await pg.click('.modal-f [data-act="close"]'); await pg.waitForTimeout(200);
     ok(await pg.locator(`.kbox[data-drop="Verein"] .pchip[data-node="${jid}"]`).count() === 1, 'Ansicht nach „Fertig“ aktuell');
@@ -1958,7 +1958,7 @@ const server = http.createServer((req, res) => {
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);
     const bad = new Set();
     const pruefe = async wo => { const r = await pg.evaluate(() => { const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }; const out = [];
-        document.querySelectorAll('button, [data-act]').forEach(e => { if (!vis(e) || e.closest('.leaflet-container')) return; const a = e.dataset.act || ''; if (/^(sel|openRef|openAnlass|awPick|vOpen|stGo|bildDlg|close|glTog|gPick|critKat|ruleDel)$/.test(a)) return;
+        document.querySelectorAll('button, [data-act]').forEach(e => { if (!vis(e) || e.closest('.leaflet-container')) return; const a = e.dataset.act || ''; if (/^(sel|openRef|openAnlass|awPick|vOpen|stGo|bildDlg|close|pk|pkZu|pkGeh|glTog|gPick|critKat|ruleDel)$/.test(a)) return;
           const t = (e.innerText || '').replace(/\s+/g, ' ').trim(); if (!t) return;
           if (!/[A-Za-zÄÖÜäöüß0-9]/.test(t)) out.push('nur Symbol: ' + t + ' (' + a + ')');
           else if (/^[a-zäöü]/.test(t) && e.tagName === 'BUTTON' && !/btn\b/.test('') && !e.closest('.seg, .kmode, [role="group"]')) out.push('klein: ' + t + ' (' + a + ')'); });
@@ -3321,6 +3321,41 @@ const server = http.createServer((req, res) => {
     await regel('wo'); await tipp(); l = await liste(); ok(l.some(x => /^\d{4,5}$/.test(x)), nm + ': Ort oder PLZ schlägt einzelne Werte vor'); await inp.pressSequentially(orte[0].slice(0, 3)); ok((await liste()).includes(orte[0]), nm + ': Ort oder PLZ findet ' + orte[0]);
     await regel('firma', 'kontakte'); await tipp(); ok((await liste()).length > 0, nm + ': Kontakte-Filter hat dieselben Vorschläge'); await pg.locator('.rv-l:visible .org-o').first().click(); await pg.waitForTimeout(200); ok(await inp.count() === 0 || (await inp.inputValue()) !== '', nm + ': Wahl im Kontakte-Filter bleibt stehen');
     ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
+
+  console.log('75. Kontakt aus jeder Liste ansehen: Fenster über der Liste, blättern, an- und abwählen, zurück ohne Verlust');
+  for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#gruppen'); await pg.waitForTimeout(1500);
+    const auf = () => pg.locator('.pkw').count(), zu = async () => { await pg.locator('.pkw .modal-f [data-act="pkZu"]').click(); await pg.waitForTimeout(100); };
+    const U = f => pg.evaluate(f); const n0 = +(await pg.locator('#auCount').innerText());
+    // Gruppen › Auswählen
+    const z = pg.locator('#main .item.pkrow'); const erste = await z.first().getAttribute('data-id'); await z.nth(1).locator('.t').click(); await pg.waitForTimeout(150);
+    ok(await auf() === 1 && /^2 von /.test(await pg.locator('.pk-nav .num').innerText()) && +(await pg.locator('#auCount').innerText()) === n0, nm + ': Antippen zeigt den Kontakt und ändert die Auswahl nicht');
+    ok(await pg.locator('.pkw .modal-b input, .pkw .modal-b select, .pkw [data-act="editPerson"], .pkw [data-act="delOne"]').count() === 0, nm + ': Ansicht nur zum Lesen');
+    if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/kontakt-ansehen-' + nm.toLowerCase() + '.png' });
+    await pg.click('.pkw [data-act="pkGeh"][data-n="-1"]'); await pg.click('.pk-sel'); await pg.waitForTimeout(150);
+    ok((await U(() => KB_TEST_API.U().au.ex.join())) === erste && +(await pg.locator('#auCount').innerText()) === n0 - 1 && !(await z.first().locator('input').isChecked()), nm + ': im Fenster abgewählt, Liste und Zahl folgen');
+    ok(await pg.locator('.pkw [data-act="pkGeh"][data-n="-1"]').isDisabled(), nm + ': am Anfang geht es nicht weiter zurück');
+    await zu(); ok(await auf() === 0 && +(await pg.locator('#auCount').innerText()) === n0 - 1 && await U(() => KB_TEST_API.U().view) === 'gruppen', nm + ': zurück zur Liste, Auswahl bleibt');
+    await z.first().locator('input').click(); await pg.waitForTimeout(100); ok(await auf() === 0 && +(await pg.locator('#auCount').innerText()) === n0, nm + ': Kästchen wählt wie bisher, ohne Fenster');
+    // Haushalt → Person → zurück im Fenster
+    const f = pg.locator('#main .item.pkrow[data-id^="F-"]').first(); await f.locator('.pkn').click(); await pg.locator('.pkw .modal-b .row[data-act="pk"]').first().click(); await pg.waitForTimeout(100);
+    ok(/PERSON/i.test(await pg.locator('.pkw .modal-b').innerText()) && await pg.locator('.pkw [data-act="pkBack"]').count() === 1, nm + ': Person aus dem Haushalt im selben Fenster'); await pg.click('.pkw [data-act="pkBack"]');
+    ok(/HAUSHALT/i.test(await pg.locator('.pkw .modal-b .detail-head').innerText()), nm + ': zurück zum Haushalt'); await pg.keyboard.press('Escape'); ok(await auf() === 0, nm + ': Esc schließt');
+    // Abhakliste im Dialog: Filter bleibt, Gruppe im Fenster setzen
+    await pg.click('[data-act="gtab"][data-t="zuordnen"]'); await pg.waitForTimeout(150); await pg.click('.kbox-t[data-c="Verein"]'); await pg.waitForTimeout(150); await pg.fill('[data-inp="glq"]', 'jonas'); const jr = pg.locator('#glList .glrow[data-id^="P-"]:visible').first(), jid = await jr.getAttribute('data-id'); await jr.locator('.pkn').click();
+    const inV = () => pg.evaluate(id => KB_TEST_API.S().per.find(p => p.id === id).kreise.includes('Verein'), jid); const vor = await inV(); await pg.click('.pk-sel'); await pg.waitForTimeout(150);
+    ok(await inV() === !vor && /Verein/.test(await pg.locator('.pk-sel').innerText()), nm + ': Gruppe im Fenster geändert'); await pg.keyboard.press('Escape');
+    ok(await pg.locator('.scrim #glList').count() === 1 && await pg.inputValue('[data-inp="glq"]') === 'jonas' && await jr.locator('.glchk').getAttribute('aria-pressed') === String(!vor), nm + ': Abhakliste mit Filter noch offen und aktuell'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+    // Häkchenblatt mit mehreren
+    await U(() => { const A = KB_TEST_API; A.U().nSel = ['P-001', 'P-002']; A.render(); }); await pg.click('.gsheet [data-act="pk"]'); ok(/^1 von 2$/.test(await pg.locator('.pk-nav .num').innerText()), nm + ': Bearbeiten: Ausgewählte ansehen und blättern'); await zu();
+    // Kontakte, Mehrere auswählen: Dialog mit Namen, danach ist er noch da
+    await U(() => { const A = KB_TEST_API, u = A.U(); location.hash = 'kontakte'; u.view = 'kontakte'; u.kmode = 'A'; u.bulkOn = true; u.bulk = []; A.render(); }); await pg.waitForTimeout(200); await pg.locator('#klist [data-act="sel"][data-id="P-001"] .t').click(); await pg.click('.pk-sel'); await pg.waitForTimeout(100);
+    ok(await U(() => KB_TEST_API.U().bulk.join()) === 'P-001' && await pg.locator('#bulkN').innerText() === '1 ausgewählt', nm + ': Kontakte: im Fenster ausgewählt'); await zu();
+    await pg.click('[data-act="archOpen"]'); await pg.fill('#ar-g', 'Test'); await pg.locator('.scrim .pkn').first().click(); ok(await auf() === 1 && await pg.locator('.pkw [data-act="pkVoll"]').count() === 0, nm + ': Name im Dialog zeigt den Kontakt'); await zu(); ok(await pg.inputValue('#ar-g') === 'Test', nm + ': Dialog mit Eingaben noch da'); await pg.locator('.scrim .modal-f [data-act="close"]').click();
+    // Anlass: Empfänger ansehen, von dort in Kontakte öffnen
+    await U(() => { const A = KB_TEST_API, u = A.U(); u.bulkOn = false; u.view = 'gruppen'; u.gtab = 'versand'; u.aSel = A.S().anl[0].id; A.render(); }); await pg.waitForTimeout(150); const en = pg.locator('.rrow .pkn').first(), eid = await en.getAttribute('data-id'); await en.click(); await pg.click('.pkw [data-act="pkVoll"]'); await pg.waitForTimeout(200);
+    ok(await auf() === 0 && await U(() => KB_TEST_API.U().view + ' ' + KB_TEST_API.U().sel) === 'kontakte ' + eid, nm + ': „In Kontakte öffnen“ führt zum Kontakt');
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': nichts ragt über den Rand'); ok(errs.length === 0, nm + ': keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 
   await b.close(); server.close();
 
