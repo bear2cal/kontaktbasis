@@ -1,7 +1,7 @@
 /* Ehrentage als Kalenderdatei: alles, was Apple Kalender nicht selbst aus Kontakten zeigt, genau einmal. Nur erfundene Daten. */
 const fs = require('fs');
 module.exports = async ({ page, ok, vsDl, BASE }) => {
-  console.log('79. Ehrentage im Kalender: Kalenderdatei, keine Doppelten, Stand, Hinweise beim Export für Apple');
+  console.log('85. Ehrentage im Kalender: Kalenderdatei, keine Doppelten, Stand, Hinweise beim Export für Apple');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt); await pg.goto(BASE + '?demo=1&test=1#ehrentage'); await pg.waitForTimeout(1500);
     const soll = await pg.evaluate(() => { const A = KB_TEST_API, S = A.S(), P = id => S.per.find(p => p.id === id), f = S.fam.find(f => f.id === 'F-001');
