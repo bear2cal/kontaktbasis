@@ -41,8 +41,8 @@ module.exports = async ({ page, ok, BASE }) => {
     const schreib = () => D.rufe.filter(r => /Create|Update|Delete|^P(OST|ATCH|UT) \/me|^DELETE/.test(r)).length;
     // Einrichten
     await konten(); await pg.click(`[data-act="abEin"][data-ds="${ds}"]`); await pg.waitForTimeout(200);
-    if (ds === 'g') { await pg.fill('#g-id', 'GOCSPX-x'); await pg.click('[data-act="abVerbG"]'); ok(await pg.locator('#g-id').count() === 1, 'Clientschlüssel statt Client-ID wird erkannt');
-      await pg.fill('#g-id', '123-abc.apps.googleusercontent.com'); await pg.fill('#g-mail', 'test@example.org'); await pg.click('[data-act="abVerbG"]'); }
+    if (ds === 'g') { await pg.fill('#g-mail', 'keine Adresse'); await pg.click('[data-act="abVerbG"]'); ok(await pg.locator('#g-mail').count() === 1 && await pg.locator('#g-id').count() === 0, 'nur die Google-Adresse wird gefragt, eine falsche Eingabe wird erkannt');
+      await pg.fill('#g-mail', 'test@example.org'); await pg.click('[data-act="abVerbG"]'); }
     else await pg.click('[data-act="abVerbO"]');
     await pg.waitForSelector('#abVor', { timeout: 9000 });
     if (ds === 'g') ok(D.anmeldungen.length === 1 && D.anmeldungen[0].login_hint === 'test@example.org' && !/access_token/.test(pg.url()), 'Anmeldung bei Google per Weiterleitung, Zugang steht nicht in der Adresse');
