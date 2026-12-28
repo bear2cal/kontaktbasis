@@ -384,7 +384,11 @@ body.phone-preview .exit-preview{display:inline-flex;position:fixed;top:calc(14p
 #app.mobile .vfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}#app.mobile .vfoot-s{flex:1}#app.mobile .vfoot .spacer{flex-basis:100%;height:0}#app.mobile .vfoot .btn:not(.ghost){flex:1 1 0;justify-content:center;white-space:nowrap}#app.mobile .vfoot{row-gap:6px;padding-top:6px}
 .org-w{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;color:var(--ink)}.org-w .org-in{width:100%}.org-n[hidden],.org-l[hidden]{display:none}
 .org-l{max-height:230px;scroll-margin:70px 0 90px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px}.org-w:has(.org-frage) .org-n,.org-w:has(.org-l:not([hidden])) .org-frage{display:none}
-.org-o{all:unset;display:block;box-sizing:border-box;width:100%;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.org-o:hover,.org-o:focus{background:var(--accent-soft)}.org-m{padding:6px 10px}.org-wahl{display:flex;flex-wrap:wrap;gap:6px 16px}
+.org-o{all:unset;display:block;box-sizing:border-box;width:100%;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.org-o:hover,.org-o:focus{background:var(--accent-soft)}.org-m{padding:6px 10px}.org-wahl{display:flex;flex-direction:column;gap:6px;margin-top:4px}.org-wq{font-size:.88rem;font-weight:600}
+/* Punkt selbst gezeichnet: Safari ließ den Systemknopf hier auf Breite 0 schrumpfen, die Wahl war unsichtbar */
+.org-wk{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}.org-wk b{display:block;font-size:.92rem;font-weight:600}.org-wk .s{display:block;color:var(--muted)}
+.org-w .org-wk input[type=radio]{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:none;width:20px;min-width:20px;height:20px;margin:1px 0 0;padding:0;border:2px solid var(--muted);border-radius:50%;background:transparent;cursor:pointer;outline:none}
+.org-w .org-wk input[type=radio]:checked{border:6px solid var(--accent);background:var(--accent-ink)}.org-wk:hover{border-color:var(--muted)}.org-wk:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.org-wk:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 .org-frage{display:flex;flex-direction:column;gap:6px}.org-t{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.org-tn{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
 .nt-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.nt-l{min-width:72px}
 .nt-add{padding:3px 10px}.nt-add.nt-fehlt{background:var(--gold-soft);color:var(--gold);border-color:transparent;font-weight:600}
@@ -2174,7 +2178,7 @@ function takeItem(v,i,quiet,direkt){
   if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));
   i.status='übernommen';i.von=U.user;i.am=T;ENT=null;delete i.korr;if(neu!==String(i.neu||'').trim())i.wahl=neu;
   if(!v.items.some(x=>x.status==='offen'))v.status='erledigt';
-  syncLegacy();save();if(!quiet){render();toast('Übernommen')}return true;
+  syncLegacy();save();if(!quiet){render();const p=i.kind==='orglink'&&P(v.ziel);toast(p&&firmOf(p)?(p.orgId?'Mit dem Kontakt „'+firmOf(p)+'“ verknüpft':'„'+firmOf(p)+'“ steht jetzt bei der Person'):'Übernommen')}return true;
 }
 /* Verwerfen heißt immer: der Vorschlag wird nicht gespeichert, am Kontakt ändert sich nichts. Das sagt die App an drei Stellen gleich:
    an der Zeile, nach dem letzten Entscheid als Ergebnis über dem nächsten Vorgang (vErgHtml) und unter „Erledigt“. Überall lässt es sich zurückholen. */
@@ -6135,15 +6139,15 @@ Object.assign(ACT,{ownHH:d=>ohDlg(d.id),ohSave:d=>{const fid=ohSave(d.id);if(!fi
 function orgFeld(c){const m=c.modus||'';
   return `<div class="org-w" data-modus="${m}"><input type="text" class="org-in" id="${esc(c.id)}" value="${esc(c.val||'')}" data-orig="${esc(c.orig||'')}" data-self="${esc(c.self||'')}" data-neu="${esc(c.ok||'')}" data-alias="${esc(c.alias||'')}" autocomplete="off" placeholder="${esc(c.ph||'vorhandene suchen oder neue eingeben')}"${c.lbl?` aria-label="${esc(c.lbl)}"`:''} ${c.attr||''}>${m?'':'<div class="org-l" hidden></div>'}<div class="org-s">${orgStat(c.val,c.ok,c.self,m,c.orig,c.alias)}</div>${c.chk?`<div class="org-n"${orgIstNeu(c.val,c.orig)?'':' hidden'}>${c.chk}</div>`:''}</div>`}
 // Neue Organisation: nur als Angabe bei der Person (Vorgabe) oder auch als eigener Eintrag. Nie ohne diese Wahl anlegen
-function orgWahl(id,an,attr){const k=(w,t)=>`<label class="ed-chk"><input type="radio" name="${esc(id)}-w" value="${w}"${w?` id="${esc(id)}"`:''}${!!w===!!an?' checked':''} ${attr||''}> ${t}</label>`;
-  return `<div class="org-wahl" role="radiogroup" aria-label="Organisation speichern">${k(0,'nur bei der Person angeben')}${k(1,'auch als eigene Organisation anlegen')}</div>`}
+function orgWahl(id,an,attr){const k=(w,t,u)=>`<label class="org-wk"><input type="radio" name="${esc(id)}-w" value="${w}"${w?` id="${esc(id)}"`:''}${!!w===!!an?' checked':''} ${attr||''}><span><b>${t}</b><span class="s">${u}</span></span></label>`;
+  return `<div class="org-wahl" role="radiogroup" aria-labelledby="oq-${esc(id)}"><div class="org-wq" id="oq-${esc(id)}">Wo soll die Organisation stehen?</div>${k(0,'Nur bei der Person','Als Angabe bei der Person, kein eigener Kontakt.')}${k(1,'Bei der Person und als eigener Kontakt','Die Organisation steht zusätzlich in deinen Kontakten, mit eigenen Nummern und Adressen.')}</div>`}
 const orgNameAus=t=>String(t||'').split(' · ')[0].trim();
 const orgIstNeu=(t,orig)=>{const n=orgNameAus(t);return !!n&&!orgAktiv(n)&&!(orig&&n===orig&&(S.archO||[]).some(o=>o.name===n))};
 function orgSub(o){const a=prefKw(o.id,'Adresse');return [o.branche||'',a?(adrParts(a.wert)||{}).ort||'':''].filter(Boolean).join(' · ')}
 function orgStat(t,ok,self,m,orig,alias){const n=m?String(t||'').trim():orgNameAus(t);if(!n)return '';if(m&&orig&&n===orig)return '';
   const da=!m&&orgAktiv(n);if(da)return `<span class="chip ok">vorhandene Organisation</span>${alias===da.name?' <span class="s muted">wie beim letzten Mal zugeordnet</span>':''} <span class="s muted" translate="no">${esc(orgSub(da))}</span>`;
   if(orig&&n===orig)return '';
-  const l=ok===n?[]:orgTreffer(n,self);if(!l.length)return `<span class="chip">${m?'neue Organisation':'noch kein eigener Eintrag'}</span>${ok===n?'':' <span class="s muted">keine ähnliche vorhanden</span>'}`;
+  const l=ok===n?[]:orgTreffer(n,self);if(!l.length)return `<span class="chip">neue Organisation</span>${ok===n?'':' <span class="s muted">keine ähnliche vorhanden</span>'}`;
   const kn=h=>h.arch?(m==='org'?'':m==='neu'?['orgAuf','Öffnen']:['orgNimm','Wieder aktivieren und verwenden']):m==='org'?['orgVergl','Vergleichen …']:m==='neu'?['orgAuf','Öffnen']:['orgNimm','Verwenden'];
   return `<div class="checkbox-line warnline org-frage"><b>Gibt es die Organisation schon?</b>${l.slice(0,3).map(h=>{const k=kn(h),u=orgSub(h.o);return `<div class="org-t"><div class="org-tn"><span translate="no">${esc(h.o.name)}</span> <span class="s muted">${h.st==='gleich'?'gleicher Name':'ähnlicher Name'}${h.arch?' · im Archiv':''}</span>${u?` <span class="s muted" translate="no">· ${esc(u)}</span>`:''}</div>${k?`<button type="button" class="btn sm" data-act="${k[0]}" data-id="${esc(h.o.id)}">${k[1]}</button>`:''}</div>`}).join('')}<div><button type="button" class="btn sm" data-act="orgAndere">Nein, andere Organisation</button></div></div>`}
 function orgNeuStand(w){const e=w.querySelector('.org-in'),d=e.dataset;w.querySelector('.org-s').innerHTML=orgStat(e.value,d.neu,d.self,w.dataset.modus,d.orig,d.alias);const n=w.querySelector('.org-n');if(n)n.hidden=!orgIstNeu(e.value,d.orig)}
