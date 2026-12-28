@@ -3691,6 +3691,7 @@ const server = http.createServer((req, res) => {
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./abgleich.js')({ page, ok, BASE });
   await require('./verweise-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
+  await require('./suche-alt-pruefen.js')({ page, ok, BASE });
 
   await b.close(); server.close();
 
