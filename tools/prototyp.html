@@ -742,6 +742,11 @@ try{const u=localStorage.getItem(KEY+'-user');if(u&&USERS.includes(u))U.user=u}c
 // Listen, Gruppen, Exporte und Übersichten sehen sie dadurch nicht; Namen bleiben über P/F/O auffindbar.
 const P=id=>S.per.find(p=>p.id===id)||(S.archP||[]).find(p=>p.id===id);
 const F=id=>S.fam.find(f=>f.id===id)||(S.archF||[]).find(f=>f.id===id);
+/* Zusammengeführte Kontakte: Verweise auf die alte Nummer führen zum verbliebenen Kontakt. Gibt es unter der Nummer (wieder) einen Kontakt,
+   gilt immer dieser: Bis 23.12.2026 konnte die Nummer eines zusammengeführten Kontakts neu vergeben werden, der Klick öffnete dann den falschen.
+   S.merged nie direkt lesen, immer über mId. */
+const mDa=id=>[S.per,S.fam,S.org,S.archP,S.archF,S.archO].some(l=>(l||[]).some(x=>x.id===id))||(S.korb||[]).some(e=>e.daten&&e.daten.obj&&e.daten.obj.id===id);
+const mId=id=>{const m=S.merged||{};let n=0;while(id&&m[id]&&n++<9&&!mDa(id))id=m[id];return id};
 const isArch=id=>!!id&&(id[0]==='P'?(S.archP||[]):id[0]==='F'?(S.archF||[]):id[0]==='O'?(S.archO||[]):[]).some(x=>x.id===id);
 const A=id=>S.anl.find(a=>a.id===id);
 const pname=p=>p?((p.vorname||'')+' '+(p.nachname||'')).trim():'?';
@@ -872,7 +877,7 @@ function retOpen(at,ext){let up=U.ret&&U.ret.at===U.view?U.ret:null;let n=0;for(
   U.retWeg=null;U.ret=Object.assign({snap:retSnap(),up,at},ext||{})}
 const retDa=id=>!!anyObj(id)&&!isArch(id);
 // Nächstes gültiges Ziel: gelöschte oder archivierte Kontakte überspringen, zusammengeführte durch den verbliebenen ersetzen
-function retTop(){let r=U.ret;while(r){const s=r.snap;if(s.view!=='kontakte'||!s.sel||retDa(s.sel))return r;const m=(S.merged||{})[s.sel];if(m&&retDa(m)){s.sel=m;return r}if(!r.up){s.sel=null;return r}r=r.up}return null}
+function retTop(){let r=U.ret;while(r){const s=r.snap;if(s.view!=='kontakte'||!s.sel||retDa(s.sel))return r;const m=mId(s.sel);if(m!==s.sel&&retDa(m)){s.sel=m;return r}if(!r.up){s.sel=null;return r}r=r.up}return null}
 function retBar(html){
   if(isKind())return html;
   const undo=U.retWeg===U.view&&undoStand()?undoBar():'';const r=U.ret&&U.ret.at===U.view?retTop():null;let bar='';
@@ -1132,9 +1137,9 @@ let NR_Z=0;const neuNr=()=>{NR_Z=Math.max(NR_Z+1,Date.now()-1767225600000);retur
 const tagId=()=>'t'+Date.now().toString(36)+zufall(5,'abcdefghijklmnopqrstuvwxyz0123456789');
 const vId=()=>'V-'+(mehrere()?neuNr():String(Math.max(0,...S.vorg.map(x=>+x.id.slice(2)||0))+1).padStart(3,'0'));
 const aId=datum=>{const b='A-'+datum.slice(0,7)+(mehrere()?'-'+zufall(5,'abcdefghijkmnpqrstuvwxyz23456789'):'');let id=b,k=2;while(A(id))id=b+'-'+(k++);return id};
-// Neue IDs zählen Archiv und Papierkorb mit, damit eine wiederhergestellte ID nie doppelt vergeben ist
+// Neue IDs zählen Archiv, Papierkorb und zusammengeführte Kontakte mit, damit eine wiederhergestellte ID nie doppelt vergeben ist
 const nextId=(arr,pre,w)=>{if(mehrere())return pre+neuNr();const ex=pre==='P-'?S.archP:pre==='F-'?S.archF:pre==='O-'?S.archO:[];const kb=(S.korb||[]).map(e=>e.daten&&e.daten.obj).filter(o=>o&&o.id&&String(o.id).startsWith(pre));
-  return pre+String(Math.max(0,...arr.concat(ex||[],kb).map(x=>+String(x.id).split('-').pop()||0))+1).padStart(w,'0')};
+  return pre+String(Math.max(0,...arr.concat(ex||[],kb,Object.keys(S.merged||{}).filter(k=>k.startsWith(pre)).map(id=>({id}))).map(x=>+String(x.id).split('-').pop()||0))+1).padStart(w,'0')};
 function diffLog(name,defs,old,neu){const ch=defs.filter(([k])=>(old[k]??'')!==(neu[k]??'')).map(([,l])=>l);if(ch.length)log(name+': '+ch.join(', ')+' geändert');return ch.length}
 function editPerson(id,famPre){
   const p=id?P(id):{anrede:'',vorname:'',nachname:'',geburtstag:'',orgId:'',funktion:'',kategorie:'Freunde',beziehung:'',status:'aktiv',famId:famPre||'__neu'};
@@ -1710,7 +1715,7 @@ function parseVcard(txt){
 }
 function matchRec(r){const m=matchRec0(r);if(m&&m.id!=='neu-org')return m;return matchArch(r)||m}
 function matchRec0(r){
-  if(r.kbId){let id=r.kbId,n=0;while(S.merged&&S.merged[id]&&n++<9)id=S.merged[id];
+  if(r.kbId){const id=mId(r.kbId);
     if(id[0]==='P'&&P(id)||id[0]==='O'&&O(id))return{id,grund:'eigene Kennung aus ABC Kontakte'};
     const f=id[0]==='F'&&F(id);const m=f&&(hhNamed(f).find(p=>p.status==='aktiv')||members(f)[0]);if(m)return{id:m.id,grund:'Haushaltskarte aus ABC Kontakte'}}
   if(r.uid){const hasU=x=>x.appleUid===r.uid||(x.appleUids||[]).includes(r.uid);const p=S.per.find(hasU)||S.org.find(hasU);if(p)return{id:p.id,grund:'gleiche Apple-ID'}}
@@ -1935,7 +1940,7 @@ const openVorg=()=>(S.vorg||[]).filter(v=>v.status==='offen');
    Nie betroffen: von Hand Eingetragenes und die Vorschläge der Bestandsprüfungen (die merken sich Abgelehntes selbst). */
 const ENT_OHNE=['Aus dem Archiv','Ersetzte Angaben','Google Kontakte','Outlook-Kontakte','Notizprüfung','Anredeprüfung','Namensprüfung','Bestandsprüfung','Adressprüfung'];
 const entGeht=v=>!!v&&!v.bounce&&!!v.rec&&!ENT_OHNE.includes(altWort(v.quelle));
-const entId=id=>{let n=0;while(S.merged&&S.merged[id]&&n++<9)id=S.merged[id];return id};
+const entId=mId;
 const ENT_NORM=new Map();
 function entNorm(art,wert){const k=art+'|'+wert;let w=ENT_NORM.get(k);if(w===undefined){if(ENT_NORM.size>50000)ENT_NORM.clear();w=normVal(art,wert);ENT_NORM.set(k,w)}return w}
 const entKw=(art,wert)=>{const w=entNorm(art,wert);return w?'kw|'+(art==='Telefon'?'Mobil':art)+'|'+w:''};
@@ -2866,6 +2871,17 @@ function mergeRest(k,d,t){
   const ids=uni([k.appleUid,...(k.appleUids||[]),d.appleUid,...(d.appleUids||[])]);if(ids.length){k.appleUid=k.appleUid||ids[0];const rest=ids.filter(x=>x!==k.appleUid);if(rest.length)k.appleUids=rest}
   if(d.letzter&&(!k.letzter||d.letzter>k.letzter))k.letzter=d.letzter;
 }
+// Zusammenführung merken: frühere Verweise auf den aufgegangenen Kontakt gleich mit umhängen
+function mMerk(von,zu){const m=S.merged=S.merged||{};delete m[zu];Object.keys(m).forEach(k=>{if(m[k]===von)m[k]=zu});m[von]=zu}
+/* Beim Start: Verweise löschen, deren Nummer heute ein anderer Kontakt trägt. Was die App deshalb dem falschen Kontakt zugeordnet hat,
+   kommt bei offenen Vorgängen zum richtigen; Übernommenes nennt das Protokoll zum Nachsehen. */
+function mergedRein(){if(isKind()||!S.merged||window.KB_STORE&&window.KB_STORE.readOnly)return [];const m=S.merged,out=[];
+  Object.keys(m).filter(mDa).forEach(id=>{const zu=m[id];const ks=Object.keys(m);ks.slice(0,ks.indexOf(id)).forEach(k=>{if(m[k]===id)m[k]=zu});delete m[id];
+    const o=anyObj(id),z=mId(zu);if(!o||!anyObj(z))return;const n=ownerName(id);let um=0,alt=0;
+    S.vorg.forEach(v=>{if(v.ziel!==z||!/^(früher so zugeordnet|eigene Kennung aus ABC Kontakte)$/.test(v.grund||'')||!v.rec||fold(recName(v.rec)||v.rec.org||'')!==fold(id[0]==='O'?o.name:id[0]==='P'?(o.vorname||'')+' '+(o.nachname||''):n))return;
+      if((v.items||[]).some(i=>i.status==='übernommen')){alt++;return}if(v.status!=='offen')return;try{v.ziel=id;v.grund='gleicher Name';buildItems(v);um++}catch(e){console.error(e)}});
+    out.push({id,zu:z,alt});log('Verweis korrigiert: „'+n+'“ öffnete fälschlich „'+ownerName(z)+'“'+(um?', '+um+(um===1?' offener Vorgang':' offene Vorgänge')+' im Eingang zu „'+n+'“ verschoben':'')+(alt?'. Bitte „'+ownerName(z)+'“ prüfen: '+alt+(alt===1?' Vorgang':' Vorgänge')+' von „'+n+'“ dort übernommen':''))});
+  return out}
 function doMerge(aId,bId){
   const keepA=$('#m-keep').value==='a';const kId=keepA?aId:bId,dId=keepA?bId:aId;const t=aId[0];
   const k=recOf(kId),d=recOf(dId),dN=ownerName(dId);const src={a:recOf(aId),b:recOf(bId)};
@@ -2881,9 +2897,9 @@ function doMerge(aId,bId){
   S.vorg.forEach(v=>{if(v.ziel===dId)v.ziel=kId});
   if(t==='F'){S.per.forEach(p=>{if(p.famId===dId)p.famId=kId});if(hhGrp(d).length)setHHGrp(k,[...hhGrp(k),...hhGrp(d)])}
   if(t==='O')S.per.forEach(p=>{if(p.orgId===dId)p.orgId=kId});
-  if(t==='P'&&d.famId&&d.famId!==k.famId&&!S.per.some(p=>p!==d&&p.famId===d.famId)){const of=F(d.famId);if(of&&k.famId){moveKw(of.id,k.famId);S.teil.forEach(x=>{if(x.id===of.id)x.id=k.famId});S.fam.splice(S.fam.indexOf(of),1);(S.merged=S.merged||{})[of.id]=k.famId}}
+  if(t==='P'&&d.famId&&d.famId!==k.famId&&!S.per.some(p=>p!==d&&p.famId===d.famId)){const of=F(d.famId);if(of&&k.famId){moveKw(of.id,k.famId);S.teil.forEach(x=>{if(x.id===of.id)x.id=k.famId});S.fam.splice(S.fam.indexOf(of),1);mMerk(of.id,k.famId)}}
   const arr=t==='P'?S.per:t==='F'?S.fam:S.org;arr.splice(arr.indexOf(d),1);
-  (S.merged=S.merged||{})[dId]=kId;
+  mMerk(dId,kId);
   if(!bildOf(kId)&&bildOf(dId))setBild(kId,bildOf(dId));setBild(dId,'');
   log(ownerName(kId)+': zusammengeführt mit doppeltem Eintrag „'+dN+'“');
   syncLegacy();save();closeModal();
@@ -4639,7 +4655,7 @@ function closeModal(){document.querySelectorAll('.scrim').forEach(s=>s.remove())
  * data-ids = feste Reihe zum Blättern, data-solo = nicht blättern, data-open = „In Kontakte öffnen“ auch aus einem Dialog. */
 let PK=null;
 const pkN=(id,t)=>`<button type="button" class="pkn" translate="no" data-act="pk" data-id="${id}">${esc(t===undefined?ownerName(id):t)}</button>`;
-const pkId=id=>S.merged&&S.merged[id]||id;
+const pkId=mId;
 function pkOpen(d,el){const id=pkId(d.id);if(!anyObj(id)){toast('Diesen Kontakt gibt es nicht mehr');return}
   if(d.in&&PK){PK.stack.push(PK.id);PK.id=id;pkDraw(true);return}
   const box=!d.solo&&el&&el.closest('.list,.rows,#glList,.rtable,.pick,.pk-l,.mtab');
@@ -4682,7 +4698,7 @@ const ACT={
   pkBack:()=>{if(PK&&PK.stack.length){PK.id=PK.stack.pop();pkDraw(true)}},
   pkVoll:()=>{if(!PK)return;const id=PK.id;pkZu(true);if(U.view==='kontakte'&&!document.querySelector('.scrim')&&!isArch(id)){if(!U.sel)U.kY=$('#main').scrollTop;U.sel=id;render();return}ACT.openRef({id})},
   unselA:()=>{U.aSel=null;render()},
-  openRef:d=>{const gl=U.gl&&U.gl.c;closeModal();const o=d;if(S.merged&&S.merged[d.id])d={id:S.merged[d.id]};const id=d.id,k=o.ret,ext={k,id,war:!!k&&ptHat(k,id),wr:!!o.wr,gl};
+  openRef:d=>{const gl=U.gl&&U.gl.c;closeModal();const o=d;const id=mId(d.id),k=o.ret,ext={k,id,war:!!k&&ptHat(k,id),wr:!!o.wr,gl};
     if(isArch(id)){retOpen('einstellungen',ext);U.stab='archiv';U.arq='';U.arTyp='';go('einstellungen');arView(id);return}
     if(!anyObj(id)&&korbOf(id)){retOpen('einstellungen',ext);U.stab='archiv';U.kbq=id;go('einstellungen');return}
     // von A zu B und wieder zu A: zurückgehen statt den Rückweg zu verlängern
@@ -8210,7 +8226,7 @@ function fromHash(){let h=location.hash.slice(1);const a=ALIAS[h];if(a){h=a[0];i
   U.ret=null;U.retWeg=null;U.view=h;render()}}
 window.addEventListener('hashchange',fromHash);
 let h0=location.hash.slice(1);if(ALIAS[h0]){if(ALIAS[h0][1])U[ALIAS[h0][2]||'vtab']=ALIAS[h0][1];h0=ALIAS[h0][0]}if(VIEWS.some(v=>v[0]===h0))U.view=h0;
-migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const mr=mergedRein();if(mr.length){save();setTimeout(()=>toast(mr.length===1?'Verweis korrigiert: „'+ownerName(mr[0].id)+'“ öffnet jetzt den richtigen Kontakt':mr.length+' Kontakte öffnen jetzt wieder den richtigen Eintrag · Details im Protokoll'),2000)}}{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 })();
 </script>

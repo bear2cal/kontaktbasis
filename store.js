@@ -174,6 +174,8 @@
     return out;
   }
   // Wert zusammenführen; haben beide denselben Einzelwert verschieden geändert, gilt die eigene Fassung
+// Blätter, in denen jede Nummer nur einmal vorkommen darf (Kontakte)
+  const EINDEUTIG = new Set(['per', 'fam', 'org']);
   function mergeVal(b, f, m) {
     if (gleich(f, m) || gleich(f, b)) return m;
     if (gleich(m, b)) return f;
@@ -641,6 +643,7 @@
         let t = got[spec.table];
         if (!t) { if (!this.readOnly) throw new Error('Tabelle ' + spec.table + ' fehlt'); t = { hidx: {}, rows: [], headers: [] }; }
         else if (t instanceof Error) { if (!this.readOnly || t.status !== 404) throw t; t = { hidx: {}, rows: [], headers: [] }; }
+        if (EINDEUTIG.has(k)) await this.nummernTrennen(k, spec, t);
         tables[k] = t;
         const list = t.rows.map(v => fromRow(v, t.hidx, spec.cols)).filter(o => spec.append ? o.text : o.id);
         if (k === 'set') { list.forEach(o => { S[o.id] = o.wert; }); }
@@ -672,6 +675,25 @@
       this.loadMs = Date.now() - t0;
       this.restored = this.restoreOffen(S);
       return S;
+    },
+
+    /* Zwei verschiedene Kontakte mit derselben Nummer (früher auf zwei Geräten zugleich angelegt, Zeile in Excel kopiert): Die App fände
+       immer nur den ersten. Der spätere bekommt eine eigene Nummer, auf jedem Gerät dieselbe. Nur lesend: nur für die Anzeige. */
+    async nummernTrennen(k, spec, t) {
+      const kIdx = t.hidx[spec.cols[0][1]]; if (kIdx === undefined) return;
+      const nr = v => String(v[kIdx] ?? '').trim(), da = new Set(t.rows.map(nr)), erste = new Map();
+      for (let i = 0; i < t.rows.length; i++) {
+        const id = nr(t.rows[i]); if (!id) continue; if (!erste.has(id)) { erste.set(id, i); continue; }
+        let n = 1; while (da.has(id + '0' + n)) n++; const neu = id + '0' + n;
+        const name = v => { const o = fromRow(v, t.hidx, spec.cols); return o.name || [o.vorname, o.nachname].filter(Boolean).join(' ') || o.id; };
+        if (!this.readOnly) {
+          try { if (((await this.wb.readKeys(t, kIdx, i, 1))[0] || '') !== id) return; // gerade umsortiert: beim nächsten Laden
+            await this.wb.patchRow(t, i, t.headers.map((h, c) => c === kIdx ? neu : null)); }
+          catch (e) { console.error(e); return; }
+        }
+        (this.doppelt = this.doppelt || []).push({ alt: name(t.rows[erste.get(id)]), neu: name(t.rows[i]) });
+        da.add(neu); erste.set(neu, i); t.rows[i][kIdx] = neu;
+      }
     },
 
     /* ---------- Offene Änderungen im Gerät halten ---------- */
