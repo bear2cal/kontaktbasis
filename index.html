@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-PTpMGkNIm4YUK43vISymsM4BRRmKUa7hYanv+DCVfEw=' 'sha256-SfWKjPKAhsV2Th+Fp+xWeS4DhDynMa5px97HCERXoLo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-K+MjBaTSWXk3UeTZ0sWYXab3TlDnKXu4kWQkiWT1qTA=' 'sha256-tfB1cvvyFyFh3sjVLtvjICtcZ3jpE/gt25fMjJtBC00='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -524,6 +524,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 .ed-sec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ed-sec legend{font-weight:600;padding:0 4px;font-size:.9rem}
 .ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px}
+.tod-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tod-b .dt-w{width:180px}.pt-items .row:has(.tod-b){flex-wrap:wrap}.pt-items .row:has(.tod-b)>.grow{flex:1 1 240px}
 .ed-f{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-width:0}
 .ed-f input,.ed-f select,.ed-f textarea{font-size:.95rem;color:var(--ink)}
 .ed-rows{display:flex;flex-direction:column;gap:6px}
@@ -656,7 +657,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-28 17:09";</script>
+<script>window.KB_BUILD="2026-12-28 21:13";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -820,8 +821,6 @@ const imHH=p=>p.status!=='verstorben';
 // Lebt von den Eltern niemand mehr im Haushalt, werden die übrigen genannt.
 const kindImHH=(p,ms)=>p.beziehung==='Kind'||minor(p)||(p.rel||[]).some(r=>r.ref&&(r.label==='Mutter'||r.label==='Vater'||r.label==='Eltern')&&ms.some(m=>m.id===r.ref&&imHH(m)));
 const hhNamed=f=>{const m=members(f).filter(imHH);const a=m.filter(p=>!kindImHH(p,m));return a.length?a:m};
-// Ein Partner (kein Kind) ist verstorben: der Hochzeitstag des Haushalts wird nicht mehr gefeiert
-const hhVerwitwet=f=>members(f).some(p=>p.status==='verstorben'&&p.beziehung!=='Kind');
 // Ansprache: „Hallo Anna und Bernd“, ohne Komma
 const hhAnrede=f=>{const v=hhVornamen(f);return v?'Hallo '+v:''};
 const hhVornamen=f=>{const n=hhNamed(f).map(p=>p.vorname||pname(p));return n.length>1?n.slice(0,-1).join(', ')+' und '+n[n.length-1]:n.join('')};
@@ -933,13 +932,10 @@ const RET_ACT={
 };
 
 /* ---------- Start ---------- */
-function ehrentage(limit){
-  const out=[];
-  S.per.filter(p=>aktivP(p)&&p.geburtstag).forEach(p=>{const o=nextOcc(p.gebOJ?TODAY.getFullYear()+p.geburtstag.slice(4):p.geburtstag);out.push({...o,typ:'Geburtstag',name:pname(p),txt:p.gebOJ?'Alter unbekannt':'wird '+o.years,ref:p.id})});
-  S.fam.filter(f=>f.hochzeitstag&&!hhVerwitwet(f)).forEach(f=>{const o=nextOcc(f.hochzeitstag);out.push({...o,typ:'Hochzeitstag',name:fname(f),txt:o.years+'. Hochzeitstag',ref:f.id})});
-  [...S.per.filter(aktivP),...S.fam].forEach(x=>(x.tage||[]).forEach(t=>{const o=nextOcc(t.ohneJahr?TODAY.getFullYear()+t.datum.slice(4):t.datum);out.push({...o,typ:tagTxt(t),name:x.id[0]==='P'?pname(x):fname(x),txt:t.ohneJahr?'jährlich':o.years+'. Mal',ref:x.id})}));
-  return out.filter(e=>e.days<=limit).sort((a,b)=>a.days-b.days);
-}
+// Anstehende Ehrentage für die Wochenrunde: dieselbe Liste wie unter Ehrentage, auch die der Verstorbenen
+function ehrentage(limit){const y=TODAY.getFullYear();
+  return ehrAlle().map(e=>{const o=[ehrOn(e,y),ehrOn(e,y+1)].find(x=>x.date>=TODAY);
+    return {date:o.date,days:days(TODAY,o.date),years:o.n,typ:e.art,name:e.name,txt:o.n>0?ehrTxt(o):e.kind==='geb'?'Alter unbekannt':'jährlich',ref:e.id}}).filter(e=>e.days<=limit).sort((a,b)=>a.days-b.days)}
 function stand(a){const t=S.teil.filter(x=>x.a===a.id);const c={};RUECK.forEach(r=>c[r]=0);t.forEach(x=>c[x.rueck]++);return{n:t.length,c}}
 function vStart(){
   // Überblick: Bestand in Zahlen, was zu erledigen ist, anstehende Ehrentage, Vollständigkeit, letzte Änderungen.
@@ -1671,6 +1667,8 @@ function recNote(r){r=r||{};const L=[(r.felder||{}).notiz||''];
   (r.rel||[]).forEach(x=>{const lb=String(x.label||'').trim();const nm=String(x.name||'').trim();if(!nm)return;const t=nmSplit(nm);let vn=(t.vorname||t.nachname||'').trim();if(t.vorname&&t.nachname&&fold(t.nachname)!==fold(r.nachname||''))vn=nm;if(!vn||keinVorname(vn))return;
     if(REL_KIND.test(lb))L.push((/sohn|son/i.test(lb)?'Sohn ':/tochter|daughter/i.test(lb)?'Tochter ':'Kind ')+vn);else if(REL_PARTNER.test(lb))L.push('Partner: '+vn)});
   (r.tage||[]).forEach(t=>{if(t.vn&&t.datum)L.push(t.vn+' *Birthday '+gebStr(t.datum))});return L.filter(Boolean).join('\n')}
+// „Todestag (Onkel Herbert)“, „Todestag der Mutter“: wessen Todestag es ist, darf beim Einlesen nicht verloren gehen
+const vcTodLbl=lb=>{const m=lb.match(/^Todestag \((.*)\)$/);return m?m[1]:new RegExp('^(?:[†✝]|'+TOD_W+')$','i').test(lb.trim())?'':lb.trim()};
 function parseVcard(txt){
   const cards=txt.replace(/\r?\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1);
   const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
@@ -1700,7 +1698,7 @@ function parseVcard(txt){
         if(st||a[3]||a[5]){const ln=(a[6]||'').trim()?landNorm(a[6]):'';const w0=adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:ln});const d=(!ln||ln==='Frankreich')&&adrLand(w0);// „France“ mit PLZ 974… ist Réunion
           r.adressen.push({wert:d&&d.sicher&&d.land!=='Deutschland'&&d.land!==ln&&d.grund!=='steht in der Adresse'?adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:d.land}):w0,typ:typ||'privat'})}}
       else if(prop==='BDAY'){const d=vcDatum(val,key);if(d){r.geburtstag=d;r.gebOJ=d.startsWith('1900-')}}
-      else if(prop==='ANNIVERSARY'||prop==='X-ABDATE'||prop==='X-ANNIVERSARY'){const d0=vcDatum(val,key);const m=d0&&d0.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m){const lb=prop==='ANNIVERSARY'||prop==='X-ANNIVERSARY'?'Hochzeitstag':labels[g]||'Jahrestag';const ohne=m[1]==='1604';const art=/anniversary|hochzeit/i.test(lb)?'Hochzeitstag':/namenstag/i.test(lb)?'Namenstag':/tauf/i.test(lb)?'Taufe':/tod/i.test(lb)?'Todestag':'Jahrestag';const t={art,label:art==='Jahrestag'?lb:'',datum:(ohne?'1900':m[1])+'-'+m[2]+'-'+m[3],ohneJahr:ohne||m[1]==='1900'};
+      else if(prop==='ANNIVERSARY'||prop==='X-ABDATE'||prop==='X-ANNIVERSARY'||prop==='DEATHDATE'){const d0=vcDatum(val,key);const m=d0&&d0.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m){const lb=prop==='ANNIVERSARY'||prop==='X-ANNIVERSARY'?'Hochzeitstag':prop==='DEATHDATE'?'Todestag':labels[g]||'Jahrestag';const ohne=m[1]==='1604';const art=/anniversary|hochzeit/i.test(lb)?'Hochzeitstag':/namenstag/i.test(lb)?'Namenstag':/tauf/i.test(lb)?'Taufe':todRe().test(lb)||/tod/i.test(lb)?'Todestag':'Jahrestag';const t={art,label:art==='Jahrestag'?lb:art==='Todestag'?vcTodLbl(lb):'',datum:(ohne?'1900':m[1])+'-'+m[2]+'-'+m[3],ohneJahr:ohne||m[1]==='1900'};
           // „Geburtstag Anna“, „Anna's Birthday“: Geburtstag einer anderen Person (Kind, Partner/in)
           if(art==='Jahrestag'){const b=bdayNorm(lb);if(/\*Birthday/.test(b)){const vn=b.replace(/\*Birthday/g,' ').replace(/['’]s\b/g,' ').replace(/^\s*(?:von|vom|of|de|di|du)\s+/i,'').replace(/[\s:,\-–]+/g,' ').trim();if(vn&&vn.split(' ').length<=3&&vn.split(' ').every(w=>NW_RE.test(w)))t.vn=vn}}
           r.tage.push(t)}}
@@ -2190,6 +2188,7 @@ function takeItem(v,i,quiet,direkt){
     if(alt&&mode==='ersetzen'){alt.status='archiviert';alt.bis=T;bev=bev||alt.bev;alt.bev=false}
     addKw(owner,i.art,typ,neu,{bev,quelle:v.quelle,dienst:i.dienst||''});
     log(ownerName(owner)+': '+i.art+' '+typ+(alt&&mode==='ersetzen'?' '+alt.wert+' → '+neu+' (bisheriger Wert veraltet)':' '+neu+' hinzugefügt')+' ('+src+')')}
+  if(/^P-/.test(v.ziel||''))todEintragen(P(v.ziel));
   if(v.rec&&v.rec.geaendert&&/^[PFO]-/.test(v.ziel||''))stampRev(anyObj(v.ziel),v.rec.geaendert);
   if(/^[PO]-/.test(v.ziel||''))grpApply(v,anyObj(v.ziel));
   i.status='übernommen';i.von=U.user;i.am=T;ENT=null;delete i.korr;if(neu!==String(i.neu||'').trim())i.wahl=neu;
@@ -2788,7 +2787,7 @@ const pflegeCount=()=>pflegeThemen().filter(x=>x.n).length; // dieselbe Zahl wie
 // Prüfthemen im Bestand: offene Themen oben (zugeklappt, ein Thema offen), erledigte als kurze Zeile darunter
 function pflegeThemen(){
   const d=dupPairs(),b=bounceList(),g=gapList(),ai=adrIssues(),kd=kwDups(),fl=firmLuecken(),to=telOff(),ll=loeschList();
-  const an=anrIssues(),nb=nameIssues(),nn=nmNachIssues(),nz=noteIssues(),ap=anspracheIssues(),kn=kidNoteIssues();
+  const td=todIssues(),an=anrIssues(),nb=nameIssues(),nn=nmNachIssues(),nz=noteIssues(),ap=anspracheIssues(),kn=kidNoteIssues();
   const old=S.per.filter(p=>p.status==='aktiv'&&(!p.geprueft||days(parse(p.geprueft),TODAY)>365));
   const row=(t,s,btn)=>`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${btn}</div>`;
   const pl=(n,e,m)=>n===1?'1 '+e:n+' '+m;
@@ -2808,6 +2807,9 @@ function pflegeThemen(){
    {k:'kinder',chip:'gold',l:'Kinder',n:kn.length,t:pl(kn.length,'Haushalt','Haushalte')+' mit Kindern oder Geburtstagen, die nur in einer Notiz stehen',s:kn.slice(0,3).map(x=>esc(fname(x.f))+': '+esc([...x.neu.map(y=>y.k.vorname),...x.geb.map(y=>'Geburtstag '+y.m.vorname)].join(', '))).join(' · ')+'. Je Haushalt ein Vorschlag, jede Angabe gibst du einzeln frei.',
     btn:'<button class="btn sm primary" data-act="kidNoteCheck">Vorschläge<span class="pt-lg"> erstellen</span></button>',
     items:()=>kn.map(x=>row(nm(x.f.id,'kinder'),esc([...x.neu.map(y=>y.k.vorname+' fehlt'),...x.geb.map(y=>'Geburtstag '+y.m.vorname)].join(' · ')),`<button class="btn sm" data-act="openRef" data-id="${x.ms[0].id}" data-ret="kinder">Ansehen</button>`))},
+   {k:'tod',chip:'gold',l:'Todestage',n:td.length,t:td.every(x=>x.tot)?pl(td.length,'Person','Personen')+' ohne Todestag':pl(td.length,'Todestag','Todestage')+' zu ergänzen oder zu bestätigen',s:'Verstorbene ohne Todestag. Eindeutige Angaben aus Notizen trägt die App selbst ein, hier steht nur, was fehlt oder unklar ist.',
+    items:()=>lim('tod',td,x=>{const id=x.p.id,q=x.q?'Gefunden: „'+esc(x.q)+'“':'';
+      return row(nm(id,'tod')+(x.tot?' †':''),x.tot?(q||'Kein Datum gefunden'):q+'. Ist '+esc(pname(x.p))+' verstorben?',`<div class="tod-b">${todFeld('tdp-'+id,x.v&&x.v.d)}<button class="btn sm primary" data-act="todSave" data-id="${id}" data-f="tdp-${id}">${x.tot?'Eintragen':'Ja, verstorben'}</button>${x.tot?`<button class="btn sm ghost" data-act="todUnb" data-id="${id}">Unbekannt</button>`:`<button class="btn sm ghost" data-act="todNicht" data-id="${id}" data-d="${x.v.d}">Nein, jemand anderes</button>`}</div>`)})},
    {k:'dup',chip:d.some(x=>x.strong)?'bad':'gold',l:'Doppelte',n:d.length,t:pl(d.length,'möglicher doppelter Kontakt','mögliche doppelte Kontakte'),s:(()=>{const st=d.filter(x=>x.strong).length;return st?st+' davon mit gleicher Angabe oder gleichem Namen':'nur ähnliche Namen'})(),
     items:()=>d.slice(0,U.dLim||50).map(x=>row(`<span class="chip ${x.strong?'bad':'gold'}">doppelt?</span> ${nm(x.a.id,'dup')} und ${nm(x.b.id,'dup')}`,esc(x.r.join(' · ')),`<button class="btn sm primary" data-act="dupOpen" data-a="${x.a.id}" data-b="${x.b.id}">Vergleichen</button>`)).concat(d.length>(U.dLim||50)?[row(`${U.dLim||50} von ${d.length} möglichen Paaren angezeigt`,'','<button class="btn sm" data-act="dMore">Weitere 50</button>')]:[])},
    {k:'kwdup',chip:'gold',l:'Doppelte Angabe',n:kd.length,t:pl(kd.length,'Angabe','Angaben')+' beim selben Kontakt doppelt gespeichert',s:kd.slice(0,3).map(x=>esc(ownerName(x.keep.owner)+': '+x.keep.art+' '+x.keep.wert)).join(' · ')+'. Jede Bereinigung gibst du einzeln frei.',
@@ -2848,6 +2850,77 @@ function pflegePanel(){
    ${done.length?`<div class="pt-done" id="pt-erledigt"><span class="s muted">Erledigt:</span> ${done.map(x=>`<span class="chip ok">✓ ${x.l}</span>`).join(' ')}</div>`:''}
   </div>`;
 }
+/* ---------- Todestage und Ehrentage Verstorbener (Wunsch 28.12.2026) ----------
+ * Bei Verstorbenen laufen alle Ehrentage weiter (Geburtstag, Hochzeitstag, Namenstag …), gekennzeichnet mit †. Steht der Todestag nur in einer
+ * Notiz, im Namenszusatz oder unter einer anderen Bezeichnung, trägt die App ihn beim Start und nach dem Speichern als Ehrentag „Todestag“ ein,
+ * aber nur, wenn eindeutig ist, dass das Datum zu dieser Person gehört. Alles Unklare steht unter Im Bestand › Todestage zum Bestätigen.
+ * p.todNein: Daten, die schon eingetragen oder abgelehnt wurden (kommen nicht wieder), p.todUnb: Todestag unbekannt, nicht mehr danach fragen. */
+const TOD_W='todestag|todesdatum|sterbedatum|sterbetag|gestorben|verstorben|verstarb|starb|entschlafen|heimgegangen|gest\\.|verst\\.|tod|date\\s+of\\s+death|death|died|deceased|passed\\s+away|décédée?|décès|fallecid[oa]|falleció|decedut[oa]|overleden|zmarła?|vefat';
+const todRe=()=>new RegExp('[†✝✞✟⚰]\\uFE0F?|(?<![\\p{L}])(?:'+TOD_W+')(?![\\p{L}])|(?<=^|[\\s,(])\\+(?=\\s?\\d{1,2}\\.\\s?\\d{1,2}\\.\\s?\\d{2,4})','giu');
+const TOD_PARTNER=/(?<!\p{L})(?:mann|frau|ehemann|ehefrau|ehepartner\p{L}*|partner(?:in)?|gatte|gattin|lebensgefährt\p{L}*|husband|wife)(?:e?s|n)?(?!\p{L})/iu;
+const TOD_FREMD=/(?<!\p{L})(?:vater|mutter|eltern|mama|papa|opa|oma|(?:ur)?gro(?:ß|ss)(?:vater|mutter|eltern)|schwieger\p{L}*|onkel|tante|cousin\p{L}*|kusine|nichte|neffe|bruder|schwester|geschwister|schwager|schwägerin|sohn|tochter|kind(?:er)?|zwilling\p{L}*|enkel\p{L}*|witwer?|freund\p{L}*|nachbar\p{L}*|hund|katze|kater|sein(?:e[rsmn]?)?|ihr(?:e[rsmn]?)?|mein\p{L}*|unser\p{L}*|dessen|deren|father|mother|parents|brother|sister|son|daughter|his|her|their)(?:e?s|n)?(?!\p{L})/iu;
+const todWorte=s=>String(s||'').split(/[^\p{L}]+/u).filter(Boolean);
+const todNamen=p=>new Set([p.vorname,p.nachname,p.spitzname,p.geburtsname].flatMap(todWorte).map(fold));
+// Meint der Text (auch) jemand anderen? Verwandtschaft, fremder Vorname oder ein fremder Name direkt vor dem Todeszeichen
+function todFremd(p,s,partnerOk){if(TOD_FREMD.test(s)||!partnerOk&&TOD_PARTNER.test(s))return true;const own=todNamen(p);
+  const w=todWorte(String(s).replace(new RegExp(DT,'giu'),' ').replace(todRe(),' '));
+  if(w.some(x=>/^\p{Lu}/u.test(x)&&!own.has(fold(x))&&!TOD_PARTNER.test(x)&&nmVN(x)&&!monNum(x)))return true;
+  const m=String(s).match(/^[\s–•·*-]*((?:\p{Lu}[\p{L}'’-]*\s+){1,3})(?:[†✝✞✟⚰]|\()/u);return !!m&&!todWorte(m[1]).some(x=>own.has(fold(x)))}
+// Eigener Todestag der Person, nicht „Todestag der Mutter“
+const eigenTod=p=>(p.tage||[]).find(t=>t.art==='Todestag'&&!todFremd(p,t.label||''));
+// Todesdaten in einem Textstück: Datum direkt hinter dem Wort („† 12.3.2019“, „gestorben am …“) oder davor („am 12.3.2019 verstorben“)
+function todDaten(seg){const out=[];for(const m of seg.matchAll(todRe())){const ab=m.index+m[0].length,nach=seg.slice(ab),f=dateFind(nach,true);
+    if(f.i>=0&&/^[\s:.,;()=–—-]*(?:(?:ist|war|am|den|der|vom|im|in|on|the|le|el|seit|ca|um|anfang|mitte|ende)(?!\p{L})[\s:.]*)*$/iu.test(nach.slice(0,f.i))){out.push({d:f.d,teil:f.teil});continue}
+    const vor=seg.slice(0,m.index);let o=0,l=null;for(let g=0;g<9;g++){const x=dateFind(vor.slice(o),true);if(x.i<0)break;l={d:x.d,teil:x.teil,i:o+x.i,e:o+x.i+x.len};o=l.e}
+    if(l&&/^[\s\p{L}]{0,40}$/u.test(vor.slice(l.e))&&!/(?:\*|(?<!\p{L})(?:geb\p{L}*|birth\p{L}*|born)\.?)\s*(?:am\s*)?:?\s*\(?\s*$/iu.test(vor.slice(0,l.i)))out.push({d:l.d,teil:l.teil})}
+  return out}
+// Alle Fundstellen: sicher (gehört eindeutig zur Person), sonst nur als Vorschlag. fremde=true: auch Notizen des Haushalts und der Mitbewohner
+// alte Notizen (vor dem Aufräumen) je Kontakt, einmal für die ganze Liste
+const todAlt=()=>{const m=new Map();[...S.kw,...(S.archKw||[])].forEach(k=>{if(k.art==='Notiz')m.set(k.owner,[...(m.get(k.owner)||[]),k.wert])});return m};
+function todSuche(p,fremde,alt){const hits=[];const gut=d=>!d||d.startsWith('1900-')||d<=T&&d!==p.geburtstag&&!(p.geburtstag&&!p.gebOJ&&!p.geburtstag.startsWith('1900-')&&d<p.geburtstag);
+  const add=(x,sicher,q)=>{if(gut(x.d)&&(x.d||x.teil)&&!hits.some(h=>h.d===x.d&&h.teil===x.teil&&(h.sicher||!sicher)))hits.push({d:x.d,teil:x.teil||'',sicher:sicher&&!!x.d,q:String(q).trim().slice(0,90)})};
+  const text=(txt,eigen)=>{const L=[];String(txt||'').replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+      // „Todestag:“ und das Datum erst in der nächsten Zeile
+      const v=L[L.length-1];if(v&&!/\d/.test(v)&&todRe().test(v)&&/^\W*\d[\d.\s/-]*$|^\W*\d{1,2}\.?\s*\p{L}+\.?\s*\d{0,4}$/u.test(l)&&dateFind(l,true).i>=0)L[L.length-1]=v+' '+l;else L.push(l)});
+    L.forEach((l,n)=>{if(!todRe().test(l))return;const v=n?L[n-1]:'';
+      // Zeile darüber nennt jemanden („Vater:“ und darunter „† 3.4.2010“)
+      const kopf=v&&!/\d/.test(v)&&(/:$/.test(v)||todWorte(v).length<=3)?v:'';
+      l.split(/;|(?<=\p{L}{6})\.\s+(?=\p{Lu})/u).forEach(s=>{const ds=todDaten(s);if(!ds.length)return;
+        if(!eigen&&!wortIn(s,todWorte(p.vorname)[0]))return;
+        const klar=!todFremd(p,s,!eigen)&&!(kopf&&eigen&&todFremd(p,/:$/.test(kopf)?kopf.slice(0,-1)+' †':kopf.replace(/(?<!\p{L})(?:freund|nachbar)\p{L}*/giu,'')));ds.forEach(x=>add(x,klar&&ds.length===1,s))})})};
+  (p.tage||[]).forEach(t=>{if(/^(Jahrestag|Sonstiges)$/.test(t.art)&&todRe().test(t.label||''))add({d:t.ohneJahr?'1900'+t.datum.slice(4):t.datum},!todFremd(p,t.label),t.label)});
+  ['suffix','titel','vorname','nachname','beziehung','funktion'].forEach(k=>text(p[k],true));text(p.notiz,true);
+  ((alt||todAlt()).get(p.id)||[]).forEach(w=>text(w,true));
+  if(fremde&&p.vorname){const f=F(p.famId);if(f){text(f.notiz,false);allPer().forEach(m=>{if(m.famId===f.id&&m.id!==p.id)text(m.notiz,false)})}
+    allPer().forEach(m=>{if(m.famId!==p.famId)(m.rel||[]).forEach(r=>{if(r.ref===p.id)text(m.notiz,false)})})}
+  // dasselbe Datum einmal ohne und einmal mit Jahr: das vollständige zählt
+  return hits.filter(h=>!(h.d&&h.d.startsWith('1900-')&&hits.some(g=>g!==h&&g.d&&!g.d.startsWith('1900-')&&g.d.slice(5)===h.d.slice(5))))}
+const todNein=p=>String(p.todNein||'').split('|').filter(Boolean);
+const todMerk=(p,d)=>{if(d&&!todNein(p).includes(d))p.todNein=[...todNein(p),d].join('|')};
+function todSetz(p,d,woher){const t=eigenTod(p),oj=d.startsWith('1900-');if(t){t.datum=d;t.ohneJahr=oj}
+  else{const da=(p.tage||[]).find(x=>/^(Jahrestag|Sonstiges)$/.test(x.art)&&todRe().test(x.label||'')&&!todFremd(p,x.label)&&x.datum.slice(5)===d.slice(5));
+    // feste Kennung: tragen zwei Geräte denselben Todestag ein, bleibt es einer
+    if(da)Object.assign(da,{art:'Todestag',label:'',datum:d,ohneJahr:oj});else p.tage=[...(p.tage||[]),{id:'tod-'+p.id,art:'Todestag',label:'',datum:d,ohneJahr:oj}]}
+  delete p.todUnb;todMerk(p,d);log(pname(p)+': Todestag '+gebStr(d)+' eingetragen'+(woher?' ('+woher+')':''))}
+// Eindeutigen Todestag einer verstorbenen Person eintragen; true, wenn etwas dazukam
+function todEintragen(p,alt){if(!p||p.status!=='verstorben'||eigenTod(p))return false;
+  const h=[...new Set(todSuche(p,true,alt).filter(x=>x.sicher).map(x=>x.d))];if(h.length!==1||todNein(p).includes(h[0]))return false;todSetz(p,h[0],'aus den vorhandenen Angaben');return true}
+function todNachtrag(){if(isKind())return [];const alt=todAlt();return allPer().filter(p=>{try{return todEintragen(p,alt)}catch(e){console.error(e);return false}})}
+// Prüfthema: Verstorbene ohne Todestag und aktive Kontakte, deren eigene Angaben einen Todestag nennen
+function todIssues(){const out=[],alt=todAlt();allPer().forEach(p=>{
+    if(p.status==='verstorben'){if(eigenTod(p)||p.todUnb)return;const h=todSuche(p,true,alt),nein=todNein(p),v=h.find(x=>x.d&&!nein.includes(x.d)),t=h.find(x=>x.teil);out.push({p,tot:true,v:v||null,teil:t?t.teil:'',q:(v||t||{}).q||''});return}
+    if(!aktivP(p)||isArch(p.id))return;const nein=todNein(p),e=eigenTod(p);
+    const v=e?{d:e.ohneJahr?'1900'+e.datum.slice(4):e.datum,q:'Ehrentag „Todestag“'}:todSuche(p,false,alt).find(x=>x.sicher);if(v&&!nein.includes(v.d))out.push({p,tot:false,v,teil:'',q:v.q})});
+  return out.sort((a,b)=>(b.v?1:0)-(a.v?1:0))}
+const todFeld=(id,v)=>datFeld({id,art:'geb',v:v||'',lbl:'Todestag'});
+function todDlg(p){const h=todSuche(p,true).find(x=>x.d);modal('Todestag eintragen',`<div class="form"><label for="td-d">Todestag von ${esc(pname(p))}</label>${todFeld('td-d',h&&h.d)}<span></span><span class="s muted">Jahr unbekannt: einfach weglassen, z. B. 9.2.</span></div>`,
+  `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="todSave" data-id="${p.id}" data-f="td-d">Speichern</button>`)}
+const TOD_ACT={todDlg:d=>{const p=P(d.id);if(p)todDlg(p)},
+  todSave:d=>{const p=P(d.id);if(!p)return;const v=datVal('#'+d.f,'Todestag');if(v===null)return;if(!v){toast('Bitte ein Datum eintragen');const e=document.getElementById(d.f);if(e)e.focus();return}
+    if(!v.startsWith('1900-')&&v>T){toast('Der Todestag liegt in der Zukunft, bitte prüfen');return}
+    const neu=p.status!=='verstorben';if(neu){log(pname(p)+': Status '+(p.status||'aktiv')+' → verstorben');p.status='verstorben'}todSetz(p,v);closeModal();save();render();toast('Todestag eingetragen');if(neu)stFolgeDlg(p)},
+  todUnb:d=>{const p=P(d.id);if(!p)return;p.todUnb=true;log(pname(p)+': Todestag unbekannt');save();render()},
+  todNicht:d=>{const p=P(d.id);if(!p)return;todMerk(p,d.d);log(pname(p)+': Todestag '+gebStr(d.d)+' betrifft jemand anderen');save();render()}};
 /* Zusammenführen */
 const MERGE_F={P:[['anrede','Anrede'],['titel','Titel'],['vorname','Vorname'],['nachname','Nachname'],['suffix','Namenszusatz'],['spitzname','Spitzname'],['geburtsname','Geburtsname'],['geburtstag','Geburtstag'],['beziehung','Beziehung'],['status','Status'],['famId','Haushalt'],['orgId','Organisation'],['firma','Organisation (Text)'],['abteilung','Abteilung'],['funktion','Funktion']],F:[['name','Familienname'],['eltern','Eltern'],['briefanrede','Briefanrede'],['hochzeitstag','Hochzeitstag']],O:[['name','Name'],['rechtsform','Rechtsform'],['branche','Branche']]};
 const recOf=id=>id[0]==='P'?P(id):id[0]==='F'?F(id):O(id);
@@ -3112,7 +3185,7 @@ function toVcard(id){
     if(l.post)L.push(l.post)});
   if(p.geburtstag)L.push(p.gebOJ?'BDAY;X-APPLE-OMIT-YEAR=1604:1604'+p.geburtstag.slice(4):'BDAY;VALUE=date:'+p.geburtstag);
   const partner=isF||(!isO&&p.beziehung!=='Kind'&&!minor(p)&&!(p.tage||[]).some(t=>t.art==='Hochzeitstag'));
-  const tage=[...(p.tage||[]),...(f&&f.hochzeitstag&&partner&&!hhVerwitwet(f)?[{art:'Hochzeitstag',datum:f.hochzeitstag}]:[]),...(f&&f.tage||[])];
+  const tage=[...(p.tage||[]),...(f&&f.hochzeitstag&&partner?[{art:'Hochzeitstag',datum:f.hochzeitstag}]:[]),...(f&&f.tage||[])];
   tage.forEach(t=>{item++;L.push('item'+item+'.X-ABDATE'+(t.ohneJahr?';X-APPLE-OMIT-YEAR=1604:1604'+t.datum.slice(4):';type=pref:'+t.datum));L.push('item'+item+'.X-ABLabel:'+(t.art==='Hochzeitstag'?'_$!<Anniversary>!$_':tagTxt(t)))});
   (p.rel||[]).forEach(r=>{item++;L.push('item'+item+'.X-ABRELATEDNAMES:'+vEsc(r.ref?ownerName(r.ref):r.name));L.push('item'+item+'.X-ABLabel:'+r.label)});
   const cats=isF?['Haushalt',...hhGrp(f)]:isO?orgGrp(o0):grpOf(p);if(cats.length)L.push('CATEGORIES:'+cats.map(vEsc).join(','));
@@ -4862,7 +4935,7 @@ function edPerson(id,famPre,rolle){const fp=!id&&famPre&&F(famPre);famPre=fp?fp.
     <label class="ed-chk" id="e-singlebox" ${curHH?'hidden':''}><input type="checkbox" id="e-single" ${id&&!curHH&&hhSingle(f)?'checked':''}> ${HH_SINGLE}: lebt allein</label>
     <div class="s muted">Ohne Häkchen gilt nur: bisher ist niemand bekannt, der mit im Haushalt wohnt. Ankreuzen, wenn sicher bekannt ist, dass die Person allein lebt. Ein Haushalt bündelt Personen mit gemeinsamer Postadresse, zum Beispiel für Weihnachtskarten an die ganze Familie.</div></fieldset>
    <fieldset class="ed-sec"><legend>Sonstiges</legend><div class="ed-grid">
-    <label class="ed-f"><span>Status</span><select id="e-status">${optList(STATUS,p.status||'aktiv')}</select></label>${inp('beziehung','Wie wir uns kennen','z. B. Studienfreundin')}</div>
+    <label class="ed-f"><span>Status</span><select id="e-status" data-chg="eStatus">${optList(STATUS,p.status||'aktiv')}</select></label>${eigenTod(p)?'':`<label class="ed-f" id="e-todbox"${p.status==='verstorben'?'':' style="display:none"'}><span>Todestag</span>${todFeld('e-tod','')}</label>`}${inp('beziehung','Wie wir uns kennen','z. B. Studienfreundin')}</div>
     <label class="ed-f"><span>Notiz</span><textarea id="e-notiz" rows="3">${esc(p.notiz||'')}</textarea></label></fieldset>
    <datalist id="ed-pers">${S.per.filter(x=>x.id!==p.id).map(x=>`<option value="${esc(pname(x))}">`).join('')}</datalist></div>`;
   U.edShown=[...own,...fkE].map(k=>k.id);
@@ -4917,6 +4990,8 @@ function edSave(id){
     if(!o){o={id:nextId(S.org,'O-',3),name:firma,rechtsform:(firma.match(/(GmbH|AG|SE|KG|e\.\s?V\.|UG|eG)$/)||[''])[0],branche:'',kategorie:'',status:'aktiv',notiz:''};S.org.push(o);if(orgOk===firma)orgKeinDup(o);log('Organisation „'+firma+'“ angelegt')}v.orgId=o.id};
   const gsC=!id&&gsCfg('e-g');if(gsC)gsRead('e-g');const grp=grpRead('e-g');const gsP=gsC&&gsC.src().length?gsPlan(gsC,grp):null;
   const tageR=[...document.querySelectorAll('[data-list="tage"] .ed-row')].map(r=>{const d=datVal(r.querySelector('.ed-tdat'),'Ehrentag');if(d===null)return null;const oj2=d.startsWith('1900-');return d?{id:r.dataset.id||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),art:r.querySelector('.ed-tart').value,label:r.querySelector('.ed-tlabel').value.trim(),datum:d,ohneJahr:oj2}:false});if(tageR.includes(null))return;const tage=tageR.filter(Boolean);
+  if(v.status==='verstorben'&&$('#e-tod')){const d=datVal('#e-tod','Todestag');if(d===null)return;if(d&&!d.startsWith('1900-')&&d>T){toast('Der Todestag liegt in der Zukunft, bitte prüfen');return}
+    if(d&&!eigenTod(Object.assign({},v,{tage})))tage.push({id:id?'tod-'+id:tagId(),art:'Todestag',label:'',datum:d,ohneJahr:d.startsWith('1900-')})}
   const rel=[...document.querySelectorAll('[data-list="rel"] .ed-row')].map(r=>{const nm=r.querySelector('.ed-rn').value.trim();if(!nm)return null;const hit=S.per.find(x=>x.id!==id&&pname(x).toLowerCase()===nm.toLowerCase());return hit?{label:r.querySelector('.ed-rl').value,ref:hit.id}:{label:r.querySelector('.ed-rl').value,name:nm}}).filter(Boolean);
   const hh=($('#e-hh')||{}).value||'';
   const rows=[...edRead('.ed-sec[data-kind="tel"]'),...edRead('.ed-sec[data-kind="mail"]'),...adrMitLand(edRead('.ed-sec[data-kind="adr"]')),...edRead('.ed-sec[data-kind="web"]')];
@@ -4942,17 +5017,17 @@ function edSave(id){
   {const sc=$('#e-single');if(sc&&!hh)setHHSingle(F(p.famId),sc.checked,'')}
   // nach einem Umzug in einen Haushalt noch einmal: „Kind“ dort passend zu den Beziehungen
   if(U.famRelMsg&&(p.rel||[]).some(r=>r.ref&&relFamArt(r.label)))U.famRelMsg.push(...famRelSync(p,p.rel));
-  syncLegacy();save();closeModal();if(isNew){const f=U.view==='kontakte'&&U.sel===p.famId;if(!f)zeigNeu('P',p.id)}render();toast(isNew?'Person angelegt':'Gespeichert');famRelToast(U.famRelMsg);U.famRelMsg=null;
+  todEintragen(p);syncLegacy();save();closeModal();if(isNew){const f=U.view==='kontakte'&&U.sel===p.famId;if(!f)zeigNeu('P',p.id)}render();toast(isNew?'Person angelegt':'Gespeichert');famRelToast(U.famRelMsg);U.famRelMsg=null;
   if(U.stFolge===p.id){U.stFolge=null;stFolgeDlg(p)}}
 // Kommt ein Vorname als ganzes Wort im Text vor?
 const wortIn=(txt,w)=>!!w&&String(txt||'').toLowerCase().split(/[^\p{L}-]+/u).includes(String(w).toLowerCase());
 // Nach „verstorben“: einmal fragen, was sonst noch angepasst werden soll
 function stFolgeDlg(p){const f=F(p.famId);const g=grpOf(p);const v=(p.vorname||'').split(' ')[0];
   const stale=f&&v&&(wortIn(f.briefanrede,v)||wortIn(f.eltern,v));
-  modal(pname(p)+' ist verstorben',`<div class="s">ABC Kontakte nennt ${esc(p.vorname||pname(p))} nicht mehr in der automatischen Ansprache des Haushalts, zeigt keine Ehrentage mehr${f&&f.hochzeitstag&&p.beziehung!=='Kind'?' und auch den Hochzeitstag nicht mehr':''} und lässt ${esc(p.vorname||'die Person')} in Auswahlen mit „nur aktive“ weg.</div>
-   <div style="display:grid;gap:10px;margin-top:12px">${g.length?`<label class="ed-chk" style="white-space:normal;align-items:flex-start"><input type="checkbox" id="sf-grp" checked> Aus allen Gruppen nehmen (${esc(g.join(', '))})</label>`:''}
+  modal(pname(p)+' ist verstorben',`<div class="s">ABC Kontakte nennt ${esc(p.vorname||pname(p))} nicht mehr in der automatischen Ansprache des Haushalts und lässt ${esc(p.vorname||'die Person')} in Auswahlen mit „nur aktive“ weg. Geburtstag, Hochzeitstag und alle anderen Ehrentage laufen weiter, gekennzeichnet mit †.</div>
+   <div style="display:grid;gap:10px;margin-top:12px">${eigenTod(p)?`<div>Todestag: <b>${tagDate(eigenTod(p))}</b></div>`:`<label class="ed-f"><span>Todestag, falls bekannt</span>${todFeld('sf-tod',(todSuche(p,true).find(x=>x.d)||{}).d)}</label>`}${g.length?`<label class="ed-chk" style="white-space:normal;align-items:flex-start"><input type="checkbox" id="sf-grp" checked> Aus allen Gruppen nehmen (${esc(g.join(', '))})</label>`:''}
    ${stale?`<label class="ed-chk" style="white-space:normal;align-items:flex-start"><input type="checkbox" id="sf-anr" checked> Ansprache des Haushalts anpassen: „${esc(f.briefanrede||f.eltern)}“ wird zu „${esc(hhAnrede(f)||'automatisch')}“</label>`:''}</div>`,
-   `<button class="btn" data-act="close">Nichts weiter ändern</button><button class="btn primary" data-act="stFolgeDo" data-id="${p.id}">Übernehmen</button>`)}
+   g.length||stale||!eigenTod(p)?`<button class="btn" data-act="close">Nichts weiter ändern</button><button class="btn primary" data-act="stFolgeDo" data-id="${p.id}">Übernehmen</button>`:'<button class="btn primary" data-act="close">OK</button>')}
 function edHH(id){
   const f=id?F(id):{id:'',name:'',eltern:'',briefanrede:'',land:'Deutschland',hochzeitstag:''};const fk=id?activeKw(id):[];const ms=id?members(f):[];U.edGone=[];
   const inp=(k,l,ph)=>`<label class="ed-f"><span>${l}</span><input type="text" id="h-${k}" value="${esc(f[k]||'')}" ${ph?`placeholder="${ph}"`:''}></label>`;
@@ -5094,6 +5169,7 @@ personDetail=function(p){
    <dl class="kv">${kvRows(own)}${fk.length?kvSub('Vom Haushalt',`<button class="btn ghost sm" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button>`)+kvRows(fk,true):''}${own.length||fk.length?kvSub(''):''}
     ${p.geburtstag?`<dt>Geburtstag</dt><dd>${p.gebOJ?p.geburtstag.slice(8)+'.'+p.geburtstag.slice(5,7)+'.':fmt(p.geburtstag)}</dd>`:''}
     ${tage.map(t=>`<dt>${esc(tagTxt(t))}</dt><dd>${t.ohneJahr?t.datum.slice(8)+'.'+t.datum.slice(5,7)+'.':fmt(t.datum)}</dd>`).join('')}
+    ${p.status==='verstorben'&&!eigenTod(p)?`<dt>Todestag</dt><dd><span class="muted">nicht eingetragen</span> <button class="btn ghost sm" data-act="todDlg" data-id="${p.id}">Todestag eintragen</button></dd>`:''}
     ${famRelRows(p)}${relOhneFam(p).map(r=>`<dt>${esc(r.label)}</dt><dd>${r.ref?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${r.ref}">${esc(ownerName(r.ref))}</button>`:esc(r.name)}</dd>`).join('')}
     <dt>Haushalt</dt><dd>${others.length?`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${f.id}">${esc(fname(f))}</button> · mit ${others.map(x=>`<button class="btn ghost sm" style="padding:0" data-act="openRef" data-id="${x.id}">${esc(pname(x))}</button>`).join(', ')}`:hhSingle(f)?`${HH_SINGLE}`:`<span class="muted">${HH_EINS}</span>`}${others.length?'':` <button class="btn ${hhLike(p)?'sm':'ghost sm'}" data-act="toHH" data-id="${p.id}" title="Weitere Personen und Kinder ergänzen, gemeinsame Angaben in den Haushalt übernehmen">In Haushalt umwandeln</button>`}${others.length&&!minor(p)?` <button class="btn ${kindVoll(p)?'sm':'ghost sm'}" data-act="ownHH" data-id="${p.id}" title="Aus diesem Haushalt herauslösen, allein oder mit Partner/in">Eigenen Haushalt gründen</button>`:''}</dd>
     ${p.beziehung&&p.beziehung!=='Kind'?`<dt>Wie wir uns kennen</dt><dd>${esc(p.beziehung)}</dd>`:''}
@@ -6506,14 +6582,19 @@ const MON_K=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov',
 const ehrYear=d=>{if(!d)return 0;const y=+d.slice(0,4);return y<=1604||y===1900?0:y};
 function ehrAlle(){const out=[];const kindOf=a=>/geburt/i.test(a)?'geb':/hochzeit/i.test(a)?'hz':/namenstag/i.test(a)?'nt':'so';
   const push=(id,name,art,d,oj)=>{if(!d||d.length<10)return;out.push({id,name,art,kind:kindOf(art),md:d.slice(5,10),jahr:oj?0:ehrYear(d)})};
-  S.per.filter(p=>!p.status||p.status==='aktiv').forEach(p=>{push(p.id,pname(p),'Geburtstag',p.geburtstag,p.gebOJ);(p.tage||[]).forEach(t=>push(p.id,pname(p),t.art==='Hochzeitstag'?'Hochzeitstag':tagTxt(t),t.datum,t.ohneJahr))});
-  S.fam.forEach(f=>{const v=hhVornamen(f);const nm=fname(f);if(!hhVerwitwet(f))push(f.id,nm,'Hochzeitstag',f.hochzeitstag,false);(f.tage||[]).forEach(t=>push(f.id,nm,tagTxt(t),t.datum,t.ohneJahr))});
+  // Verstorbene laufen mit allen Ehrentagen weiter, auch aus dem Archiv, gekennzeichnet mit † (Wunsch 28.12.2026)
+  const alle=allPer(),tot=p=>p.status==='verstorben',mit=new Map();alle.forEach(p=>{if(p.famId){const l=mit.get(p.famId);if(l)l.push(p);else mit.set(p.famId,[p])}});
+  alle.filter(p=>tot(p)||aktivP(p)&&!isArch(p.id)).forEach(p=>{const n=pname(p)+(tot(p)?' †':'');const ab=out.length;push(p.id,n,'Geburtstag',p.geburtstag,p.gebOJ);(p.tage||[]).forEach(t=>push(p.id,n,t.art==='Hochzeitstag'?'Hochzeitstag':tagTxt(t),t.datum,t.ohneJahr));if(tot(p))out.slice(ab).forEach(e=>{e.tot=true})});
+  [...S.fam,...(S.archF||[]).filter(f=>(mit.get(f.id)||[]).some(tot))].forEach(f=>{const nm=fname(f),er=(mit.get(f.id)||[]).filter(p=>p.beziehung!=='Kind');
+    // Hochzeitstag nach einem Todesfall: das Paar mit † nennen, nicht nur die lebende Person
+    const paar=er.filter(p=>tot(p)||!kindImHH(p,er)),hz=er.some(tot)?(f.name||'')+' · '+namJoin(paar.map(p=>(p.vorname||pname(p))+(tot(p)?' †':''))):nm;
+    push(f.id,hz,'Hochzeitstag',f.hochzeitstag,false);(f.tage||[]).forEach(t=>push(f.id,nm,tagTxt(t),t.datum,t.ohneJahr))});
   return out}
 function ehrAll(){const k=U.ehrK||'alle',out=ehrAlle();return k==='alle'?out:out.filter(e=>e.kind===k)}
 // ein Ehrentag im Jahr y als Datum, mit Jubiläumszahl
 const ehrOn=(e,y)=>{const m=+e.md.slice(0,2),d=+e.md.slice(3,5);const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)dt.setDate(0);return Object.assign({},e,{date:dt,n:e.jahr?y-e.jahr:0})};
 const ehrRund=e=>e.n>0&&(e.kind==='hz'?[1,5,10,12.5,15,20,25,30,40,50,60,65,70].includes(e.n):(e.n%10===0||e.n===18));
-const ehrTxt=e=>e.n>0?(e.kind==='geb'?'wird '+e.n:e.n+'. '+e.art):e.art;
+const ehrTxt=e=>e.n>0?(e.kind==='geb'?(e.tot?'wäre '+e.n+' geworden':'wird '+e.n):e.n+'. '+e.art):e.art;
 function ehrRow(e,showMon){const dd=Math.round((e.date-TODAY)/864e5);
   return `<div class="row clickable" data-act="openRef" data-id="${e.id}"><div class="date-tile"><b>${e.date.getDate()}</b><span>${MON_K[e.date.getMonth()]}</span></div><div class="grow"><div class="t">${esc(e.name)}</div><div class="s">${esc(e.kind==='geb'?'Geburtstag':e.art)}${e.n>0?' · '+esc(ehrTxt(e)):''}${dd===0?' · heute':dd>0&&dd<=60?' · in '+dd+(dd===1?' Tag':' Tagen'):''}</div></div>${ehrRund(e)?'<span class="chip gold">rund</span>':''}</div>`}
 function vEhrentage(){const sicht=U.ehrS||'tage';const y0=TODAY.getFullYear();const all=ehrAll();
@@ -6532,11 +6613,12 @@ function vEhrentage(){const sicht=U.ehrS||'tage';const y0=TODAY.getFullYear();co
     body=`<div class="toolbar"><button class="btn icon" data-act="ehrY" data-d="-1" aria-label="Voriges Jahr">‹</button><b style="min-width:80px;text-align:center">${y}</b><button class="btn icon" data-act="ehrY" data-d="1" aria-label="Nächstes Jahr">›</button></div>
       <div class="ehr-year">${MON_L.map((mn,m)=>{const l=all.map(e=>ehrOn(e,y)).filter(e=>e.date.getMonth()===m).sort((a,b)=>a.date-b.date);
         return `<div class="panel ehr-mon"><div class="panel-h"><h3>${mn}</h3><span class="chip">${l.length}</span></div><div class="ehr-l">${l.map(e=>`<button class="ehr-i${ehrRund(e)?' rund':''}" data-act="openRef" data-id="${e.id}" title="${esc(e.name+' · '+(e.kind==='geb'?'Geburtstag':e.art)+(e.n>0?' · '+ehrTxt(e):''))}"><span class="mono">${String(e.date.getDate()).padStart(2,'0')}.</span> ${esc(e.name)}${e.kind!=='geb'?' <span class="muted">· '+esc(e.kind==='hz'?'Hochzeit':e.art)+'</span>':''}${e.n>0?' <span class="muted">('+e.n+')</span>':''}</button>`).join('')||'<span class="s muted">–</span>'}</div></div>`}).join('')}</div>`}
-  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert.</div></div><button class="btn" data-act="kalDlg">In den Kalender …</button></div>
+  return `<section class="view"><div class="view-head"><div><h1>Ehrentage</h1><div class="sub">Geburtstage, Hochzeitstage, Namenstage und weitere Tage aus allen Kontakten. Runde Tage sind markiert, Verstorbene mit †.</div></div><button class="btn" data-act="kalDlg">In den Kalender …</button></div>
    <div class="toolbar" style="flex-wrap:wrap">${sSeg}${kSeg}</div>${body}</section>`}
-Object.assign(ACT,{ehrS:d=>{U.ehrS=d.k;render()},ehrK:d=>{U.ehrK=d.k;render()},
+Object.assign(ACT,TOD_ACT,{ehrS:d=>{U.ehrS=d.k;render()},ehrK:d=>{U.ehrK=d.k;render()},
   ehrM:d=>{const y0=TODAY.getFullYear();U.ehrM=(U.ehrM===undefined?y0*12+TODAY.getMonth():U.ehrM)+(+d.d);render()},
   ehrY:d=>{U.ehrY=(U.ehrY||TODAY.getFullYear())+(+d.d);render()}});
+CHG.eStatus=el=>{const b=document.getElementById('e-todbox');if(b)b.style.display=el.value==='verstorben'?'':'none'};
 CHG.ehrN=el=>{U.ehrN=+el.value;render()};
 
 /* ---------- Ehrentage als Kalenderdatei (.ics) ----------
@@ -6936,6 +7018,7 @@ function anlVermerk(){const v=U.av||{};const on=$('#av-on');if(!on||!on.checked)
 ACT.anspAuto=d=>{const f=F(d.id);if(!f)return;const alt=f.briefanrede||f.eltern;f.briefanrede='';f.eltern=hhVornamen(f);log(fname(f)+': Ansprache „'+alt+'“ auf automatisch („'+hhAnrede(f)+'“) gestellt');save();render();toast('Ansprache angepasst')};
 ACT.anspOk=d=>{const f=F(d.id);if(!f)return;f.anrOk=d.s;log(fname(f)+': Ansprache bestätigt');save();render()};
 ACT.stFolgeDo=d=>{const p=P(d.id);if(!p)return closeModal();const f=F(p.famId);
+  if($('#sf-tod')){const t=datVal('#sf-tod','Todestag');if(t===null)return;if(t&&!t.startsWith('1900-')&&t>T){toast('Der Todestag liegt in der Zukunft, bitte prüfen');return}if(t)todSetz(p,t)}
   if(($('#sf-grp')||{}).checked){const g=grpOf(p).join(', ');setGrp(p,[]);log(pname(p)+': nach „verstorben“ aus den Gruppen genommen ('+g+')')}
   if(($('#sf-anr')||{}).checked&&f){f.briefanrede='';f.eltern=hhVornamen(f);log(fname(f)+': Ansprache nach „verstorben“ auf automatisch gestellt')}
   save();closeModal();render();toast('Angepasst')};
@@ -8473,7 +8556,7 @@ if(REAL){let last=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>d
     d.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px';
     d.innerHTML='<div class="panel" style="max-width:380px;text-align:center"><h2 style="margin:0 0 8px">Gesperrt</h2><div class="s">Nach 15 Minuten ohne Eingabe sperrt sich die App. '+(KBS.google?'Zum Entsperren meldest du dich neu bei Google an.':'Zum Entsperren meldest du dich mit dem Passwort des Microsoft-Kontos an.')+'</div><div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="kbUnlock">Entsperren</button></div></div>';document.body.appendChild(d)},30*1000)}
 // Für die automatischen Tests (nur mit ?test=1 oder Test-Anmeldung): Zugriff auf Daten und vCard-Funktionen
-if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={archiveIds,restoreIds,trashContacts,save,ablegen,raHolen,raTakeMany,archHits,kalTage,kalWahl,kalDiff,icsText,nextId,landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
+if(/[?&]test=1\b/.test(location.search)||window.KB_TEST_TOKEN)window.KB_TEST_API={todSuche,todNachtrag,todIssues,eigenTod,ehrAlle,archiveIds,restoreIds,trashContacts,save,ablegen,raHolen,raTakeMany,archHits,kalTage,kalWahl,kalDiff,icsText,nextId,landPruef,landErk,landNorm,LAND_ISO,LAND_ALIAS,LAND_GEO,ORT_LAND,adrLandWahl,altNeuPruef,adrKleinAlt,PLZ_ORT,PLZ_ALLE,vNameSet,entZu,entAuto,amStueck,S:()=>S,U:()=>U,adrParts,adrCompose,adrPostSeg,tabAdr,famTable,datParse,datShow,tagForm:(o,t)=>tagForm(o,t),firmCheck:(o,q)=>firmCheck(o,q),auHits,toVcard,parseVcard,kidsFromNote,noteTidy,noteSuggest,noteVorschlag,nzDiff,nzOrig,noteIssues,noteCheck,nzJoin,takeItem,noteClean,nzVereinen,nzCtxRec,nzImport,nzTok,dateFind,mkVorg,famTake,adrLand,normAdrStr,postAnschrift,auRows,adrIssues,adrCheck,syncLegacy,edHH,edPerson,toHHDlg,volljCheck,elternVon,kinderVon,famRelRepair,famRelSync,hhRolleSet,minor,render,dupDlg,doMerge,auHits,ehrentage,ehrAll,anspracheIssues,quickRes,matchRec,hhAnrede,setOrgGrp,edSave,stFolgeDlg,editOrg,saveOrg,migrate12,isArch,kVisible,kFl,critOK,reachOK,filterHits,vglParse,vglRun,verzRows,absFuer,umsRows,hhNamenAdr,fpostAdr,hhVornamenAdr,wbRows,ohneName,auOrgRow};
 
 /* ---------- Nutzungsprotokoll: welche Abläufe wie oft genutzt oder abgebrochen werden ----------
    Erfasst nur die Namen von Abläufen und Zähler, nie Kontaktdaten, Suchbegriffe, Namen oder Texte.
@@ -8626,7 +8709,7 @@ function abKontakt(id,kwBy){const art=id[0],x=recOf(id),mit=abMit(id),l=[],seen=
   if(art==='F'){u('n','vorname','Familie',{d:1});u('n','nachname',x.name||'?');members(x).forEach(m=>u('rel','Mitglied',pname(m),{d:1}))}
   if(art==='O'){u('org','firma',x.name);felder(x,AB_X.O);if(x.status&&x.status!=='aktiv')u('x','Status',x.status);orgGrp(x).forEach(g=>u('grp','',g))}
   [art==='F'?x:null,mit].filter(Boolean).forEach(h=>{hhGrp(h).forEach(g=>u('grp','',g,{o:h.id}));const m=Object.assign({},AB_X.F);if(h===x)delete m['Notiz zum Haushalt'];felder(h,m);
-    if(!abDat(h.hochzeitstag))u('x','Hochzeitstag (ungefähr)',h.hochzeitTeil);else if(hhVerwitwet(h))u('x','Hochzeitstag (früher)',fmt(h.hochzeitstag));else u('tag','Hochzeitstag',h.hochzeitstag,{o:h.id})});
+    if(!abDat(h.hochzeitstag))u('x','Hochzeitstag (ungefähr)',h.hochzeitTeil);else u('tag','Hochzeitstag',h.hochzeitstag,{o:h.id})});
   [x,mit].filter(Boolean).forEach(o=>(o.tage||[]).forEach(t=>{if(abDat(t.datum))u('tag',tagTxt(t),t.ohneJahr?'1900'+t.datum.slice(4):t.datum,{o:o.id})}));
   (x.rel||[]).forEach(r=>u('rel',r.label||'Sonstige',r.ref?ownerName(r.ref):r.name));
   u('note','',x.notiz);
@@ -9074,7 +9157,7 @@ ACT.abTrennenDo=d=>{const ds=d.ds,A=AB_DIENST[ds];if(!abKern()||AL.an)return;if(
 if(window.KB_TEST_TOKEN||/[?&]test=1\b/.test(location.search))window.KB_TEST_ABGLEICH={soll:abSoll,sig:abSig,vergleich:abVergleich,zuGoogle:abZuGoogle,vonGoogle:abVonGoogle,zuOutlook:abZuOutlook,vonOutlook:abVonOutlook,stand:abStand,standSet:abStandSet,planen:abPlanen,pruefen:abPruefen,AL:()=>AL,zeig:abLabel,frisch:G_FRISCH};
 
 migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();
-abStart();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+abStart();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}{const td=todNachtrag();if(td.length){save();setTimeout(()=>toast(td.length===1?'Todestag von '+pname(td[0])+' als Ehrentag eingetragen':td.length+' Todestage als Ehrentage eingetragen'),1900)}}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 };
 (window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});

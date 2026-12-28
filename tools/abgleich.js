@@ -63,7 +63,7 @@ function abKontakt(id,kwBy){const art=id[0],x=recOf(id),mit=abMit(id),l=[],seen=
   if(art==='F'){u('n','vorname','Familie',{d:1});u('n','nachname',x.name||'?');members(x).forEach(m=>u('rel','Mitglied',pname(m),{d:1}))}
   if(art==='O'){u('org','firma',x.name);felder(x,AB_X.O);if(x.status&&x.status!=='aktiv')u('x','Status',x.status);orgGrp(x).forEach(g=>u('grp','',g))}
   [art==='F'?x:null,mit].filter(Boolean).forEach(h=>{hhGrp(h).forEach(g=>u('grp','',g,{o:h.id}));const m=Object.assign({},AB_X.F);if(h===x)delete m['Notiz zum Haushalt'];felder(h,m);
-    if(!abDat(h.hochzeitstag))u('x','Hochzeitstag (ungefähr)',h.hochzeitTeil);else if(hhVerwitwet(h))u('x','Hochzeitstag (früher)',fmt(h.hochzeitstag));else u('tag','Hochzeitstag',h.hochzeitstag,{o:h.id})});
+    if(!abDat(h.hochzeitstag))u('x','Hochzeitstag (ungefähr)',h.hochzeitTeil);else u('tag','Hochzeitstag',h.hochzeitstag,{o:h.id})});
   [x,mit].filter(Boolean).forEach(o=>(o.tage||[]).forEach(t=>{if(abDat(t.datum))u('tag',tagTxt(t),t.ohneJahr?'1900'+t.datum.slice(4):t.datum,{o:o.id})}));
   (x.rel||[]).forEach(r=>u('rel',r.label||'Sonstige',r.ref?ownerName(r.ref):r.name));
   u('note','',x.notiz);
