@@ -3133,7 +3133,7 @@ const server = http.createServer((req, res) => {
   console.log('69. Zwei Geräte zugleich an derselben Mappe: nichts geht verloren');
   { const wb = new MockWB(); const B = [];
     const dev = async (opt) => { const x = await page(opt); await attach(x.pg, wb);
-      await x.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); }); B.push(x); return x.pg; };
+      await x.pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; Math.random = () => 0.5; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); }); B.push(x); return x.pg; };
     const idle = async pg => { for (let i = 0; i < 50; i++) { await wait(300); const s = await pg.evaluate(() => KB_STORE.pending || !!KB_STORE.busy || !!KB_STORE.lade); if (!s && i > 1) return; } };
     const tu = (pg, f) => pg.evaluate(`(()=>{const S=KB_TEST_API.S();${f};KB_STORE.schedule(S)})()`);
     const per = () => wb.tableObjs('tblPersonen').filter(r => r['Personen-ID']); const anna = () => per().find(r => r.Vorname === 'Anna');
@@ -3142,7 +3142,9 @@ const server = http.createServer((req, res) => {
     const A = await dev(), C = await dev();
     await A.goto(BASE); await A.waitForTimeout(1800); await tu(A, anl('Anna')); await idle(A);
     await C.goto(BASE); await C.waitForTimeout(1800); await idle(C); await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
-    await Promise.all([tu(A, anl('VonA')), tu(C, anl('VonC'))]); await idle(A); await idle(C);
+    // beide in derselben Tausendstelsekunde (28.12.2026: so entstand einmal zweimal dieselbe Nummer, eine Person ging verloren)
+    const gleichzeitig = (t => n => `const dn=Date.now;Date.now=()=>${t};${anl(n)};Date.now=dn`)(Date.now());
+    await Promise.all([tu(A, gleichzeitig('VonA')), tu(C, gleichzeitig('VonC'))]); await idle(A); await idle(C);
     ok(per().map(r => r.Vorname).sort().join() === 'Anna,VonA,VonC' && new Set(per().map(r => r['Personen-ID'])).size === 3, 'beide legen gleichzeitig jemanden an: beide sind da, mit eigener Nummer ' + per().map(r => r.Vorname));
     await wait(900); await C.evaluate(() => KB_STORE.reloadIfChanged()); await A.evaluate(() => KB_STORE.reloadIfChanged()); await wait(300); ok(await hat(C, 'VonA') && await hat(A, 'VonC'), 'nach dem Speichern liest das Gerät die Änderung des anderen nach');
     await A.evaluate(() => KB_STORE.reloadIfChanged()); await idle(A);
@@ -3150,10 +3152,16 @@ const server = http.createServer((req, res) => {
     await tu(A, `const p=S.per.find(p=>p.vorname==='Anna');p.spitzname='Anni';p.kreise=['Familie'];S.kats.push('Chor')`); await idle(A);
     await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='von C';p.kreise=['Freunde'];S.kats.push('Tennis')`); await idle(C);
     const a = anna(), kats = wb.tableObjs('tblEinstellungen').find(r => r['Schlüssel'] === 'kats').Wert;
-    ok(a.Rufname === 'Anni' && a.Notiz === 'von C' && a.Gruppen === 'Freunde; Familie' || a.Gruppen === 'Familie; Freunde', 'verschiedene Felder und Gruppen einer Person: beides gespeichert ' + [a.Rufname, a.Notiz, a.Gruppen]);
+    ok(a.Rufname === 'Anni' && a.Notiz === 'von C' && ['Freunde; Familie', 'Familie; Freunde'].includes(a.Gruppen), 'verschiedene Felder und Gruppen einer Person: beides gespeichert ' + [a.Rufname, a.Notiz, a.Gruppen]);
     ok(await C.locator('.modal [data-act="confPick"]').count() === 0, 'ohne Rückfrage');
     ok(/Chor/.test(kats) && /Tennis/.test(kats), 'beide neuen Gruppen bleiben ' + kats);
     await A.evaluate(() => KB_STORE.reloadIfChanged()); await C.evaluate(() => KB_STORE.reloadIfChanged());
+    // C speichert ein anderes Feld genau zwischen Lesen und Schreiben von A
+    { const zelle = (h, v) => { const t = wb.tables.tblPersonen, V = wb.tableValues(t), z = V.findIndex(r => r[V[0].indexOf('Vorname')] === 'Anna'); wb.set(t.sheet, t.r0 + z, t.c0 + V[0].indexOf(h), v); wb.etag++; };
+      let traf = false; wb.beiKeyRead = sh => { traf = sh === 'Personen'; zelle('Geburtsname', 'Meier'); };
+      await tu(A, `S.per.find(p=>p.vorname==='Anna').funktion='Leitung'`); await idle(A);
+      ok(traf && anna().Funktion === 'Leitung' && anna().Geburtsname === 'Meier', 'anderes Feld mitten im Schreiben geändert: bleibt stehen ' + [anna().Funktion, anna().Geburtsname]);
+      await C.evaluate(() => KB_STORE.reloadIfChanged()); }
     // dasselbe Feld: fragen, „Später“ überschreibt nichts, Hinweis führt zurück
     await tu(A, `S.per.find(p=>p.vorname==='Anna').notiz='A sagt'`); await idle(A);
     await tu(C, `const p=S.per.find(p=>p.vorname==='Anna');p.notiz='C sagt';p.titel='Dr.'`); await idle(C); await C.waitForTimeout(200);
