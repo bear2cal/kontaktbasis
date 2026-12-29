@@ -114,13 +114,29 @@
         return /^[=+\-@]/.test(t) || /^[\d\s.,:/T]+$/.test(t) ? "'" + t : t; }
     }
   }
+  /* Gruppennamen mit Komma oder Strichpunkt wieder ganz machen (Fund 29.12.2026: beim Laden wurde am Komma getrennt).
+     Bruchstücke, die hintereinander stehen und zusammen eine bekannte Gruppe ergeben, werden diese Gruppe. Gibt es jedes Stück selbst
+     als Gruppe und deutet keine offene Klammer auf einen Bruch, bleiben sie getrennt. Eine von Hand mit Kommas getippte Liste wird geteilt. */
+  const grpStuecke = g => g.split(/[;,]/).map(x => x.trim()).filter(Boolean);
+  const grpBruch = x => (x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length;
+  function gruppenGanz(list, kats) {
+    kats = kats || []; const da = new Set(kats), out = []; let l = [...(list || [])];
+    l = l.flatMap(g => !da.has(g) && /[;,]/.test(g) && grpStuecke(g).every(x => da.has(x)) ? grpStuecke(g) : [g]);
+    const lang = kats.filter(k => /[;,]/.test(k)).map(k => [k, grpStuecke(k)]).filter(([, t]) => t.length > 1 && (t.some(grpBruch) || !t.every(x => da.has(x)))).sort((a, b) => b[1].length - a[1].length);
+    for (let i = 0; i < l.length;) {
+      // eine Stelle kann selbst noch ein Komma enthalten, deshalb wird der zusammengesetzte Rest verglichen
+      let n = 0; const t = lang.find(([, t]) => { let k = 0, j = i; while (k < t.length && j < l.length) { const s = grpStuecke(l[j]); if (!s.length || s.some((x, m) => x !== t[k + m])) return false; k += s.length; j++; } n = j - i; return k === t.length; });
+      if (t) { out.push(t[0]); i += n; } else out.push(l[i++]);
+    }
+    return [...new Set(out)];
+  }
   function cellIn(type, v) {
     if (v === undefined || v === null) v = '';
     switch (type) {
       case 'd': return typeof v === 'number' && v > 0 ? isoFromSerial(v) : /^'?29\.02\.$/.test(String(v).trim()) ? '1900-02-29' : String(v).trim();
       case 'b': return /^(ja|wahr|true|1|x)$/i.test(String(v).trim());
       case 'n': return v === '' ? '' : Number(v);
-      case 'l': return String(v).split(/\s*[;,]\s*/).map(x => x.trim()).filter(Boolean);
+      case 'l': return String(v).split(';').map(x => x.trim()).filter(Boolean); // nie am Komma: „Dienstleister (Arzt, Handwerk, Steuer)“ ist eine Gruppe
       case 'j': if (v === '') return undefined; try { return JSON.parse(v); } catch (e) { return String(v); }
       default: return typeof v === 'number' ? String(v) : String(v).replace(/^'/, '').trim();
     }
@@ -665,6 +681,9 @@
         snap.teil[a.id] = new Map(list.map(o => [o.id, sigN(teilObj(o), TEIL_COLS)]));
       }
       Object.assign(S, emptyDefaults(S));
+      // Der Stand der Mappe (snap) bleibt, wie er ist: so schreibt das nächste Speichern die heile Fassung zurück
+      this.grpGeheilt = 0; const kn = (S.kats || []).filter(k => typeof k === 'string');
+      S.per.forEach(p => { if (!Array.isArray(p.kreise)) return; const g = gruppenGanz(p.kreise, kn); if (g.join('|') !== p.kreise.join('|')) { p.kreise = g; p.kategorie = g[0] || ''; this.grpGeheilt++; } });
       // Art der Mappe: Familienmappe (Eltern) oder eigene Mappe eines Kindes; neue Mappen übernehmen die Wahl beim Verbinden
       if (!S.mappenTyp && this.file.typ && !this.readOnly) S.mappenTyp = this.file.typ;
       this.role = this.readOnly ? 'lesen' : (S.mappenTyp === 'kind' ? 'kind' : 'eltern');
@@ -1283,5 +1302,6 @@
   Store.auth = Auth;
   window.KB_STORE = Store;
   window.KB_SCHEMA = { SCHEMA, TEIL_COLS, REST, headersOf };
+  window.KB_GRUPPEN = { ganz: gruppenGanz, stuecke: grpStuecke, bruch: grpBruch };
   window.KB_STORE_TEST = { abweichung, uebertrage, mergeRow, mergeVal, toRow, fromRow, cellIn, cellOut, emptyDefaults, teilTable, teilSheet, archView, SKIP_SET };
 })();

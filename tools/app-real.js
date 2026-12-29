@@ -178,7 +178,7 @@ const AZ_COLS=['ID','Vorname','Nachname','Mobil','E-Mail','Geburtstag','Geburtsj
 function auszugAoa(){const fam=S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
   const adr=p=>{const k=prefKw(p.famId,'Adresse')||prefKw(p.id,'Adresse');return k?k.wert:''};
   return [['Familie',[AZ_COLS,...fam.map(p=>[p.id,p.vorname,p.nachname,p.mobil||'',p.email||'',p.geburtstag||'',p.gebOJ?'ja':'',adr(p),p.famId&&F(p.famId)?fname(F(p.famId)):''])]],
-    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.']]]]}
+    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.'],['Gruppenliste',JSON.stringify(S.rechte.kats)]]]]}
 let AZ_T=null,AZ_SIG='';
 async function auszugWrite(force){const r=S.rechte;if(KBS.google||ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
   const a=auszugAoa();const sig=JSON.stringify(a[0][1]);if(!force&&sig===AZ_SIG)return;
@@ -233,7 +233,7 @@ if(REAL&&ROLE==='eltern'&&S.landGeprueft!==LANDPRUEF_TAG)setTimeout(async()=>{if
 if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
 /* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
 let AZ_ROWS=null,AZ_ERR='';
-function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const g=(XLSX.read(buf,{type:'array'}).Sheets.Info||{}).B2;if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
+function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const I=XLSX.read(buf,{type:'array'}).Sheets.Info||{},g=I.B2,l=I.B4&&/^\[/.test(I.B4.v)&&JSON.parse(I.B4.v);if(l)S.rechte.kats=l;else if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
 if(REAL&&ROLE==='kind'){
   if(!S.kidCfg)S.kidCfg={};if(!S.kidSug)S.kidSug=[];
   kidFam=()=>AZ_ROWS||[];
