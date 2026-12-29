@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Z+cEzSAQTCXqb3FpHhti9nxcZRTWYJzsa4nY1jvavrQ=' 'sha256-h3bCE9vpzW9oaGHNqEiPQ/IMHVCps1RDw7XTlOsg7P0='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0lm2ofXsOLen7/eIdPh1ZtzFKbQWloCm6+t+BOA+04Y=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-86ibhP94c0xNRiMxBMsgsjgQSwtaeGRGhugsmd5HHxk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -647,7 +647,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-29 10:48";</script>
+<script>window.KB_BUILD="2026-12-29 17:32";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1662,7 +1662,7 @@ function parseVcard(txt){
     // ganzer Name im Feld Nachname („J.C. Kuhl“): in Vor- und Nachname trennen, wenn er sicher mit Vorname oder Initialen beginnt
     if(!r.firma){const t=nmImNach(r);if(t){r.vorname=t.vorname;r.nachname=t.nachname;if(t.titel&&!r.titel)r.titel=t.titel}}
     if((r.kategorien||[]).includes('Haushalt')||/^F-/.test(r.kbId||'')){r.hhKarte=true;r.rel=r.rel.filter(x=>x.label!=='Haushalt')}
-    const g=(r.kategorien||[]).filter(c=>c!=='Haushalt'&&(S.kats||[]).includes(c));if(g.length)r.grp=g;
+    const g=grpGanz(r.kategorien||[]).filter(c=>c!=='Haushalt'&&(S.kats||[]).includes(c));if(g.length)r.grp=g;
     delete r._fn;delete r._n;return r});
 }
 function matchRec(r){const m=matchRec0(r);if(m&&m.id!=='neu-org')return m;return matchArch(r)||m}
@@ -2936,6 +2936,17 @@ function mergedRein(){if(isKind()||!S.merged||window.KB_STORE&&window.KB_STORE.r
     out.push({id,zu:z,alt});log('Verweis korrigiert: „'+n+'“ öffnete fälschlich „'+ownerName(z)+'“'+(um?', '+um+(um===1?' offener Vorgang':' offene Vorgänge')+' im Eingang zu „'+n+'“ verschoben':'')+(alt?'. Bitte „'+ownerName(z)+'“ prüfen: '+alt+(alt===1?' Vorgang':' Vorgänge')+' von „'+n+'“ dort übernommen':''))});
   return out}
 /* Beim Start: Platzhalterjahre in Bestand und offenen Vorgängen als „ohne Jahr“ kennzeichnen */
+// Gruppen mit Komma im Namen sind eine Gruppe, auch wenn ein Programm sie zerlegt hat (store.js, gruppenGanz)
+const grpGanz=l=>window.KB_GRUPPEN?KB_GRUPPEN.ganz(l,S.kats||[]):l;
+// Beim Start: Bruchstücke in Haushalten, Organisationen und offenen Vorgängen zusammensetzen, übrig gebliebene leere Bruchstück-Gruppen entfernen
+function grpGanzRein(){if(isKind()||!window.KB_GRUPPEN||window.KB_STORE&&window.KB_STORE.readOnly)return 0;let n=window.KB_STORE&&window.KB_STORE.grpGeheilt||0;const gl=(a,b)=>a.join('|')===b.join('|');
+  if(window.KB_STORE)window.KB_STORE.grpGeheilt=0;
+  allPer().forEach(p=>{const a=grpOf(p),b=grpGanz(a);if(!gl(a,b)){setGrp(p,b);n++}});[...S.fam,...(S.archF||[])].forEach(f=>{const a=hhGrp(f),b=grpGanz(a);if(!gl(a,b)){setHHGrp(f,b);n++}});[...S.org,...(S.archO||[])].forEach(o=>{const a=orgGrp(o),b=grpGanz(a);if(!gl(a,b)){setOrgGrp(o,b);n++}});
+  S.vorg.forEach(v=>{if(v.status==='offen')[v,v.rec].forEach(x=>{if(x&&Array.isArray(x.grp))x.grp=grpGanz(x.grp)})});
+  const nutzt=new Set([...allPer().flatMap(grpOf),...[...S.fam,...(S.archF||[])].flatMap(hhGrp),...[...S.org,...(S.archO||[])].flatMap(orgGrp)]),K=KB_GRUPPEN,weg=new Set();
+  S.kats.filter(k=>/[;,]/.test(k)).forEach(k=>{const t=K.stuecke(k);if(t.some(K.bruch)&&t.filter(K.bruch).every(x=>S.kats.includes(x)))t.forEach(x=>{if(x!==k&&!nutzt.has(x))weg.add(x)})});
+  if(weg.size)S.kats=S.kats.filter(k=>!weg.has(k));
+  if(n||weg.size)log('Zerrissene Gruppennamen zusammengesetzt: '+n+(n===1?' Kontakt':' Kontakte')+(weg.size?', entfernt: '+[...weg].join(' · '):''));return n}
 function ohneJahrRein(){let n=0;const d0=d=>'1900'+d.slice(4),tag=t=>{if(t&&ohneJ(t.datum)&&(!t.ohneJahr||t.datum!==d0(t.datum))){t.datum=d0(t.datum);t.ohneJahr=true;n++}};
   allPer().forEach(p=>{if(ohneJ(p.geburtstag)&&(!p.gebOJ||p.geburtstag!==d0(p.geburtstag))){p.geburtstag=d0(p.geburtstag);p.gebOJ=true;n++}(p.tage||[]).forEach(tag)});
   [...S.fam,...(S.archF||[])].forEach(f=>{if(ohneJ(f.hochzeitstag)&&f.hochzeitstag!==d0(f.hochzeitstag)){f.hochzeitstag=d0(f.hochzeitstag);n++}(f.tage||[]).forEach(tag)});
@@ -7906,7 +7917,7 @@ const TAB_EXTRA=[['kinder','Kinder (Vornamen, mit Jahr)'],['adresse','Anschrift 
 
 // Eine Zeile → Datensatz für den Eingang
 function tabRec(r,m,art){const cells=k=>m.map((x,i)=>x===k?r[i]:null).filter(x=>x!=null&&String(x).trim());const g=k=>cells(k).join('\n').trim();const g1=k=>(cells(k)[0]||'').trim();
-  const rec={vorname:'',nachname:'',titel:'',org:g1('firma'),funktion:g1('funktion'),emails:[],phones:[],adressen:[],web:g1('web'),geburtstag:'',briefanrede:g1('anrede'),land:g1('land')?landNorm(g1('land')):'',felder:g('notiz')?{notiz:g('notiz')}:{},tage:[],grp:g('gruppe')?g('gruppe').split(/\s*[,;\n]\s*/).filter(Boolean):[]};
+  const rec={vorname:'',nachname:'',titel:'',org:g1('firma'),funktion:g1('funktion'),emails:[],phones:[],adressen:[],web:g1('web'),geburtstag:'',briefanrede:g1('anrede'),land:g1('land')?landNorm(g1('land')):'',felder:g('notiz')?{notiz:g('notiz')}:{},tage:[],grp:g('gruppe')?grpGanz(g('gruppe').split(/\s*[,;\n]\s*/).filter(Boolean)):[]};
   if(g1('land')&&!/^(deutschland|de|d|germany|brd)$/i.test(g1('land')))rec.land=landNorm(g1('land'));else if(g1('land'))rec.land='Deutschland';
   const nm=(pre)=>{const o={vorname:g1(pre+'vorname'),nachname:g1(pre+'nachname'),titel:'',anrede:''};const n=g1(pre+'name');if(n){const t=tabName(n);if(!o.nachname){o.nachname=t.nachname;if(!o.vorname)o.vorname=t.vorname}o.titel=t.titel;o.anrede=t.anrede}
     // Partner/in, Kind: ein einzelnes Wort ist der Vorname (Nachname wie in der Zeile)
@@ -8538,7 +8549,7 @@ const AZ_COLS=['ID','Vorname','Nachname','Mobil','E-Mail','Geburtstag','Geburtsj
 function auszugAoa(){const fam=S.per.filter(p=>p.status==='aktiv'&&(p.kreise||[p.kategorie]).some(k=>S.rechte.kats.includes(k)));
   const adr=p=>{const k=prefKw(p.famId,'Adresse')||prefKw(p.id,'Adresse');return k?k.wert:''};
   return [['Familie',[AZ_COLS,...fam.map(p=>[p.id,p.vorname,p.nachname,p.mobil||'',p.email||'',p.geburtstag||'',p.gebOJ?'ja':'',adr(p),p.famId&&F(p.famId)?fname(F(p.famId)):''])]],
-    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.']]]]}
+    ['Info',[['Stand',new Date().toLocaleString('de-DE')],['Gruppen',S.rechte.kats.join(', ')],['Hinweis','Diese Datei schreibt die App ABC Kontakte der Eltern. Änderungen hier gehen verloren.'],['Gruppenliste',JSON.stringify(S.rechte.kats)]]]]}
 let AZ_T=null,AZ_SIG='';
 async function auszugWrite(force){const r=S.rechte;if(KBS.google||ROLE!=='eltern'||!window.XLSX)return;if(!force&&!r.auszug)return;
   const a=auszugAoa();const sig=JSON.stringify(a[0][1]);if(!force&&sig===AZ_SIG)return;
@@ -8593,7 +8604,7 @@ if(REAL&&ROLE==='eltern'&&S.landGeprueft!==LANDPRUEF_TAG)setTimeout(async()=>{if
 if(REAL&&ROLE==='eltern'){setTimeout(()=>vorschlagFetch(true).catch(()=>{}),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')vorschlagFetch(true).catch(()=>{})})}
 /* Kind: eigene Mappe, Familie aus dem Auszug, Vorschläge in eigene Datei */
 let AZ_ROWS=null,AZ_ERR='';
-function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const g=(XLSX.read(buf,{type:'array'}).Sheets.Info||{}).B2;if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
+function kidAuszugLoad(){const c=S.kidCfg||{};if(!c.auszugLink||!window.XLSX)return;KBS.readShared(c.auszugLink).then(({buf})=>{try{const I=XLSX.read(buf,{type:'array'}).Sheets.Info||{},g=I.B2,l=I.B4&&/^\[/.test(I.B4.v)&&JSON.parse(I.B4.v);if(l)S.rechte.kats=l;else if(g&&g.v!==undefined)S.rechte.kats=String(g.v).split(/,\s*/).filter(Boolean)}catch(e){}AZ_ROWS=xlsxRows(buf,'Familie').map(x=>({id:x['ID'],vorname:x['Vorname'],nachname:x['Nachname'],titel:'',mobil:x['Mobil'],email:x['E-Mail'],geburtstag:String(x['Geburtstag']||'').slice(0,10),gebOJ:x['Geburtsjahr unbekannt']==='ja',adresse:x['Adresse'],haushalt:x['Haushalt'],status:'aktiv'}));AZ_ERR='';render()},e=>{AZ_ERR=e.message;render()})}
 if(REAL&&ROLE==='kind'){
   if(!S.kidCfg)S.kidCfg={};if(!S.kidSug)S.kidSug=[];
   kidFam=()=>AZ_ROWS||[];
@@ -9367,7 +9378,7 @@ ACT.abTrennenDo=d=>{const ds=d.ds,A=AB_DIENST[ds];if(!abKern()||AL.an)return;if(
 if(window.KB_TEST_TOKEN||/[?&]test=1\b/.test(location.search))window.KB_TEST_ABGLEICH={soll:abSoll,sig:abSig,vergleich:abVergleich,zuGoogle:abZuGoogle,vonGoogle:abVonGoogle,zuOutlook:abZuOutlook,vonOutlook:abVonOutlook,stand:abStand,standSet:abStandSet,planen:abPlanen,ausf:abAusfuehren,pruefen:abPruefen,AL:()=>AL,zeig:abLabel,frisch:G_FRISCH};
 
 migrate2();migrate3();migrate4();migrate5();migrate6();migrate7();migrate10();migrate11();migrate12();firmKartenAlt();erkAuto();adrKleinAlt();syncLegacy();entAuto();
-abStart();ohneJahrRein();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const mr=mergedRein();if(mr.length){save();setTimeout(()=>toast(mr.length===1?'Verweis korrigiert: „'+ownerName(mr[0].id)+'“ öffnet jetzt den richtigen Kontakt':mr.length+' Kontakte öffnen jetzt wieder den richtigen Eintrag · Details im Protokoll'),2000)}}{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}{const td=todNachtrag();if(td.length){save();setTimeout(()=>toast(td.length===1?'Todestag von '+pname(td[0])+' als Ehrentag eingetragen':td.length+' Todestage als Ehrentage eingetragen'),1900)}}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
+abStart();ohneJahrRein();grpGanzRein();{const n=altNeuPruef(ALTNEU_TAG);if(n)setTimeout(()=>toast(n===1?'1 am 22.12. ersetzte Angabe steht zur Prüfung im Eingang':n+' am 22.12. ersetzte Angaben stehen zur Prüfung im Eingang'),1600)}save();{const mr=mergedRein();if(mr.length){save();setTimeout(()=>toast(mr.length===1?'Verweis korrigiert: „'+ownerName(mr[0].id)+'“ öffnet jetzt den richtigen Kontakt':mr.length+' Kontakte öffnen jetzt wieder den richtigen Eintrag · Details im Protokoll'),2000)}}{const fr=famRelRepair();if(fr.length){save();setTimeout(()=>toast('Familienbeziehungen bereinigt: '+(fr.find(x=>/jetzt als/.test(x))||fr[0])+(fr.length>1?' · Details im Protokoll':'')),1400)}}{const vj=volljCheck();if(vj.length)setTimeout(()=>toast(vj.length===1?pname(vj[0])+' ist volljährig und wird jetzt als erwachsen geführt':vj.length+' Kinder sind volljährig und werden jetzt als erwachsen geführt'),900)}{const td=todNachtrag();if(td.length){save();setTimeout(()=>toast(td.length===1?'Todestag von '+pname(td[0])+' als Ehrentag eingetragen':td.length+' Todestage als Ehrentage eingetragen'),1900)}}if(bakDue()){bakMake(true);setTimeout(()=>toast('Automatische Sicherung angelegt'),600)}bakExternErinnern();
 layout();render();kbSplashOff();
 };
 (window.KB_STORE?window.KB_STORE.boot():Promise.resolve()).then(()=>window.KB_MAIN(),e=>{console.error(e);window.KB_MAIN()});
