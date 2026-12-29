@@ -55,6 +55,15 @@ module.exports = async ({ page, ok, BASE, ohneGrp }) => {
     // ohne Wahl wie bisher; die Wahl gilt nur für diesen Import
     await auf('text'); ok(await pg.getAttribute('.modal [data-act="imArt"][data-k="auto"]', 'aria-pressed') === 'true', nm + ': nächster Import beginnt wieder mit „automatisch“');
     await pg.fill('#im-t', 'Ottokar Fernholz\nTel. 0351 7770302'); n = await n0(); await pg.click('.modal [data-act="imDo"]'); await pg.waitForTimeout(300); ok((await seit(n))[0].ziel === 'neu', nm + ': automatisch: Person bleibt Person');
+    // schon im Eingang: mehrere auf einmal festlegen, auch als Haushalt Erkanntes; Korrigiertes bleibt
+    n = await n0(); const ids = await pg.evaluate(() => { const A = KB_TEST_API, m = (vorname, nachname, x) => A.mkVorg(Object.assign({ vorname, nachname, emails: [], phones: [{ art: 'Telefon', typ: 'privat', wert: '0351 88' + Math.random().toString().slice(2, 8) }], adressen: [] }, x), 'Excel', vorname + ' ' + nachname).id;
+      const l = [m('Zimmerei', 'Holzapfel'), m('Anke und Bodo', 'Weidengrund'), m('Hedwig', 'Bleibtperson')]; A.U().view = 'pruefen'; A.U().vOpen = l[0]; A.render(); return l; }); await pg.waitForTimeout(250);
+    const war = await seit(n); await pg.locator('#vorg-' + ids[0] + ' .vi input[id^="vi-"]').last().fill('0351 999111');
+    await pg.click('[data-act="orgDlg"]'); await pg.waitForTimeout(150); ok(await pg.locator('#abGo').isDisabled() && await pg.locator('#abList input[value="' + v[0].id + '"]').count() === 0, nm + ': Auswahl zeigt nur Einträge, die noch keine Organisation sind');
+    await pg.check('#abList input[value="' + ids[0] + '"]'); await pg.check('#abList input[value="' + ids[1] + '"]'); await shot('organisation-mehrere'); ok(await pg.locator('#abGo').innerText() === '2 als Organisation festlegen', nm + ': Knopf zählt mit');
+    await pg.click('#abGo'); await pg.waitForTimeout(300); v = await seit(n);
+    ok(war[1].fam && v.map(x => x.ziel + ':' + x.org + ':' + x.fam + ':' + x.status).join('|') === 'neu-org:Zimmerei Holzapfel:false:offen|neu-org:Anke und Bodo Weidengrund:false:offen|neu::false:offen', nm + ': zwei festgelegt, die dritte bleibt Person ' + v.map(x => x.ziel + ':' + x.org).join('|'));
+    ok(await pg.evaluate(id => JSON.stringify(KB_TEST_API.S().vorg.find(v => v.id === id).items).includes('0351 999111'), ids[0]), nm + ': korrigierte Nummer bleibt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': ragt nicht über den Rand');
     // Englisch
     await pg.evaluate(() => { KB_TEST_API.save(); localStorage.setItem('kb-lang', 'en'); }); await pg.reload(); await pg.waitForTimeout(1500); await auf('vcard'); await wahl('O'); await pg.waitForTimeout(200);
