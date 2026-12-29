@@ -104,6 +104,7 @@ module.exports = async ({ page, ok, BASE }) => {
     const fremd = outside.filter(u => !/openplzapi|nominatim|wikidata|apple-touch-icon|duckduckgo/.test(u)); ok(fremd.length === 0 && errs.length === 0, 'keine fremden Aufrufe, keine Fehler ' + fremd.slice(0, 2).join(' ') + errs.slice(0, 3).join(' | ')); await ctx.close(); } finally { zeilen.forEach(f => f()); } } }));
 
   await k5({ page, ok, BASE, demo });
+  await k6({ page, ok, BASE, demo });
 
   console.log('K4. Mappe in Google Drive und Google Kontakte mit einem Zugang');
   { const g = new MockGoogle(), D = new MockPeople(); const { ctx, pg, errs } = await page(); await attachPeople(pg, D); await attachGoogle(pg, g);
@@ -180,4 +181,27 @@ async function k5({ page, ok, BASE, demo }) {
   await konten(); await pg.click('[data-act="abTrennen"][data-ds="g"]'); await pg.click('[data-act="abTrennenDo"][data-weg="1"]'); await pg.waitForTimeout(700); await ruhe();
   ok(Object.values(g).every(x => hier(x) && !/"abc-/.test(txt(x))) && D.per.size === Object.keys(g).length, 'Trennen mit Entfernen: alle eigenen Kontakte der Person bleiben, ohne Kennung (' + D.per.size + ')'); ok(txt(g.jonas).includes('contactGroups/chor') && D.grp.length === 1, 'eigene Labels bleiben, die der App sind weg');
   ok(errs.length === 0, 'keine Fehler im Browser ' + errs.slice(0, 3).join(' | ')); await ctx.close();
+}
+
+// Unterbrochene Übertragung: selbst wiederholen, als verbunden gelten, später weitermachen
+async function k6({ page, ok, BASE, demo }) {
+  console.log('K6. Unterbrochene Übertragung zu Google');
+  const wb = new MockWB(), D = new MockPeople(), { ctx, pg } = await page(); await attach(pg, wb); await attachPeople(pg, D);
+  await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+  await pg.goto(BASE); await pg.waitForTimeout(1200);
+  const soll = await pg.evaluate(async d => { const S = KB_TEST_API.S(); Object.keys(d).forEach(k => { if (!['users', 'log'].includes(k)) S[k] = d[k]; }); S.vorg = []; KB_STORE.schedule(S); await KB_STORE.flush(); return KB_TEST_ABGLEICH.soll().length; }, demo);
+  const konten = async () => { await pg.evaluate(() => { const U = KB_TEST_API.U(); U.view = 'einstellungen'; U.stab = 'konten'; KB_TEST_API.render(); }); await pg.waitForTimeout(150); return pg.locator('#abPanel-g').innerText(); };
+  const ruhe = async () => { for (let i = 0; i < 100; i++) { await pg.waitForTimeout(100); if (await pg.evaluate(() => !KB_TEST_ABGLEICH.AL().an).catch(() => false)) break; } await pg.waitForTimeout(300); };
+  const ids = () => [...D.per.values()].map(p => p.clientData.find(c => c.key === 'abc-id').value);
+  await konten(); await pg.click('[data-act="abEin"][data-ds="g"]'); await pg.fill('#g-mail', 'test@example.org'); await pg.click('[data-act="abVerbG"]'); await pg.waitForSelector('#abVor', { timeout: 9000 });
+  D.stoer = [1, 403, 'Quota exceeded']; await pg.click('[data-act="abLos"]'); await pg.waitForTimeout(400); await ruhe(); let t = await konten();
+  ok(/noch nicht fertig/i.test(t) && /0 von \d+ Kontakten/.test(t) && /Quota exceeded/.test(t) && /Weiter übertragen/.test(t) && !/Google verbinden/.test(t), 'nach einem Abbruch verbunden, mit Stand und Grund');
+  if (process.env.SHOTS) await pg.locator('#abPanel-g').screenshot({ path: process.env.SHOTS + '/k6-panel.png' });
+  await pg.evaluate(() => KB_STORE.flush()); await pg.reload(); await pg.waitForTimeout(1500); t = await konten(); ok(/noch nicht fertig/i.test(t) && /Quota exceeded/.test(t), 'der Stand übersteht ein Neuladen');
+  D.stoer = [2, 503, 'unavailable']; await pg.click('[data-act="abJetzt"][data-ds="g"]'); await pg.waitForTimeout(500); await ruhe(); t = await konten(); let l = ids();
+  ok(/verbunden/.test(t) && !/noch nicht fertig/i.test(t) && new Set(l).size === soll && l.some(i => /^F-/.test(i)), 'Störungen überbrückt die App selbst, alle ' + soll + ' Kontakte samt Haushalten sind dort');
+  await pg.evaluate(() => localStorage.removeItem('kb-google-frisch')); await pg.click('[data-act="abJetzt"][data-ds="g"]'); await pg.waitForTimeout(500); await ruhe(); l = ids(); ok(l.length === soll, 'nichts bleibt doppelt (' + l.length + ')');
+  // Seite wurde mittendrin geschlossen: beim nächsten Öffnen geht es weiter
+  const weg = D.id('F-001'); D.per.delete(weg.resourceName); await pg.evaluate(async () => { const S = KB_TEST_API.S(); S.abgg = Object.assign({}, S.abgg, { mitten: { n: 3, ges: 9 } }); localStorage.setItem('kb-abgleich-g', JSON.stringify({ lauf: Date.now() })); KB_STORE.schedule(S); await KB_STORE.flush(); });
+  await pg.reload(); await pg.waitForTimeout(2500); await ruhe(); ok(!!D.id('F-001') && !/noch nicht fertig/i.test(await konten()), 'beim nächsten Öffnen macht die App von allein weiter'); await ctx.close();
 }

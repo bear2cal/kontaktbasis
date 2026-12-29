@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-QMhwPb31tfkVmCxVOlb0nhl0BRm1PqSrgHEcG4++P+o=' 'sha256-mY7nccby/pCudbiSJvFBgamh9f4la2U1xd6jrr42+Hg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4F52JoF6Kn64cIIDsuODJDTFVgi0AlXAYG3t1jCgvWM=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-BNkyDnmmSY2NaLwFJ4ASlCxV2krY3anwew9KMzJVfIA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -647,7 +647,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-29 07:04";</script>
+<script>window.KB_BUILD="2026-12-29 07:51";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -9104,7 +9104,11 @@ function gKoerper(x,pl){const p=abZuGoogle(x.W.filter(a=>a.f!=='grp')),e=x.e&&x.
   if(e){p.resourceName=e.resourceName;p.etag=e.etag;p.metadata={sources:((e.metadata||{}).sources||[]).filter(s=>s.type==='CONTACT').map(s=>({type:s.type,id:s.id,etag:s.etag}))}}
   return p}
 // Lehnt Google ein Paket ab, wird es geteilt, bis der eine unpassende Kontakt gefunden ist; alle anderen kommen durch
-async function gPaket(l,tu,fehl){if(!l.length)return;try{await tu(l)}catch(e){if(![400,404,409,412].includes(e.status))throw e;if(l.length===1){fehl(l[0].k,e);return}const h=l.length>>1;await gPaket(l.slice(0,h),tu,fehl);await gPaket(l.slice(h),tu,fehl)}}
+// nochmal: auch Störungen bei Google werden so eingegrenzt, wenn einfaches Wiederholen nicht half. Ein Fehler in der App selbst (ohne code) hält nie alle auf
+async function gPaket(l,tu,fehl,nochmal){if(!l.length)return;try{await tu(l)}catch(e){if(e.code&&!(e.status>=500&&nochmal)&&![400,404,409,412,413].includes(e.status))throw e;if(!e.code)console.error(e);if(l.length===1){fehl(l[0].k,e);return}const h=l.length>>1;await gPaket(l.slice(0,h),tu,fehl,nochmal);await gPaket(l.slice(h),tu,fehl,nochmal)}}
+const G_PAKET=50; // klein genug für eine schwache Verbindung am Telefon
+// Die Antwort auf ein geglücktes Schreiben auswerten: ein Fehler hier darf es nicht wiederholen
+const gDanach=fn=>{try{fn()}catch(e){console.error(e)}};
 const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
   eingerichtet:()=>!!abCfg('g').an&&!!GG.zugang().clientId,bereit:()=>!!GG&&GG.hat(GG.RECHT.kontakte),
   zugang(zweck,still){GG.anmelden({zweck:'abgleich-'+zweck,rechte:[GG.RECHT.kontakte],still,ansicht:{view:U.view,kmode:U.kmode,sel:U.sel,stab:U.stab}})},
@@ -9131,12 +9135,12 @@ const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
     const setzFoto=async(k,p)=>{try{const r=k.bild?await gRuf('PATCH',p.resourceName+':updateContactPhoto',{photoBytes:k.bild,personFields:'metadata'}):gFotoFehlt(p)?{}:await gRuf('DELETE',p.resourceName+':deleteContactPhoto?personFields=metadata');if(r.person)Object.assign(p,{etag:r.person.etag,metadata:r.person.metadata});R.foto++}catch(e){if(e.status!==400&&e.status!==404)throw e;fehl(k,e)}};
     // Bild zuerst: es ändert die Fassung des Kontakts, die beim Schreiben genannt werden muss
     for(const x of pl.foto){await setzFoto(x.k,x.e.roh);o.schritt(1)}
-    for(const s of abTeile(pl.upd,200)){await gPaket(s,async l=>{const m={};l.forEach(x=>{const b=gKoerper(x,pl);m[b.resourceName]=b});
+    for(const s of abTeile(pl.upd,G_PAKET)){await gPaket(s,async l=>{const m={};l.forEach(x=>{const b=gKoerper(x,pl);m[b.resourceName]=b});
         const r=await gRuf('POST','people:batchUpdateContacts',{contacts:m,updateMask:G_MASKE,readMask:G_MASKE+',metadata',sources:['READ_SOURCE_TYPE_CONTACT']});
-        l.forEach(x=>{const a=(r.updateResult||{})[x.e.rid];if(a&&a.person)abZurueck('g',x,gVon(a.person,pl))});R.upd+=l.length;gFrischSet(l.map(x=>x.e.rid))},fehl);o.schritt(s.length)}
+        l.forEach(x=>gDanach(()=>{const a=(r.updateResult||{})[x.e.rid];if(a&&a.person)abZurueck('g',x,gVon(a.person,pl))}));R.upd+=l.length;gFrischSet(l.map(x=>x.e.rid))},fehl,o.versuch>1);o.schritt(s.length)}
     const mitBild=[];
-    for(const s of abTeile(pl.neu,200)){await gPaket(s,async l=>{const r=await gRuf('POST','people:batchCreateContacts',{contacts:l.map(x=>({contactPerson:gKoerper(x,pl)})),readMask:G_MASKE+',metadata',sources:['READ_SOURCE_TYPE_CONTACT']},true);
-        const by=new Map(l.map(x=>[x.k.id,x]));(r.createdPeople||[]).forEach(y=>{const p=y.person,x=p&&by.get(gCd(p,'abc-id')[0]);if(!x)return;abZurueck('g',x,gVon(p,pl));gFrischSet([p.resourceName]);if(x.k.bild)mitBild.push([x.k,p])});R.neu+=l.length},fehl);o.schritt(s.length)}
+    for(const s of abTeile(pl.neu,G_PAKET)){await gPaket(s,async l=>{const r=await gRuf('POST','people:batchCreateContacts',{contacts:l.map(x=>({contactPerson:gKoerper(x,pl)})),readMask:G_MASKE+',metadata',sources:['READ_SOURCE_TYPE_CONTACT']},true);
+        const by=new Map(l.map(x=>[x.k.id,x]));(r.createdPeople||[]).forEach(y=>{const p=y.person,x=p&&by.get(gCd(p,'abc-id')[0]);if(!x)return;gDanach(()=>abZurueck('g',x,gVon(p,pl)));gFrischSet([p.resourceName]);if(x.k.bild)mitBild.push([x.k,p])});R.neu+=l.length},fehl,o.versuch>1);o.schritt(s.length)}
     for(let i=0;i<mitBild.length;i++){abSagt('Bilder werden übertragen: '+(i+1)+' von '+mitBild.length);await setzFoto(...mitBild[i])}
     if(o.loeschen)await this.weg(pl.del,R);
     if(o.loeschen||!pl.del.length)for(const g of pl.grpWeg)await gRuf('DELETE',g.resourceName+'?deleteContacts=false')},
@@ -9197,15 +9201,30 @@ const AB_DIENST={g:AB_G,o:AB_O};
 function abSagt(t){AL.text=t;const e=document.getElementById('abStatus');if(e)e.textContent=t}
 const abZahl=(n,a,b)=>n+' '+(n===1?a:b);
 const abKurzBericht=r=>[r.neu&&r.neu+' neu angelegt',r.verb&&r.verb+' verknüpft',r.upd-(r.verb||0)>0&&r.upd-(r.verb||0)+' aktualisiert',r.del&&r.del+' entfernt',r.off&&abZahl(r.off,'Vorschlag','Vorschläge')+' im Eingang',r.hol&&abZahl(r.hol,'neuer Kontakt','neue Kontakte')+' im Eingang'].filter(Boolean).join(' · ')||'alles aktuell';
-async function abLauf(ds,fn){if(AL.an)return;AL.an=ds;delete AL.f[ds];render();
-  try{return await fn()}catch(e){AL.f[ds]={t:e.message,code:e.code||'',am:Date.now()};if(!e.code)console.error(e);else if(e.code==='anmelden')abLokSet(ds,{hand:true})}finally{AL.an='';AL.text='';if(!document.querySelector('.scrim')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}}
-async function abAusfuehren(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp:0,fehl:[]};let n=0;
+async function abLauf(ds,fn){if(AL.an)return;AL.an=ds;delete AL.f[ds];abLokSet(ds,{fehler:null});render();
+  try{return await fn()}catch(e){AL.f[ds]={t:e.message,code:e.code||'',am:Date.now()};abLokSet(ds,{fehler:AL.f[ds]});if(!e.code)console.error(e);else if(e.code==='anmelden')abLokSet(ds,{hand:true})}finally{AL.an='';AL.text='';if(!document.querySelector('.scrim')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}}
+/* Eine lange Übertragung wird am Telefon leicht unterbrochen: Bildschirm aus, andere App, Funkloch. Darum gilt der Dienst ab dem ersten Schreiben
+   als verbunden (mitten = noch nicht fertig), Störungen wiederholt die App selbst, und beim nächsten Öffnen macht sie dort weiter.
+   Ging bei einer Störung doch etwas doppelt hinaus, entfernt der nächste Vergleich das Überzählige (e.art 'doppelt'). */
+const abStoerung=e=>e.code==='netz'||e.code==='viel'||e.status===429||e.status>=500;
+const abSichtbar=async()=>{while(document.hidden)await new Promise(r=>setTimeout(r,500))};
+async function abAusfuehren(pl,o){const ds=pl.ds,sum={};let wach=null;const wache=async()=>{try{if(!document.hidden)wach=await navigator.wakeLock.request('screen')}catch(e){}};
+  const setz=m=>{const c=Object.assign({},abCfg(ds),{an:true,erst:abCfg(ds).erst||T});if(m)c.mitten=m;else delete c.mitten;S['abg'+ds]=c};
+  setz({n:0,ges:pl.neu.length+pl.upd.length});abLokSet(ds,{lauf:Date.now(),hand:false});save();wache();document.addEventListener('visibilitychange',wache);
+  try{for(let v=0;;v++){try{
+      if(!pl){pl=await abPlanen(ds);o=Object.assign({},o,{loeschen:o.loeschen&&!abVielWeg(pl),nurDort:false})}
+      const r=await abRunde(pl,Object.assign({},o,{versuch:v}));Object.keys(sum).forEach(k=>{r[k]=(r[k]||0)+sum[k]});setz(null);abLokSet(ds,{lauf:0});save();return r}
+    catch(e){const R=e.R||{};['neu','upd','del'].forEach(k=>{sum[k]=(sum[k]||0)+(R[k]||0)});const fertig=(sum.neu||0)+(sum.upd||0),ges=Math.max(fertig,abCfg(ds).mitten?abCfg(ds).mitten.ges:0);setz({n:fertig,ges});
+      if(!abStoerung(e)||v>=5){if(!abStoerung(e)&&e.code!=='anmelden')abLokSet(ds,{lauf:0});log('Abgleich mit '+AB_DIENST[ds].name+' unterbrochen nach '+fertig+' von '+ges+': '+e.message);save();throw e}
+      save();pl=null;abSagt('Kurz unterbrochen, es geht gleich weiter ('+fertig+' von '+ges+' übertragen)');await abWart(5000*2**v);await abSichtbar()}}}
+  finally{document.removeEventListener('visibilitychange',wache);if(wach)wach.release().catch(()=>{})}}
+async function abRunde(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp:0,fehl:[]};let n=0;
   // Vorschläge zuerst sichern: bricht das Schreiben ab, ist keine Änderung von dort verloren
   let neuE=0;amStueck(()=>pl.off.forEach(x=>{if(anyObj(x.k.id))neuE+=abInEingang(ds,x.k.id,x.off,x.e.neuVerb)}));
   if(o.nurDort){abIgnSet([...abIgn(),...pl.imp.filter(x=>!x.gl.length).map(x=>abKurz(x.e.rid))]);pl.imp=pl.imp.filter(x=>x.gl.length)}
   const geholt=abHolen(pl),ges=pl.neu.length+pl.upd.length+pl.foto.length;
   o.schritt=x=>{n+=x;abSagt(n+' von '+ges+' übertragen')};if(ges)o.schritt(0);
-  try{await AB_DIENST[ds].tun(pl,o,R)}catch(e){save();throw e}
+  try{await AB_DIENST[ds].tun(pl,o,R)}catch(e){e.R=R;throw e}
   if(o.loeschen)pl.del.forEach(e=>{if(!pl.soll.some(k=>k.id===e.id))abEchoSet(ds,e.id,null)});
   const res={neu:R.neu,upd:R.upd,del:R.del,off:neuE,hol:geholt,verb:pl.verb.length,halt:pl.halt.size,ign:abIgn().size,verl:pl.verl,fehl:R.fehl.slice(0,40),bleibt:pl.bleibt.slice(0,40).map(e=>({n:e.name||e.id,art:e.art,u:AB_DIENST[ds].link(e)})),wart:o.loeschen?0:pl.del.length};
   S['abg'+ds]=Object.assign({},abCfg(ds),{an:true,sig:pl.sig,last:new Date().toISOString(),erst:abCfg(ds).erst||T,n:pl.soll.length,res});
@@ -9213,7 +9232,7 @@ async function abAusfuehren(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp
   if(R.neu||R.upd||R.del||neuE||geholt||R.fehl.length||!o.auto)log('Abgleich mit '+AB_DIENST[ds].name+(o.auto?' (automatisch)':'')+': '+abKurzBericht(res)+(pl.verl?', '+abZahl(pl.verl,'verlorene Angabe','verlorene Angaben')+' wiederhergestellt':'')+(R.fehl.length?', '+R.fehl.length+' nicht übertragen':''));
   save();
   // Kontakte, die nichts Neues brachten, gleich verknüpfen
-  if(pl.zu&&!o.zwei){const r2=await abAusfuehren(await abPlanen(ds),Object.assign({},o,{zwei:true,nurDort:false}));['neu','upd','verb','del','off','hol','verl'].forEach(k=>{r2[k]=(r2[k]||0)+(res[k]||0)});r2.fehl=[...res.fehl,...r2.fehl].slice(0,40);save();return r2}
+  if(pl.zu&&!o.zwei){const r2=await abRunde(await abPlanen(ds),Object.assign({},o,{zwei:true,nurDort:false}));['neu','upd','verb','del','off','hol','verl'].forEach(k=>{r2[k]=(r2[k]||0)+(res[k]||0)});r2.fehl=[...res.fehl,...r2.fehl].slice(0,40);save();return r2}
   return res}
 const abAuto=ds=>abLauf(ds,async()=>{const pl=await abPlanen(ds);await abAusfuehren(pl,{auto:true,loeschen:!abVielWeg(pl)})});
 
@@ -9227,13 +9246,16 @@ async function abPruefen(start){if(!abKern()||!abFrei())return;
     // Neuer Google-Zugang geht nur über eine kurze Weiterleitung: beim Öffnen der App oder wenn gerade niemand etwas tut, höchstens einmal je Stunde
     if(ds!=='g'||Date.now()-(l.versuch||0)<60*60e3||!(start||Date.now()-abEingabe>10*60e3))continue;
     abLokSet(ds,{versuch:Date.now()});AB_G.zugang('auto',true);return}}
+// Eine unterbrochene Übertragung dieses Geräts fortsetzen; ist die App gerade beschäftigt, etwas später
+function abWeiter(){const d=Object.keys(AB_DIENST).find(d=>abLok(d).lauf&&abCfg(d).mitten);if(!d||AL.an)return false;
+  if(!AB_DIENST[d].bereit())toast('Der Abgleich mit '+AB_DIENST[d].name+' ist noch nicht fertig: Einstellungen › Konten');else if(abFrei())abAuto(d);else setTimeout(abWeiter,window.KB_TEST_TOKEN?300:5000);return true}
 function abStart(){if(!abKern())return;['pointerdown','keydown','scroll'].forEach(e=>document.addEventListener(e,()=>{abEingabe=Date.now()},{passive:true,capture:true}));
   const _aw=KBS.afterWrite;KBS.afterWrite=function(){if(_aw)_aw.apply(this,arguments);clearTimeout(abTimer);abTimer=setTimeout(()=>abPruefen(false),window.KB_TEST_TOKEN?300:20e3)};
   setInterval(()=>abPruefen(false),5*60e3);
   const zeigKonten=()=>{U.view='einstellungen';U.stab='konten'};
   let m=null;try{m=JSON.parse(sessionStorage.getItem('kb-ms-weg'));sessionStorage.removeItem('kb-ms-weg')}catch(e){}
   if(m){zeigKonten();setTimeout(()=>KBS.auth.kontakte(true).then(()=>abVorschau('o'),e=>{AL.f.o={t:e.code==='netz'?e.message:'Microsoft hat die Zustimmung nicht erteilt',code:e.code||'anmelden',am:Date.now()};render()}),0);return}
-  const r=GG&&GG.rueck;if(!r||!/^abgleich-/.test(r.zweck||'')){setTimeout(()=>{if(!/[?&]hinweis=/.test(location.search))abPruefen(true)},window.KB_TEST_TOKEN?600:2500);return}
+  const r=GG&&GG.rueck;if(!r||!/^abgleich-/.test(r.zweck||'')){setTimeout(()=>{if(/[?&]hinweis=/.test(location.search))return;abWeiter()||abPruefen(true)},window.KB_TEST_TOKEN?600:2500);return}
   const a=r.ansicht||{};if(r.zweck==='abgleich-auto'){if(a.view)U.view=a.view;U.kmode=a.kmode||U.kmode;U.sel=a.sel||null;U.stab=a.stab||U.stab;
     if(AB_G.bereit())setTimeout(()=>abAuto('g'),0);else{abLokSet('g',{hand:true});setTimeout(()=>toast('Google braucht eine neue Anmeldung: Einstellungen › Konten'),800)}return}
   zeigKonten();if(AB_G.bereit()){abLokSet('g',{hand:false});setTimeout(()=>abVorschau('g'),0)}else AL.f.g={t:G_FEHLER[r.fehler]||'Google hat die Anmeldung nicht abgeschlossen ('+r.fehler+')',code:'anmelden',am:Date.now()}}
@@ -9242,15 +9264,16 @@ const G_FEHLER={access_denied:'Die Anmeldung bei Google wurde abgebrochen',recht
 /* ---------- Verwaltung unter Einstellungen › Konten ---------- */
 const abZeit=iso=>new Date(iso).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const abLink=(h,t)=>`<a href="${h}" target="_blank" rel="noopener noreferrer">${t}</a>`;
-function abPanel(ds){const A=AB_DIENST[ds],c=abCfg(ds),l=abLok(ds),r=c.res||{},f=AL.f[ds],an=AL.an===ds,sperr=AL.an?'disabled':'',d=`data-ds="${ds}"`;
+function abPanel(ds){const A=AB_DIENST[ds],c=abCfg(ds),l=abLok(ds),r=c.res||{},f=AL.f[ds]||l.fehler,an=AL.an===ds,mt=!an&&c.mitten,sperr=AL.an?'disabled':'',d=`data-ds="${ds}"`;
   const kopf=(chip,k)=>`<div class="panel" id="abPanel-${ds}"><div class="panel-h"><h3>${A.name}</h3><span class="chip ${k}">${chip}</span></div>`;
   const fehl=f&&!an?`<div class="row" id="abFehler-${ds}"><div class="grow"><div class="t" style="white-space:normal">${esc(f.t)}</div><div class="s">In ABC Kontakte ist nichts verloren. Ein neuer Abgleich macht dort weiter, wo dieser aufgehört hat.</div></div>${f.code==='api'?abLink('https://console.cloud.google.com/apis/library/people.googleapis.com','Bei Google einschalten'):''}</div>`:'';
   if(!c.an)return kopf('nicht verbunden','')+`<div class="s">${ds==='g'?'Hält eure Kontakte auch in Google Kontakte aktuell, zum Beispiel für ein Android-Telefon oder Gmail.':'Hält eure Kontakte auch in Outlook aktuell, im Microsoft-Konto, mit dem du angemeldet bist.'} Personen, Haushalte, Organisationen und Gruppen gehen hin, Änderungen von dort kommen als Vorschlag in den Eingang. ${ds==='g'?'Kontakte, die dort schon liegen, werden verknüpft oder im Eingang vorgeschlagen.':'Kontakte, die dort schon liegen, bleiben unberührt.'}</div>${fehl}
     <div class="toolbar end">${abKern()?`<button class="btn primary" data-act="abEin" ${d}>${ds==='g'?'Google verbinden …':'Outlook verbinden …'}</button>`:`<span class="s muted">${REAL?'Nur im Konto der Eltern möglich.':'Geht erst mit eurer eigenen Mappe, nicht mit den Beispieldaten.'}</span>`}</div></div>`;
   const neu=l.hand&&l.auto,feh=(r.fehl||[]).length,bl=(r.bleibt||[]).length,off=S.vorg.filter(v=>v.status==='offen'&&v.sync&&v.sync.d===ds).length,neuG=ds==='g'?S.vorg.filter(v=>v.status==='offen'&&v.gvon).length:0;
-  return kopf(an?'läuft':f?'Fehler':neu?'neu anmelden':c.last?'verbunden':'noch kein Abgleich',an?'gold':f||neu?'bad':c.last?'ok':'gold')+`<div class="rows">
-   ${an?`<div class="row"><div class="grow"><div class="t" id="abStatus" role="status">${esc(AL.text||'Kontakte werden gelesen')}</div><div class="s">Bitte die App so lange offen lassen.</div></div></div>`:''}${fehl}
-   <div class="row"><div class="grow"><div class="t">${c.last?'Letzter Abgleich':'Noch nicht abgeglichen'}</div>${c.last?`<div class="s">${abZeit(c.last)}</div><div class="s">${abKurzBericht(r).split(' · ').map(x=>'<span>'+x+'</span>').join(' · ')}</div>${r.verl?`<div class="s">${abZahl(r.verl,'unterwegs verlorene Angabe','unterwegs verlorene Angaben')} automatisch wiederhergestellt</div>`:''}`:'<div class="s">Vor dem ersten Schreiben zeigt die App, was passieren wird.</div>'}</div><button class="btn primary" data-act="abJetzt" ${d} ${sperr}>Jetzt abgleichen</button></div>
+  return kopf(an?'läuft':mt?'noch nicht fertig':f?'Fehler':neu?'neu anmelden':c.last?'verbunden':'noch kein Abgleich',an?'gold':mt?'gold':f||neu?'bad':c.last?'ok':'gold')+`<div class="rows">
+   ${an?`<div class="row"><div class="grow"><div class="t" id="abStatus" role="status">${esc(AL.text||'Kontakte werden gelesen')}</div><div class="s">Bitte die App so lange offen lassen. Der Bildschirm bleibt dafür an.</div></div></div>`:''}${fehl}
+   ${mt?`<div class="row" id="abMitten-${ds}"><div class="grow"><div class="t" style="white-space:normal">Übertragung unterbrochen</div><div class="s">${mt.n} von ${mt.ges} Kontakten sind schon dort. „Weiter übertragen“ holt den Rest nach, nichts entsteht doppelt.</div></div></div>`:''}
+   <div class="row"><div class="grow"><div class="t">${c.last?'Letzter Abgleich':'Noch nicht abgeglichen'}</div>${c.last?`<div class="s">${abZeit(c.last)}</div><div class="s">${abKurzBericht(r).split(' · ').map(x=>'<span>'+x+'</span>').join(' · ')}</div>${r.verl?`<div class="s">${abZahl(r.verl,'unterwegs verlorene Angabe','unterwegs verlorene Angaben')} automatisch wiederhergestellt</div>`:''}`:'<div class="s">Vor dem ersten Schreiben zeigt die App, was passieren wird.</div>'}</div><button class="btn primary" data-act="abJetzt" ${d} ${sperr}>${mt?'Weiter übertragen':'Jetzt abgleichen'}</button></div>
    ${off?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(off,'Kontakt wurde dort geändert','Kontakte wurden dort geändert')}</div><div class="s">Du entscheidest im Eingang. Bis dahin bleibt beides, wie es ist.</div></div><button class="btn sm" data-act="go" data-v="eingang">Zum Eingang</button></div>`:''}
    ${neuG?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(neuG,'Kontakt von Google wartet','Kontakte von Google warten')} im Eingang</div><div class="s">Du entscheidest je Kontakt: neu anlegen, zu einem vorhandenen nehmen oder verwerfen. Bis dahin bleiben sie bei Google unverändert.</div></div><button class="btn sm" data-act="go" data-v="eingang">Zum Eingang</button></div>`:''}
    ${r.ign&&!an?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(r.ign,'Kontakt bleibt','Kontakte bleiben')} nur bei Google</div><div class="s">Beim ersten Abgleich nicht übernommen.</div></div><button class="btn sm" data-act="abNachholen" ${sperr}>In den Eingang holen</button></div>`:''}
