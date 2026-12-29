@@ -130,7 +130,9 @@ Beides steht in der App unter Einstellungen › Konten und lässt sich dort verb
 
 So arbeitet der Abgleich:
 
-- Jede Person, jeder Haushalt und jede Organisation wird dort ein eigener Kontakt, zugeordnet über eine unsichtbare Kennung. Kontakte ohne diese Kennung fasst die App nie an.
+- Jede Person, jeder Haushalt und jede Organisation wird dort ein eigener Kontakt, zugeordnet über eine unsichtbare Kennung. Outlook-Kontakte ohne diese Kennung fasst die App nie an.
+- Kontakte, die schon bei Google liegen: Stimmen Name und dazu Nummer, E-Mail, Adresse oder Geburtstag überein, werden sie verknüpft statt doppelt angelegt. Ist nur der Name gleich, fragt der Eingang, und bis dahin entsteht bei Google nichts doppelt. Angaben, die nur bei Google stehen, kommen als Vorschlag und bleiben dort erhalten. Gelöscht werden solche Kontakte bei Google nie, auch nicht beim Trennen.
+- Kontakte, die es nur bei Google gibt, erscheinen im Eingang. Übernommene sind danach verknüpft, verworfene bleiben bei Google unverändert und werden nicht noch einmal gefragt. In der Vorschau zum ersten Abgleich lässt sich das für den Altbestand abwählen. Bilder kommen von Google nicht mit.
 - Verglichen wird je Angabe. Was unterwegs nur verloren ging oder verstümmelt wurde, stellt die App still wieder her. Echte Änderungen von dort kommen als Vorschlag in den Eingang.
 - Angaben ohne eigenes Feld stehen bei Google in eigenen Feldern, bei Outlook als lesbare Zeilen am Ende der Notiz (z. B. „Namenstag: 15.08.“). Von dort finden sie allein ins richtige Feld zurück.
 - Automatisch läuft er nur, solange die App offen ist.

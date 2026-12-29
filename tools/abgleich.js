@@ -1,6 +1,8 @@
 /* ---------- Abgleich mit Google Kontakte und Outlook, in beide Richtungen (Wunsch 28.12.2026) ----------
  * Jede Person, jeder Haushalt und jede Organisation wird dort ein eigener Kontakt. Zugeordnet wird über eine unsichtbare
- * Kennung am Kontakt (abc-id), egal, wie er heißt. Kontakte ohne diese Kennung gehören nicht zur App und werden nie angefasst.
+ * Kennung am Kontakt (abc-id), egal, wie er heißt. Kontakte ohne diese Kennung hat die Person dort selbst angelegt. Bei Google
+ * werden sie verknüpft, wenn sicher derselbe Kontakt gemeint ist, sonst fragt der Eingang (Wunsch 29.12.2026; abFremde). Bis dahin
+ * und in Outlook immer bleiben sie unberührt. Verknüpfte tragen „abc-eigen“: die App löscht sie dort nie und nimmt ihnen nichts weg.
  *
  * Verglichen wird nicht der ganze Kontakt, sondern jede einzelne Angabe (kurz „Angabe“: {f,k,t,s,v,h}):
  *   f Feld (n Name, geb, org, kw Kontaktweg, tag, rel, note, grp, x sonstiges), k Unterart, t Kategorie, s Dienst, v Wert, h Fingerabdruck.
@@ -108,12 +110,17 @@ function abZuGoogle(l){const p={},add=(k,o)=>{(p[k]=p[k]||[]).push(o)},setz=(k,m
 const abAdrAtom=(t,o)=>{const d={strasse:abTxt(o.strasse).replace(/\n/g,', '),zusatz:abTxt(o.zusatz).replace(/\n/g,', '),plz:abTxt(o.plz),ort:abTxt(o.ort),region:abTxt(o.region),land:abTxt(o.land)?landNorm(abTxt(o.land)):''};if(!Object.values(d).some(Boolean))return null;
   const st=[d.strasse,d.zusatz].filter(Boolean).join(', ');return abA('kw','Adresse',d.ort||d.plz?adrCompose({strasse:st,ort:d.ort,region:d.region,plz:d.plz,land:d.land==='Deutschland'?'':d.land}):st,{t,adr:d,n:abAdrN(d)})};
 const abReihe=()=>{const l=[],seen=new Set();return {l,u(a){if(a&&a.v&&!seen.has(a.h)){seen.add(a.h);l.push(a)}}}};
+// Nur das Länderkürzel vorhanden: als Land ausschreiben, wenn es bekannt ist
+const gLand=c=>{const l=c?landNorm(c):'';return l&&l!==c?l:''};
 // gruppen: Namen der Gruppen, die ABC Kontakte kennt (andere Labels gehören der Person bei Google und bleiben unberührt)
 function abVonGoogle(p,gruppen){const {l,u}=abReihe(),e=k=>(p[k]||[]).filter(x=>!(x.metadata&&x.metadata.source&&x.metadata.source.type&&x.metadata.source.type!=='CONTACT'));
-  e('names').slice(0,1).forEach(n=>Object.entries(G_NAME).forEach(([g,k])=>u(abA('n',k,n[g]))));e('nicknames').slice(0,1).forEach(n=>u(abA('n','spitzname',n.value)));
-  e('birthdays').slice(0,1).forEach(b=>u(abA('geb','',abIso(b.date))));e('organizations').slice(0,1).forEach(o=>Object.entries(G_ORG).forEach(([g,k])=>u(abA('org',k,o[g]))));
+  // ABC Kontakte kennt keinen eigenen zweiten Vornamen: „Anna“ + „Maria“ ist „Anna Maria“
+  e('names').slice(0,1).forEach(n=>{const m=Object.assign({},n,{givenName:[n.givenName,n.middleName].filter(Boolean).join(' '),phoneticGivenName:[n.phoneticGivenName,n.phoneticMiddleName].filter(Boolean).join(' ')});if(!m.givenName&&!m.familyName&&(n.unstructuredName||n.displayName)){const t=nmSplit(n.unstructuredName||n.displayName);m.givenName=t.vorname;m.familyName=t.nachname}Object.entries(G_NAME).forEach(([g,k])=>u(abA('n',k,m[g])))});
+  u(abA('n','spitzname',e('nicknames').map(n=>n.value).filter(Boolean).join(', ')));
+  e('birthdays').slice(0,1).forEach(b=>{const d=abIso(b.date);u(d?abA('geb','',d):abA('x','Geburtstag (Text)',b.text))});
+  e('organizations').forEach((o,i)=>{if(i)u(abA('x','Weitere Organisation',[o.name,o.department,o.title].filter(Boolean).join(', ')));else Object.entries(G_ORG).forEach(([g,k])=>u(abA('org',k,o[g])));u(abA('x','Arbeitsort',o.location));u(abA('x','Tätigkeit',o.jobDescription))});
   e('emailAddresses').forEach(x=>u(abA('kw','E-Mail',x.value,{t:gTypVon(x.type)})));e('phoneNumbers').forEach(x=>{const [k,t]=gTelR(x.type);u(abA('kw',k,x.value,{t}))});
-  e('addresses').forEach(x=>u(abAdrAtom(gTypVon(x.type),x.streetAddress||x.city||x.postalCode?{strasse:x.streetAddress,zusatz:[x.extendedAddress,x.poBox].filter(Boolean).join(', '),plz:x.postalCode,ort:x.city,region:x.region,land:x.country}:{strasse:x.formattedValue})));
+  e('addresses').forEach(x=>u(abAdrAtom(gTypVon(x.type),x.streetAddress||x.city||x.postalCode?{strasse:x.streetAddress,zusatz:[x.extendedAddress,x.poBox].filter(Boolean).join(', '),plz:x.postalCode,ort:x.city,region:x.region,land:x.country||gLand(x.countryCode)}:{strasse:x.formattedValue})));
   e('urls').forEach(x=>{const t=abTxt(x.type),s=t.match(/^Social Media: (.+)$/);if(DIENSTE['Social Media'].includes(t)||s||t==='profile')u(abA('kw','Social Media',x.value,Object.assign({t:t==='LinkedIn'||t==='Xing'?'geschäftlich':'privat'},t==='profile'?{}:{s:s?s[1]:t})));else u(abA('kw','Web',x.value,{t:/^(homePage|blog|ftp|reservations|appInstallPage)$/.test(t)?'sonstige':gTypVon(t)}))});
   e('imClients').forEach(x=>{const s=abTxt(x.formattedProtocol&&!DIENSTE.Messenger.includes(x.protocol)?x.formattedProtocol:x.protocol);u(abA('kw','Messenger',x.username,Object.assign({t:'privat'},s&&s!=='Messenger'?{s}:{})))});
   e('events').forEach(x=>{const t=abTxt(x.type);u(abA('tag',t==='anniversary'?'Hochzeitstag':!t||t==='other'?'Jahrestag':t,abIso(x.date)))});
@@ -213,7 +220,7 @@ function abVergleich(D,R,B,E,ent,id){const dm=new Set(D.map(a=>a.h)),rm=new Set(
   const war=d=>!!B&&B.has(d.h)&&!f.has(d.h)&&!d.d;
   const paar=(r,q)=>{const d=fehlt.find(q);if(d)raus(fehlt,d);raus(neu,r);off.push({op:d?(d.f==='kw'&&abNorm(d)===abNorm(r)&&abKlasse(d.k)===abKlasse(r.k)?'typ':'anders'):'neu',d,r})};
   neu.slice().filter(r=>['n','geb','org','note','x'].includes(r.f)).forEach(r=>paar(r,d=>d.f===r.f&&d.k===r.k));
-  neu.slice().filter(r=>r.f==='kw').forEach(r=>{const g=d=>d.f==='kw'&&abKlasse(d.k)===abKlasse(r.k)&&(d.s||'')===(r.s||'')&&war(d);const q=[d=>g(d)&&abNorm(d)===abNorm(r),d=>g(d)&&d.k===r.k&&d.t===r.t,d=>g(d)&&d.t===r.t,g].find(q=>fehlt.some(q))||(()=>false);paar(r,q)});
+  neu.slice().filter(r=>r.f==='kw').forEach(r=>{const g=d=>d.f==='kw'&&abKlasse(d.k)===abKlasse(r.k)&&(d.s||'')===(r.s||'')&&war(d);const q=[d=>d.f==='kw'&&abKlasse(d.k)===abKlasse(r.k)&&(d.s||'')===(r.s||'')&&abNorm(d)===abNorm(r),d=>g(d)&&d.k===r.k&&d.t===r.t,d=>g(d)&&d.t===r.t,g].find(q=>fehlt.some(q))||(()=>false);paar(r,q)});
   neu.slice().filter(r=>r.f==='tag'||r.f==='rel').forEach(r=>paar(r,d=>d.f===r.f&&d.k===r.k&&war(d)));
   neu.slice().forEach(r=>paar(r,()=>false));
   const weg=fehlt.filter(d=>war(d)&&!ent.has('-'+d.h));
@@ -225,22 +232,30 @@ function abVergleich(D,R,B,E,ent,id){const dm=new Set(D.map(a=>a.h)),rm=new Set(
 function abMassenverlust(l){const n={},da={};l.forEach(({D,off})=>{const s=new Set();D.forEach(a=>s.add(a.f+a.k+(a.t||'')));s.forEach(k=>da[k]=(da[k]||0)+1);off.forEach(o=>{if(o.op==='weg'){const k=o.d.f+o.d.k+(o.d.t||'');n[k]=(n[k]||0)+1}})});
   l.forEach(x=>{const o=x.off.filter(y=>{if(y.op!=='weg')return true;const k=y.d.f+y.d.k+(y.d.t||'');return !(n[k]>=5&&n[k]>da[k]*.2)});x.verl+=x.off.length-o.length;x.off=o})}
 // Was beim Dienst stehen soll: Stand aus ABC Kontakte, aber noch nicht Entschiedenes bleibt dort, wie es ist
+/* Verknüpfte Kontakte: Angaben, die nur dort stehen und dort bleiben sollen (nd). K bleibt am Kontakt dort, D und R sind der Rest zum Vergleichen.
+   Gibt es das Feld nur einmal (Name, Geburtstag, Notiz …), tritt der Wert aus ABC Kontakte zurück, bis er hier geändert wird. */
+const abNm=a=>a.f==='n'&&/^(titel|vorname|nachname|suffix)$/.test(a.k);
+const abEinzel=a=>abNm(a)?'n':/^(kw|tag|rel|grp)$/.test(a.f)?'':a.f+a.k;
+function abBehalten(D,R,nd,B){const da=new Set(D.map(a=>a.h)),alle=new Set(R.filter(a=>nd.has(a.h)&&!da.has(a.h)));let K=[...alle];const weg=new Set();
+  [...new Set(K.map(abEinzel))].forEach(s=>{if(!s)return;const ds=D.filter(a=>abEinzel(a)===s);if(!ds.length)return;if(B&&ds.some(d=>!B.has(d.h))){K=K.filter(a=>abEinzel(a)!==s);return}
+    ds.forEach(d=>weg.add(d));if(s==='n')R.filter(a=>abNm(a)&&!K.includes(a)).forEach(a=>{K.push(a);alle.add(a)})});
+  return {D:D.filter(a=>!weg.has(a)),R:R.filter(a=>!alle.has(a)),K}}
 const abZiel=(D,off)=>{const weg=new Set(off.filter(o=>o.d).map(o=>o.d));return [...D.filter(a=>!weg.has(a)),...off.filter(o=>o.r).map(o=>o.r)]};
 
 /* ---------- Offene Fragen in den Eingang, Entscheidungen von dort ---------- */
 const abSk=o=>(o.r?o.r.h:'')+'|'+(o.d?o.d.h:'');
-function abEnt(ds){const m=new Map();S.vorg.forEach(v=>{if(!v.sync||v.sync.d!==ds)return;const id=entId(v.ziel);(v.items||[]).forEach(i=>{if(i.status==='offen'||!i.sk)return;let s=m.get(id);if(!s)m.set(id,s=new Set());const [r,d]=i.sk.split('|');s.add(r||'-'+d);if(r&&d)s.add(i.sk)})});return m}
+function abEnt(ds){const m=new Map();S.vorg.forEach(v=>{if(!v.sync||v.sync.d!==ds)return;const id=entId(v.ziel);(v.items||[]).forEach(i=>{if(i.status==='offen'||!i.sk)return;let s=m.get(id);if(!s)m.set(id,s=new Set());const [r,d]=i.sk.split('|');s.add(r||'-'+d);if(r&&d)s.add(i.sk);if(r&&(!d||i.feld==='notiz')&&i.status==='verworfen')s.add('!'+r)})});return m}
 const abSchlank=a=>{if(!a)return undefined;const o={};['f','k','t','s','v','o','i'].forEach(k=>{if(a[k])o[k]=a[k]});return o};
 function abZeile(o,ds){const {op,d,r}=o,a=r||d,base={id:'i'+(++itN),status:'offen',sk:abSk(o)};
   if(a.f==='kw'&&(op==='neu'||op==='anders')&&/^(E-Mail|Mobil|Telefon|Fax|Adresse|Web|Social Media|Messenger)$/.test(a.k))return Object.assign(base,{kind:'kw',art:a.k,typ:a.t||'privat',dienst:a.s||'',neu:r.v,alt:d?d.v:'',altId:d&&d.i||'',mode:d?'ersetzen':'neu',label:abLabel(a)});
-  return Object.assign(base,{kind:'abg',op,feld:a.f==='note'?'notiz':'',label:op==='typ'?a.k+' '+r.v+': Kategorie':abLabel(a),alt:!d?'':op==='typ'?(d.k===r.k?'':d.k+' ')+d.t:abZeig(d),neu:op==='weg'?'dort gelöscht':op==='typ'?(d.k===r.k?'':r.k+' ')+r.t:abZeig(r),d:abSchlank(d),r:abSchlank(r),bei:AB_Q[ds]})}
-function abInEingang(ds,id,off){const v0=S.vorg.find(v=>v.status==='offen'&&v.sync&&v.sync.d===ds&&entId(v.ziel)===id),soll=new Map(off.map(o=>[abSk(o),o]));
+  return Object.assign(base,{kind:'abg',op,feld:a.f==='note'?'notiz':'',label:op==='typ'?a.k+' '+r.v+': Kategorie':abLabel(a),alt:!d?'':op==='typ'?(d.k===r.k?'':d.k+' ')+d.t:abZeig(d),neu:op==='weg'?'dort gelöscht':op==='typ'?(d.k===r.k?'':r.k+' ')+r.t:o.beide?d.v+'\n\n'+r.v:abZeig(r),d:abSchlank(d),r:abSchlank(r),bei:AB_Q[ds]})}
+function abInEingang(ds,id,off,verb){const v0=S.vorg.find(v=>v.status==='offen'&&v.sync&&v.sync.d===ds&&entId(v.ziel)===id),soll=new Map(off.map(o=>[abSk(o),o]));
   if(!v0&&!off.length)return 0;
   if(v0){v0.items=v0.items.filter(i=>i.status!=='offen'||!i.sk||soll.has(i.sk));const da=new Set(v0.items.map(i=>i.sk));let n=0;soll.forEach((o,k)=>{if(!da.has(k)){v0.items.push(abZeile(o,ds));n++}});
     if(!v0.items.some(i=>i.status==='offen')){if(v0.items.length)v0.status='erledigt';else S.vorg=S.vorg.filter(v=>v!==v0)}return n}
   const x=recOf(id),p=id[0]==='P'?x:null;
   S.vorg.push({id:vId(),datum:T,quelle:AB_Q[ds],von:U.user,text:AB_Q[ds]+': '+ownerName(id),rec:{vorname:p&&p.vorname||'',nachname:p&&p.nachname||'',titel:'',org:id[0]==='O'?x.name:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},
-    ziel:id,zielFest:true,erk:ERK(),grund:'dort geändert',status:'offen',sync:{d:ds},items:[...soll.values()].map(o=>abZeile(o,ds))});return soll.size}
+    ziel:id,zielFest:true,erk:ERK(),grund:verb?'dort schon vorhanden':'dort geändert',status:'offen',sync:{d:ds},items:[...soll.values()].map(o=>abZeile(o,ds))});return soll.size}
 // Zeile im Eingang für „dort gelöscht“
 function abWegHtml(v,i,head){const at=`data-v="${esc(v.id)}" data-i="${esc(i.id)}"`,st=i.status;
   return `<div class="vi ${esc(st)}">${head}<div class="vi-v"><div class="vi-n" translate="no">${esc(i.alt)}</div><div class="s muted">${st==='offen'?`Fehlt bei ${esc(i.bei)}. „Behalten“ stellt die Angabe dort wieder her.`:st==='verworfen'?'Bleibt in ABC Kontakte.':'Gilt nicht mehr.'}</div></div><div class="vi-a">${st==='offen'?`<button class="btn sm" data-act="vDrop" ${at}>Behalten</button><button class="btn sm primary" data-act="vTake" ${at}>${i.d&&i.d.f==='kw'?'Als veraltet markieren':'Auch hier entfernen'}</button>`:`<span class="chip">${st==='verworfen'?'behalten':'übernommen'}${i.von?' · '+esc(i.von):''}</span>`}</div></div>`}
@@ -265,8 +280,87 @@ function abNimm(v,i,neu,quiet){const id=v.ziel,x=recOf(id),d=i.d,r=i.r,a=r||d,we
 /* ---------- Echo: was ein Dienst nach dem Schreiben anders zurückgibt (acht Teile, eine Excel-Zelle fasst 32.767 Zeichen) ---------- */
 const abEimer=(ds,id)=>'abgE'+ds+[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%8;
 const abEcho=(ds,id)=>(S[abEimer(ds,id)]||{})[id]||null;
-function abEchoSet(ds,id,e){const k=abEimer(ds,id),alt=abEcho(ds,id),leer=!e||!(e.f||[]).length&&!(e.z||[]).length&&!e.n&&!e.b;if(leer?!alt:JSON.stringify(alt)===JSON.stringify(e))return;const o=Object.assign({},S[k]||{});if(leer)delete o[id];else o[id]=e;S[k]=o}
-function abZurueck(ds,x,R){const w=new Set(x.W.map(a=>a.h)),r=new Set(R.map(a=>a.h)),alt=abEcho(ds,x.k.id)||{},e={};const f=[...w].filter(h=>!r.has(h)),z=[...r].filter(h=>!w.has(h));if(f.length)e.f=f;if(z.length)e.z=z;if(x.verl)e.n=(alt.n||0)+1;if(alt.b)e.b=alt.b;abEchoSet(ds,x.k.id,e)}
+function abEchoSet(ds,id,e){const k=abEimer(ds,id),alt=abEcho(ds,id),leer=!e||!(e.f||[]).length&&!(e.z||[]).length&&!(e.d||[]).length&&!e.n&&!e.b;if(leer?!alt:JSON.stringify(alt)===JSON.stringify(e))return;const o=Object.assign({},S[k]||{});if(leer)delete o[id];else o[id]=e;S[k]=o}
+function abZurueck(ds,x,R){const w=new Set(x.W.map(a=>a.h)),r=new Set(R.map(a=>a.h)),alt=abEcho(ds,x.k.id)||{},e={};const f=[...w].filter(h=>!r.has(h)),z=[...r].filter(h=>!w.has(h));if(f.length)e.f=f;if(z.length)e.z=z;if(x.verl)e.n=(alt.n||0)+1;if(alt.b)e.b=alt.b;const da=new Set(x.k.a.map(a=>a.h)),nd=(x.nd||[]).filter(h=>r.has(h)&&!da.has(h));if(nd.length)e.d=nd;abEchoSet(ds,x.k.id,e)}
+
+/* ---------- Kontakte, die die Person bei Google selbst angelegt hat (Wunsch 29.12.2026) ----------
+   Ein gleicher Name allein beweist nicht, dass es dieselbe Person ist. Darum:
+     gleicher Name und eine gemeinsame Nummer, E-Mail, Adresse oder der Geburtstag, nichts spricht dagegen → verknüpfen
+     gleicher Name, sonst nichts Gemeinsames → Eingang fragt; so lange legt die App dort nichts doppelt an (pl.halt)
+     sonst → neuer Kontakt im Eingang; v.gvon merkt sich, welcher es war, und verknüpft ihn nach dem Übernehmen */
+const abKind=l=>l.some(a=>a.f==='n'&&/^(vor|nach)name$/.test(a.k))?'n':l.some(a=>a.f==='org'&&a.k==='firma')?'o':'';
+// Was in ABC Kontakte beim Haushalt oder bei der Organisation steht, gehört auch zur Person
+function abUmfeld(id,idx){const p=id[0]==='P'&&P(id);return p?[p.famId,p.orgId].flatMap(x=>x&&idx.has(x)?idx.get(x).a:[]):[]}
+const abGebAnders=(a,b)=>{const g=l=>(l.find(x=>x.f==='geb')||{}).v,x=g(a),y=g(b);return !!x&&!!y&&(x.slice(5)!==y.slice(5)||!x.startsWith('1900-')&&!y.startsWith('1900-')&&x!==y)};
+// Belege, dass zwei gleichnamige Kontakte derselbe sind: 0 = keine, -1 = etwas spricht dagegen
+function abBelege(k,R,idx){if(abGebAnders(k.a,R))return -1;const D=[...k.a,...abUmfeld(k.id,idx)],kw=a=>a.f==='kw'&&/^(E-Mail|Mobil|Telefon|Adresse)$/.test(a.k);
+  let n=R.filter(r=>kw(r)&&D.some(d=>kw(d)&&abKlasse(d.k)===abKlasse(r.k)&&(abNorm(d)===abNorm(r)||d.k==='Adresse'&&abVerloren(Object.assign({},d,{t:r.t}),r)))).length;
+  if(k.id[0]==='P'&&R.some(r=>r.f==='geb')&&k.a.some(a=>a.f==='geb'))n++;return n}
+// Merkliste der Kontakte, die bewusst nur bei Google bleiben (Fingerabdrücke in vier Teilen)
+const abIgn=()=>new Set([0,1,2,3].flatMap(i=>(S['abgF'+i]||'').match(/.{5}/g)||[]));
+function abIgnSet(l){const t=['','','',''];l.forEach(h=>{t[h.charCodeAt(4)%4]+=h});t.forEach((s,i)=>{if(s)S['abgF'+i]=s;else delete S['abgF'+i]})}
+// Datensatz für den Eingang: jede Angabe bekommt ihr Feld, was keins hat, steht lesbar in der Notiz
+function abRec(R){const r={vorname:'',nachname:'',titel:'',org:'',abteilung:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:'',social:[],im:[],tage:[],rel:[],felder:{},grp:[]},nz=[],XP=AB_X.P;let note='';
+  R.forEach(a=>{const v=a.v,t=a.t||'privat';
+    if(a.f==='n'){if(/^(vorname|nachname|titel)$/.test(a.k))r[a.k]=v;else r.felder[a.k]=v}
+    else if(a.f==='org')r[a.k==='firma'?'org':a.k]=v;
+    else if(a.f==='geb'){r.geburtstag=v;if(v.startsWith('1900-'))r.gebOJ=true}
+    else if(a.f==='kw'&&a.k==='E-Mail')r.emails.push({wert:v,typ:t});
+    else if(a.f==='kw'&&/^(Mobil|Telefon|Fax)$/.test(a.k))r.phones.push({wert:v,art:a.k==='Telefon'?phoneArt(v):a.k,typ:t});
+    else if(a.f==='kw'&&a.k==='Adresse')r.adressen.push({wert:v,typ:t});
+    else if(a.f==='kw'&&a.k==='Web'&&!r.web)r.web=v;
+    else if(a.f==='kw'&&a.k==='Social Media')r.social.push({dienst:a.s||'',wert:v});
+    else if(a.f==='kw'&&a.k==='Messenger')r.im.push({dienst:a.s||'',wert:v});
+    else if(a.f==='tag'){const art=a.k==='Hochzeitstag'?a.k:TAG_ART.find(t=>t===a.k||a.k.startsWith(t+' ('));r.tage.push({art:art||'Jahrestag',label:art?a.k.slice(art.length).replace(/^ \((.*)\)$/,'$1'):a.k,datum:v,ohneJahr:v.startsWith('1900-')})}
+    else if(a.f==='rel')r.rel.push({label:a.k,name:v});
+    else if(a.f==='grp'){if(!a.d)r.grp.push(v)}
+    else if(a.f==='note')note=v;
+    else if(a.f==='x'&&XP[a.k])XP[a.k]==='anrede'?r.anrede=v:r.felder[XP[a.k]]=v;
+    else nz.push(abLabel(a)+': '+v)});
+  if(!r.vorname&&!r.nachname&&r.org)r.firma=true;if(!r.grp.length)delete r.grp;
+  note=[note,...nz].filter(Boolean).join('\n');if(note)r.felder.notiz=note;return r}
+const abText=R=>R.filter(a=>!a.d).map(a=>abLabel(a)+': '+abZeig(a)).join('\n');
+// Derselbe Eintrag lag schon im Eingang: es gilt, was dort entschieden wird
+function abVorgVon(v){for(let n=0;v&&v.entDop&&n<9;n++){const o=S.vorg.find(x=>x.id===v.entDop);if(!o)break;v=o}return v}
+/* Ordnet die Kontakte ohne Kennung zu. Liefert die, die jetzt verknüpft werden: {k,e,R,nd bleibt dort, zu schon entschieden}.
+   pl.imp kommt in den Eingang, pl.halt wird dort vorerst nicht angelegt, pl.fremd bleibt unberührt. */
+function abFremde(pl,A,idx,da,fremde){const out=[],vby=new Map(),ign=abIgn(),frei=[],weg=new Set();
+  S.vorg.forEach(v=>{if(v.gvon)vby.set(v.gvon,v)});
+  const zuK=z=>{z=entId(z||'');if(idx.has(z))return idx.get(z);const m=z[0]==='F'&&F(z)&&members(F(z));return m&&m.length===1?idx.get(m[0].id):null};
+  const name=l=>abEng(abAnzeige(l)),halt=k=>{if(k&&!da.has(k.id))pl.halt.add(k.id)},nimm=x=>{out.push(x);weg.add(x.k.id)};
+  fremde.forEach(e=>{const R=e.R=A.von(e,'',pl);if(!R.some(a=>!a.d)){pl.fremd++;return}
+    const v0=vby.get(e.rid),v=abVorgVon(v0);if(!v){frei.push({e,R});return}
+    if(v.status==='offen'){(v.gleich||[]).concat(v.ziel||'',v.fam&&v.fam.fid||'').forEach(z=>halt(zuK(z)));pl.fremd++;return}
+    // Entschieden: übernommen (oder nichts Neues) → verknüpfen; verworfen nur, wenn es sicher derselbe Kontakt ist
+    const k=v.status==='abgelegt'?null:zuK(/^[PFO]-/.test(v.ziel||'')?v.ziel:v.fam&&v.fam.fid),nein=vVerw(v)||v.fam&&famVerw(v);
+    if(!k||da.has(k.id)||weg.has(k.id)||nein&&(name(k.a)!==name(R)||abGebAnders(k.a,R))){pl.fremd++;return}
+    const kannt=new Set((v0.gstand||'').match(/.{5}/g)||[]),hier=new Set(k.a.map(a=>a.h)),nd=[],zu=[];
+    // von Hand Berichtigtes und als veraltet Abgelegtes gilt auch dort, alles andere bleibt dort stehen
+    const berichtigt=new Set((v.items||[]).filter(i=>i.status==='übernommen'&&abEng(vW(i))!==abEng(i.neu)).map(i=>abEng(i.neu)));
+    R.forEach(r=>{if(!kannt.has(r.h)||hier.has(r.h))return;zu.push(r.h);const s=abEinzel(r),streit=s&&k.a.some(d=>abEinzel(d)===s);
+      if(nein||(streit?s==='n'&&!v.nameHand&&name(k.a)!==name(R):!berichtigt.has(abEng(r.v))))nd.push(r.h)});
+    nimm({k,e,R,nd,zu})});
+  // Gleichnamige: je Kontakt in ABC Kontakte der passende dort
+  const nach=new Map();pl.soll.forEach(k=>{if(da.has(k.id)||weg.has(k.id))return;const n=name(k.a);if(n.length<3)return;const l=nach.get(n);if(l)l.push(k);else nach.set(n,[k])});
+  const paare=[];frei.forEach(x=>{const n=abKind(x.R)?name(x.R):'';x.gl=nach.get(n)||[];x.sicher=x.gl.filter(k=>(k.id[0]==='O')===(abKind(x.R)==='o')&&!pl.halt.has(k.id)&&(()=>{const b=abBelege(k,x.R,idx);
+      // steht dort außer dem Namen nichts, gibt es auch nichts zu verwechseln
+      return b>0||b===0&&x.gl.length===1&&x.R.every(a=>a.f==='n'||a.f==='grp')})());if(x.sicher.length===1)paare.push(x)});
+  paare.sort((a,b)=>b.R.length-a.R.length).forEach(x=>{const k=x.sicher[0];if(weg.has(k.id))return;x.fertig=true;nimm({k,e:x.e,R:x.R})});
+  frei.forEach(x=>{if(x.fertig)return;x.gl=x.gl.filter(k=>!weg.has(k.id));
+    if(!x.gl.length&&ign.has(abKurz(x.e.rid))){pl.ign++;pl.fremd++;return}
+    x.gl.forEach(halt);pl.fremd++;pl.imp.push(x)});
+  // Auch anders Benannte können schon da sein („Mama“ mit derselben Nummer): erst fragen, dann anlegen
+  pl.imp.forEach(x=>{const m=matchRec(abRec(x.R));if(m&&/^P-|^O-/.test(m.id)){const k=idx.get(entId(m.id));if(k&&!weg.has(k.id)&&!da.has(k.id)){halt(k);if(!x.gl.includes(k))x.gl.push(k)}}});
+  return out}
+// Neue Kontakte von dort in den Eingang legen. Bringt einer nichts Neues, schließt sich sein Vorgang gleich
+function abHolen(pl){let n=0;pl.zu=0;if(!pl.imp.length)return 0;const belegt=new Set();
+  amStueck(()=>pl.imp.forEach(({e,R,gl})=>{const v=mkVorg(abRec(R),'Google',abText(R),U.user);v.teile=R.filter(a=>!a.d).map(a=>({feld:abLabel(a),wert:abZeig(a)}));v.gvon=e.rid;v.gstand=abStand(R);if(gl.length)v.gleich=gl.map(k=>k.id);
+    const o=/^[PO]-/.test(v.ziel||'')&&anyObj(v.ziel),anders=o&&abEng(ownerName(v.ziel))!==abEng(abAnzeige(R));
+    // Gleiche Nummer, anderer Name („Mama“, „Zuhause“): auch ohne Neues erst fragen, ob es dieselbe Person ist
+    if(v.status==='offen'&&(anders||!entZu(v)&&!vClose(v)))n++;
+    const w=abVorgVon(v),z=[w.ziel,w.fam&&w.fam.fid].map(z=>entId(z||'')).filter(z=>/^[PFO]-/.test(z));z.forEach(z=>{belegt.add(z);if(z[0]==='F'&&F(z)&&members(F(z)).length===1)belegt.add(members(F(z))[0].id)});if(z.length&&w.status!=='offen')pl.zu++}));
+  // Was gerade im Eingang geklärt wird, entsteht dort noch nicht
+  pl.neu=pl.neu.filter(x=>{if(!belegt.has(x.k.id))return true;pl.halt.add(x.k.id);return false});ENT=null;return n}
 
 /* ---------- Plan: was ist zu tun? Schreibt noch nichts beim Dienst. ---------- */
 let AL={an:'',text:'',f:{},plan:null};
@@ -274,27 +368,38 @@ const abCfg=ds=>S['abg'+ds]||{};
 const abLok=ds=>{try{return JSON.parse(localStorage.getItem('kb-abgleich-'+ds))||{}}catch(e){return {}}};
 const abLokSet=(ds,o)=>{try{localStorage.setItem('kb-abgleich-'+ds,JSON.stringify(Object.assign(abLok(ds),o)))}catch(e){}};
 // Hat sich seit dem letzten Abgleich hier etwas geändert (auch Entscheidungen im Eingang)?
-function abSig(ds,soll){soll=soll||abSoll();const n=S.vorg.reduce((n,v)=>n+(v.sync&&v.sync.d===ds?v.items.filter(i=>i.status!=='offen').length:0),0);return abHash(n+'|'+abGruppen(soll).sort().join('|')+soll.map(k=>k.id+abStand(k.a)+k.bildH).sort().join())}
+function abSig(ds,soll){soll=soll||abSoll();const n=S.vorg.reduce((n,v)=>n+(v.sync&&v.sync.d===ds?v.items.filter(i=>i.status!=='offen').length:0)+(ds==='g'&&v.gvon&&v.status!=='offen'?1:0),0);return abHash(n+'|'+abGruppen(soll).sort().join('|')+soll.map(k=>k.id+abStand(k.a)+k.bildH).sort().join())}
 async function abPlanen(ds){const A=AB_DIENST[ds],G=await A.lesen(),soll=abSoll(),namen=abGruppen(soll),ent=abEnt(ds),leer=new Set();
-  const pl={ds,G,soll,namen,neu:[],upd:[],foto:[],del:[],bleibt:[],gleich:0,fremd:0,namensgleich:0,verl:0};if(A.gruppen)A.gruppen(pl);
-  const idx=new Map(soll.map(k=>[k.id,k])),da=new Map(),fremdN=new Set(),rest=[];
-  G.kontakte.forEach(e=>{if(!e.ids.length){pl.fremd++;const n=e.name.toLowerCase();if(n)fremdN.add(n);return}e.ids=e.ids.map(entId);rest.push(e)});
+  const pl={ds,G,soll,namen,neu:[],upd:[],foto:[],del:[],bleibt:[],gleich:0,fremd:0,namensgleich:0,verl:0,verb:[],imp:[],halt:new Set(),ign:0};if(A.gruppen)A.gruppen(pl);
+  const idx=new Map(soll.map(k=>[k.id,k])),da=new Map(),fremdN=new Set(),rest=[],fremde=[];
+  G.kontakte.forEach(e=>{if(!e.ids.length){if(A.verknuepfen){fremde.push(e);return}pl.fremd++;const n=e.name.toLowerCase();if(n)fremdN.add(n);return}e.ids=e.ids.map(entId);rest.push(e)});
   // Gibt es einen Kontakt dort zweimal, gilt der mit dem frischesten Stand; der andere ist überzählig
   const frisch=e=>{const i=e.ids.find(i=>idx.has(i));return i&&e.stand===abStand(idx.get(i).a)?0:e.stand?1:2};rest.sort((a,b)=>frisch(a)-frisch(b));
   const l=[];rest.forEach(e=>{const id=e.ids.find(i=>idx.has(i)&&!da.has(i)),k=id&&idx.get(id);e.id=id||e.ids[0];const B=abStandSet(e.stand);
     const R=e.R=A.von(e,e.id,pl,k||idx.get(e.id));
-    if(!k){const E=abEcho(ds,e.id)||{},kenn=new Set([...(B||[]),...(E.z||[]),...(idx.get(e.id)?idx.get(e.id).a.map(a=>a.h):[])]);e.art=idx.has(e.id)?'doppelt':'weg';(B&&R.every(a=>kenn.has(a.h)||a.d)?pl.del:pl.bleibt).push(e);return}
-    da.set(id,e);let D=k.a;
+    if(!k){const E=abEcho(ds,e.id)||{},kenn=new Set([...(B||[]),...(E.z||[]),...(idx.get(e.id)?idx.get(e.id).a.map(a=>a.h):[])]);e.art=idx.has(e.id)?'doppelt':e.eigen?'eigen':'weg';(!e.eigen&&B&&R.every(a=>kenn.has(a.h)||a.d)?pl.del:pl.bleibt).push(e);return}
+    da.set(id,e);mach(k,e,R,B);
+  });
+  if(A.verknuepfen)abFremde(pl,A,idx,da,fremde).forEach(({k,e,R,nd,zu})=>{da.set(k.id,e);e.id=k.id;e.eigen=true;e.neuVerb=true;e.R=R;pl.verb.push({k,e});mach(k,e,R,null,nd,zu)});
+  function mach(k,e,R,B,nd,zu){const id=k.id,E=abEcho(ds,id);
     // dort zusammengeführte Kontakte: was zum anderen gehört, ist hier keine Neuigkeit
     const andere=new Set(e.ids.filter(i=>i!==id&&idx.has(i)).flatMap(i=>idx.get(i).a.map(a=>a.h)));
-    const x=Object.assign({k,e,D,R,E:abEcho(ds,id)},abVergleich(D,R.filter(a=>!andere.has(a.h)),B,abEcho(ds,id),ent.get(id)||leer,id));l.push(x)});
+    const en=new Set([...(ent.get(id)||leer),...(zu||[])]),weit=e.eigen?abUmfeld(id,idx):[],hier=new Set(k.a.map(a=>a.h));
+    // Verknüpfte Kontakte verlieren dort nichts: Verworfenes und was in ABC Kontakte beim Haushalt oder bei der Organisation steht, bleibt
+    const dort=new Set([...(E&&E.d||[]),...(nd||[]),...(e.eigen?R.filter(r=>!hier.has(r.h)&&!(B&&B.has(r.h))&&(en.has('!'+r.h)&&(r.f==='note'||!k.a.some(d=>abEinzel(r)&&abEinzel(d)===abEinzel(r)))||(r.f==='kw'||r.f==='tag')&&weit.some(u=>u.f===r.f&&(u.h===r.h||abVerloren(u,r))))).map(r=>r.h):[])]);
+    const b=abBehalten(k.a,R,dort,B);
+    const x=Object.assign({k,e,D:b.D,R,K:b.K,nd:[...dort],E},abVergleich(b.D,b.R.filter(a=>!andere.has(a.h)),B,E,en,id));
+    // Beim Verknüpfen: andere Kategorie derselben Nummer ist keine Frage wert, zwei Notizen gehören hintereinander
+    if(e.neuVerb)x.off=x.off.filter(o=>o.op!=='typ').map(o=>o.op==='anders'&&o.r.f==='note'?Object.assign(o,{beide:true}):o);l.push(x)}
   abMassenverlust(l);
-  soll.forEach(k=>{if(!da.has(k.id)){pl.neu.push({k,W:k.a});if(fremdN.has(abAnzeige(k.a).toLowerCase()))pl.namensgleich++}});
-  l.forEach(x=>{x.W=abZiel(x.D,x.off);const E=x.E||{},f=new Set(E.f||[]),z=new Set(E.z||[]),w=new Set(x.W.map(a=>a.h)),r=new Set(x.R.map(a=>a.h));
+  soll.forEach(k=>{if(!da.has(k.id)&&!pl.halt.has(k.id)){pl.neu.push({k,W:k.a});if(fremdN.has(abAnzeige(k.a).toLowerCase()))pl.namensgleich++}});
+  l.forEach(x=>{x.W=[...abZiel(x.D,x.off),...x.K];const E=x.E||{},f=new Set(E.f||[]),z=new Set(E.z||[]),w=new Set(x.W.map(a=>a.h)),r=new Set(x.R.map(a=>a.h));
     // dreimal wiederhergestellt und dreimal wieder verloren: der Dienst oder ein Gerät kann es nicht halten
-    if(x.verl&&(E.n||0)>=3&&x.e.stand===abStand(x.D)&&!x.off.length){abEchoSet(ds,x.k.id,Object.assign({},E,{f:[...w].filter(h=>!r.has(h)),z:[...r].filter(h=>!w.has(h)),n:0}));x.verl=0;pl.gleich++;return}
+    if(x.verl&&(E.n||0)>=3&&x.e.stand===abStand(x.k.a)&&!x.off.length){abEchoSet(ds,x.k.id,Object.assign({},E,{f:[...w].filter(h=>!r.has(h)),z:[...r].filter(h=>!w.has(h)),n:0}));x.verl=0;pl.gleich++;return}
+    // Ein Bild, das die Person dort selbst gewählt hat, bleibt
+    if(x.e.neuVerb&&!x.e.bildFehlt||x.e.eigen&&!x.k.bild)x.e.bildH=x.k.bildH;
     const fot=x.k.bildH!==(x.e.bildH||'')||x.k.bild&&(x.e.bildFehlt||E.b&&Date.now()-E.b>7*864e5);if(fot)pl.foto.push(x);
-    const anders=x.verl||x.e.ids.length>1||x.e.stand!==abStand(x.D)||x.k.bildH!==(x.e.bildH||'')||[...w].some(h=>!r.has(h)&&!f.has(h))||[...r].some(h=>!w.has(h)&&!z.has(h));
+    const anders=x.verl||x.e.ids.length>1||x.e.stand!==abStand(x.k.a)||x.k.bildH!==(x.e.bildH||'')||[...w].some(h=>!r.has(h)&&!f.has(h))||[...r].some(h=>!w.has(h)&&!z.has(h));
     if(anders){pl.upd.push(x);pl.verl+=x.verl}else if(!fot)pl.gleich++});
   pl.off=l;pl.offN=l.reduce((n,x)=>n+x.off.length,0);pl.sig=abSig(ds,soll);if(A.gruppenWeg)A.gruppenWeg(pl);return pl}
 // Viele Löschungen auf einmal macht die App nie von allein
@@ -318,12 +423,12 @@ function gKoerper(x,pl){const p=abZuGoogle(x.W.filter(a=>a.f!=='grp')),e=x.e&&x.
   // Labels, die ABC Kontakte nicht kennt, hat die Person bei Google vergeben: bleiben
   const fremd=e?gRnGrp(e).filter(r=>!pl.nameOf.has(r)):[];
   p.memberships=[...new Set(['contactGroups/myContacts',...fremd,...x.W.filter(a=>a.f==='grp').map(a=>rn(a.v)).filter(Boolean)])].map(r=>({contactGroupMembership:{contactGroupResourceName:r}}));
-  const m=abPacken(x,x.k.id);p.clientData=[...(e?(e.clientData||[]).filter(c=>!/^abc-/.test(c.key)).map(c=>({key:c.key,value:c.value})):[]),{key:'abc-id',value:m['abc-id']},...abStuecke(m['abc-stand']).map((value,i)=>({key:'abc-stand'+(i||''),value})),...(m['abc-bild']?[{key:'abc-bild',value:m['abc-bild']}]:[])];
+  const m=abPacken(x,x.k.id);p.clientData=[...(e?(e.clientData||[]).filter(c=>!/^abc-/.test(c.key)).map(c=>({key:c.key,value:c.value})):[]),{key:'abc-id',value:m['abc-id']},...abStuecke(m['abc-stand']).map((value,i)=>({key:'abc-stand'+(i||''),value})),...(m['abc-bild']?[{key:'abc-bild',value:m['abc-bild']}]:[]),...(x.e&&x.e.eigen?[{key:'abc-eigen',value:'1'}]:[])];
   if(e){p.resourceName=e.resourceName;p.etag=e.etag;p.metadata={sources:((e.metadata||{}).sources||[]).filter(s=>s.type==='CONTACT').map(s=>({type:s.type,id:s.id,etag:s.etag}))}}
   return p}
 // Lehnt Google ein Paket ab, wird es geteilt, bis der eine unpassende Kontakt gefunden ist; alle anderen kommen durch
 async function gPaket(l,tu,fehl){if(!l.length)return;try{await tu(l)}catch(e){if(![400,404,409,412].includes(e.status))throw e;if(l.length===1){fehl(l[0].k,e);return}const h=l.length>>1;await gPaket(l.slice(0,h),tu,fehl);await gPaket(l.slice(h),tu,fehl)}}
-const AB_G={name:'Google Kontakte',kurz:'Google',
+const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
   eingerichtet:()=>!!abCfg('g').an&&!!GG.zugang().clientId,bereit:()=>!!GG&&GG.hat(GG.RECHT.kontakte),
   zugang(zweck,still){GG.anmelden({zweck:'abgleich-'+zweck,rechte:[GG.RECHT.kontakte],still,ansicht:{view:U.view,kmode:U.kmode,sel:U.sel,stab:U.stab}})},
   link:e=>'https://contacts.google.com/person/'+encodeURIComponent(e.rid.replace('people/','')),
@@ -334,7 +439,7 @@ const AB_G={name:'Google Kontakte',kurz:'Google',
     // Die Liste hinkt frisch Geschriebenem einige Minuten hinterher: diese Kontakte einzeln nachlesen, sonst entstünden sie doppelt
     for(const s of abTeile(Object.keys(gFrisch()),200)){const r=await gRuf('GET','people:batchGet?'+s.map(x=>'resourceNames='+encodeURIComponent(x)).join('&')+'&'+q);
       (r.responses||[]).forEach(x=>{if(x.person&&x.person.resourceName)per.set(x.person.resourceName,x.person);else if(x.requestedResourceName)per.delete(x.requestedResourceName)})}
-    return {grp,kontakte:[...per.values()].map(p=>({rid:p.resourceName,roh:p,ids:gCd(p,'abc-id'),stand:gStandVon(p),bildH:gCd(p,'abc-bild')[0]||'',bildFehlt:gFotoFehlt(p),name:abAnzeige(abVonGoogle(p,[])).replace(/^\?$/,'')}))}},
+    return {grp,kontakte:[...per.values()].map(p=>({rid:p.resourceName,roh:p,ids:gCd(p,'abc-id'),eigen:gCd(p,'abc-eigen').length>0,stand:gStandVon(p),bildH:gCd(p,'abc-bild')[0]||'',bildFehlt:gFotoFehlt(p),name:abAnzeige(abVonGoogle(p,[])).replace(/^\?$/,'')}))}},
   // Gruppe erkennen: an der eigenen Kennung, sonst am gleichen Namen (dann nutzt die App das vorhandene Label mit)
   gruppen(pl){const lab=pl.lab=new Map(),nameOf=pl.nameOf=new Map();pl.G.grp.forEach(g=>{const m=gCd(g,'abc-gruppe')[0];if(m&&!lab.has(m)){lab.set(m,g);nameOf.set(g.resourceName,m)}});
     pl.G.grp.forEach(g=>{if(nameOf.has(g.resourceName))return;const nm=pl.namen.find(n=>n.toLowerCase()===abTxt(g.name).toLowerCase());if(nm&&!lab.has(nm)){lab.set(nm,g);nameOf.set(g.resourceName,nm)}});
@@ -359,6 +464,10 @@ const AB_G={name:'Google Kontakte',kurz:'Google',
     if(o.loeschen)await this.weg(pl.del,R);
     if(o.loeschen||!pl.del.length)for(const g of pl.grpWeg)await gRuf('DELETE',g.resourceName+'?deleteContacts=false')},
   async weg(l,R){for(const s of abTeile(l,500)){await gRuf('POST','people:batchDeleteContacts',{resourceNames:s.map(e=>e.rid)});R.del+=s.length;gFrischSet(s.map(e=>e.rid))}},
+  // Beim Trennen: Kontakte, die vorher schon da waren, bleiben. Nur Kennung und Gruppen der App gehen wieder ab
+  async loesen(l,R){const eig=new Set(this.labels||[]);for(const s of abTeile(l,200))await gPaket(s.map(e=>({k:{id:e.id},e})),async t=>{const m={};t.forEach(({e})=>{const p=e.roh;m[e.rid]={resourceName:e.rid,etag:p.etag,metadata:{sources:((p.metadata||{}).sources||[]).filter(q=>q.type==='CONTACT').map(q=>({type:q.type,id:q.id,etag:q.etag}))},
+      clientData:(p.clientData||[]).filter(c=>!/^abc-/.test(c.key)).map(c=>({key:c.key,value:c.value})),memberships:gRnGrp(p).filter(g=>!eig.has(g)).map(g=>({contactGroupMembership:{contactGroupResourceName:g}}))}});
+    await gRuf('POST','people:batchUpdateContacts',{contacts:m,updateMask:'clientData,memberships',readMask:'names',sources:['READ_SOURCE_TYPE_CONTACT']})},(k,e)=>abFehler(R,k,e))},
   async aufraeumen(pl,weg){const w=new Set(weg.map(e=>e.rid)),inn=new Set();pl.G.kontakte.forEach(e=>{if(!w.has(e.rid))gRnGrp(e.roh).forEach(r=>inn.add(r))});for(const g of pl.G.grp)if(gCd(g,'abc-gruppe').length&&!inn.has(g.resourceName))await gRuf('DELETE',g.resourceName+'?deleteContacts=false');try{localStorage.removeItem(G_FRISCH)}catch(e){}}};
 
 /* ---------- Dienst Outlook (Microsoft Graph, Anmeldung in store.js) ---------- */
@@ -410,20 +519,25 @@ const AB_DIENST={g:AB_G,o:AB_O};
 /* ---------- Ausführen ---------- */
 function abSagt(t){AL.text=t;const e=document.getElementById('abStatus');if(e)e.textContent=t}
 const abZahl=(n,a,b)=>n+' '+(n===1?a:b);
-const abKurzBericht=r=>[r.neu&&r.neu+' neu angelegt',r.upd&&r.upd+' aktualisiert',r.del&&r.del+' entfernt',r.off&&abZahl(r.off,'Vorschlag','Vorschläge')+' im Eingang'].filter(Boolean).join(' · ')||'alles aktuell';
+const abKurzBericht=r=>[r.neu&&r.neu+' neu angelegt',r.verb&&r.verb+' verknüpft',r.upd-(r.verb||0)>0&&r.upd-(r.verb||0)+' aktualisiert',r.del&&r.del+' entfernt',r.off&&abZahl(r.off,'Vorschlag','Vorschläge')+' im Eingang',r.hol&&abZahl(r.hol,'neuer Kontakt','neue Kontakte')+' im Eingang'].filter(Boolean).join(' · ')||'alles aktuell';
 async function abLauf(ds,fn){if(AL.an)return;AL.an=ds;delete AL.f[ds];render();
   try{return await fn()}catch(e){AL.f[ds]={t:e.message,code:e.code||'',am:Date.now()};if(!e.code)console.error(e);else if(e.code==='anmelden')abLokSet(ds,{hand:true})}finally{AL.an='';AL.text='';if(!document.querySelector('.scrim')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}}
-async function abAusfuehren(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp:0,fehl:[]},ges=pl.neu.length+pl.upd.length+pl.foto.length;let n=0;
+async function abAusfuehren(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp:0,fehl:[]};let n=0;
   // Vorschläge zuerst sichern: bricht das Schreiben ab, ist keine Änderung von dort verloren
-  let neuE=0;amStueck(()=>pl.off.forEach(x=>{if(anyObj(x.k.id))neuE+=abInEingang(ds,x.k.id,x.off)}));
+  let neuE=0;amStueck(()=>pl.off.forEach(x=>{if(anyObj(x.k.id))neuE+=abInEingang(ds,x.k.id,x.off,x.e.neuVerb)}));
+  if(o.nurDort){abIgnSet([...abIgn(),...pl.imp.filter(x=>!x.gl.length).map(x=>abKurz(x.e.rid))]);pl.imp=pl.imp.filter(x=>x.gl.length)}
+  const geholt=abHolen(pl),ges=pl.neu.length+pl.upd.length+pl.foto.length;
   o.schritt=x=>{n+=x;abSagt(n+' von '+ges+' übertragen')};if(ges)o.schritt(0);
   try{await AB_DIENST[ds].tun(pl,o,R)}catch(e){save();throw e}
   if(o.loeschen)pl.del.forEach(e=>{if(!pl.soll.some(k=>k.id===e.id))abEchoSet(ds,e.id,null)});
-  const res={neu:R.neu,upd:R.upd,del:R.del,off:neuE,verl:pl.verl,fehl:R.fehl.slice(0,40),bleibt:pl.bleibt.slice(0,40).map(e=>({n:e.name||e.id,art:e.art,u:AB_DIENST[ds].link(e)})),wart:o.loeschen?0:pl.del.length};
+  const res={neu:R.neu,upd:R.upd,del:R.del,off:neuE,hol:geholt,verb:pl.verb.length,halt:pl.halt.size,ign:abIgn().size,verl:pl.verl,fehl:R.fehl.slice(0,40),bleibt:pl.bleibt.slice(0,40).map(e=>({n:e.name||e.id,art:e.art,u:AB_DIENST[ds].link(e)})),wart:o.loeschen?0:pl.del.length};
   S['abg'+ds]=Object.assign({},abCfg(ds),{an:true,sig:pl.sig,last:new Date().toISOString(),erst:abCfg(ds).erst||T,n:pl.soll.length,res});
   AL.plan=null;abLokSet(ds,{hand:false}); // sig vom Zeitpunkt des Vergleichs: inzwischen Geändertes kommt beim nächsten Mal dran
-  if(R.neu||R.upd||R.del||neuE||R.fehl.length||!o.auto)log('Abgleich mit '+AB_DIENST[ds].name+(o.auto?' (automatisch)':'')+': '+abKurzBericht(res)+(pl.verl?', '+abZahl(pl.verl,'verlorene Angabe','verlorene Angaben')+' wiederhergestellt':'')+(R.fehl.length?', '+R.fehl.length+' nicht übertragen':''));
-  save();return res}
+  if(R.neu||R.upd||R.del||neuE||geholt||R.fehl.length||!o.auto)log('Abgleich mit '+AB_DIENST[ds].name+(o.auto?' (automatisch)':'')+': '+abKurzBericht(res)+(pl.verl?', '+abZahl(pl.verl,'verlorene Angabe','verlorene Angaben')+' wiederhergestellt':'')+(R.fehl.length?', '+R.fehl.length+' nicht übertragen':''));
+  save();
+  // Kontakte, die nichts Neues brachten, gleich verknüpfen
+  if(pl.zu&&!o.zwei){const r2=await abAusfuehren(await abPlanen(ds),Object.assign({},o,{zwei:true,nurDort:false}));['neu','upd','verb','del','off','hol','verl'].forEach(k=>{r2[k]=(r2[k]||0)+(res[k]||0)});r2.fehl=[...res.fehl,...r2.fehl].slice(0,40);save();return r2}
+  return res}
 const abAuto=ds=>abLauf(ds,async()=>{const pl=await abPlanen(ds);await abAusfuehren(pl,{auto:true,loeschen:!abVielWeg(pl)})});
 
 /* ---------- Wann läuft es von allein? Nur solange die App offen ist ---------- */
@@ -454,24 +568,27 @@ const abLink=(h,t)=>`<a href="${h}" target="_blank" rel="noopener noreferrer">${
 function abPanel(ds){const A=AB_DIENST[ds],c=abCfg(ds),l=abLok(ds),r=c.res||{},f=AL.f[ds],an=AL.an===ds,sperr=AL.an?'disabled':'',d=`data-ds="${ds}"`;
   const kopf=(chip,k)=>`<div class="panel" id="abPanel-${ds}"><div class="panel-h"><h3>${A.name}</h3><span class="chip ${k}">${chip}</span></div>`;
   const fehl=f&&!an?`<div class="row" id="abFehler-${ds}"><div class="grow"><div class="t" style="white-space:normal">${esc(f.t)}</div><div class="s">In ABC Kontakte ist nichts verloren. Ein neuer Abgleich macht dort weiter, wo dieser aufgehört hat.</div></div>${f.code==='api'?abLink('https://console.cloud.google.com/apis/library/people.googleapis.com','Bei Google einschalten'):''}</div>`:'';
-  if(!c.an)return kopf('nicht verbunden','')+`<div class="s">${ds==='g'?'Hält eure Kontakte auch in Google Kontakte aktuell, zum Beispiel für ein Android-Telefon oder Gmail.':'Hält eure Kontakte auch in Outlook aktuell, im Microsoft-Konto, mit dem du angemeldet bist.'} Personen, Haushalte, Organisationen und Gruppen gehen hin, Änderungen von dort kommen als Vorschlag in den Eingang. Kontakte, die dort schon liegen, bleiben unberührt.</div>${fehl}
+  if(!c.an)return kopf('nicht verbunden','')+`<div class="s">${ds==='g'?'Hält eure Kontakte auch in Google Kontakte aktuell, zum Beispiel für ein Android-Telefon oder Gmail.':'Hält eure Kontakte auch in Outlook aktuell, im Microsoft-Konto, mit dem du angemeldet bist.'} Personen, Haushalte, Organisationen und Gruppen gehen hin, Änderungen von dort kommen als Vorschlag in den Eingang. ${ds==='g'?'Kontakte, die dort schon liegen, werden verknüpft oder im Eingang vorgeschlagen.':'Kontakte, die dort schon liegen, bleiben unberührt.'}</div>${fehl}
     <div class="toolbar end">${abKern()?`<button class="btn primary" data-act="abEin" ${d}>${ds==='g'?'Google verbinden …':'Outlook verbinden …'}</button>`:`<span class="s muted">${REAL?'Nur im Konto der Eltern möglich.':'Geht erst mit eurer eigenen Mappe, nicht mit den Beispieldaten.'}</span>`}</div></div>`;
-  const neu=l.hand&&l.auto,feh=(r.fehl||[]).length,bl=(r.bleibt||[]).length,off=S.vorg.filter(v=>v.status==='offen'&&v.sync&&v.sync.d===ds).length;
+  const neu=l.hand&&l.auto,feh=(r.fehl||[]).length,bl=(r.bleibt||[]).length,off=S.vorg.filter(v=>v.status==='offen'&&v.sync&&v.sync.d===ds).length,neuG=ds==='g'?S.vorg.filter(v=>v.status==='offen'&&v.gvon).length:0;
   return kopf(an?'läuft':f?'Fehler':neu?'neu anmelden':c.last?'verbunden':'noch kein Abgleich',an?'gold':f||neu?'bad':c.last?'ok':'gold')+`<div class="rows">
    ${an?`<div class="row"><div class="grow"><div class="t" id="abStatus" role="status">${esc(AL.text||'Kontakte werden gelesen')}</div><div class="s">Bitte die App so lange offen lassen.</div></div></div>`:''}${fehl}
    <div class="row"><div class="grow"><div class="t">${c.last?'Letzter Abgleich':'Noch nicht abgeglichen'}</div>${c.last?`<div class="s">${abZeit(c.last)}</div><div class="s">${abKurzBericht(r).split(' · ').map(x=>'<span>'+x+'</span>').join(' · ')}</div>${r.verl?`<div class="s">${abZahl(r.verl,'unterwegs verlorene Angabe','unterwegs verlorene Angaben')} automatisch wiederhergestellt</div>`:''}`:'<div class="s">Vor dem ersten Schreiben zeigt die App, was passieren wird.</div>'}</div><button class="btn primary" data-act="abJetzt" ${d} ${sperr}>Jetzt abgleichen</button></div>
    ${off?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(off,'Kontakt wurde dort geändert','Kontakte wurden dort geändert')}</div><div class="s">Du entscheidest im Eingang. Bis dahin bleibt beides, wie es ist.</div></div><button class="btn sm" data-act="go" data-v="eingang">Zum Eingang</button></div>`:''}
+   ${neuG?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(neuG,'Kontakt von Google wartet','Kontakte von Google warten')} im Eingang</div><div class="s">Du entscheidest je Kontakt: neu anlegen, zu einem vorhandenen nehmen oder verwerfen. Bis dahin bleiben sie bei Google unverändert.</div></div><button class="btn sm" data-act="go" data-v="eingang">Zum Eingang</button></div>`:''}
+   ${r.ign&&!an?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(r.ign,'Kontakt bleibt','Kontakte bleiben')} nur bei Google</div><div class="s">Beim ersten Abgleich nicht übernommen.</div></div><button class="btn sm" data-act="abNachholen" ${sperr}>In den Eingang holen</button></div>`:''}
    ${r.wart?`<div class="row"><div class="grow"><div class="t" style="white-space:normal">${abZahl(r.wart,'Kontakt wartet','Kontakte warten')} auf dein Ja zum Entfernen</div><div class="s">So viele auf einmal entfernt die App nie von allein. „Jetzt abgleichen“ zeigt sie dir.</div></div></div>`:''}
-   ${bl?`<details class="row" style="display:block"><summary>${abZahl(bl,'Kontakt','Kontakte')} dort bitte selbst ansehen</summary>${r.bleibt.map(b=>`<div class="s"><span translate="no">${esc(b.n)}</span>: ${b.art==='doppelt'?'gibt es dort zweimal, mit unterschiedlichen Angaben':'in ABC Kontakte gelöscht, dort aber geändert'} · ${abLink(esc(b.u),'Ansehen')}</div>`).join('')}</details>`:''}
+   ${bl?`<details class="row" style="display:block"><summary>${abZahl(bl,'Kontakt','Kontakte')} dort bitte selbst ansehen</summary>${r.bleibt.map(b=>`<div class="s"><span translate="no">${esc(b.n)}</span>: ${b.art==='eigen'?'in ABC Kontakte gelöscht, lag aber schon vorher bei Google':b.art==='doppelt'?'gibt es dort zweimal, mit unterschiedlichen Angaben':'in ABC Kontakte gelöscht, dort aber geändert'} · ${abLink(esc(b.u),'Ansehen')}</div>`).join('')}</details>`:''}
    ${feh?`<details class="row" style="display:block"><summary>${abZahl(feh,'Eintrag','Einträge')} nicht übertragen</summary>${r.fehl.map(f=>`<div class="s"><span translate="no">${esc(f.grp||ownerName(f.id)||f.id)}</span>: ${esc(f.t)}</div>`).join('')}</details>`:''}
    <label class="row"><div class="grow"><div class="t">Automatisch abgleichen</div><div class="s">Auf diesem Gerät, solange die App offen ist: beim Öffnen, nach Änderungen und alle drei Stunden. Ein Gerät genügt.${ds==='g'?' Beim Öffnen springt die Seite dafür kurz zu Google und zurück.':''}</div></div><input type="checkbox" data-chg="abAutoSet" ${d} ${l.auto?'checked':''} ${c.erst?'':'disabled'} aria-label="Automatisch abgleichen"></label>
    <div class="row"><div class="grow"><div class="t">Zugang</div><div class="s" translate="no">${esc(ds==='g'?(GG&&GG.zugang().email)||'':(KBS.auth.konto&&KBS.auth.konto())||'')}</div></div>${ds==='g'?`<button class="btn sm" data-act="abEin" ${d}>Ändern</button>`:''}<button class="btn sm danger" data-act="abTrennen" ${d} ${sperr}>Trennen …</button></div>
-  </div><details class="s muted"><summary>Was wird abgeglichen?</summary><div>Alle Angaben, Gruppen und Bilder. Was ${A.kurz} nicht kennt, steht dort lesbar ${ds==='g'?'in eigenen Feldern':'am Ende der Notiz'} und findet von dort allein ins richtige Feld zurück. Anlässe, Verlauf und Archiv bleiben nur in ABC Kontakte. Einen dort gelöschten Kontakt legt die App wieder an, gelöscht wird in ABC Kontakte.</div>${ds==='g'?'<div>Google Kalender zeigt die Ehrentage aus Google Kontakten. Apple Kalender zeigt auch aus einem Google-Konto nur Geburtstage, für die übrigen Tage gibt es die Kalenderdatei unter Ehrentage.</div>':''}</details></div>`}
+  </div><details class="s muted"><summary>Was wird abgeglichen?</summary><div>Alle Angaben, Gruppen und Bilder. Was ${A.kurz} nicht kennt, steht dort lesbar ${ds==='g'?'in eigenen Feldern':'am Ende der Notiz'} und findet von dort allein ins richtige Feld zurück. Anlässe, Verlauf und Archiv bleiben nur in ABC Kontakte. Einen dort gelöschten Kontakt legt die App wieder an, gelöscht wird in ABC Kontakte.</div>${ds==='g'?'<div>Gleichnamige Kontakte bei Google werden verknüpft, wenn auch Nummer, E-Mail, Adresse oder Geburtstag passen. Sonst fragt der Eingang. Angaben, die nur bei Google stehen, kommen als Vorschlag und bleiben dort erhalten. Kontakte, die schon vorher bei Google lagen, löscht die App dort nie.</div><div>Neue Kontakte bei Google erscheinen im Eingang. Bilder kommen von dort nicht mit.</div><div>Google Kalender zeigt die Ehrentage aus Google Kontakten. Apple Kalender zeigt auch aus einem Google-Konto nur Geburtstage, für die übrigen Tage gibt es die Kalenderdatei unter Ehrentage.</div>':''}</details></div>`}
 const abPanels=()=>abPanel('g')+abPanel('o');
 // Zeilen unter „Online-Dienste“: die einzigen Dienste, die Daten über Personen bekommen
 const abDienste=()=>Object.keys(AB_DIENST).filter(ds=>abCfg(ds).an).map(ds=>`<div class="row"><div class="grow"><div class="t">${AB_DIENST[ds].name}</div><div class="s">Abgleich mit eurem eigenen Konto · übermittelt alle Kontakte mit Notizen und Bildern · verwalten unter Einstellungen › Konten</div></div><span class="chip ok">verbunden</span></div>`).join('');
 {const _dp=dienstePanel;dienstePanel=function(){const h=_dp.apply(this,arguments),z=abDienste();return z?h.replace('Daten über Privatpersonen gehen nie hinaus.','Daten über Privatpersonen bekommt nur der Abgleich, den ihr selbst eingerichtet habt.').replace(/<div class="row"><div class="grow"><div class="t">(Microsoft|Google)<\/div>/,m=>z+m):h}}
 
+ACT.abNachholen=()=>{if(!abKern()||AL.an)return;abIgnSet([]);const c=abCfg('g');S.abgg=Object.assign({},c,{res:Object.assign({},c.res,{ign:0})});save();ACT.abJetzt({ds:'g'})};
 ACT.abEin=d=>{if(!abKern())return;if(d.ds==='o'){modal('Outlook verbinden',`<div class="s">Microsoft fragt gleich einmal, ob ABC Kontakte auf deine Kontakte zugreifen darf. Danach zeigt die App, was übertragen wird, und schreibt erst nach deinem Ja.</div>`,'<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="abVerbO">Weiter zu Microsoft</button>');return}
   const z=GG.zugang();if(!z.clientId){KBS.idsDlg(()=>ACT.abEin({ds:'g'}));return}
   modal('Google verbinden',`<div class="s">Google fragt gleich einmal, ob ABC Kontakte auf deine Kontakte zugreifen darf. Danach zeigt die App, was übertragen wird, und schreibt erst nach deinem Ja.</div>
@@ -492,20 +609,23 @@ ACT.abJetzt=d=>{const ds=d.ds;if(!abKern()||AL.an)return;if(ds==='g'&&!GG.zugang
 const abVorschau=ds=>abLauf(ds,async()=>{const A=AB_DIENST[ds],pl=AL.plan=await abPlanen(ds);
   // Schon einmal bestätigt und nichts Ungewöhnliches: gleich ausführen
   if(abCfg(ds).erst&&!abVielWeg(pl)){const r=await abAusfuehren(pl,{loeschen:true});toast(A.name+': '+abKurzBericht(r));return}
-  const z=(n,t,s)=>n?`<div class="row"><div class="when num">${n}</div><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`:'';const zahl=a=>pl.neu.filter(x=>x.k.id[0]===a).length;
+  const z=(n,t,s)=>n?`<div class="row"><div class="when num">${n}</div><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`:'';const gl=pl.imp.filter(x=>x.gl.length),nur=pl.imp.filter(x=>!x.gl.length),namen=l=>`<span translate="no">${esc(l.slice(0,12).join(', '))+(l.length>12?' …':'')}</span>`;const zahl=a=>pl.neu.filter(x=>x.k.id[0]===a).length;
   const art=[[zahl('P'),'Person','Personen'],[zahl('F'),'Haushalt','Haushalte'],[zahl('O'),'Organisation','Organisationen']].filter(x=>x[0]).map(x=>abZahl(...x)).join(' · ');
-  modal('Vorschau: '+A.name,`<div class="rows" id="abVor">${z(pl.neu.length,pl.neu.length===1?'Kontakt wird dort neu angelegt':'Kontakte werden dort neu angelegt',art)}${z(pl.upd.length,pl.upd.length===1?'Kontakt wird aktualisiert':'Kontakte werden aktualisiert')}${z(pl.namen.length,pl.namen.length===1?'Gruppe':'Gruppen','Alle übertragenen Kontakte stehen zusätzlich in der Gruppe „ABC Kontakte“')}
+  modal('Vorschau: '+A.name,`<div class="rows" id="abVor">${z(pl.neu.length,pl.neu.length===1?'Kontakt wird dort neu angelegt':'Kontakte werden dort neu angelegt',art)}${z(pl.upd.length-pl.verb.length,pl.upd.length-pl.verb.length===1?'Kontakt wird aktualisiert':'Kontakte werden aktualisiert')}${z(pl.namen.length,pl.namen.length===1?'Gruppe':'Gruppen','Alle übertragenen Kontakte stehen zusätzlich in der Gruppe „ABC Kontakte“')}
     ${z(pl.offN,pl.offN===1?'Änderung von dort kommt in den Eingang':'Änderungen von dort kommen in den Eingang')}${z(pl.del.length,pl.del.length===1?'Kontakt wird dort entfernt':'Kontakte werden dort entfernt','Es gibt sie in ABC Kontakte nicht mehr: '+esc(pl.del.slice(0,12).map(e=>e.name).join(', '))+(pl.del.length>12?' …':''))}
-    ${z(pl.fremd,pl.fremd===1?'Kontakt, der dort schon liegt, bleibt unberührt':'Kontakte, die dort schon liegen, bleiben unberührt',pl.namensgleich?(pl.namensgleich===1?'Einer davon heißt wie ein neuer Kontakt und steht dann dort doppelt. Die App löscht den alten nicht.':pl.namensgleich+' davon heißen wie ein neuer Kontakt und stehen dann dort doppelt. Die App löscht die alten nicht.'):'')}</div>`,
+ ${z(pl.verb.length,pl.verb.length===1?'Kontakt gibt es dort schon und wird verknüpft':'Kontakte gibt es dort schon und werden verknüpft',pl.verb.length?'Gleicher Name und gleiche Nummer, E-Mail, Adresse oder Geburtstag. Was nur dort steht, bleibt erhalten: '+namen(pl.verb.map(x=>x.e.name)):'')}
+    ${z(gl.length,gl.length===1?'Kontakt kommt zur Klärung in den Eingang':'Kontakte kommen zur Klärung in den Eingang',gl.length?'Vielleicht gibt es sie in ABC Kontakte schon. Bis du entscheidest, entsteht bei Google nichts doppelt: '+namen(gl.map(x=>x.e.name)):'')}
+    ${nur.length?`<label class="row"><div class="when num">${nur.length}</div><div class="grow"><div class="t" style="white-space:normal">${nur.length===1?'Kontakt gibt es nur bei Google':'Kontakte gibt es nur bei Google'}</div><div class="s">In den Eingang holen und dort je Kontakt entscheiden. Bei Google ändert sich an ihnen nichts.</div></div><input type="checkbox" id="abHol" checked aria-label="In den Eingang holen"></label>`:''}
+    ${A.verknuepfen?'':z(pl.fremd,pl.fremd===1?'Kontakt, der dort schon liegt, bleibt unberührt':'Kontakte, die dort schon liegen, bleiben unberührt',pl.namensgleich?(pl.namensgleich===1?'Einer davon heißt wie ein neuer Kontakt und steht dann dort doppelt. Die App löscht den alten nicht.':pl.namensgleich+' davon heißen wie ein neuer Kontakt und stehen dann dort doppelt. Die App löscht die alten nicht.'):'')}</div>`,
    `<button class="btn" data-act="close">Abbrechen</button><button class="btn primary" data-act="abLos" data-ds="${ds}">Jetzt übertragen</button>`)});
-ACT.abLos=d=>{const pl=AL.plan;closeModal();if(!pl||pl.ds!==d.ds)return;abLauf(d.ds,async()=>{const r=await abAusfuehren(pl,{loeschen:true});toast(AB_DIENST[d.ds].name+': '+abKurzBericht(r))})};
+ACT.abLos=d=>{const pl=AL.plan,h=$('#abHol'),nurDort=!!h&&!h.checked;closeModal();if(!pl||pl.ds!==d.ds)return;abLauf(d.ds,async()=>{const r=await abAusfuehren(pl,{loeschen:true,nurDort});toast(AB_DIENST[d.ds].name+': '+abKurzBericht(r))})};
 CHG.abAutoSet=el=>{const ds=el.dataset.ds;abLokSet(ds,{auto:el.checked,hand:false,versuch:0});log('Automatischer Abgleich mit '+AB_DIENST[ds].name+' auf einem Gerät '+(el.checked?'eingeschaltet':'ausgeschaltet'));save();render()};
 /* Trennen: Kontakte dort lassen oder wieder entfernen */
-ACT.abTrennen=d=>modal(AB_DIENST[d.ds].name+' trennen',`<div class="s">Danach gleicht die App nicht mehr ab. In ABC Kontakte ändert sich nichts.</div><div class="s" style="margin-top:8px">Die übertragenen Kontakte können dort bleiben oder wieder entfernt werden. Entfernt werden nur Kontakte, die diese App angelegt hat und an denen dort niemand etwas geändert hat.</div>${d.ds==='g'?`<div class="s muted" style="margin-top:8px">Den Zugang selbst nimmst du der App in deinem ${abLink('https://myaccount.google.com/connections','Google-Konto')}.</div>`:''}`,
+ACT.abTrennen=d=>modal(AB_DIENST[d.ds].name+' trennen',`<div class="s">Danach gleicht die App nicht mehr ab. In ABC Kontakte ändert sich nichts.</div><div class="s" style="margin-top:8px">Die übertragenen Kontakte können dort bleiben oder wieder entfernt werden. Entfernt werden nur Kontakte, die diese App angelegt hat und an denen dort niemand etwas geändert hat.${d.ds==='g'?' Kontakte, die schon vorher bei Google lagen, bleiben.':''}</div>${d.ds==='g'?`<div class="s muted" style="margin-top:8px">Den Zugang selbst nimmst du der App in deinem ${abLink('https://myaccount.google.com/connections','Google-Konto')}.</div>`:''}`,
   `<button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="abTrennenDo" data-ds="${d.ds}" data-weg="1">Trennen und dort entfernen</button><button class="btn primary" data-act="abTrennenDo" data-ds="${d.ds}">Trennen, Kontakte behalten</button>`);
-function abWeg(ds,t){for(let i=0;i<8;i++)delete S['abgE'+ds+i];delete S['abg'+ds];S.vorg.forEach(v=>{if(v.sync&&v.sync.d===ds){if(v.status==='offen'){v.items=v.items.filter(i=>i.status!=='offen');v.status='erledigt';v.verw=!v.items.length}delete v.sync}});try{localStorage.removeItem('kb-abgleich-'+ds)}catch(e){}AL.plan=null;delete AL.f[ds];log(t);save()}
+function abWeg(ds,t){for(let i=0;i<8;i++)delete S['abgE'+ds+i];delete S['abg'+ds];if(ds==='g')abIgnSet([]);S.vorg.forEach(v=>{if(v.sync&&v.sync.d===ds){if(v.status==='offen'){v.items=v.items.filter(i=>i.status!=='offen');v.status='erledigt';v.verw=!v.items.length}delete v.sync}});try{localStorage.removeItem('kb-abgleich-'+ds)}catch(e){}AL.plan=null;delete AL.f[ds];log(t);save()}
 ACT.abTrennenDo=d=>{const ds=d.ds,A=AB_DIENST[ds];if(!abKern()||AL.an)return;if(!d.weg){closeModal();abWeg(ds,A.name+' getrennt, Kontakte dort behalten');render();toast('Getrennt');return}
   if(!A.bereit()){closeModal();toast('Erst neu anmelden, dann noch einmal „Trennen“ wählen');abHin(ds,'jetzt');return}
-  closeModal();abLauf(ds,async()=>{const pl=await abPlanen(ds),R={del:0},weg=[...pl.del,...pl.off.filter(x=>!x.off.length).map(x=>x.e)],bleibt=pl.bleibt.length+pl.off.filter(x=>x.off.length).length;
-    await A.weg(weg,R);await A.aufraeumen(pl,weg);abWeg(ds,A.name+' getrennt, '+abZahl(weg.length,'Kontakt','Kontakte')+' dort entfernt'+(bleibt?', '+bleibt+' dort geänderte behalten':''));toast('Getrennt, '+abZahl(weg.length,'Kontakt','Kontakte')+' dort entfernt')})};
-if(window.KB_TEST_TOKEN||/[?&]test=1\b/.test(location.search))window.KB_TEST_ABGLEICH={soll:abSoll,sig:abSig,vergleich:abVergleich,zuGoogle:abZuGoogle,vonGoogle:abVonGoogle,zuOutlook:abZuOutlook,vonOutlook:abVonOutlook,stand:abStand,standSet:abStandSet,planen:abPlanen,pruefen:abPruefen,AL:()=>AL,zeig:abLabel,frisch:G_FRISCH};
+  closeModal();abLauf(ds,async()=>{const pl=await abPlanen(ds),R={del:0},alle=[...pl.off.map(x=>x.e),...pl.bleibt],eigen=alle.filter(e=>e.eigen&&!e.neuVerb),weg=[...pl.del,...pl.off.filter(x=>!x.off.length&&!x.e.eigen).map(x=>x.e)],bleibt=pl.bleibt.filter(e=>!e.eigen).length+pl.off.filter(x=>x.off.length&&!x.e.eigen).length;
+    await A.weg(weg,R);if(eigen.length){R.fehl=[];A.labels=pl.G.grp.filter(g=>gCd(g,'abc-gruppe').length).map(g=>g.resourceName);await A.loesen(eigen,R)}await A.aufraeumen(pl,[...weg,...eigen]);abWeg(ds,A.name+' getrennt, '+abZahl(weg.length,'Kontakt','Kontakte')+' dort entfernt'+(bleibt?', '+bleibt+' dort geänderte behalten':''));toast('Getrennt, '+abZahl(weg.length,'Kontakt','Kontakte')+' dort entfernt')})};
+if(window.KB_TEST_TOKEN||/[?&]test=1\b/.test(location.search))window.KB_TEST_ABGLEICH={soll:abSoll,sig:abSig,vergleich:abVergleich,zuGoogle:abZuGoogle,vonGoogle:abVonGoogle,zuOutlook:abZuOutlook,vonOutlook:abVonOutlook,stand:abStand,standSet:abStandSet,planen:abPlanen,ausf:abAusfuehren,pruefen:abPruefen,AL:()=>AL,zeig:abLabel,frisch:G_FRISCH};

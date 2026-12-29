@@ -30,7 +30,7 @@ module.exports = async ({ page, ok, BASE }) => {
     const wb = new MockWB(), D = ds === 'g' ? new MockPeople() : new MockOutlook(); const { ctx, pg, errs, outside } = await page(); await attach(pg, wb); await (ds === 'g' ? attachPeople(pg, D) : attachOutlook(pg, D));
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
     // Eigene Kontakte der Person: dürfen nie verändert werden
-    const eigen = ds === 'g' ? D.neu({ names: [{ givenName: 'Miriam', familyName: 'Brandt' }], phoneNumbers: [{ value: '+49 30 1', type: 'home' }], memberships: [] }) : D.neu({ givenName: 'Miriam', surname: 'Brandt', homePhones: ['+49 30 1'], categories: ['Rot'] });
+    const eigen = ds === 'g' ? D.neu({ names: [{ givenName: 'Gustav', familyName: 'Googlemann' }], phoneNumbers: [{ value: '+49 30 1', type: 'home' }], memberships: [] }) : D.neu({ givenName: 'Miriam', surname: 'Brandt', homePhones: ['+49 30 1'], categories: ['Rot'] });
     const eigen0 = JSON.stringify(D.per.get(eigen.resourceName || eigen.id));
     await pg.goto(BASE); await pg.waitForTimeout(1200);
     await pg.evaluate(async ([d, png]) => { const S = KB_TEST_API.S(); Object.keys(d).forEach(k => { if (!['users', 'log'].includes(k)) S[k] = d[k]; }); S.vorg = []; S.bild = [{ id: 'P-002', bild: png }]; S.per.find(p => p.id === 'P-001').notiz = 'Mag Tee'; KB_STORE.schedule(S); await KB_STORE.flush(); }, [demo, PNG]);
@@ -46,7 +46,7 @@ module.exports = async ({ page, ok, BASE }) => {
     else await pg.click('[data-act="abVerbO"]');
     await pg.waitForSelector('#abVor', { timeout: 9000 });
     if (ds === 'g') ok(D.anmeldungen.length === 1 && D.anmeldungen[0].login_hint === 'test@example.org' && !/access_token/.test(pg.url()), 'Anmeldung bei Google per Weiterleitung, Zugang steht nicht in der Adresse');
-    ok(D.per.size === 1 && schreib() === 0, 'vor der Bestätigung wird nichts geschrieben'); const vt = await pg.locator('#abVor').innerText(); ok(/bleibt unberührt/.test(vt) && /dort doppelt/.test(vt), 'Vorschau nennt eigene und gleichnamige Kontakte');
+    ok(D.per.size === 1 && schreib() === 0, 'vor der Bestätigung wird nichts geschrieben'); const vt = await pg.locator('#abVor').innerText(); ok(ds === 'g' ? /nur bei Google/.test(vt) : /bleibt unberührt/.test(vt) && /dort doppelt/.test(vt), 'Vorschau nennt eigene und gleichnamige Kontakte'); if (ds === 'g') await pg.uncheck('#abHol');
     if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/vorschau-' + ds + '.png' });
     if (ds === 'o') D.drossel = 3;
     await pg.click('[data-act="abLos"]'); await pg.waitForTimeout(500); await ruhe(); let r = await res();
@@ -103,6 +103,8 @@ module.exports = async ({ page, ok, BASE }) => {
     ok(await pg.evaluate(ds => { const S = KB_TEST_API.S(); return !S['abg' + ds] && !Object.keys(S).some(k => k.startsWith('abgE' + ds)); }, ds), 'kein Rest der Verbindung in der Mappe');
     const fremd = outside.filter(u => !/openplzapi|nominatim|wikidata|apple-touch-icon|duckduckgo/.test(u)); ok(fremd.length === 0 && errs.length === 0, 'keine fremden Aufrufe, keine Fehler ' + fremd.slice(0, 2).join(' ') + errs.slice(0, 3).join(' | ')); await ctx.close(); } finally { zeilen.forEach(f => f()); } } }));
 
+  await k5({ page, ok, BASE, demo });
+
   console.log('K4. Mappe in Google Drive und Google Kontakte mit einem Zugang');
   { const g = new MockGoogle(), D = new MockPeople(); const { ctx, pg, errs } = await page(); await attachPeople(pg, D); await attachGoogle(pg, g);
     await pg.addInitScript(() => { window.KB_TEST_TOKEN = localStorage.getItem('kb-mappe-v2') ? 't' : ''; if (!localStorage.getItem('test-da')) { localStorage.setItem('test-da', '1'); localStorage.setItem('kb-google-zugang', JSON.stringify({ clientId: '123-abc.apps.googleusercontent.com' })); } });
@@ -119,3 +121,63 @@ module.exports = async ({ page, ok, BASE }) => {
     await pg.evaluate(() => { const U = KB_TEST_API.U(); U.view = 'einstellungen'; U.stab = 'app'; KB_TEST_API.render(); }); ok(/Google Kontakte/.test(await pg.locator('#dienste').innerText()), 'Abgleich steht unter Online-Dienste');
     ok(errs.length === 0, 'keine Fehler im Browser ' + errs.join(' | ')); await ctx.close(); }
 };
+
+// Kontakte, die schon bei Google liegen: verknüpfen, nachfragen oder vorschlagen, nie etwas verlieren
+async function k5({ page, ok, BASE, demo }) {
+  console.log('K5. Vorhandene und neue Kontakte bei Google');
+  const wb = new MockWB(), D = new MockPeople(), { ctx, pg, errs } = await page(); await attach(pg, wb); await attachPeople(pg, D);
+  await pg.addInitScript(() => { window.KB_TEST_TOKEN = 't'; localStorage.setItem('kb-mappe-v2', JSON.stringify({ driveId: 'D1', itemId: 'ITEM1', name: 'Kontaktbasis_Test.xlsx', parentId: 'ROOT' })); });
+  const n = (v, m) => [{ givenName: v, familyName: m }], tel = (value, type = 'mobile') => [{ value, type }], mail = value => [{ value, type: 'home' }];
+  D.grp.push({ resourceName: 'contactGroups/chor', name: 'Chorleute', etag: 'x', groupType: 'USER_CONTACT_GROUP' });
+  const inn = g => [{ contactGroupMembership: { contactGroupResourceName: g } }], org = demo.org.find(o => demo.kw.some(k => k.owner === o.id && k.art === 'Telefon' && k.status === 'aktiv')), orgTel = demo.kw.find(k => k.owner === org.id && k.art === 'Telefon' && k.status === 'aktiv').wert;
+  const g = {
+    jonas: D.neu({ names: n('Jonas', 'Brandt'), emailAddresses: mail('Jonas.Brandt@example.org'), phoneNumbers: tel('+49 170 5550001', 'work'), biographies: [{ value: 'Spielt Tuba' }], userDefined: [{ key: 'Schuhgröße', value: '44' }], organizations: [{ name: 'Tubaverein' }, { name: 'Zweitjob AG', title: 'Berater' }], photos: [{ url: 'https://x/y', metadata: { source: { type: 'CONTACT' } } }], clientData: [{ key: 'fremd', value: '1' }], memberships: inn('contactGroups/chor') }),
+    miriam: D.neu({ names: n('Miriam', 'Brandt'), phoneNumbers: tel('+49 30 1', 'home') }),
+    leo: D.neu({ names: n('Leo', 'Brandt') }),
+    henrike: D.neu({ names: n('Henrike', 'Weber'), emailAddresses: mail('henrike.weber@example.org'), birthdays: [{ date: { year: 1990, month: 1, day: 2 } }] }),
+    mama: D.neu({ names: n('Mama', ''), phoneNumbers: tel('+49 160 0000202') }),
+    firma: D.neu({ organizations: [{ name: org.name }], phoneNumbers: tel(orgTel.replace(/ /g, ''), 'main') }),
+    karl: D.neu({ names: [{ givenName: 'Karl', middleName: 'Theodor', familyName: 'Neuling' }], phoneNumbers: tel('+49 171 9990001'), events: [{ date: { month: 11, day: 4 }, type: 'Namenstag' }], userDefined: [{ key: 'Hund', value: 'Bello' }], urls: [{ value: 'https://a.example', type: 'home' }, { value: 'https://b.example', type: 'work' }], memberships: inn('contactGroups/chor') }),
+    erika: D.neu({ names: n('Erika', 'Unbekannt'), phoneNumbers: tel('+49 171 9990002') }) };
+  const hier = x => D.per.get(x.resourceName), txt = x => JSON.stringify(hier(x)), alt = Object.fromEntries(Object.entries(g).map(([k, x]) => [k, txt(x)])), id = x => ((hier(x).clientData || []).find(c => c.key === 'abc-id') || {}).value || '';
+  await pg.goto(BASE); await pg.waitForTimeout(1200);
+  await pg.evaluate(async ([d, png]) => { const S = KB_TEST_API.S(); Object.keys(d).forEach(k => { if (!['users', 'log'].includes(k)) S[k] = d[k]; }); S.vorg = []; S.bild = [{ id: 'P-002', bild: png }]; KB_STORE.schedule(S); await KB_STORE.flush(); }, [demo, PNG]);
+  const konten = async () => { await pg.evaluate(() => { const U = KB_TEST_API.U(); U.view = 'einstellungen'; U.stab = 'konten'; KB_TEST_API.render(); }); await pg.waitForTimeout(150); };
+  const ruhe = async () => { for (let i = 0; i < 100; i++) { await pg.waitForTimeout(100); if (await pg.evaluate(() => !KB_TEST_ABGLEICH.AL().an).catch(() => false)) break; } await pg.waitForTimeout(150); const f = await pg.evaluate(() => (KB_TEST_ABGLEICH.AL().f.g || {}).t); if (f) console.log('    Fehler: ' + f); };
+  const ab = async () => { await pg.evaluate(() => localStorage.removeItem('kb-google-frisch')); await konten(); await pg.click('[data-act="abJetzt"][data-ds="g"]'); await pg.waitForTimeout(500); await ruhe(); };
+  const vorg = () => pg.evaluate(() => KB_TEST_API.S().vorg.map(v => ({ id: v.id, gvon: v.gvon || '', sync: !!v.sync, ziel: v.ziel, st: v.status, grund: v.grund, fam: !!v.fam, items: (v.items || []).map(i => i.label + '=' + i.neu + ':' + i.status) })));
+  const von = async x => (await vorg()).find(v => v.gvon === x.resourceName), alleNimm = i => pg.evaluate(i => { const A = KB_TEST_API, v = A.S().vorg.find(v => v.id === i); for (let n = 0; n < 4; n++) v.items.filter(x => x.status === 'offen' && !/optional/.test(x.label)).forEach(x => A.takeItem(v, x, true)); v.items.filter(x => x.status === 'offen').forEach(x => { x.status = 'verworfen'; }); v.status = 'erledigt'; }, i);
+  const klick = (a, i) => pg.evaluate(([a, i]) => { const U = KB_TEST_API.U(); U.view = 'pruefen'; U.vOpen = i; KB_TEST_API.render(); const b = document.querySelector(`[data-act="${a}"][data-v="${i}"]`); if (b) b.click(); return !!b; }, [a, i]);
+  await konten(); await pg.click('[data-act="abEin"][data-ds="g"]'); await pg.fill('#g-mail', 'test@example.org'); await pg.click('[data-act="abVerbG"]'); await pg.waitForSelector('#abVor', { timeout: 9000 });
+  const vt = (await pg.locator('#abVor').innerText()).replace(/\s+/g, ' '); ok(/3 Kontakte gibt es dort schon/.test(vt) && /3 Kontakte kommen zur Klärung/.test(vt) && /2 Kontakte gibt es nur bei Google/.test(vt), 'Vorschau trennt: 3 verknüpfen, 3 klären, 2 neu ' + vt.slice(0, 300));
+  if (process.env.SHOTS) { await pg.waitForTimeout(1500); await pg.screenshot({ path: process.env.SHOTS + '/k5-vorschau.png' }); }
+  ok(Object.keys(g).every(k => txt(g[k]) === alt[k]) && !(await vorg()).length, 'vor der Bestätigung ändert sich nichts');
+  const soll = await pg.evaluate(() => KB_TEST_ABGLEICH.soll().length); await pg.click('[data-act="abLos"]'); await pg.waitForTimeout(500); await ruhe();
+  ok(id(g.jonas) === 'P-002' && id(g.leo) === 'P-003' && id(g.firma) === org.id, 'sicher Gleiche sind verknüpft: ' + [id(g.jonas), id(g.leo), id(g.firma)].join());
+  const j = txt(g.jonas); ok(['5550001', 'Tuba', 'Schuhgröße', 'Tubaverein', 'Zweitjob AG', 'Berater', 'https://x/y', '"fremd"', 'contactGroups/chor'].every(t => j.includes(t)) && j.includes('0000102'), 'beim Verknüpfen geht dort nichts verloren, Angaben aus ABC Kontakte kommen dazu');
+  ok(['miriam', 'henrike', 'mama', 'karl', 'erika'].every(k => txt(g[k]) === alt[k]), 'unklare und neue Kontakte bleiben bei Google unverändert');
+  ok(!D.id('P-001') && !D.id('P-004') && !D.id('P-005') && D.per.size === soll + 2, 'was noch zu klären ist, entsteht dort nicht doppelt (' + D.per.size + ' von ' + (soll + 2) + ')');
+  let v = await vorg(); const vj = v.find(x => x.sync && x.ziel === 'P-002'); ok(vj && /5550001/.test(vj.items.join()) && /Tuba/.test(vj.items.join()) && /Tubaverein|Schuh/.test(vj.items.join()), 'nur dort Stehendes ist ein Vorschlag: ' + (vj && vj.items.join(' | ')));
+  const [vm, vh, va, vk, ve] = [await von(g.miriam), await von(g.henrike), await von(g.mama), await von(g.karl), await von(g.erika)];
+  ok(vm.ziel === 'P-001' && va.ziel === 'P-005' && vk.ziel === 'neu' && ve.ziel === 'neu', 'im Eingang mit richtigem Bezug ' + [vm.ziel, vh.ziel, va.ziel, vk.ziel].join()); ok(/Karl Theodor Neuling/.test(vk.items.join()) && /Bello/.test(vk.items.join()) && /b\.example/.test(vk.items.join()) && /Namenstag/.test(vk.items.join()), 'neuer Kontakt mit allen Angaben: ' + vk.items.join(' | '));
+  await ab(); ok((await vorg()).length === v.length && !D.id('P-001'), 'zweiter Abgleich fragt nichts doppelt');
+  await konten(); ok(/5 Kontakte von Google warten/.test(await pg.locator('#abPanel-g').innerText()), 'Einstellungen nennen die wartenden Kontakte'); if (process.env.SHOTS) { await pg.locator('#abPanel-g').screenshot({ path: process.env.SHOTS + '/k5-panel.png' }); await pg.evaluate(i => { const U = KB_TEST_API.U(); U.view = 'pruefen'; U.vOpen = i; KB_TEST_API.render(); }, vm.id); await pg.waitForTimeout(200); await pg.screenshot({ path: process.env.SHOTS + '/k5-eingang.png', fullPage: true }); await pg.evaluate(i => { KB_TEST_API.U().vOpen = i; KB_TEST_API.render(); }, vk.id); await pg.screenshot({ path: process.env.SHOTS + '/k5-neu.png', fullPage: true }); }
+  // Entscheiden: Miriam ist dieselbe, Henrike eine andere, Mama gehört zu P-005, Karl neu, Erika verworfen, Jonas’ Vorschläge verworfen
+  await alleNimm(vm.id); ok(await klick('dubNein', vh.id), '„Andere Person“ steht zur Wahl'); await alleNimm(vh.id); ok(await klick('dubJa', va.id), 'gleiche Nummer, anderer Name: „Ist dieselbe Person“ steht zur Wahl'); await alleNimm(va.id); await alleNimm(vk.id); ok(await klick('vDropAll', ve.id), 'verwerfen geht'); await pg.waitForTimeout(200);
+  await pg.evaluate(i => { const v = KB_TEST_API.S().vorg.find(v => v.id === i); v.items.forEach(x => { x.status = 'verworfen'; }); v.status = 'erledigt'; }, vj.id);
+  await pg.evaluate(async () => { KB_STORE.schedule(KB_TEST_API.S()); await KB_STORE.flush(); }); await ab(); await ab();
+  const neu = await pg.evaluate(() => { const S = KB_TEST_API.S(); return { karl: (S.per.find(p => p.nachname === 'Neuling') || {}).id, karlV: (S.per.find(p => p.nachname === 'Neuling') || {}).vorname, hen: S.per.filter(p => p.vorname === 'Henrike' && p.nachname === 'Weber').map(p => p.id) }; });
+  ok(id(g.miriam) === 'P-001' && /"\+49 30 1"/.test(txt(g.miriam)) && /0000101/.test(txt(g.miriam)), 'nach dem Übernehmen verknüpft: Miriam');
+  ok(neu.hen.length === 2 && neu.hen.includes(id(g.henrike)) && id(g.henrike) !== 'P-004' && !!D.id('P-004') && /1990/.test(txt(g.henrike)), 'andere Person mit gleichem Namen bleibt getrennt ' + neu.hen.join());
+  ok(id(g.mama) === 'P-005' && hier(g.mama).names[0].givenName === 'Mama' && [...D.per.values()].filter(p => JSON.stringify(p).includes('0000202') && p !== hier(g.mama)).length === 0, '„Mama“ behält dort ihren Namen und ist mit der Person verknüpft ' + id(g.mama));
+  ok(neu.karlV === 'Karl Theodor' && id(g.karl) === neu.karl && ['Bello', 'a.example', 'b.example', 'Namenstag', 'contactGroups/chor', 'Theodor'].every(t => txt(g.karl).includes(t)), 'übernommener neuer Kontakt ist verknüpft und vollständig ' + id(g.karl));
+  ok(txt(g.erika) === alt.erika, 'Verworfenes bleibt bei Google unverändert'); const j2 = txt(g.jonas); ok(['5550001', 'Schuhgröße', 'Zweitjob AG', 'Tuba', 'https://x/y'].every(t => j2.includes(t)), 'auch verworfene Vorschläge löschen dort nichts');
+  v = await vorg(); const offen = v.filter(x => x.st === 'offen' && (x.gvon || x.sync)); ok(!offen.length, 'nichts wird noch einmal gefragt ' + offen.map(x => x.ziel + ' ' + x.items.join()).join(' | ')); const w0 = D.rufe.length; await ab(); ok(!D.rufe.slice(w0).some(r => /Create|Update|Delete/.test(r)) && (await vorg()).filter(x => x.gvon || x.sync).length === v.filter(x => x.gvon || x.sync).length, 'danach herrscht Ruhe');
+  // Später bei Google angelegt: einer neu, einer ohne Neues
+  g.nele = D.neu({ names: n('Nele', 'Nachzügler'), emailAddresses: mail('nele@example.org') }); await ab(); const vn = await von(g.nele); ok(vn && vn.st === 'offen' && vn.ziel === 'neu', 'später bei Google Angelegtes kommt in den Eingang');
+  // In ABC Kontakte gelöscht: der eigene Kontakt der Person bleibt bei Google
+  await pg.evaluate(() => { const S = KB_TEST_API.S(); S.per = S.per.filter(p => p.id !== 'P-002'); }); await ab(); ok(!!hier(g.jonas) && await pg.evaluate(() => KB_TEST_API.S().abgg.res.bleibt.some(b => b.art === 'eigen')), 'hier gelöscht, dort bleibt der schon vorher vorhandene Kontakt');
+  await konten(); await pg.click('[data-act="abTrennen"][data-ds="g"]'); await pg.click('[data-act="abTrennenDo"][data-weg="1"]'); await pg.waitForTimeout(700); await ruhe();
+  ok(Object.values(g).every(x => hier(x) && !/"abc-/.test(txt(x))) && D.per.size === Object.keys(g).length, 'Trennen mit Entfernen: alle eigenen Kontakte der Person bleiben, ohne Kennung (' + D.per.size + ')'); ok(txt(g.jonas).includes('contactGroups/chor') && D.grp.length === 1, 'eigene Labels bleiben, die der App sind weg');
+  ok(errs.length === 0, 'keine Fehler im Browser ' + errs.slice(0, 3).join(' | ')); await ctx.close();
+}
