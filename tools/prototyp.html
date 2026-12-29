@@ -2925,7 +2925,7 @@ function grpGanzRein(){if(isKind()||!window.KB_GRUPPEN||window.KB_STORE&&window.
   allPer().forEach(p=>{const a=grpOf(p),b=grpGanz(a);if(!gl(a,b)){setGrp(p,b);n++}});[...S.fam,...(S.archF||[])].forEach(f=>{const a=hhGrp(f),b=grpGanz(a);if(!gl(a,b)){setHHGrp(f,b);n++}});[...S.org,...(S.archO||[])].forEach(o=>{const a=orgGrp(o),b=grpGanz(a);if(!gl(a,b)){setOrgGrp(o,b);n++}});
   S.vorg.forEach(v=>{if(v.status==='offen')[v,v.rec].forEach(x=>{if(x&&Array.isArray(x.grp))x.grp=grpGanz(x.grp)})});
   const nutzt=new Set([...allPer().flatMap(grpOf),...[...S.fam,...(S.archF||[])].flatMap(hhGrp),...[...S.org,...(S.archO||[])].flatMap(orgGrp)]),K=KB_GRUPPEN,weg=new Set();
-  S.kats.filter(k=>/[;,]/.test(k)).forEach(k=>{const t=K.stuecke(k);if(t.some(K.bruch)&&t.filter(K.bruch).every(x=>S.kats.includes(x)))t.forEach(x=>{if(x!==k&&!nutzt.has(x))weg.add(x)})});
+  S.kats.filter(k=>/[;,]/.test(k)).forEach(k=>{const t=K.stuecke(k);const alle=t.filter(K.bruch).every(x=>S.kats.includes(x));if(t.some(K.bruch))t.forEach(x=>{if(x!==k&&!nutzt.has(x)&&S.kats.includes(x)&&(alle||K.bruch(x)))weg.add(x)})});
   if(weg.size)S.kats=S.kats.filter(k=>!weg.has(k));
   if(n||weg.size)log('Zerrissene Gruppennamen zusammengesetzt: '+n+(n===1?' Kontakt':' Kontakte')+(weg.size?', entfernt: '+[...weg].join(' · '):''));return n}
 function ohneJahrRein(){let n=0;const d0=d=>'1900'+d.slice(4),tag=t=>{if(t&&ohneJ(t.datum)&&(!t.ohneJahr||t.datum!==d0(t.datum))){t.datum=d0(t.datum);t.ohneJahr=true;n++}};

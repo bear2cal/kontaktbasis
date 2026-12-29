@@ -128,7 +128,12 @@
       let n = 0; const t = lang.find(([, t]) => { let k = 0, j = i; while (k < t.length && j < l.length) { const s = grpStuecke(l[j]); if (!s.length || s.some((x, m) => x !== t[k + m])) return false; k += s.length; j++; } n = j - i; return k === t.length; });
       if (t) { out.push(t[0]); i += n; } else out.push(l[i++]);
     }
-    return [...new Set(out)];
+    // Umsortiert oder einzeln entfernt: Ein Stück mit offener Klammer, das nur zu einer Gruppe passt, verrät den Bruch auch ohne seine Nachbarn
+    let r = [...new Set(out)];
+    r.filter(x => grpBruch(x)).forEach(x => { if (!r.includes(x)) return; const z = lang.filter(([k, t]) => k !== x && t.includes(x)); if (z.length !== 1) return;
+      const [k, t] = z[0], alle = t.every(y => r.includes(y)), weg = new Set(t.filter(y => alle || grpBruch(y) || !da.has(y)));
+      r = [...new Set(r.map(y => y === x ? k : y))].filter(y => y === k || !weg.has(y)); });
+    return r;
   }
   function cellIn(type, v) {
     if (v === undefined || v === null) v = '';

@@ -31,6 +31,18 @@ module.exports = async ({ page, ok, wait, BASE, MockWB, attach }) => {
   await konten(); await pg.click('[data-act="abJetzt"][data-ds="g"]'); await pg.waitForTimeout(400); await ruhe();
   ok(lab() === ['ABC Kontakte', ...K].sort().join('|') && von('P-2') === ['ABC Kontakte', 'Familie', G].sort().join('|') && von('O-1').includes(G) && von('F-1').includes(G), 'der nächste Abgleich räumt bei Google auf: ' + lab());
   ok(await pg.evaluate(() => !KB_TEST_API.S().vorg.some(v => v.status === 'offen')), 'ohne Rückfrage im Eingang');
+  // Fund 29.12.2026 abends: Bruchstücke blieben, wenn sie umsortiert waren, die Übertragung abbrach oder noch ein fremder Kontakt darin stand
+  ok((await ganz(['Steuer)', 'Familie', 'Dienstleister (Arzt', 'Handwerk'], K)).split('|').sort().join('|') === [G, 'Familie'].sort().join('|'), 'umsortierte Bruchstücke werden eine Gruppe');
+  ok(await ganz(['Dienstleister (Arzt', 'Freunde'], K) === `${G}|Freunde` && await ganz(['Steuer)', 'Handwerk'], [...K, 'Handwerk']) === `${G}|Handwerk`, 'ein einzelnes Bruchstück auch, die echte Gruppe „Handwerk“ bleibt dabei');
+  const gr = (name, cd) => { const g = { resourceName: 'contactGroups/z' + (++D.n), etag: 'x', name, groupType: 'USER_CONTACT_GROUP', clientData: cd ? [{ key: 'abc-gruppe', value: name }] : [] }; D.grp.push(g); return g; }, rein = (p, g) => (p.memberships = p.memberships || []).push({ contactGroupMembership: { contactGroupResourceName: g.resourceName } });
+  const zs = [gr(T[0], true), gr(T[1], true), gr(T[2], false)]; zs.forEach(g => rein(D.id('P-2'), g));
+  const nl = D.neu({ names: [{ givenName: 'Nora', familyName: 'Fremd' }], memberships: [] }), fremd = [...D.per.values()].find(p => p.resourceName === nl.resourceName); rein(fremd, zs[0]); const eigenes = gr('Steuer', false); rein(fremd, eigenes);
+  const nurAlt = JSON.stringify([fremd.names, fremd.etag]);
+  // Der letzte Schritt scheitert: die Bruchstücke müssen da schon weg sein
+  await pg.evaluate(() => { const p = KB_TEST_API.S().per.find(p => p.id === 'P-2'); p.spitzname = 'Janni'; KB_TEST_API.S().per.push({ id: 'P-9', famId: '', vorname: 'Ute', nachname: 'Neu', kreise: ['Freunde'], kategorie: 'Freunde', status: 'aktiv', tage: [], rel: [] }); });
+  D.stoer = [1, 403, 'kein Platz']; await konten(); await pg.click('[data-act="abJetzt"][data-ds="g"]'); await pg.waitForTimeout(400); await ruhe();
+  ok(!T.some(t => lab().split('|').includes(t)) && !D.id('P-9'), 'Bruchstücke sind auch nach einer abgebrochenen Übertragung weg: ' + lab());
+  ok(lab().split('|').includes('Steuer') && D.per.has(fremd.resourceName) && JSON.stringify([fremd.names, fremd.etag]) === nurAlt && von('P-2') === ['ABC Kontakte', 'Familie', G].sort().join('|'), 'eigene Labels und fremde Kontakte bleiben');
   const kat = await pg.evaluate(() => { const A = KB_TEST_API, t = A.toVcard('P-1'), r = A.parseVcard(t)[0], r2 = A.parseVcard(t.replace(/\\,/g, ','))[0]; return [r.grp, r2.grp].map(g => g.join('|')); }); ok(kat.every(k => k === `${G}|Freunde`), 'vCard hin und zurück, auch ohne Maskierung: ' + kat.join(' / '));
   ok(errs.length === 0, 'keine Fehler im Browser ' + errs.slice(0, 3).join(' | ')); await ctx.close();
 };

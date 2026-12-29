@@ -450,7 +450,17 @@ const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
     pl.grpNeu=pl.namen.filter(n=>!lab.has(n));pl.grpName=pl.G.grp.filter(g=>{const m=gCd(g,'abc-gruppe')[0];return m&&pl.namen.includes(m)&&lab.get(m)===g&&abTxt(g.name)!==m})},
   // Eigene Labels ohne Gruppe in ABC Kontakte: nur entfernen, wenn kein Kontakt darin bleibt, den die App nicht führt
   gruppenWeg(pl){const bleibt=new Set();pl.G.kontakte.forEach(e=>{if(!e.ids.length)gRnGrp(e.roh).forEach(r=>bleibt.add(r))});pl.bleibt.forEach(e=>gRnGrp(e.roh).forEach(r=>bleibt.add(r)));
-    pl.grpWeg=pl.G.grp.filter(g=>{const m=gCd(g,'abc-gruppe')[0];return m&&!pl.namen.includes(m)&&!bleibt.has(g.resourceName)})},
+    pl.grpWeg=pl.G.grp.filter(g=>{const m=gCd(g,'abc-gruppe')[0];return m&&!pl.namen.includes(m)&&!bleibt.has(g.resourceName)});
+    // Bruchstücke eines Gruppennamens mit Komma sind nie eigene Gruppen: weg damit, auch ohne Kennung und auch wenn noch jemand darin steht (Kontakte bleiben)
+    const K=window.KB_GRUPPEN,nm=g=>gCd(g,'abc-gruppe')[0]||abTxt(g.name),kn=new Set([...pl.namen,...(S.kats||[])].map(n=>n.toLowerCase())),in_=new Map();pl.grpBruch=[];if(!K)return;
+    pl.G.kontakte.forEach(e=>gRnGrp(e.roh).forEach(r=>{if(!in_.has(r))in_.set(r,[]);in_.get(r).push(e)}));
+    pl.namen.filter(n=>/[;,]/.test(n)).forEach(n=>{const t=K.stuecke(n).map(x=>x.toLowerCase()),l=pl.G.grp.filter(g=>!kn.has(nm(g).toLowerCase())&&t.includes(nm(g).toLowerCase())),br=l.filter(g=>K.bruch(nm(g)));if(!br.length)return;
+      const drin=new Set(br.flatMap(g=>(in_.get(g.resourceName)||[]).map(e=>e.rid)));
+      // Ein Stück ohne offene Klammer („Handwerk“) könnte ein eigenes Label der Person sein: nur mit denselben Kontakten wie die Bruchstücke
+      l.forEach(g=>{const m=in_.get(g.resourceName)||[];if(!pl.grpBruch.includes(g)&&(br.includes(g)||(gCd(g,'abc-gruppe').length?m.every(e=>e.ids.length||drin.has(e.rid)):m.length&&m.every(e=>drin.has(e.rid)))))pl.grpBruch.push(g)})});
+    const b=new Set(pl.grpBruch.map(g=>g.resourceName));pl.grpWeg=pl.grpWeg.filter(g=>!b.has(g.resourceName));
+    // Kontakte darin zuerst schreiben, dann die Bruchstücke löschen: so räumt auch eine später abbrechende Übertragung auf
+    const h=x=>gRnGrp(x.e.roh).some(r=>b.has(r));pl.bruchN=pl.upd.filter(h).length;pl.upd=[...pl.upd.filter(h),...pl.upd.filter(x=>!h(x))]},
   von:(e,id,pl)=>gVon(e.roh,pl),
   async tun(pl,o,R){const fehl=(k,e)=>abFehler(R,k,e);
     for(const n of pl.grpNeu){try{const g=await gRuf('POST','contactGroups',{contactGroup:{name:n,clientData:[{key:'abc-gruppe',value:n}]},readGroupFields:'name,groupType,clientData'},true);pl.lab.set(n,g);pl.nameOf.set(g.resourceName,n);R.grp++}catch(e){if(e.status!==400&&e.status!==409)throw e;R.fehl.push({grp:n,t:e.message.slice(0,160)})}}
@@ -458,7 +468,9 @@ const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
     const setzFoto=async(k,p)=>{try{const r=k.bild?await gRuf('PATCH',p.resourceName+':updateContactPhoto',{photoBytes:k.bild,personFields:'metadata'}):gFotoFehlt(p)?{}:await gRuf('DELETE',p.resourceName+':deleteContactPhoto?personFields=metadata');if(r.person)Object.assign(p,{etag:r.person.etag,metadata:r.person.metadata});R.foto++}catch(e){if(e.status!==400&&e.status!==404)throw e;fehl(k,e)}};
     // Bild zuerst: es ändert die Fassung des Kontakts, die beim Schreiben genannt werden muss
     for(const x of pl.foto){await setzFoto(x.k,x.e.roh);o.schritt(1)}
-    for(const s of abTeile(pl.upd,G_PAKET)){await gPaket(s,async l=>{const m={};l.forEach(x=>{const b=gKoerper(x,pl);m[b.resourceName]=b});
+    const labWeg=async g=>{try{await gRuf('DELETE',g.resourceName+'?deleteContacts=false')}catch(e){if(e.status!==404)throw e}};
+    const bruchWeg=async()=>{for(const g of pl.grpBruch.splice(0)){await labWeg(g);R.lab=(R.lab||0)+1}};if(!pl.bruchN)await bruchWeg();
+    for(const s of [...abTeile(pl.upd.slice(0,pl.bruchN),G_PAKET),null,...abTeile(pl.upd.slice(pl.bruchN),G_PAKET)]){if(!s){await bruchWeg();continue}await gPaket(s,async l=>{const m={};l.forEach(x=>{const b=gKoerper(x,pl);m[b.resourceName]=b});
         const r=await gRuf('POST','people:batchUpdateContacts',{contacts:m,updateMask:G_MASKE,readMask:G_MASKE+',metadata',sources:['READ_SOURCE_TYPE_CONTACT']});
         l.forEach(x=>gDanach(()=>{const a=(r.updateResult||{})[x.e.rid];if(a&&a.person)abZurueck('g',x,gVon(a.person,pl))}));R.upd+=l.length;gFrischSet(l.map(x=>x.e.rid))},fehl,o.versuch>1);o.schritt(s.length)}
     const mitBild=[];
@@ -466,7 +478,7 @@ const AB_G={name:'Google Kontakte',kurz:'Google',verknuepfen:true,
         const by=new Map(l.map(x=>[x.k.id,x]));(r.createdPeople||[]).forEach(y=>{const p=y.person,x=p&&by.get(gCd(p,'abc-id')[0]);if(!x)return;gDanach(()=>abZurueck('g',x,gVon(p,pl)));gFrischSet([p.resourceName]);if(x.k.bild)mitBild.push([x.k,p])});R.neu+=l.length},fehl,o.versuch>1);o.schritt(s.length)}
     for(let i=0;i<mitBild.length;i++){abSagt('Bilder werden übertragen: '+(i+1)+' von '+mitBild.length);await setzFoto(...mitBild[i])}
     if(o.loeschen)await this.weg(pl.del,R);
-    if(o.loeschen||!pl.del.length)for(const g of pl.grpWeg)await gRuf('DELETE',g.resourceName+'?deleteContacts=false')},
+    if(o.loeschen||!pl.del.length)for(const g of pl.grpWeg)await labWeg(g)},
   async weg(l,R){for(const s of abTeile(l,500)){await gRuf('POST','people:batchDeleteContacts',{resourceNames:s.map(e=>e.rid)});R.del+=s.length;gFrischSet(s.map(e=>e.rid))}},
   // Beim Trennen: Kontakte, die vorher schon da waren, bleiben. Nur Kennung und Gruppen der App gehen wieder ab
   async loesen(l,R){const eig=new Set(this.labels||[]);for(const s of abTeile(l,200))await gPaket(s.map(e=>({k:{id:e.id},e})),async t=>{const m={};t.forEach(({e})=>{const p=e.roh;m[e.rid]={resourceName:e.rid,etag:p.etag,metadata:{sources:((p.metadata||{}).sources||[]).filter(q=>q.type==='CONTACT').map(q=>({type:q.type,id:q.id,etag:q.etag}))},
@@ -523,7 +535,7 @@ const AB_DIENST={g:AB_G,o:AB_O};
 /* ---------- Ausführen ---------- */
 function abSagt(t){AL.text=t;const e=document.getElementById('abStatus');if(e)e.textContent=t}
 const abZahl=(n,a,b)=>n+' '+(n===1?a:b);
-const abKurzBericht=r=>[r.neu&&r.neu+' neu angelegt',r.verb&&r.verb+' verknüpft',r.upd-(r.verb||0)>0&&r.upd-(r.verb||0)+' aktualisiert',r.del&&r.del+' entfernt',r.off&&abZahl(r.off,'Vorschlag','Vorschläge')+' im Eingang',r.hol&&abZahl(r.hol,'neuer Kontakt','neue Kontakte')+' im Eingang'].filter(Boolean).join(' · ')||'alles aktuell';
+const abKurzBericht=r=>[r.neu&&r.neu+' neu angelegt',r.verb&&r.verb+' verknüpft',r.upd-(r.verb||0)>0&&r.upd-(r.verb||0)+' aktualisiert',r.del&&r.del+' entfernt',r.lab&&abZahl(r.lab,'zerrissenes Label','zerrissene Labels')+' bei Google entfernt',r.off&&abZahl(r.off,'Vorschlag','Vorschläge')+' im Eingang',r.hol&&abZahl(r.hol,'neuer Kontakt','neue Kontakte')+' im Eingang'].filter(Boolean).join(' · ')||'alles aktuell';
 async function abLauf(ds,fn){if(AL.an)return;AL.an=ds;delete AL.f[ds];abLokSet(ds,{fehler:null});render();
   try{return await fn()}catch(e){AL.f[ds]={t:e.message,code:e.code||'',am:Date.now()};abLokSet(ds,{fehler:AL.f[ds]});if(!e.code)console.error(e);else if(e.code==='anmelden')abLokSet(ds,{hand:true})}finally{AL.an='';AL.text='';if(!document.querySelector('.scrim')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()}}
 /* Eine lange Übertragung wird am Telefon leicht unterbrochen: Bildschirm aus, andere App, Funkloch. Darum gilt der Dienst ab dem ersten Schreiben
@@ -537,7 +549,7 @@ async function abAusfuehren(pl,o){const ds=pl.ds,sum={};let wach=null;const wach
   try{for(let v=0;;v++){try{
       if(!pl){pl=await abPlanen(ds);o=Object.assign({},o,{loeschen:o.loeschen&&!abVielWeg(pl),nurDort:false})}
       const r=await abRunde(pl,Object.assign({},o,{versuch:v}));Object.keys(sum).forEach(k=>{r[k]=(r[k]||0)+sum[k]});setz(null);abLokSet(ds,{lauf:0});save();return r}
-    catch(e){const R=e.R||{};['neu','upd','del'].forEach(k=>{sum[k]=(sum[k]||0)+(R[k]||0)});const fertig=(sum.neu||0)+(sum.upd||0),ges=Math.max(fertig,abCfg(ds).mitten?abCfg(ds).mitten.ges:0);setz({n:fertig,ges});
+    catch(e){const R=e.R||{};['neu','upd','del','lab'].forEach(k=>{sum[k]=(sum[k]||0)+(R[k]||0)});const fertig=(sum.neu||0)+(sum.upd||0),ges=Math.max(fertig,abCfg(ds).mitten?abCfg(ds).mitten.ges:0);setz({n:fertig,ges});
       if(!abStoerung(e)||v>=5){if(!abStoerung(e)&&e.code!=='anmelden')abLokSet(ds,{lauf:0});log('Abgleich mit '+AB_DIENST[ds].name+' unterbrochen nach '+fertig+' von '+ges+': '+e.message);save();throw e}
       save();pl=null;abSagt('Kurz unterbrochen, es geht gleich weiter ('+fertig+' von '+ges+' übertragen)');await abWart(5000*2**v);await abSichtbar()}}}
   finally{document.removeEventListener('visibilitychange',wache);if(wach)wach.release().catch(()=>{})}}
@@ -549,13 +561,13 @@ async function abRunde(pl,o){const ds=pl.ds,R={neu:0,upd:0,del:0,foto:0,grp:0,fe
   o.schritt=x=>{n+=x;abSagt(n+' von '+ges+' übertragen')};if(ges)o.schritt(0);
   try{await AB_DIENST[ds].tun(pl,o,R)}catch(e){e.R=R;throw e}
   if(o.loeschen)pl.del.forEach(e=>{if(!pl.soll.some(k=>k.id===e.id))abEchoSet(ds,e.id,null)});
-  const res={neu:R.neu,upd:R.upd,del:R.del,off:neuE,hol:geholt,verb:pl.verb.length,halt:pl.halt.size,ign:abIgn().size,verl:pl.verl,fehl:R.fehl.slice(0,40),bleibt:pl.bleibt.slice(0,40).map(e=>({n:e.name||e.id,art:e.art,u:AB_DIENST[ds].link(e)})),wart:o.loeschen?0:pl.del.length};
+  const res={neu:R.neu,upd:R.upd,del:R.del,lab:R.lab||0,off:neuE,hol:geholt,verb:pl.verb.length,halt:pl.halt.size,ign:abIgn().size,verl:pl.verl,fehl:R.fehl.slice(0,40),bleibt:pl.bleibt.slice(0,40).map(e=>({n:e.name||e.id,art:e.art,u:AB_DIENST[ds].link(e)})),wart:o.loeschen?0:pl.del.length};
   S['abg'+ds]=Object.assign({},abCfg(ds),{an:true,sig:pl.sig,last:new Date().toISOString(),erst:abCfg(ds).erst||T,n:pl.soll.length,res});
   AL.plan=null;abLokSet(ds,{hand:false}); // sig vom Zeitpunkt des Vergleichs: inzwischen Geändertes kommt beim nächsten Mal dran
-  if(R.neu||R.upd||R.del||neuE||geholt||R.fehl.length||!o.auto)log('Abgleich mit '+AB_DIENST[ds].name+(o.auto?' (automatisch)':'')+': '+abKurzBericht(res)+(pl.verl?', '+abZahl(pl.verl,'verlorene Angabe','verlorene Angaben')+' wiederhergestellt':'')+(R.fehl.length?', '+R.fehl.length+' nicht übertragen':''));
+  if(R.neu||R.upd||R.del||R.lab||neuE||geholt||R.fehl.length||!o.auto)log('Abgleich mit '+AB_DIENST[ds].name+(o.auto?' (automatisch)':'')+': '+abKurzBericht(res)+(pl.verl?', '+abZahl(pl.verl,'verlorene Angabe','verlorene Angaben')+' wiederhergestellt':'')+(R.fehl.length?', '+R.fehl.length+' nicht übertragen':''));
   save();
   // Kontakte, die nichts Neues brachten, gleich verknüpfen
-  if(pl.zu&&!o.zwei){const r2=await abRunde(await abPlanen(ds),Object.assign({},o,{zwei:true,nurDort:false}));['neu','upd','verb','del','off','hol','verl'].forEach(k=>{r2[k]=(r2[k]||0)+(res[k]||0)});r2.fehl=[...res.fehl,...r2.fehl].slice(0,40);save();return r2}
+  if(pl.zu&&!o.zwei){const r2=await abRunde(await abPlanen(ds),Object.assign({},o,{zwei:true,nurDort:false}));['neu','upd','verb','del','lab','off','hol','verl'].forEach(k=>{r2[k]=(r2[k]||0)+(res[k]||0)});r2.fehl=[...res.fehl,...r2.fehl].slice(0,40);save();return r2}
   return res}
 const abAuto=ds=>abLauf(ds,async()=>{const pl=await abPlanen(ds);await abAusfuehren(pl,{auto:true,loeschen:!abVielWeg(pl)})});
 
@@ -635,6 +647,7 @@ const abVorschau=ds=>abLauf(ds,async()=>{const A=AB_DIENST[ds],pl=AL.plan=await 
   const z=(n,t,s)=>n?`<div class="row"><div class="when num">${n}</div><div class="grow"><div class="t" style="white-space:normal">${t}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`:'';const gl=pl.imp.filter(x=>x.gl.length),nur=pl.imp.filter(x=>!x.gl.length),namen=l=>`<span translate="no">${esc(l.slice(0,12).join(', '))+(l.length>12?' …':'')}</span>`;const zahl=a=>pl.neu.filter(x=>x.k.id[0]===a).length;
   const art=[[zahl('P'),'Person','Personen'],[zahl('F'),'Haushalt','Haushalte'],[zahl('O'),'Organisation','Organisationen']].filter(x=>x[0]).map(x=>abZahl(...x)).join(' · ');
   modal('Vorschau: '+A.name,`<div class="rows" id="abVor">${z(pl.neu.length,pl.neu.length===1?'Kontakt wird dort neu angelegt':'Kontakte werden dort neu angelegt',art)}${z(pl.upd.length-pl.verb.length,pl.upd.length-pl.verb.length===1?'Kontakt wird aktualisiert':'Kontakte werden aktualisiert')}${z(pl.namen.length,pl.namen.length===1?'Gruppe':'Gruppen','Alle übertragenen Kontakte stehen zusätzlich in der Gruppe „ABC Kontakte“')}
+    ${z((pl.grpBruch||[]).length,pl.grpBruch&&pl.grpBruch.length===1?'zerrissenes Label wird bei Google entfernt':'zerrissene Labels werden bei Google entfernt',(pl.grpBruch||[]).length?'Die Kontakte darin bleiben: '+namen(pl.grpBruch.map(g=>g.name)):'')}
     ${z(pl.offN,pl.offN===1?'Änderung von dort kommt in den Eingang':'Änderungen von dort kommen in den Eingang')}${z(pl.del.length,pl.del.length===1?'Kontakt wird dort entfernt':'Kontakte werden dort entfernt','Es gibt sie in ABC Kontakte nicht mehr: '+esc(pl.del.slice(0,12).map(e=>e.name).join(', '))+(pl.del.length>12?' …':''))}
  ${z(pl.verb.length,pl.verb.length===1?'Kontakt gibt es dort schon und wird verknüpft':'Kontakte gibt es dort schon und werden verknüpft',pl.verb.length?'Gleicher Name und gleiche Nummer, E-Mail, Adresse oder Geburtstag. Was nur dort steht, bleibt erhalten: '+namen(pl.verb.map(x=>x.e.name)):'')}
     ${z(gl.length,gl.length===1?'Kontakt kommt zur Klärung in den Eingang':'Kontakte kommen zur Klärung in den Eingang',gl.length?'Vielleicht gibt es sie in ABC Kontakte schon. Bis du entscheidest, entsteht bei Google nichts doppelt: '+namen(gl.map(x=>x.e.name)):'')}
