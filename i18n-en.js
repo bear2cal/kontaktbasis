@@ -4197,4 +4197,5 @@ window.KB_I18N_EN = {
   "nicht gelesen": "not read",
   "1 Eintrag konnte nicht gelesen werden:": "1 entry could not be read:",
   "{0} Einträge konnten nicht gelesen werden:": "{0} entries could not be read:",
+  "keine weiteren Angaben": "no further details",
 };
