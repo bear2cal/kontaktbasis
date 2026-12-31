@@ -5463,9 +5463,26 @@ function datVal(el,name){if(typeof el==='string')el=$(el);if(!el)return '';const
   if(r&&r.d!==undefined){el.classList.remove('dt-bad');return r.d}
   el.classList.add('dt-bad');try{el.focus()}catch(x){}
   toast((name?name+': ':'')+(r&&r.fehlt?'bitte mit Jahr eintragen, z. B. 09.02.1968':'Datum bitte als '+DT_PH[art]+' eintragen, z. B. '+(art==='geb'?'9.2.68 oder 9.2.':'9.2.68')));return null}
+// Punkte beim Tippen: nach zweistelligem Tag und Monat von selbst, Komma/Schrägstrich/Leerzeichen werden sofort zum Punkt
+// (die Zifferntastatur des iPhones hat keinen Punkt). t = Text nach dem Tastendruck, liefert den Text mit Punkten.
+function datPunkte(t){let m;
+  if((m=t.match(/^(\d\d)\.(\d\d)-$/))&&+m[2]>12)return m[1]+m[2]+'-'; // 1968-02-09 von Hand
+  if((m=t.match(/^(\d{1,2}(?:\.\d{1,2})?)(\.?)[.,\/\- ]$/)))return m[1]+'.'; // Trennzeichen, auch direkt nach einem Punkt von selbst
+  if((m=t.match(/^(\d\d)(\d{1,2})$/))&&dOk(2000,1,+m[1]))t=m[1]+'.'+m[2]; // Punkt war gelöscht, Tippen geht weiter
+  if((m=t.match(/^(\d{1,2}\.(\d\d))(\d{1,2})$/))&&dOk(2000,+m[2],1))t=m[1]+'.'+m[3];
+  if((m=t.match(/^(\d\d)$/))&&dOk(2000,1,+m[1]))return t+'.';
+  if((m=t.match(/^(\d{1,2})\.(\d\d)$/))&&dOk(2000,+m[2],+m[1]))return t+'.';
+  return t}
+function datTipp(el,ev){if(!/^insert(Composition)?Text$/.test(ev.inputType||''))return;const v=el.value,c=el.selectionStart;let n=v;
+  if(c===v.length)n=datPunkte(v);else if(v[c-1]===','&&/^[\d.,]+$/.test(v))n=v.slice(0,c-1)+'.'+v.slice(c);
+  if(n===v)return;el.value=n;const k=c===v.length?n.length:c;try{el.setSelectionRange(k,k)}catch(x){}
+  el.dtNeu=true} // nach dem Setzen per Skript meldet der Browser beim Verlassen oft kein change mehr
+const datMelden=el=>{if(el.dtNeu)el.dispatchEvent(new Event('change',{bubbles:true}))};
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.dtNeu)ev.target.dtNeu=false},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target)datMelden(ev.target)},true);
 document.addEventListener('focusout',ev=>{const el=ev.target;if(!el||!el.classList||!el.classList.contains('dt-in'))return;const r=datParse(el.value,el.dataset.dt||'geb');
-  if(r&&r.d!==undefined){el.classList.remove('dt-bad');const s=datShow(r.d);if(s!==el.value){el.value=s;el.dispatchEvent(new Event('change',{bubbles:true}))}}else if(el.value.trim())el.classList.add('dt-bad')});
-document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.classList)return;if(el.classList.contains('dt-in')){el.classList.remove('dt-bad');return}
+  if(r&&r.d!==undefined){el.classList.remove('dt-bad');const s=datShow(r.d);if(s!==el.value){el.value=s;el.dtNeu=true}}else if(el.value.trim())el.classList.add('dt-bad');datMelden(el)});
+document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.classList)return;if(el.classList.contains('dt-in')){el.classList.remove('dt-bad');datTipp(el,ev);return}
   if(!el.classList.contains('dt-nat')||!el.value)return;const t=el.closest('.dt-w').querySelector('.dt-in');const keepOJ=t.dataset.dt==='geb'&&/^\d{1,2}\.\d{1,2}\.$/.test(t.value.trim());
   t.value=keepOJ?el.value.slice(8)+'.'+el.value.slice(5,7)+'.':fmt(el.value);t.classList.remove('dt-bad');t.dispatchEvent(new Event('change',{bubbles:true}))});
 // Kalender öffnen: mit dem bisherigen Datum vorbelegt

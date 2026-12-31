@@ -3703,6 +3703,7 @@ const server = http.createServer((req, res) => {
   await require('./suche-alt-pruefen.js')({ page, ok, BASE });
   await require('./ohnejahr-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./ausrichtung-pruefen.js')({ page, ok, BASE });
+  await require('./datum-punkte-pruefen.js')({ page, ok, BASE });
 
   await b.close(); server.close();
 
