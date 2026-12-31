@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-18t95iEyYAAu6gbNWPzGYtHo+0/aB/SmHsxRBH/B1P8=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-cnFJzK9Eeqz4s6Ut8kvKqTLKIiZ928n1QjBFChDEbiY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+EURolkYsShkWa1QtOGsggsC9b8E7tEyK6FrmNkyjbA=' 'sha256-6RG9KWiv9hxd88G3DiJlXLyQwdN62ZZI+38gM9RqTK4=' 'sha256-Duyx2irS848fzg7caeydlWJjBf2CNb/owtRGlAbCDRg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https://api.onedrive.com https://*.1drv.com https://*.sharepoint.com https://*.livefilestore.com https://*.microsoftpersonalcontent.com https://*.svc.ms https://people.googleapis.com https://sheets.googleapis.com https://www.googleapis.com https://openplzapi.org https://nominatim.openstreetmap.org https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org; frame-src 'self' https://login.microsoftonline.com https://login.live.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ABC Kontakte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -647,7 +647,7 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:34p
 <script src="google.js"></script>
 <script src="store-google.js"></script>
 <script src="store.js"></script>
-<script>window.KB_BUILD="2026-12-29 22:49";</script>
+<script>window.KB_BUILD="2026-12-31 20:41";</script>
 <script>
 window.KB_MAIN=function(){
 const KAT=['Familie','Freunde','Nachbarn','Beruf','Verein'];
@@ -1325,7 +1325,9 @@ const KW_ART=['E-Mail','Mobil','Telefon','Fax','Adresse','Web','Social Media','M
 const KW_TYP=['privat','geschäftlich','Schule','Zentrale','sonstige'];
 const O=id=>(S.org||[]).find(o=>o.id===id)||(S.archO||[]).find(o=>o.id===id);
 const ownerName=id=>!id?'':id[0]==='P'?pname(P(id)):id[0]==='F'?fname(F(id)):id[0]==='O'?(O(id)||{}).name||id:id;
-const normPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+49'+d.slice(1);return d.replace(/\D/g,'').slice(-9)};
+// reine Funktionen, die beim Vergleichen vieler Kontakte millionenfach laufen: Ergebnis je Text merken
+const gemerkt=fn=>{let m=new Map();return x=>{const k=String(x||'');let r=m.get(k);if(r===undefined){r=fn(k);if(m.size>40000)m=new Map();m.set(k,r)}return r}};
+const normPhone=gemerkt(s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+49'+d.slice(1);return d.replace(/\D/g,'').slice(-9)});
 // gleiche Webseite: ohne https://, www. und Schrägstrich am Ende
 const webKey=v=>String(v||'').toLowerCase().trim().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/+$/,'');
 const normVal=(art,v)=>art==='Mobil'||art==='Telefon'?normPhone(v):art==='Adresse'?adrKey(v):art==='Web'?webKey(v):String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -1613,6 +1615,13 @@ function recNote(r){r=r||{};const L=[(r.felder||{}).notiz||''];
   (r.tage||[]).forEach(t=>{if(t.vn&&t.datum)L.push(t.vn+' *Birthday '+gebStr(t.datum))});return L.filter(Boolean).join('\n')}
 // „Todestag (Onkel Herbert)“, „Todestag der Mutter“: wessen Todestag es ist, darf beim Einlesen nicht verloren gehen
 const vcTodLbl=lb=>{const m=lb.match(/^Todestag \((.*)\)$/);return m?m[1]:new RegExp('^(?:[†✝]|'+TOD_W+')$','i').test(lb.trim())?'':lb.trim()};
+/* Notizen aus alten Abgleichen (Fund 31.12.2026: Handy und Outlook haben denselben Block hunderte Male angehängt, dazu bis zu 97.000 Leerzeilen):
+   viele Leerzeilen hintereinander werden eine, in sehr langen Notizen bleibt jeder wortgleiche Absatz einmal stehen. Kein Text geht verloren. */
+const NOTIZ_LANG=8000;
+function notizKlein(t){t=String(t||'');if(t.length<NOTIZ_LANG&&!/\n[^\S\n]*\n[^\S\n]*\n[^\S\n]*\n/.test(t))return t;
+  const abs=[];let cur=[];t.replace(/\r/g,'').split('\n').forEach(l=>{l=l.trimEnd();if(l)cur.push(l);else if(cur.length){abs.push(cur.join('\n'));cur=[]}});if(cur.length)abs.push(cur.join('\n'));
+  let l=abs;if(abs.join('\n\n').length>=NOTIZ_LANG){const da=new Set();l=abs.filter(a=>{const k=a.replace(/\s+/g,' ').trim();return !da.has(k)&&!!da.add(k)})}
+  return l.join('\n\n')}
 function parseVcard(txt){
   const cards=txt.replace(/\r?\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1);
   const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
@@ -1624,7 +1633,7 @@ function parseVcard(txt){
       const typ=typOf(key,g);
       if(prop==='N'){const [n,v,,pre,suf]=val.split(';');r._n=!!((n||'').trim()||(v||'').trim());r.nachname=un(n||'');r.vorname=un(v||'');r.titel=un(pre||'');r.suffix=un(suf||'')}
       else if(prop==='FN'&&!r.nachname&&!r._n){r._fn=un(val);const t=nmSplit(un(val));r.nachname=t.nachname;r.vorname=t.vorname}
-      else if(prop==='X-ABSHOWAS'&&/COMPANY/i.test(val))r.firma=true;
+      else if(prop==='X-ABSHOWAS'&&/COMPANY/i.test(val)||prop==='KIND'&&/^(org|company)/i.test(val))r.firma=true;
       else if(prop==='UID'||prop==='X-ABUID')r.uid=r.uid||val;
       else if(prop==='X-KONTAKTBASIS-ID')r.kbId=val.trim();
       else if(prop==='CATEGORIES')r.kategorien=[...(r.kategorien||[]),...val.split(/(?<!\\),/).map(x=>un(x).trim()).filter(Boolean)];
@@ -1634,10 +1643,11 @@ function parseVcard(txt){
       else if(prop==='X-PHONETIC-FIRST-NAME')r.felder.phonVor=un(val);
       else if(prop==='X-PHONETIC-LAST-NAME')r.felder.phonNach=un(val);
       else if(prop==='X-MAIDENNAME')r.felder.geburtsname=un(val);
-      else if(prop==='NOTE')r.felder.notiz=un(val);
+      else if(prop==='NOTE'){const n=un(val);r.felder.notiz=notizKlein(n);if(n.length>=NOTIZ_LANG&&r.felder.notiz.length<n.length/2)r._nzKlein=true}
       else if(prop==='EMAIL')r.emails.push({wert:val,typ:typ||(FREEMAIL.test(val)?'privat':r.org?'geschäftlich':'privat')});
       else if(prop==='TEL'){if(/FAX/.test(key))r.phones.push({wert:val,art:'Fax',typ:typ||'geschäftlich'});else r.phones.push({wert:val,art:/CELL|MOBILE|IPHONE/.test(key)?'Mobil':phoneArt(val),typ:typ||'privat'})}
-      else if(prop==='ADR'){const a=val.split(';').map(un);const st=[a[0],a[1],a[2]].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
+      else if(prop==='ADR'){const a=val.split(/(?<!\\);/).map(x=>[...new Set(un(x).split('\n').map(l=>l.replace(/[\s,]+$/,'').trim()).filter(Boolean))].join(', '));// mehrzeilige Straße mit Leerzeilen: eine Zeile, durch Komma getrennt
+        const st=[a[0],a[1],a[2]].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
         // Straße, Ort, Region, PLZ und Land im Format des Landes („12 High Street, Oxford OX1 2AB, Vereinigtes Königreich“, „…, Austin, TX 78701, USA“)
         if(st||a[3]||a[5]){const ln=(a[6]||'').trim()?landNorm(a[6]):'';const w0=adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:ln});const d=(!ln||ln==='Frankreich')&&adrLand(w0);// „France“ mit PLZ 974… ist Réunion
           r.adressen.push({wert:d&&d.sicher&&d.land!=='Deutschland'&&d.land!==ln&&d.grund!=='steht in der Adresse'?adrCompose({strasse:st,ort:a[3],region:a[4],plz:a[5],land:d.land}):w0,typ:typ||'privat'})}}
@@ -1838,6 +1848,7 @@ function buildItems(v){if(v.sync||v.reakt)return;if(vPruef(v))return;vAltSeed(v)
 function ownerFor(zid,k){if(!zid||zid==='neu'||zid==='neu-org')return null;if(zid[0]==='P'&&k.typ==='Zentrale'){const p=P(zid);return p&&p.orgId?p.orgId:zid}if(zid[0]==='P'&&k.art==='Adresse'&&k.typ==='privat'){const p=P(zid);return p&&p.famId?p.famId:zid}return zid}
 function mkVorg(rec,quelle,text,von,datum){
   rec=Object.assign({vorname:'',nachname:'',titel:'',org:'',funktion:'',emails:[],phones:[],adressen:[],web:'',geburtstag:''},rec);
+  if((rec.felder||{}).notiz)rec.felder=Object.assign({},rec.felder,{notiz:notizKlein(rec.felder.notiz)});delete rec._nzKlein;
   const v={id:vId(),datum:datum||T,quelle,von:von||U.user,text,rec,ziel:'neu',grund:'',status:'offen',items:[]};
   const foto=rec.foto;delete rec.foto;if(rec._quelle){v.teile=rec._quelle;delete rec._quelle}if(rec._roh){v.roh=rec._roh;delete rec._roh}
   if(vorgAuswerten(v)){S.vorg.push(v);entAufPlus(v);vNeu(v);return v}
@@ -2384,6 +2395,8 @@ function impBericht(){const b=U.impBericht;if(!b)return '';const vs=b.ids.map(id
    ${(k=>k?`<div class="row"><div class="grow s"><span class="chip ok">nicht erneut gefragt</span> <span>${k===1?'1 Angabe wurde schon früher entschieden.':k+' Angaben wurden schon früher entschieden.'}</span></div></div>`:'')(vs.reduce((n,v)=>n+entListe(v).length,0))}
    ${(k=>k?`<div class="row"><div class="grow s"><span class="chip gold">schon vorhanden</span> ${k===1?'1 Vorgang betrifft wahrscheinlich einen vorhandenen Kontakt. Dort steht nur Neues zur Entscheidung.':k+' Vorgänge betreffen wahrscheinlich vorhandene Kontakte. Dort steht nur Neues zur Entscheidung.'}</div></div>`:'')(vs.filter(dubHoch).length)}
    ${(b.grp||[]).length?`<div class="row"><div class="grow s"><span class="chip acc">Gruppe</span> <span>${b.n===1?'Für diesen Kontakt vorgemerkt:':'Für alle '+b.n+' Kontakte aus diesem Import vorgemerkt:'}</span> ${b.grp.map(g=>'<b>'+esc(g)+'</b>').join(', ')} <span class="muted">Im Vorgang je Kontakt änderbar.</span></div></div>`:''}
+   ${b.nzN?`<div class="row"><div class="grow s"><span class="chip acc">Notiz gekürzt</span> <span>${b.nzN===1?'1 sehr lange Notiz enthielt viele Leerzeilen oder Wiederholungen. Jeder Absatz steht jetzt einmal da.':b.nzN+' sehr lange Notizen enthielten viele Leerzeilen oder Wiederholungen. Jeder Absatz steht jetzt einmal da.'}</span></div></div>`:''}
+   ${(b.fehl||[]).length?`<div class="row"><div class="grow s"><span class="chip bad">nicht gelesen</span> <span>${b.fehl.length===1?'1 Eintrag konnte nicht gelesen werden:':b.fehl.length+' Einträge konnten nicht gelesen werden:'}</span> <span translate="no">${esc(b.fehl.slice(0,10).join(', '))}${b.fehl.length>10?' …':''}</span></div></div>`:''}
    ${b.spalten&&b.spalten.length?`<div class="row"><div class="grow s"><span class="chip bad">nicht übernommen</span> Spalten ohne Zuordnung: ${esc(b.spalten.join(', '))}</div></div>`:''}
    ${zeig.map(v=>{const x=mitM.get(v);return `<div class="row impb-v"><div class="grow s"><b translate="no">${esc(impName(v))}</b> ${x?`<span class="chip gold">${x.length===1?'1 Angabe noch ohne Ziel':x.length+' Angaben noch ohne Ziel'}</span><div class="muted" translate="no">${x.slice(0,3).map(t=>'„'+esc(String(t.wert).slice(0,80))+'“').join(', ')}${x.length>3?' …':''}</div>`:'<span class="chip ok">alles zugeordnet</span>'}</div><button type="button" class="btn sm primary" data-act="trZeig" data-v="${esc(v.id)}">Bearbeiten</button></div>`}).join('')}
    ${offen.length>zeig.length?`<div class="row"><div class="grow s muted">${offen.length-zeig.length} weitere aus diesem Import stehen unten in der Liste.</div></div>`:''}
@@ -2509,6 +2522,28 @@ function vItem(v,i){
   return `<div class="vi ${esc(st)}${i.manuell?' nt-man':''}">${head}<div class="vi-v">${altTxt}${altOld?'<div class="muted vi-lb">Vorschlag</div>':''}<div class="vi-n${isKw?' vi-kat':''}">${kat}${valEl}</div>${modeEl}</div><div class="vi-a">${actions}</div></div>`;
 }
 
+/* Große vCard-Dateien (Fund 31.12.2026: 11 MB, 3.186 Kontakte): der Text bleibt im Speicher statt im Textfeld, das Fenster zeigt, was gefunden wurde. */
+const VCF_GROSS=300000;
+const vcfInfo=()=>{const d=U.impVcf;return !d?'':d.laedt?`<div class="checkbox-line">Datei wird gelesen …</div>`:`<div class="checkbox-line"><span class="chip ok">bereit</span> <span>„${esc(d.name)}“: ${d.n.toLocaleString('de-DE')} Kontakte gefunden. Weiter mit „Vorschläge erstellen“.</span></div>`};
+function vcfZeig(){const i=$('#im-vcf'),t=$('#im-t');if(i)i.innerHTML=vcfInfo();if(t)t.hidden=!!U.impVcf}
+async function vcfDatei(f){const d=U.impVcf={name:f.name,laedt:true};vcfZeig();let tx='';try{tx=await f.text()}catch(e){console.error(e)}
+  if(U.impVcf!==d)return;const n=(tx.match(/^BEGIN:VCARD/gim)||[]).length;const ta=$('#im-t');
+  if(!n){U.impVcf=null;vcfZeig();toast(tx?'Keine vCard gefunden':'Datei konnte nicht gelesen werden');return}
+  if(tx.length<VCF_GROSS&&n<=IMP_STUECK){U.impVcf=null;vcfZeig();if(ta)ta.value=tx}else{if(ta)ta.value='';U.impVcf={name:f.name,text:tx,n};vcfZeig()}
+  toast(n===1?'1 Kontakt gefunden':n.toLocaleString('de-DE')+' Kontakte gefunden')}
+/* Viele Einträge in Schritten anlegen, damit die App bedienbar bleibt und der Fortschritt sichtbar ist. Fenster geschlossen = abgebrochen, dann bleibt nichts zurück.
+   Ein einzelner nicht lesbarer Eintrag hält die übrigen nicht auf. Ergebnis: null (abgebrochen) oder {vs, recs, fehl}. */
+const IMP_STUECK=150;let IMP_LAUF=false;
+async function impStueckweise(recs,bauen){IMP_LAUF=true;try{return await impSchritte(recs,bauen)}finally{IMP_LAUF=false}}
+async function impSchritte(recs,bauen){const N=recs.length,z=n=>n.toLocaleString('de-DE');
+  modal('Einlesen',`<div id="im-lauf" role="status"><div class="t" id="im-lauf-t">0 von ${z(N)} Kontakten geprüft</div><progress id="im-lauf-p" max="${N}" value="0" style="width:100%;height:14px;margin-top:8px"></progress><div class="s muted" style="margin-top:8px">Bitte das Fenster offen lassen. Danach stehen alle Vorschläge im Eingang.</div></div>`,`<button class="btn" data-act="close">Abbrechen</button>`);
+  const el=$('#im-lauf'),t=$('#im-lauf-t'),p=$('#im-lauf-p');const vs=[],gut=[],fehl=[];const pause=()=>new Promise(r=>setTimeout(r,0));await pause();
+  for(let i=0;i<N;){const ende=performance.now()+80;
+    amStueck(()=>{do{const r=recs[i];try{vs.push(bauen(r,i));gut.push(r)}catch(e){console.error(e);fehl.push([r.vorname,r.nachname].filter(Boolean).join(' ')||r.org||'Eintrag '+(i+1))}i++}while(i<N&&performance.now()<ende)});
+    t.textContent=z(i)+' von '+z(N)+' Kontakten geprüft';p.value=i;await pause();
+    if(!el.isConnected){const weg=new Set(vs);S.vorg=S.vorg.filter(v=>!weg.has(v));ENT=null;save();render();toast('Einlesen abgebrochen, nichts übernommen');return null}}
+  return {vs,recs:gut,fehl}}
+
 function importDlg(tab){
   U.impTab=tab||U.impTab||'text';const t=U.impTab;
   if(t==='bilder'){U.impTab='foto';U.fotoArt='bild';return importDlg('foto')}
@@ -2519,7 +2554,7 @@ function importDlg(tab){
   if(t==='text')body=`<div class="form"><label for="im-q">Quelle</label><select id="im-q"><option>Mail</option><option>WhatsApp</option><option>Signal</option><option>SMS</option><option>Sonstiges</option></select>
     <label for="im-t">Text</label><textarea id="im-t" rows="7" placeholder="Signatur, Nachricht oder Kontaktdaten einfügen"></textarea></div>
     <div class="s muted">Am iPhone kommt der Text über „Teilen › An ABC Kontakte“ direkt hierher. Die App erkennt Namen, E-Mails, Telefonnummern, Adressen und Organisationen.</div><div><button class="btn ghost sm" data-act="imSample" data-k="text">Beispiel-Signatur einsetzen</button></div>`;
-  if(t==='vcard')body=`<div class="form"><label for="im-src">Herkunft</label><select id="im-src"><option>Apple Kontakte</option><option>vCard</option><option>Outlook</option><option>WhatsApp</option></select></div><input type="file" id="im-file" data-chg="imFile"><textarea id="im-t" rows="7" class="mono" placeholder="oder vCard-Text einfügen (BEGIN:VCARD …)"></textarea>
+  if(t==='vcard')body=`<div class="form"><label for="im-src">Herkunft</label><select id="im-src"><option>Apple Kontakte</option><option>vCard</option><option>Outlook</option><option>WhatsApp</option></select></div><input type="file" id="im-file" data-chg="imFile"><textarea id="im-t" rows="7" class="mono" placeholder="oder vCard-Text einfügen (BEGIN:VCARD …)"${U.impVcf?' hidden':''}></textarea><div id="im-vcf" role="status">${vcfInfo()}</div>
     <div class="s muted">Apple Kontakte ist führend für Telefonnummern und E-Mails. Am Mac: Kontakte auswählen, Ablage › Exportieren › vCard. Die App erkennt jede Person an ihrer Apple-ID wieder, auch nach Namensänderungen. Eine Datei mit vielen Kontakten wird zu je einem Vorgang pro Kontakt.</div><div><button class="btn ghost sm" data-act="imSample" data-k="vcard">Beispiel-vCard einsetzen</button></div>`;
   if(t==='excel')body=`<input type="file" id="im-file" data-chg="imFile"><div class="s muted">Excel, Numbers, OpenDocument oder CSV. Die erste Zeile muss die Spaltennamen enthalten. Die App ordnet bekannte Spalten selbst zu, den Rest wählst du unten.</div>
     <div><button class="btn ghost sm" data-act="imSample" data-k="excel">Beispiel-Liste laden</button></div><div id="im-map">${U.impRows?mapHtml():''}</div>`;
@@ -2561,27 +2596,31 @@ function drawCard(){const c=document.createElement('canvas');c.width=700;c.heigh
 // „Jeder Eintrag ist …“ aus dem Einlesen-Dialog am Datensatz vormerken
 function impArtSetz(r){if(U.impArt==='F')r.famForce=true;else if(U.impArt==='P')r.famNo=true;else if(U.impArt==='O')r.orgForce=true}
 const IMP_ACT={
-  importOpen:()=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';U.impGrp=[];fotoReset();importDlg('text')},
-  imTab:d=>{importDlg(d.k)},
+  importOpen:()=>{U.impVcf=null;U.impRows=null;U.impMap=null;U.impImg=null;U.impArt='auto';U.impGrp=[];fotoReset();importDlg('text')},
+  imTab:d=>{U.impVcf=null;importDlg(d.k)},
   imSample:d=>{if(d.k==='text'){$('#im-t').value='Von: Tobias Krause\nBetreff: Re: Sommerfest\n\nDanke für die Einladung!\n\n--\nTobias Krause\nProjektleiter\nElbe Solar GmbH\nTel. Büro: +49 351 0000550\nMobil: 0151 0000 333\nt.krause@elbe-solar.example';$('#im-q').value='Mail'}
-    if(d.k==='vcard')$('#im-t').value=SAMPLE_VCF;
+    if(d.k==='vcard'){U.impVcf=null;vcfZeig();$('#im-t').value=SAMPLE_VCF}
     if(d.k==='linkedin')$('#im-t').value=SAMPLE_LI;
     if(d.k==='excel'){U.impRows=tabPrep(SAMPLE_CSV.split('\n').map(l=>l.split(';')));U.impMap=null;$('#im-map').innerHTML=mapHtml()}
     if(d.k==='foto'){U.fotoArt='text';U.fotoFiles=[];U.impImg=drawCard();$('#im-img').innerHTML=`<img src="${U.impImg}" alt="Beispiel-Visitenkarte" style="max-height:220px;max-width:100%;border-radius:8px;border:1px solid var(--line)">`;$('#im-t').value=SAMPLE_CARD}},
   imDo:()=>{if(U.impTab==='foto'&&U.fotoArt==='bild'){bilderDo();return}const t=U.impTab;const impG=impGrpRead();let recs=[],quelle=t==='text'?($('#im-q')||{}).value:t==='vcard'?(($('#im-src')||{}).value||'vCard'):t==='excel'?(U.impQ&&U.impQ.rows===U.impRows?U.impQ.name:'Excel'):'Foto',text='';
     if(t==='text'||t==='foto'){text=$('#im-t').value.trim();if(!text){toast('Bitte Text einfügen');return}recs=[parseText(text)];recs[0]._roh={art:'text'}}
-    if(t==='vcard'){text=$('#im-t').value.trim();recs=parseVcard(text);if(!recs.length){toast('Keine vCard gefunden');return}const bl=vcBloecke(text);if(bl.length===recs.length)recs.forEach((r,i)=>{if(bl[i].length<12000)r._roh={art:'vcard',t:bl[i]}})}
+    if(t==='vcard'){if(U.impVcf&&U.impVcf.laedt){toast('Die Datei wird noch gelesen');return}text=U.impVcf?U.impVcf.text:$('#im-t').value.trim();recs=parseVcard(text);if(!recs.length){toast('Keine vCard gefunden');return}const bl=vcBloecke(text);if(bl.length===recs.length)recs.forEach((r,i)=>{if(bl[i].length<12000)r._roh={art:'vcard',t:bl[i]}})}
     if(t==='excel'){if(!U.impRows){toast('Bitte zuerst eine Datei wählen');return}if(U.impMapTouched)(S.mapSaved2=S.mapSaved2||{})[U.impRows[0].join('|')]=U.impMap.slice();U.impMapTouched=false;recs=rowsToRecs()}
     if(t==='linkedin'){const n0=S.vorg.length;const r=liImport($('#im-t').value,$('#im-alle').checked);if(!r)return;if(impG.length)S.vorg.slice(n0).forEach(v=>{v.grp=impG.slice()});log('LinkedIn-Abgleich: '+r.n+(r.n===1?' Vorgang, ':' Vorgänge, ')+r.skip+(r.skip===1?' Kontakt':' Kontakte')+' ohne Treffer übersprungen'+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');toast(r.n+' Vorschläge aus LinkedIn zum Prüfen');return}
     if((t==='text')&&parseBounce(text)){const b=mkBounce(text,quelle,U.user);log('Rückläufer erfasst');save();closeModal();go('eingang');toast('Rückläufer im Eingang');return}
     recs.forEach(impArtSetz);
-    const vs=recs.map((r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten '+(U.impQ&&U.impQ.rows===U.impRows?'Tabelle aus „'+U.impQ.datei+'“':'Liste')+': '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user));
+    const nzN=recs.filter(r=>r._nzKlein).length,vDatei=t==='vcard'&&U.impVcf?U.impVcf.name:'';
+    const bauen=(r,i)=>mkVorg(r,quelle,t==='excel'?'Zeile '+(i+2)+' der importierten '+(U.impQ&&U.impQ.rows===U.impRows?'Tabelle aus „'+U.impQ.datei+'“':'Liste')+': '+U.impRows[i+1].filter(Boolean).join(' · '):t==='vcard'?'vCard: '+[r.vorname,r.nachname].join(' ')+(r.org?', '+r.org:''):text,U.user);
+    const fertig=(vs,recs,fehl)=>{
     vs.forEach((v,i)=>{const g=[...new Set([...impG,...((recs[i]||{}).grp||[])])];if(g.length)v.grp=g});
     const same=amStueck(()=>vs.filter(v=>v.status!=='offen'||entZu(v)||vClose(v,'nichts Neues, '+ownerName(v.ziel)+' ist schon aktuell'+((v.grp||[]).length?' (Gruppen gesetzt)':'')))).length;const neu=vs.length-same;
-    U.impBericht={quelle,grp:impG.slice(),datei:t==='excel'&&U.impQ&&U.impQ.rows===U.impRows?U.impQ.datei:'',n:vs.length,same,ids:vs.map(v=>v.id),spalten:t==='excel'?U.impRows[0].filter((h,i)=>!U.impMap[i]&&U.impRows.slice(1).some(r=>String(r[i]||'').trim())).map(String):[]};
+    U.impBericht={quelle,grp:impG.slice(),datei:t==='excel'&&U.impQ&&U.impQ.rows===U.impRows?U.impQ.datei:vDatei,nzN,fehl,n:vs.length,same,ids:vs.map(v=>v.id),spalten:t==='excel'?U.impRows[0].filter((h,i)=>!U.impMap[i]&&U.impRows.slice(1).some(r=>String(r[i]||'').trim())).map(String):[]};
     log(vs.length+(vs.length===1?' Vorgang aus ':' Vorgänge aus ')+quelle+' importiert'+(same?', davon '+same+' ohne Neuigkeiten':'')+(impG.length?', Gruppen: '+impG.join(', '):''));save();closeModal();go('eingang');
     toast(neu?neu+(neu===1?' Vorgang':' Vorgänge')+' im Eingang'+(same?', '+same+' ohne Neues':''):vs.some(v=>entListe(v).length)?'Nichts Neues: alles schon aktuell oder früher entschieden':(same===1?'Keine Neuigkeiten: '+ownerName(vs[0].ziel)+' ist schon aktuell':'Keine Neuigkeiten: alle '+same+' schon aktuell'));
-    if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}},
+    if((t==='excel'||t==='vcard')&&U.impVoll){U.impVoll=false;restDlg(importRest(vs,recs,t),quelle)}};
+    U.impVcf=null;if(recs.length<=IMP_STUECK){fertig(recs.map(bauen),recs,[]);return}
+    return impStueckweise(recs,bauen).then(r=>{if(!r)return;if(r.vs.length){U.vOpen=r.vs[0].id;U.vJump=r.vs[0].id}fertig(r.vs,r.recs,r.fehl)})},
   vTake:d=>{const v=S.vorg.find(x=>x.id===d.v);U.vErg=v.id;takeItem(v,v.items.find(i=>i.id===d.i))},
   vDrop:d=>{const v=S.vorg.find(x=>x.id===d.v);dropItem(v,v.items.find(i=>i.id===d.i))},
   vTakeAll:d=>{U.nzWarn=null;const v=S.vorg.find(x=>x.id===d.v);U.vErg=v.id;v.items=v.items.filter(i=>!(i.manuell&&i.status==='offen'&&!ntVal(v,i)));let n=0,guard=0;let again=true;while(again&&guard++<5){again=false;v.items.forEach(i=>{if(i.status==='offen'&&!itemBlocked(v,i)&&takeItem(v,i,true)){n++;again=true}})}if(vClose(v,'abgeschlossen'))save();if(U.nzWarn)save();render();toast(U.nzWarn?(n?n+' Änderungen übernommen. ':'')+U.nzWarn:n+' Änderungen übernommen')},
@@ -2618,7 +2657,8 @@ const IMP_ACT={
 };
 const IMP_CHG={
   imFile:el=>{const f=el.files&&el.files[0];if(!f)return;const t=U.impTab;const rd=new FileReader();
-    if(t==='vcard'||t==='linkedin'){rd.onload=()=>{$('#im-t').value=rd.result};rd.readAsText(f)}
+    if(t==='vcard')vcfDatei(f);
+    else if(t==='linkedin'){rd.onload=()=>{$('#im-t').value=rd.result};rd.readAsText(f)}
     else if(/\.(csv|txt|tsv)$/i.test(f.name)){rd.onload=()=>{const b=new Uint8Array(rd.result);let tx;try{tx=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){tx=new TextDecoder('windows-1252').decode(b)}tx=tx.replace(/^\uFEFF/,'');const l1=tx.split(/\r?\n/)[0];const sep=[';','\t',','].sort((a,c)=>l1.split(c).length-l1.split(a).length)[0];U.impRows=tabPrep(parseCsv(tx,sep).filter(r=>r.some(x=>String(x).trim())));U.impMap=null;$('#im-map').innerHTML=mapHtml()};rd.readAsArrayBuffer(f)}
     else{rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:'array',cellNF:true});U.impRows=tabBeste(wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(xlsxDatumDE(wb.Sheets[n]),{header:1,raw:false,defval:''})));if(!U.impRows){toast('Keine Tabelle gefunden');return}U.impMap=null;$('#im-map').innerHTML=mapHtml()}catch(e){toast('Datei konnte nicht gelesen werden')}};rd.readAsArrayBuffer(f)}},
   imMap:el=>{U.impMap[+el.dataset.i]=el.value;U.impMapTouched=true;const o=$('#im-map');if(o){const op=o.querySelector('details')&&o.querySelector('details').open;o.innerHTML=mapHtml();if(op&&o.querySelector('details'))o.querySelector('details').open=true}},
@@ -3049,12 +3089,22 @@ function dubInfo(v){if(!v||v.status!=='offen'||v.bounce||DUB_OHNE.includes(altWo
   if(!DUB_CACHE){DUB_CACHE=new Map();queueMicrotask(()=>{DUB_CACHE=null})}
   const key=v.id+'|'+v.ziel+'|'+(v.dubNein?1:0);if(DUB_CACHE.has(key))return DUB_CACHE.get(key);
   const d=dubInfo0(v);DUB_CACHE.set(key,d);return d}
+// höchstens zwei Tippfehler Unterschied? Wie lev(a,b)<=2, sortiert aber über Länge und gleichen Anfang/Schluss sofort aus
+function levNah(a,b){if(Math.abs(a.length-b.length)>2)return false;let i=0,x=a.length,y=b.length;while(i<x&&i<y&&a.charCodeAt(i)===b.charCodeAt(i))i++;while(x>i&&y>i&&a.charCodeAt(x-1)===b.charCodeAt(y-1)){x--;y--}
+  if(Math.max(x,y)-i<=2)return true;return lev(a.slice(i,x),b.slice(i,y))<=2}
+// Ähnliche Namen im Bestand: gemerkt, solange sich dort kein Name ändert (sonst vergleicht jeder Klick tausende Vorgänge neu mit allen Kontakten)
+let NAH_C=null,NAH_AKT=false;
+function nahSuche(a){if(!NAH_AKT){NAH_AKT=true;queueMicrotask(()=>{NAH_AKT=false});const l=S.per.filter(p=>p.status!=='archiviert'&&!isArch(p.id));const sig=l.map(p=>p.id+'|'+p.vorname+'|'+p.nachname).join('\n');
+    if(!NAH_C||NAH_C.sig!==sig){const nach=new Map();l.forEach((p,n)=>{const k=nameKey(p.vorname+' '+p.nachname);if(k.length>5){const x=nach.get(k.length);if(x)x.push([n,k,p.id]);else nach.set(k.length,[[n,k,p.id]])}});NAH_C={sig,nach,m:new Map()}}}
+  if(NAH_C.m.has(a))return NAH_C.m.get(a);let best=null;for(let d=-2;d<=2;d++)for(const x of NAH_C.nach.get(a.length+d)||[]){if(best&&x[0]>=best[0])break;if(levNah(x[1],a)){best=x;break}}
+  const id=best?best[2]:null;NAH_C.m.set(a,id);return id}
+let DUB_KW=null;const dubKw=()=>{if(!DUB_KW){DUB_KW=kwNach();queueMicrotask(()=>{DUB_KW=null})}return DUB_KW};
 function dubInfo0(v){const r=v.rec||{};
   if(v.fam){const f=v.fam.fid&&F(v.fam.fid);return f&&!isArch(f.id)?{stufe:'hoch',id:f.id,gruende:[(v.grund||'').replace(/^Haushalt schon vorhanden \((.*)\)$/,'$1')||'Haushalt schon vorhanden']}:null}
   const z=v.ziel||'';
   if(/^[PO]-/.test(z)){const o=anyObj(z);if(!o||isArch(z))return null;
     const g=[];let sicher=/^(eigene Kennung aus ABC Kontakte|Haushaltskarte aus ABC Kontakte|gleiche Apple-ID|früher so zugeordnet)$/.test(v.grund||'');if(sicher)g.push(v.grund);
-    const p=z[0]==='P'?o:null;const own=[z].concat(p&&p.famId?[p.famId]:[]);const kw=S.kw.filter(k=>own.includes(k.owner)&&k.status!=='gelöscht');
+    const p=z[0]==='P'?o:null;const own=[z].concat(p&&p.famId?[p.famId]:[]);const kw=own.flatMap(o=>dubKw().get(o)||[]).filter(k=>k.status!=='gelöscht');
     const hat=(arten,wert)=>kw.some(k=>arten.includes(k.art)&&normVal(k.art,k.wert)===normVal(arten[0],wert));
     let stark=0;
     if((r.emails||[]).some(e=>hat(['E-Mail'],e.wert))){g.push('gleiche E-Mail');stark++}
@@ -3075,8 +3125,8 @@ function dubInfo0(v){const r=v.rec||{};
   if(v.zielFest||v.dubNein)return null;
   // Kein Treffer bei der Zuordnung: trotzdem ähnliche Schreibweise im Bestand? (zukünftige Dublette)
   if(z==='neu'&&(r.vorname||r.nachname)){const a=nameKey((r.vorname||'')+' '+(r.nachname||''));if(a.length<6)return null;
-    const c=S.per.find(p=>p.status!=='archiviert'&&!isArch(p.id)&&(k=>k.length>5&&lev(k,a)<=2)(nameKey(p.vorname+' '+p.nachname)));
-    return c?{stufe:'mittel',id:c.id,gruende:['ähnlicher Name'],vorschlag:true}:null}
+    const c=nahSuche(a);
+    return c?{stufe:'mittel',id:c,gruende:['ähnlicher Name'],vorschlag:true}:null}
   if(z==='neu-org'&&r.org){const h=orgTreffer(r.org).find(h=>!h.arch);if(h)return {stufe:'mittel',id:h.o.id,gruende:['ähnlicher Name der Organisation'],vorschlag:true};const a=nameKey(r.org);if(a.length<4)return null;const c=S.org.find(o=>!isArch(o.id)&&(k=>k.length>3&&(lev(k,a)<=2||k.length>5&&a.length>5&&(k.includes(a)||a.includes(k))))(nameKey(o.name)));
     return c?{stufe:'mittel',id:c.id,gruende:['ähnlicher Name der Organisation'],vorschlag:true}:null}
   return null}
@@ -3225,7 +3275,8 @@ const APPLE_ACT={
 };
 
 /* ---------- Benchmark: Phonetik, Apple-Export, Filter, Sammeländerung, LinkedIn, Löschfrist ---------- */
-function koeln(s){
+function koeln(s){return (koeln.m||(koeln.m=gemerkt(koeln0)))(s)}
+function koeln0(s){
   s=String(s||'').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'s').replace(/ph/g,'f').replace(/[^a-z]/g,'');
   let out='';for(let i=0;i<s.length;i++){const c=s[i],p=s[i-1]||'',n=s[i+1]||'';let d='';
     if('aeijouy'.includes(c))d='0';else if(c==='h')d='';else if(c==='b')d='1';else if(c==='p')d=n==='h'?'3':'1';else if('dt'.includes(c))d='csz'.includes(n)?'8':'2';else if('fvw'.includes(c))d='3';
@@ -3542,7 +3593,7 @@ const MENU_ACT={
     const ids=d.ids.split(',').filter(Boolean);S.anl.push({id,name,datum,art:'Einladung',ebene:d.e,status:'in Vorbereitung',von:U.user});ids.forEach(x=>S.teil.push({a:id,typ:x[0]==='O'?'O':d.e,id:x,kanal:$('#aa-k').value,datum:'',rueck:'offen'}));
     log('Anlass „'+name+'“ aus der Auswahl angelegt, '+ids.length+' Empfänger');save();closeModal();U.aSel=id;U.atab='anlaesse';go('anlaesse');toast('Anlass angelegt')},
   imCam:()=>{ACT.imOpenTab({k:'foto'});const c=$('#fo-cam');if(c)c.click()},
-  imOpenTab:d=>{U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';U.impGrp=[];fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
+  imOpenTab:d=>{U.impVcf=null;U.impRows=null;U.impMap=null;U.impImg=null;U.impArt=d.k==='haushalte'?'F':'auto';U.impGrp=[];fotoReset();importDlg(d.k==='haushalte'?'excel':d.k)},
   imArt:d=>{U.impArt=d.k;const keep=U.impRows;const tx=($('#im-t')||{}).value,q=['im-q','im-src'].map(i=>[i,($('#'+i)||{}).value]);importDlg(U.impTab);if(tx&&$('#im-t'))$('#im-t').value=tx;q.forEach(([i,w])=>{if(w&&$('#'+i))$('#'+i).value=w});U.impRows=keep;if(keep&&$('#im-map'))$('#im-map').innerHTML=mapHtml()},
   more:()=>moreDlg(),goMore:d=>{closeModal();U.ret=null;U.retWeg=null;go(d.v)}
 };
@@ -5478,8 +5529,9 @@ const ageTeil=m=>{const n=+(m[1]||m[3]);const mon=/^mon/i.test(m[2]||m[4]||'');c
 // Gleich behandelt werden andere Schreibweisen und Sprachen („Birthday:“, „B-Day“, „Date of birth“, „Geburtstag“, „Cumpleaños“,
 // „Anniversaire“, „Verjaardag“, „Urodziny“, „Doğum günü“ …), mit Stern, Sternchen-Zeichen oder Torte davor. bdayNorm macht daraus „*Birthday“.
 const BDAY_W="geb\\.?\\s?-\\s?datum|gebdat(?:um|\\.)?|geb\\.\\s+am|geboren\\s+am|birthday|birth\\s?date|b[-'’]?day|date\\s+of\\s+birth|d\\.?o\\.?b\\.?(?=\\s*:?\\s*\\d)|geburtstag|geburtsdatum|geburtstagsdatum|cumpleaños|cumpleanos|fecha\\s+de\\s+nacimiento|anniversaire(?!\\s+de\\s+mariage)|date\\s+de\\s+naissance|compleanno|data\\s+di\\s+nascita|verjaardag|geboortedatum|urodziny|data\\s+urodzenia|doğum\\s+günü|doğum\\s+tarihi|dogum\\s+gunu|födelsedag|fødselsdag|fødselsdato|syntymäpäivä|aniversário(?!\\s+de\\s+casamento)|data\\s+de\\s+nascimento|narozeniny|datum\\s+narození|születésnap|születési\\s+dátum|ziua\\s+de\\s+naștere|rođendan|rodjendan|день\\s+рождения|дата\\s+рождения|γενέθλια";
-const BDAY_NORM=new RegExp("(\\p{L})?(?:['’]s\\s+)?(?<![\\p{L}\\p{N}])[*✱✲✳★☆⭐🎂🎉🎈]*\\s*\\**\\s*(?:"+BDAY_W+")(?![\\p{L}])\\**","giu");
-const bdayNorm=t=>String(t||'').normalize('NFC').replace(BDAY_NORM,(m,a)=>(a?a+' ':'')+'*Birthday').replace(/🎂\s*(?=\d)/gu,'*Birthday ');
+const BDAY_NORM=new RegExp("(\\p{L})?(?:['’]s\\s+)?(?<![\\p{L}\\p{N}])[*✱✲✳★☆⭐🎂🎉🎈]*\\s*(?:\\*+\\s*)?(?:"+BDAY_W+")(?![\\p{L}])\\**","giu");
+// lange Leerräume zuerst kürzen, sonst sucht das Muster an jeder Stelle bis zum Ende des Leerraums
+const bdayNorm=t=>String(t||'').normalize('NFC').replace(/[^\S\n]{9,}/g,' ').replace(/\n(?:[^\S\n]*\n){9,}/g,'\n\n\n').replace(BDAY_NORM,(m,a)=>(a?a+' ':'')+'*Birthday').replace(/🎂\s*(?=\d)/gu,'*Birthday ');
 const BDAY_RE=/\s*\*?\s*\b(?:birthday|bday)\b\s*:?\s*/gi;
 // Zeile, die nur einen Geburtstag nennt: „*Birthday 12.03.2015“, auch „Geb. 12.03.2015“, „geboren am 12.3.2015“ oder „* 12.03.2015“ unter einem Namen
 const BDAY_LINE=/^\s*[-•·*]?\s*(\*?\s*\b(?:birthday|bday)\b|geboren(?:\s+am)?|geb\.?|\*)\s*:?\s*(.*)$/i;
@@ -7147,9 +7199,12 @@ ACT.cropOk=()=>{const c=U.crop;if(!c)return;const W=BILD_GR[c.k][0];const r=W/CR
   const b=cropBox();g.imageSmoothingQuality='high';g.drawImage(c.img,b.l*r,b.t*r,b.dw*r,b.dh*r);const url=cv.toDataURL('image/jpeg',.74);const id=c.id;U.crop=null;try{URL.revokeObjectURL(c.img.src)}catch(e){}
   const had=!!bildOf(id);setBild(id,url);log(ownerName(id)+': '+(id[0]==='O'?'Logo':'Bild')+(had?' geändert':' hinzugefügt'));save();bildDlg(id);render();toast('Bild gespeichert ('+Math.max(1,Math.round(url.length*3/4/1024))+' KB)')};
 // Profilbild aus einer vCard: wird beim Einlesen verkleinert und im Eingang zur Freigabe angeboten
-function vcfFoto(key,val){if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
+function vcfFoto(key,val){if(/^data:/i.test(val))val=val.replace(/\\([,;])/g,'$1');// BusyContacts schreibt „data:image/jpeg;base64\,…“
+  if(/^data:image\//i.test(val))return val;if(/^https?:/i.test(val))return '';const ty=((key.match(/TYPE=([A-Z]+)/)||[])[1]||'JPEG').toLowerCase();return /ENCODING=B|BASE64/.test(key)||/^[A-Za-z0-9+/=\s]+$/.test(val)?'data:image/'+(ty==='jpg'?'jpeg':ty)+';base64,'+val.replace(/\s+/g,''):''}
+// viele Bilder auf einmal: gesammelt speichern und zeichnen statt nach jedem Bild
+let FOTO_T=0,FOTO_R=false;const fotoFertig=r=>{FOTO_R=FOTO_R||r;if(!FOTO_T)FOTO_T=setTimeout(()=>{if(IMP_LAUF){FOTO_T=0;fotoFertig(false);return}const r=FOTO_R;FOTO_T=0;FOTO_R=false;save();if(r&&U.view==='pruefen')render()},120)};
 function vorgFoto(v,raw){delete v.rec.foto;if(!raw)return;const z=v.ziel;const k=z&&/^O-|neu-org/.test(z)?'O':'P';
-  bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&i.status==='offen'&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';else entPruef(v);entZu(v);save();if(U.view==='pruefen')render()},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}save()})}
+  bildKlein(raw,k).then(url=>{v.foto=url;const i=(v.items||[]).find(x=>x.kind==='foto');if(i&&i.status==='offen'&&/^[PO]-/.test(z)&&bildOf(z)===url)i.status='gleich';else entPruef(v);entZu(v);fotoFertig(true)},()=>{const i=(v.items||[]).find(x=>x.kind==='foto');if(i){i.status='verworfen';i.neu='Bild nicht lesbar'}fotoFertig(false)})}
 // Logo aus dem Netz: nur wenn es sich laden und verkleinern lässt, sonst fällt der Vorschlag still weg
 // Mehrere Quellen der Reihe nach; das erste Bild, das sich laden lässt und groß genug ist, wird vorgeschlagen
 // Lädt ein Bild ohne Übernahme-Erlaubnis, um zu sehen, ob es überhaupt da ist (die Webseite sperrt dann nur das Übernehmen)
@@ -8210,7 +8265,7 @@ function dokResHtml(){const d=U.dok;if(!d)return '';if(d.busy)return `<div class
     +(d.text?`<div style="margin-top:8px"><button class="btn ghost sm" data-act="dokText">Text ansehen und selbst auswählen</button></div>`:'')}
 async function dokOpen(files){files=[...files];if(!files.length)return;
   if(files.length===1){const f=files[0];let art=dokArtName(f);if(!art||art==='Text'){try{art=dokSniff(new Uint8Array(await f.slice(0,4096).arrayBuffer()),f.name)||art}catch(e){}}
-    if(art==='vCard'){U.impRows=null;importDlg('vcard');const tx=await f.text();if($('#im-t'))$('#im-t').value=tx;toast('vCard erkannt');return}
+    if(art==='vCard'){U.impRows=null;U.impVcf=null;importDlg('vcard');await vcfDatei(f);return}
     if(art==='Tabelle'||art==='CSV'){U.impRows=null;U.impMap=null;importDlg('excel');DOK_IMFILE({files:[f]});return}
     if(art==='Bild'){importDlg('foto');CHG.fotoFiles({files:[f]});return}}
   U.dok={busy:files.map(f=>f.name).join(', '),dateien:[],blocks:[],listen:[],sel:[]};if(U.impTab!=='dok')importDlg('dok');else{const r=$('#dk-res');if(r)r.innerHTML=dokResHtml()}
