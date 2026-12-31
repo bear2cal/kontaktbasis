@@ -1,6 +1,6 @@
 /* Datum tippen: Punkte erscheinen von selbst, das Komma der iPhone-Zifferntastatur wird sofort zum Punkt (Wunsch 31.12.2026). */
 module.exports = async ({ page, ok, BASE }) => {
-  console.log('94. Datumseingabe mit Punkten');
+  console.log('95. Datumseingabe mit Punkten');
   for (const [nm, opt] of [['Mac', {}], ['iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const { ctx, pg, errs } = await page(opt);
     await pg.goto(BASE + '?demo=1&test=1'); await pg.waitForTimeout(1500);

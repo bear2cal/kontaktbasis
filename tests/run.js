@@ -3693,6 +3693,7 @@ const server = http.createServer((req, res) => {
   await require('./einzelperson-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./organisation-vorab-pruefen.js')({ page, ok, BASE, ohneGrp });
   await require('./grosse-vcard-pruefen.js')({ page, ok, BASE });
+  await require('./eckpunkte-pruefen.js')({ page, ok, BASE });
   await require('./kalender-pruefen.js')({ page, ok, vsDl, BASE });
   await require('./todestag-pruefen.js')({ page, ok, BASE });
   await require('./google-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
