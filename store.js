@@ -146,13 +146,19 @@
       default: return typeof v === 'number' ? String(v) : String(v).replace(/^'/, '').trim();
     }
   }
+  const ZELLE_MAX = 32000;
   function toRow(obj, cols, S) {
     const known = new Set(cols.map(c => c[0]));
     const row = cols.map(([k, , t, fn]) => t === 'x' ? (fn ? String(fn(obj, S) ?? '') : '') : cellOut(t, obj[k]));
     // „kategorie“ ist bei Personen nur die erste Gruppe und wird nicht gespeichert
     const derived = k => k === 'kategorie' && known.has('kreise');
     const rest = {}; Object.keys(obj).forEach(k => { if (!known.has(k) && obj[k] !== undefined && !derived(k)) rest[k] = obj[k]; });
-    row.push(Object.keys(rest).length ? JSON.stringify(rest) : '');
+    let j = Object.keys(rest).length ? JSON.stringify(rest) : '';
+    // Excel nimmt höchstens 32.767 Zeichen je Zelle, sonst scheitert das ganze Speichern. Bei übergroßen Vorgängen im Eingang entfällt
+    // zuerst die Kopie des Originals (nur für „Neu erkennen“), dann die Rohfassung je Zeile. Die Vorschläge selbst bleiben vollständig.
+    if (j.length > ZELLE_MAX && rest.roh) { delete rest.roh; j = JSON.stringify(rest); }
+    if (j.length > ZELLE_MAX && Array.isArray(rest.items)) j = JSON.stringify(Object.assign({}, rest, { items: rest.items.map(i => { const o = Object.assign({}, i); if (o.roh !== o.neu) delete o.roh; return o; }) }));
+    row.push(j);
     return row;
   }
   function fromRow(vals, hidx, cols) {
