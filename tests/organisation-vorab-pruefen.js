@@ -59,9 +59,8 @@ module.exports = async ({ page, ok, BASE, ohneGrp }) => {
     n = await n0(); const ids = await pg.evaluate(() => { const A = KB_TEST_API, m = (vorname, nachname, x) => A.mkVorg(Object.assign({ vorname, nachname, emails: [], phones: [{ art: 'Telefon', typ: 'privat', wert: '0351 88' + Math.random().toString().slice(2, 8) }], adressen: [] }, x), 'Excel', vorname + ' ' + nachname).id;
       const l = [m('Zimmerei', 'Holzapfel'), m('Anke und Bodo', 'Weidengrund'), m('Hedwig', 'Bleibtperson')]; A.U().view = 'pruefen'; A.U().vOpen = l[0]; A.render(); return l; }); await pg.waitForTimeout(250);
     const war = await seit(n); await pg.locator('#vorg-' + ids[0] + ' .vi input[id^="vi-"]').last().fill('0351 999111');
-    await pg.click('[data-act="orgDlg"]'); await pg.waitForTimeout(150); ok(await pg.locator('#abGo').isDisabled() && await pg.locator('#abList input[value="' + v[0].id + '"]').count() === 0, nm + ': Auswahl zeigt nur Einträge, die noch keine Organisation sind');
-    await pg.check('#abList input[value="' + ids[0] + '"]'); await pg.check('#abList input[value="' + ids[1] + '"]'); await shot('organisation-mehrere'); ok(await pg.locator('#abGo').innerText() === '2 als Organisation festlegen', nm + ': Knopf zählt mit');
-    await pg.click('#abGo'); await pg.waitForTimeout(300); v = await seit(n);
+    await pg.check('[data-chg="pfPick"][value="' + ids[0] + '"]'); await pg.check('[data-chg="pfPick"][value="' + ids[1] + '"]'); await pg.click('#pfBar [data-act="pfEdit"]'); await pg.check('#pf-a'); await shot('organisation-mehrere'); ok(await pg.locator('[data-act="pfEditDo"]').innerText() === 'Für 2 Vorgänge ändern', nm + ': Knopf zählt mit');
+    await pg.click('[data-act="pfEditDo"]'); await pg.waitForTimeout(300); v = await seit(n);
     ok(war[1].fam && v.map(x => x.ziel + ':' + x.org + ':' + x.fam + ':' + x.status).join('|') === 'neu-org:Zimmerei Holzapfel:false:offen|neu-org:Anke und Bodo Weidengrund:false:offen|neu::false:offen', nm + ': zwei festgelegt, die dritte bleibt Person ' + v.map(x => x.ziel + ':' + x.org).join('|'));
     ok(await pg.evaluate(id => JSON.stringify(KB_TEST_API.S().vorg.find(v => v.id === id).items).includes('0351 999111'), ids[0]), nm + ': korrigierte Nummer bleibt');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), nm + ': ragt nicht über den Rand');

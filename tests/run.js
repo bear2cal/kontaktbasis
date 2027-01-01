@@ -3638,11 +3638,11 @@ const server = http.createServer((req, res) => {
     ok(await pg.locator('.vmini [data-act="ablOne"]').count() > 0 && await pg.locator('.vmini:has(.chip:text-is("schon vorhanden")) [data-act="ablOne"]').count() === 0, nm + ': Ablegen steht direkt an neuen Zeilen, nicht an vorhandenen Kontakten');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.vmini')].every(e => e.scrollWidth <= e.clientWidth + 1)), nm + ': nichts ragt hinaus');
     // viele auf einmal
-    await pg.click('[data-act="ablDlg"]'); await pg.fill('[data-inp="abq"]', 'münchen'); await pg.click('[data-act="ablAlle"]'); ok(/^3 Treffer · 3 ausgewählt$/.test(await pg.locator('#abN').innerText()), nm + ': Suche nach München wählt drei'); await shot('ablegen-auswahl');
-    await pg.fill('#ab-g', 'alte Liste'); await pg.click('[data-act="ablDo"]'); await pg.waitForTimeout(300); await shot('ablegen-ergebnis');
-    ok(await st(g) === 'abgelegt' && await st(x) === 'abgelegt' && await st(h) === 'abgelegt' && await st(o) === 'offen' && await pg.locator('#ablErg').isVisible(), nm + ': drei abgelegt, einer bleibt offen');
+    await pg.fill('[data-inp="pfq"]', 'münchen'); await pg.waitForTimeout(450); await pg.click('[data-act="pfAlle"]'); ok(/^3 Treffer .* 3 ausgewählt$/.test(await pg.locator('#bulkN').innerText()), nm + ': Suche nach München wählt drei'); await shot('ablegen-auswahl');
+    await pg.click('#pfBar [data-act="pfArch"]'); await pg.fill('#pf-gr', 'alte Liste'); await pg.click('[data-act="pfArchDo"]'); await pg.waitForTimeout(300); await shot('ablegen-ergebnis');
+    ok(await st(g) === 'abgelegt' && await st(x) === 'abgelegt' && await st(h) === 'abgelegt' && await st(o) === 'offen' && await pg.locator('#pfErg').isVisible(), nm + ': drei abgelegt, einer bleibt offen');
     ok(await pg.evaluate(() => KB_TEST_API.S().per.length + '|' + KB_TEST_API.S().kw.length) === vor, nm + ': Bestand unverändert');
-    await pg.click('[data-act="ablUndo"]'); await pg.waitForTimeout(200); ok(await st(g) === 'offen' && await st(h) === 'offen', nm + ': Ablegen rückgängig');
+    await pg.click('[data-act="pfUndo"]'); await pg.waitForTimeout(200); ok(await st(g) === 'offen' && await st(h) === 'offen', nm + ': Ablegen rückgängig'); await pg.locator('[data-act="pfReset"]').first().click(); await pg.waitForTimeout(100);
     await pg.evaluate(ids => { const A = KB_TEST_API; A.ablegen(A.S().vorg.filter(v => ids.includes(v.id)), 'alte Liste'); A.render(); }, [g, x, h]);
     await oeffne(pg, o); await pg.click('.vcur .vfoot [data-act="ablOne"]'); await pg.waitForTimeout(200); ok(await st(o) === 'abgelegt', nm + ': einzeln aus dem offenen Vorgang abgelegt');
     // Im Eingang Korrigiertes bleibt beim Ablegen, in der Suche und nach dem Zurückholen
@@ -3704,6 +3704,7 @@ const server = http.createServer((req, res) => {
   await require('./ohnejahr-pruefen.js')({ page, ok, wait, BASE, MockWB, attach });
   await require('./ausrichtung-pruefen.js')({ page, ok, BASE });
   await require('./datum-punkte-pruefen.js')({ page, ok, BASE });
+  await require('./pruefliste-filter-pruefen.js')({ page, ok, BASE, ohneGrp });
 
   await b.close(); server.close();
 
